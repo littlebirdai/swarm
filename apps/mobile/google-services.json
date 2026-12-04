@@ -1,15 +1,15 @@
 {
   "project_info": {
     "project_number": "000000000000",
-    "project_id": "codecast-placeholder",
-    "storage_bucket": "codecast-placeholder.appspot.com"
+    "project_id": "swarm-placeholder",
+    "storage_bucket": "swarm-placeholder.appspot.com"
   },
   "client": [
     {
       "client_info": {
         "mobilesdk_app_id": "1:000000000000:android:0000000000000000000000",
         "android_client_info": {
-          "package_name": "com.ashotp.codecast"
+          "package_name": "ai.littlebird.swarm"
         }
       },
       "oauth_client": [],

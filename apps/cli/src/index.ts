@@ -23,12 +23,13 @@ import {
 import { repoRootFor } from "./gitPlane.js";
 import { scrubAgentEnv } from "./agentEnv.js";
 import {
-  CODECAST_HOOK_SCRIPTS,
-  CODECAST_SKILL_NAMES,
+  SWARM_HOOK_SCRIPTS,
+  SWARM_SKILL_NAMES,
   ORCH_AGENT_FILES,
-  ORCH_MARKER,
   ORCH_SKILL_REL,
-} from "./codecastOwned.js";
+  LEGACY_OWNED,
+  isOrchestrationCommand,
+} from "./swarmOwned.js";
 import { isOlderBackendRefusal } from "./castApi.js";
 import { subscribeCliInboxWatch } from "./cli-inbox-watch.js";
 import type { LoopFreezeState } from "./loopFreezeState.js";
@@ -125,7 +126,7 @@ import { ORG_CONTEXT_GUIDANCE, orgWhereLines } from "@swarm/messages/orgWhere";
 import {
   parseEntityUrl,
   buildEntityUrl,
-  CODECAST_BASE_URL,
+  SWARM_BASE_URL,
   entityTypeFromId,
   normalizeEntityType,
   type EntityType,
@@ -597,10 +598,10 @@ const isStableContextFastPath =
   isStableContextFastPathArgv(process.argv) ||
   isTaskContextFastPath(process.argv);
 
-// Get the real cwd - CODECAST_CWD is set by the dev wrapper script
+// Get the real cwd - SWARM_CWD is set by the dev wrapper script
 // to preserve the original directory when running via bun run
 function getRealCwd(): string {
-  return process.env.CODECAST_CWD || process.cwd();
+  return process.env.SWARM_CWD || process.cwd();
 }
 
 /** First line of a prompt, capped — roster confirmations identify what was
@@ -817,7 +818,7 @@ function findCurrentSessionFromProcess(projectRoot: string): string | null {
 
 // The session uuid the calling shell was handed by its own agent: Claude Code
 // exports CLAUDE_CODE_SESSION_ID to every Bash child, codex CODEX_SESSION_ID,
-// and the `cast claude` wrapper CODECAST_SESSION_ID. This is the one witness
+// and the `swarm claude` wrapper SWARM_SESSION_ID. This is the one witness
 // that survives tmux, nested shells and a clipped process table, so every
 // "which session am I" read starts here and falls back to the process walk.
 /** The calling agent's own session uuid — env first, then the process walk.
@@ -833,7 +834,7 @@ function ownSessionId(projectRoot: string): string | null {
  *  evidence. A person's own shell has neither and sends nothing. */
 function searchSelfRef(includeSelf?: boolean): Record<string, unknown> {
   if (includeSelf) return { include_self: true };
-  const conversationId = process.env.CODECAST_CONVERSATION_ID || undefined;
+  const conversationId = process.env.SWARM_CONVERSATION_ID || undefined;
   const sessionId = ownSessionId(getRealCwd()) || undefined;
   return {
     ...(conversationId ? { self_conversation_id: conversationId } : {}),
@@ -885,8 +886,8 @@ function detectCurrentSessionId(): string | null {
 }
 
 async function autoBindFromEnv(): Promise<void> {
-  const taskShortId = process.env.CODECAST_TASK_ID;
-  const planShortId = process.env.CODECAST_PLAN_ID;
+  const taskShortId = process.env.SWARM_TASK_ID;
+  const planShortId = process.env.SWARM_PLAN_ID;
   if (!taskShortId && !planShortId) return;
 
   try {
@@ -943,9 +944,10 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const WEB_URL = DEFAULT_WEB_URL;
-const CONVEX_URL = process.env.CONVEX_URL || "https://convex.codecast.sh";
+const CONVEX_URL =
+  process.env.CONVEX_URL || "https://convex.swarm.littlebird.ai";
 
-// `Config` (the ~/.codecast/config.json shape) is unified in ./config/types.ts —
+// `Config` (the ~/.swarm/config.json shape) is unified in ./config/types.ts —
 // the faithful union of every field the CLI, the daemon, and the claude wrapper
 // read/write into the same file. Imported above.
 
@@ -1235,7 +1237,7 @@ async function fetchAllMessages(
   maxMessages: number = 500,
   fullContent: boolean = false,
   // Also fetch the server's materialized file changes (one extra read on the
-  // first page); `cast diff` folds them into its file tree.
+  // first page); `swarm diff` folds them into its file tree.
   includeFileChanges: boolean = false,
 ): Promise<FullReadResult | { error: string }> {
   const firstResponse = await cliFetchRead(`${siteUrl}/cli/read`, {
@@ -1289,7 +1291,7 @@ async function fetchAllMessages(
   };
 }
 
-const CODECAST_SLASH_COMMAND = `---
+const SWARM_SLASH_COMMAND = `---
 description: Get codecast dashboard and share links for current session (user)
 allowed-tools: ["Bash"]
 ---
@@ -1297,15 +1299,15 @@ allowed-tools: ["Bash"]
 Run this command to get codecast links for the current session:
 
 \`\`\`bash
-cast links
+swarm links
 \`\`\`
 
 The output shows:
 - **Session**: Title or identifier of the found session
-- **Dashboard**: URL to view the session on codecast.sh
+- **Dashboard**: URL to view the session on swarm.littlebird.ai
 - **Share**: URL to share with others
 
-IMPORTANT: Verify the "Session:" line matches this conversation's topic. If it shows a different/old session, tell the user to try \`cast links -s <session-id>\` with the correct session ID from \`ls ~/.claude/projects/*/\`.
+IMPORTANT: Verify the "Session:" line matches this conversation's topic. If it shows a different/old session, tell the user to try \`swarm links -s <session-id>\` with the correct session ID from \`ls ~/.claude/projects/*/\`.
 
 Note: If the session hasn't been synced yet, this command will automatically sync it first.
 `;
@@ -1317,7 +1319,7 @@ function installSlashCommand(): void {
 
   try {
     fs.mkdirSync(commandsDir, { recursive: true });
-    fs.writeFileSync(commandFile, CODECAST_SLASH_COMMAND);
+    fs.writeFileSync(commandFile, SWARM_SLASH_COMMAND);
   } catch {
     // Ignore errors - slash command is optional
   }
@@ -1364,28 +1366,28 @@ function showWelcome(): void {
   feature(
     "◉",
     "Dashboard",
-    "Browse sessions at codecast.sh with full-text search",
+    "Browse sessions at swarm.littlebird.ai with full-text search",
   );
   feature("◉", "Background Sync", "Sessions sync automatically as you work");
 
   console.log(`\n  ${fmt.muted("Commands")}`);
   console.log(
-    `     ${fmt.cmd("cast search")} ${fmt.muted('"query"')}   ${fmt.muted("Full-text search across sessions")}`,
+    `     ${fmt.cmd("swarm search")} ${fmt.muted('"query"')}   ${fmt.muted("Full-text search across sessions")}`,
   );
   console.log(
-    `     ${fmt.cmd("cast resume")} ${fmt.muted('"query"')}   ${fmt.muted("Find a session and open it in Claude")}`,
+    `     ${fmt.cmd("swarm resume")} ${fmt.muted('"query"')}   ${fmt.muted("Find a session and open it in Claude")}`,
   );
   console.log(
-    `     ${fmt.cmd("cast ask")} ${fmt.muted('"question"')}   ${fmt.muted("Ask questions about past work")}`,
+    `     ${fmt.cmd("swarm ask")} ${fmt.muted('"question"')}   ${fmt.muted("Ask questions about past work")}`,
   );
   console.log(
-    `     ${fmt.cmd("cast feed")}             ${fmt.muted("Browse recent sessions")}`,
+    `     ${fmt.cmd("swarm feed")}             ${fmt.muted("Browse recent sessions")}`,
   );
   console.log(
-    `     ${fmt.cmd("cast status")}           ${fmt.muted("Check sync status")}`,
+    `     ${fmt.cmd("swarm status")}           ${fmt.muted("Check sync status")}`,
   );
   console.log(
-    `\n     ${fmt.muted("Run")} ${fmt.cmd("cast -h")} ${fmt.muted("for all commands")}`,
+    `\n     ${fmt.muted("Run")} ${fmt.cmd("swarm -h")} ${fmt.muted("for all commands")}`,
   );
 
   console.log(`\n${c.dim}${"─".repeat(50)}${c.reset}\n`);
@@ -1413,13 +1415,13 @@ function getMacLaunchdDaemonStatus(): {
     home,
     "Library",
     "LaunchAgents",
-    "sh.codecast.daemon.plist",
+    "ai.littlebird.swarm.daemon.plist",
   );
   if (!fs.existsSync(plistPath)) {
     return null;
   }
 
-  const domain = `gui/${process.getuid!()}/sh.codecast.daemon`;
+  const domain = `gui/${process.getuid!()}/ai.littlebird.swarm.daemon`;
   const result = spawnSync("launchctl", ["print", domain], {
     encoding: "utf-8",
   });
@@ -1477,7 +1479,7 @@ function kickstartManagedDaemon(): boolean {
   const status = getMacLaunchdDaemonStatus();
   if (!status?.configured || !process.getuid) return false;
 
-  const domain = `gui/${process.getuid!()}/sh.codecast.daemon`;
+  const domain = `gui/${process.getuid!()}/ai.littlebird.swarm.daemon`;
   const result = spawnSync("launchctl", ["kickstart", "-k", domain], {
     stdio: "ignore",
   });
@@ -1674,7 +1676,7 @@ function formatBytesShort(n: number): string {
 // the PREVIOUS daemon instance: saveDaemonState stamps `timestamp` on every
 // write, so requiring a stamp newer than the (re)start moment proves the state
 // (including `connected`) was written by the instance we just launched. This is
-// the productized form of the "poll `cast status | grep` in a shell loop"
+// the productized form of the "poll `swarm status | grep` in a shell loop"
 // ritual that every restart-and-verify workflow used to hand-roll.
 async function waitForDaemonHealthy(
   timeoutMs: number,
@@ -1694,7 +1696,7 @@ async function waitForDaemonHealthy(
         ok: false,
         detail: state.removedBy
           ? removedDeviceMessage(state.removedBy)
-          : "auth expired — run `cast auth`",
+          : "auth expired — run `swarm auth`",
       };
     else if (!state?.connected)
       last = `daemon up (pid ${pid}), Convex not connected yet`;
@@ -1814,14 +1816,14 @@ async function showStatus(
   } else if (state?.authExpired) {
     row("Auth", fmt.warning("expired"));
     console.log(
-      `  ${fmt.muted("Run")} ${fmt.cmd("cast auth")} ${fmt.muted("to re-authenticate")}`,
+      `  ${fmt.muted("Run")} ${fmt.cmd("swarm auth")} ${fmt.muted("to re-authenticate")}`,
     );
   } else if (config?.auth_token) {
     row("Auth", fmt.value("signed in"));
   } else {
     row("Auth", fmt.muted(icons.cross + " not authenticated"));
     console.log(
-      `  ${fmt.muted("Run")} ${fmt.cmd("cast auth")} ${fmt.muted("to authenticate")}`,
+      `  ${fmt.muted("Run")} ${fmt.cmd("swarm auth")} ${fmt.muted("to authenticate")}`,
     );
   }
 
@@ -1835,7 +1837,7 @@ async function showStatus(
       } else {
         row("Daemon", fmt.warning("blocked") + fmt.muted(` (PID ${pid})`));
         console.log(
-          `  ${fmt.muted("Run")} ${fmt.cmd("cast restart")} ${fmt.muted("to recover")}`,
+          `  ${fmt.muted("Run")} ${fmt.cmd("swarm restart")} ${fmt.muted("to recover")}`,
         );
       }
     } else {
@@ -1901,7 +1903,7 @@ async function showStatus(
 
     // -n -P: no reverse DNS or port-name lookups for the daemon's sockets. Each
     // lookup can stall for seconds; without the flags this one call took 30s of a
-    // 31s `cast status` (2026-09-03). lsof exits non-zero on any warning, so the
+    // 31s `swarm status` (2026-09-03). lsof exits non-zero on any warning, so the
     // output decides, not the status.
     const lsof = spawnSync("lsof", ["-n", "-P", "-p", String(pid)], {
       encoding: "utf-8",
@@ -1917,7 +1919,7 @@ async function showStatus(
     // Native Windows: not "stopped" — the daemon can't run here at all.
     row("Daemon", fmt.warning("not available on native Windows"));
     console.log(
-      `  ${fmt.muted("codecast runs inside WSL. In PowerShell:")} ${fmt.cmd("irm codecast.sh/install.ps1 | iex")}`,
+      `  ${fmt.muted("codecast runs inside WSL. In PowerShell:")} ${fmt.cmd("irm swarm.littlebird.ai/install.ps1 | iex")}`,
     );
   } else {
     const restarting = launchdStatus?.state === "spawn scheduled";
@@ -1932,7 +1934,7 @@ async function showStatus(
         console.log(`  ${fmt.muted("Launchd is restarting the daemon")}`);
       } else {
         console.log(
-          `  ${fmt.muted("Run")} ${fmt.cmd("cast start")} ${fmt.muted("to start syncing")}`,
+          `  ${fmt.muted("Run")} ${fmt.cmd("swarm start")} ${fmt.muted("to start syncing")}`,
         );
       }
     }
@@ -2008,7 +2010,7 @@ async function showStatus(
     if (stuck.length > 5) {
       console.log(`      ${fmt.muted(`... and ${stuck.length - 5} more`)}`);
     }
-    console.log(`  ${fmt.muted("Recover:")} ${fmt.cmd("cast restart")}`);
+    console.log(`  ${fmt.muted("Recover:")} ${fmt.cmd("swarm restart")}`);
     console.log("");
   }
 
@@ -2034,11 +2036,11 @@ async function showStatus(
       }
     }
   }
-  console.log(`  ${fmt.muted("  Change:")} ${fmt.cmd("cast sync-settings")}`);
+  console.log(`  ${fmt.muted("  Change:")} ${fmt.cmd("swarm sync-settings")}`);
 
   console.log("");
   console.log(
-    `  ${fmt.muted("Full self-test (live sync round-trip):")} ${fmt.cmd("cast doctor")}`,
+    `  ${fmt.muted("Full self-test (live sync round-trip):")} ${fmt.cmd("swarm doctor")}`,
   );
   console.log("");
 }
@@ -2051,7 +2053,7 @@ function getManagedDaemonPlistPath(): string | null {
     home,
     "Library",
     "LaunchAgents",
-    "sh.codecast.daemon.plist",
+    "ai.littlebird.swarm.daemon.plist",
   );
   return fs.existsSync(p) ? p : null;
 }
@@ -2145,9 +2147,9 @@ function stopDaemon(): void {
     pidsToWait.clear();
   };
   waitAll();
-  // A daemon can be started while this stop waits (a `cast` command's
-  // auto-start, a just-started daemon's own children): `cast stop` right after
-  // `cast login` left one running beside the system unit (2026-10-15). Sweep
+  // A daemon can be started while this stop waits (a `swarm` command's
+  // auto-start, a just-started daemon's own children): `swarm stop` right after
+  // `swarm login` left one running beside the system unit (2026-10-15). Sweep
   // again until a pass finds none.
   for (let pass = 0; pass < 3; pass++) {
     sweep();
@@ -2189,7 +2191,7 @@ function bounceDaemonIfBuildChanged(daemonWasRunning: boolean): boolean {
     const r = spawnSync(executablePath, args, {
       encoding: "utf-8",
       timeout: 5000,
-      env: { ...process.env, CODECAST_NO_AUTO_UPDATE: "1" },
+      env: { ...process.env, SWARM_NO_AUTO_UPDATE: "1" },
     });
     const out =
       String(r.stdout ?? "")
@@ -2210,7 +2212,7 @@ function bounceDaemonIfBuildChanged(daemonWasRunning: boolean): boolean {
 
 /**
  * `afterStop`: the caller just stopped the daemon, so a daemon found running
- * now came up after that stop (another cast command's auto-start, or launchd)
+ * now came up after that stop (another swarm command's auto-start, or launchd)
  * and is the restarted one, not the old one still running.
  */
 function startDaemon(opts: { afterStop?: boolean } = {}): void {
@@ -2275,7 +2277,7 @@ function startDaemon(opts: { afterStop?: boolean } = {}): void {
       spawnSync("sleep", ["0.1"], { stdio: "ignore" });
     }
     console.error(
-      `Daemon did not start within 5s. Inspect the launchd job with 'launchctl print ${launchdUid}/sh.codecast.daemon' and ~/.codecast/launchd.err.log`,
+      `Daemon did not start within 5s. Inspect the launchd job with 'launchctl print ${launchdUid}/ai.littlebird.swarm.daemon' and ~/.swarm/launchd.err.log`,
     );
     process.exitCode = 1;
     return;
@@ -2372,16 +2374,16 @@ async function runOnboarding(config: Config): Promise<void> {
     writeConfig(config);
     console.log(`${fmt.muted("Applied:")}`);
     console.log(
-      `  ${fmt.value("Sync: all projects")}     ${fmt.muted("change:")} ${fmt.cmd("cast sharing")} ${fmt.muted("(or Set up with an agent on the web)")}`,
+      `  ${fmt.value("Sync: all projects")}     ${fmt.muted("change:")} ${fmt.cmd("swarm sharing")} ${fmt.muted("(or Set up with an agent on the web)")}`,
     );
     console.log(
-      `  ${fmt.value("Agent memory: on")}       ${fmt.muted("change:")} ${fmt.cmd("cast memory --disable")}`,
+      `  ${fmt.value("Agent memory: on")}       ${fmt.muted("change:")} ${fmt.cmd("swarm memory --disable")}`,
     );
     console.log(
-      `  ${fmt.value("Skills: on")}             ${fmt.muted("change:")} ${fmt.cmd("cast install skills --disable")}`,
+      `  ${fmt.value("Skills: on")}             ${fmt.muted("change:")} ${fmt.cmd("swarm install skills --disable")}`,
     );
     console.log(
-      `  ${fmt.value("Stable context: off")}    ${fmt.muted("change:")} ${fmt.cmd("cast stable solo")}\n`,
+      `  ${fmt.value("Stable context: off")}    ${fmt.muted("change:")} ${fmt.cmd("swarm stable solo")}\n`,
     );
     ensureTmux();
   }
@@ -2394,7 +2396,7 @@ async function runOnboarding(config: Config): Promise<void> {
       `\n${fmt.warning("You're signed in, but sessions won't sync from native Windows.")}`,
     );
     console.log("On Windows, codecast runs inside WSL. In PowerShell, run:");
-    console.log(`  ${fmt.cmd("irm codecast.sh/install.ps1 | iex")}`);
+    console.log(`  ${fmt.cmd("irm swarm.littlebird.ai/install.ps1 | iex")}`);
     console.log(
       `${fmt.muted("That sets up WSL, installs codecast inside it, and starts syncing from there.")}\n`,
     );
@@ -2403,7 +2405,7 @@ async function runOnboarding(config: Config): Promise<void> {
 
   if (autostartDisabledByEnv()) {
     console.log(
-      "CODECAST_NO_AUTOSTART is set: not starting the daemon here; whatever supervises it starts it.",
+      "SWARM_NO_AUTOSTART is set: not starting the daemon here; whatever supervises it starts it.",
     );
   } else if (!isDaemonRunning()) {
     console.log("Starting daemon...");
@@ -2426,7 +2428,7 @@ async function runOnboarding(config: Config): Promise<void> {
   );
   console.log(`  ${fmt.muted("See them live:")} ${fmt.accent(dashboardUrl)}`);
   console.log(
-    `  ${fmt.muted("From the terminal:")} ${fmt.cmd("cast feed")} ${fmt.muted("·")} ${fmt.cmd("cast search")} ${fmt.muted("·")} ${fmt.cmd("cast status")}`,
+    `  ${fmt.muted("From the terminal:")} ${fmt.cmd("swarm feed")} ${fmt.muted("·")} ${fmt.cmd("swarm search")} ${fmt.muted("·")} ${fmt.cmd("swarm status")}`,
   );
   console.log("");
 }
@@ -2453,9 +2455,9 @@ async function runLogin(setupToken: string): Promise<void> {
         console.error("Invalid or expired setup token.");
         console.error("\nTo fix this:");
         console.error(
-          "  1. Generate a new token at: https://codecast.sh/settings/cli",
+          "  1. Generate a new token at: https://swarm.littlebird.ai/settings/cli",
         );
-        console.error("  2. Or authenticate via browser: cast auth");
+        console.error("  2. Or authenticate via browser: swarm auth");
       } else {
         console.error(`Error: ${error.error || response.statusText}`);
       }
@@ -2487,24 +2489,24 @@ async function runLogin(setupToken: string): Promise<void> {
   } catch (err) {
     console.error("Failed to connect to server:", (err as Error).message);
     console.log(
-      `\nYou can also sign in through the browser instead: ${fmt.cmd("cast auth")}`,
+      `\nYou can also sign in through the browser instead: ${fmt.cmd("swarm auth")}`,
     );
     process.exit(1);
   }
 }
 
 // Shown whenever the browser auth flow can't complete. The token path
-// (cast login) skips the localhost callback entirely, so it still works when
+// (swarm login) skips the localhost callback entirely, so it still works when
 // the browser <-> CLI handshake itself is what's broken.
 function authFallbackHint(opts: { enrolling?: boolean } = {}): string {
   // A managed device signs in only through its enrollment; a setup token
   // would skip it. Its login agent also retries at the next login.
   if (opts.enrolling)
-    return `\nTo open the sign-in page again, run:  cast mdm enroll --force`;
+    return `\nTo open the sign-in page again, run:  swarm mdm enroll --force`;
   return (
     `\nOr link this device with a token instead (skips the browser handshake):\n` +
     `  1. Open ${WEB_URL}/settings/cli and click "Generate Install Command"\n` +
-    `  2. Run:  cast login <token>`
+    `  2. Run:  swarm login <token>`
   );
 }
 
@@ -2718,7 +2720,7 @@ async function promptProjectSelection(config: Config): Promise<void> {
 
   if (selectedProjects.length === 0) {
     console.log(
-      "\nNo projects selected. You can change this later with 'cast config sync'.\n",
+      "\nNo projects selected. You can change this later with 'swarm config sync'.\n",
     );
   } else {
     console.log(
@@ -2786,7 +2788,7 @@ async function promptTeamSelection(config: Config): Promise<void> {
 
   if (!configureNow) {
     console.log(
-      `\n${fmt.muted("Run 'cast sync-settings' anytime to share a project.")}\n`,
+      `\n${fmt.muted("Run 'swarm sync-settings' anytime to share a project.")}\n`,
     );
     return;
   }
@@ -2896,7 +2898,7 @@ async function promptTeamSelection(config: Config): Promise<void> {
   }
 
   console.log(
-    `${fmt.muted("Configure more projects anytime with 'cast sync-settings'")}\n`,
+    `${fmt.muted("Configure more projects anytime with 'swarm sync-settings'")}\n`,
   );
 }
 
@@ -2967,7 +2969,7 @@ async function pickTeamForProject(
 /**
  * One project, one team: say what the share exposes (how many sessions, from
  * when), ask whether the past goes along, then write the mapping. The setup
- * wizard, `cast sync-settings` and `cast teams map` all share it, so the
+ * wizard, `swarm sync-settings` and `swarm teams map` all share it, so the
  * numbers a person reads before a share are the same everywhere. `includePast`
  * skips the question; without a terminal the default is to include the past,
  * the same default the web setup flow shows with its switch on.
@@ -3021,7 +3023,7 @@ async function shareProjectWithTeam(
   return { ok, includePast };
 }
 
-// Every codecast-owned section in an agent instruction file is described by
+// Every swarm-owned section in an agent instruction file is described by
 // the shared catalog (@swarm/snippets/snippets.ts — one table with
 // the slugs, config keys, specs and bodies) and installed by ONE algorithm
 // (`installSectionToTargets`, ./snippets.ts).
@@ -3067,7 +3069,7 @@ function installSnippetSection(
  * on — the bridge `--disable` needs to find what to remove.
  *
  * Derived from the catalog rather than listed by hand. The hand-written version
- * silently omitted `decide`, so `cast install decide --disable` flipped the
+ * silently omitted `decide`, so `swarm install decide --disable` flipped the
  * config flag while leaving the section in CLAUDE.md — the agent kept reading a
  * capability the human had just turned off. Every new snippet had to remember
  * to add a line here, and forgetting it produced exactly that bug with no
@@ -3163,13 +3165,13 @@ function writeOwnedFile(
 
 // The orchestration files come from the bundle embedded in this binary
 // (bundledSkills.ts), never from a path beside the executable: a compiled
-// cast has no source tree next to it, and resolving one found nothing on
+// swarm has no source tree next to it, and resolving one found nothing on
 // every release install.
 async function installOrchestration(
   update = false,
 ): Promise<{ installed: boolean; updated: boolean }> {
   // The bundle is text compiled into the binary; loaded here, at install, so
-  // every other cast invocation leaves it off the boot graph.
+  // every other swarm invocation leaves it off the boot graph.
   const { ORCHESTRATION_BUNDLE } = await import("./bundledSkills.js");
   const claudeDir = path.join(os.homedir(), ".claude");
   let anyChange = false;
@@ -3210,7 +3212,7 @@ async function installOrchestration(
         if (!settings.hooks[event]) settings.hooks[event] = [];
         settings.hooks[event] = settings.hooks[event].filter(
           (h: any) =>
-            !h.hooks?.some((hh: any) => hh.command?.includes(ORCH_MARKER)),
+            !h.hooks?.some((hh: any) => isOrchestrationCommand(hh.command)),
         );
         settings.hooks[event].push(...handlers);
       }
@@ -3222,11 +3224,11 @@ async function installOrchestration(
 }
 
 // The `skills` snippet: the cast-* slash commands over the team's shared
-// state (/cast-pickup, /cast-why, /cast-ship, …). One catalog entry, so the
-// Settings page toggle, the wizard, `cast install skills` and the post-update
+// state (/swarm-pickup, /swarm-why, /swarm-ship, …). One catalog entry, so the
+// Settings page toggle, the wizard, `swarm install skills` and the post-update
 // refresh all reach it the way they reach memory or tasks. The bundle is
 // imported lazily: it carries every skill body and has no business in the
-// boot graph of a `cast` that is not installing anything.
+// boot graph of a `swarm` that is not installing anything.
 async function installSkillsSnippet(
   update = false,
 ): Promise<{ installed: boolean; updated: boolean }> {
@@ -3248,7 +3250,7 @@ async function installSkillsSnippet(
 }
 
 function uninstallSkillsSnippet(): void {
-  for (const name of CODECAST_SKILL_NAMES) {
+  for (const name of [...SWARM_SKILL_NAMES, ...LEGACY_OWNED.skillNames]) {
     const dir = path.join(os.homedir(), ".claude", "skills", name);
     if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true });
   }
@@ -3259,11 +3261,11 @@ function uninstallSkillsSnippet(): void {
 // path behind: the two interactive update commands, and the daemon's
 // boot-after-self-update (via the hidden `snippets-refresh` command) — a
 // daemon that self-updates never runs the interactive paths, and without this
-// its feature snippets stayed at the old version until a human ran `cast
+// its feature snippets stayed at the old version until a human ran `swarm
 // update`. Mutates `config` (messaging backfill) and persists when it does.
 /**
  * The snippets installSnippetSection writes straight from the catalog. Install,
- * refresh and the `cast install` table all derive from this one list, so a new
+ * refresh and the `swarm install` table all derive from this one list, so a new
  * section snippet is its catalog entry, its version and one line here.
  */
 type SectionSnippetSlug =
@@ -3318,8 +3320,10 @@ async function refreshEnabledSnippets(
 function uninstallOrchestration(): void {
   const claudeDir = path.join(os.homedir(), ".claude");
 
-  const skillDir = path.join(os.homedir(), ORCH_SKILL_REL);
-  if (fs.existsSync(skillDir)) fs.rmSync(skillDir, { recursive: true });
+  for (const rel of [ORCH_SKILL_REL, LEGACY_OWNED.orchSkillRel]) {
+    const skillDir = path.join(os.homedir(), rel);
+    if (fs.existsSync(skillDir)) fs.rmSync(skillDir, { recursive: true });
+  }
 
   for (const name of ORCH_AGENT_FILES) {
     const agentPath = path.join(claudeDir, "agents", name);
@@ -3336,7 +3340,7 @@ function uninstallOrchestration(): void {
         for (const event of Object.keys(settings.hooks)) {
           settings.hooks[event] = settings.hooks[event].filter(
             (h: any) =>
-              !h.hooks?.some((hh: any) => hh.command?.includes(ORCH_MARKER)),
+              !h.hooks?.some((hh: any) => isOrchestrationCommand(hh.command)),
           );
           if (settings.hooks[event].length === 0) delete settings.hooks[event];
         }
@@ -3580,7 +3584,7 @@ async function promptMemoryEnablement(interactive = true): Promise<void> {
     const content = fs.readFileSync(claudeMdPath, "utf-8");
     if (
       (content.includes("codecast search") ||
-        content.includes("cast search")) &&
+        content.includes("swarm search")) &&
       config.memory_enabled === undefined
     ) {
       config.memory_enabled = true;
@@ -3599,7 +3603,7 @@ async function promptMemoryEnablement(interactive = true): Promise<void> {
     console.log("--- Agent Memory ---");
     console.log("Lets your agents search and learn from past conversations.");
     console.log(
-      `${fmt.muted("Adds cast commands to your agent config so they can recall prior work.")}\n`,
+      `${fmt.muted("Adds swarm commands to your agent config so they can recall prior work.")}\n`,
     );
 
     enableMemory = await (
@@ -3625,7 +3629,7 @@ async function promptMemoryEnablement(interactive = true): Promise<void> {
     writeConfig(config);
     console.log();
   } else {
-    console.log(`\nSkipped. Run ${fmt.cmd("cast memory")} later to enable.\n`);
+    console.log(`\nSkipped. Run ${fmt.cmd("swarm memory")} later to enable.\n`);
     config.memory_enabled = false;
     writeConfig(config);
   }
@@ -3656,16 +3660,16 @@ async function promptStableEnablement(): Promise<void> {
     applyStableMode(config as Config, "solo", false);
     console.log(`\nStable context enabled (solo, current project).`);
     console.log(
-      `${fmt.muted("Run")} ${fmt.cmd("cast stable team")} ${fmt.muted("for team-wide context, or")} ${fmt.cmd("cast stable off")} ${fmt.muted("to disable.")}\n`,
+      `${fmt.muted("Run")} ${fmt.cmd("swarm stable team")} ${fmt.muted("for team-wide context, or")} ${fmt.cmd("swarm stable off")} ${fmt.muted("to disable.")}\n`,
     );
   } else {
     console.log(
-      `\nSkipped. Run ${fmt.cmd("cast stable solo")} later to enable.\n`,
+      `\nSkipped. Run ${fmt.cmd("swarm stable solo")} later to enable.\n`,
     );
   }
 }
 
-// Bare `cast sync`: the daemon's unsynced sweep uploads whatever trails its
+// Bare `swarm sync`: the daemon's unsynced sweep uploads whatever trails its
 // synced position, with the daemon's own ingest (subagents nest under their
 // parent, secrets are redacted, the conversation cache is shared). A stopped
 // daemon runs that sweep on start; a running one on SIGUSR2, unless its build
@@ -3673,7 +3677,7 @@ async function promptStableEnablement(): Promise<void> {
 async function runSync(): Promise<void> {
   const config = readConfig();
   if (!config?.auth_token || !config?.user_id) {
-    console.error("Not authenticated. Run 'cast auth' first.");
+    console.error("Not authenticated. Run 'swarm auth' first.");
     process.exit(1);
   }
   const pid = getDaemonPid();
@@ -3683,7 +3687,7 @@ async function runSync(): Promise<void> {
     process.kill(pid, "SIGUSR2");
   }
   console.log(
-    `${fmt.success(icons.check)} ${fmt.muted("The daemon is uploading unsynced conversations; progress is in")} ${fmt.cmd("~/.codecast/daemon.log")}`,
+    `${fmt.success(icons.check)} ${fmt.muted("The daemon is uploading unsynced conversations; progress is in")} ${fmt.cmd("~/.swarm/daemon.log")}`,
   );
 }
 
@@ -3778,11 +3782,11 @@ async function syncSingleSession(
 }
 
 // A mistyped or invented subcommand must FAIL, loudly, on stderr. The root
-// command carries an action handler (bare `cast` prints help), and commander
+// command carries an action handler (bare `swarm` prints help), and commander
 // hands unrecognized operands to that handler instead of firing command:* — so
-// without this guard `cast <anything>` exits 0 with the whole help text on
-// STDOUT. Agents scrape that: `cast own $(cast codecast | grep -oE 'jx[a-z0-9]+'
-// | head -1)` picked up jx7c6zk, the placeholder short id in cast own's own
+// without this guard `swarm <anything>` exits 0 with the whole help text on
+// STDOUT. Agents scrape that: `swarm own $(swarm codecast | grep -oE 'jx[a-z0-9]+'
+// | head -1)` picked up jx7c6zk, the placeholder short id in swarm own's own
 // examples, and tried to own a session that never existed. Help goes to stderr
 // here for the same reason: nothing usable may reach stdout on a failure.
 // The suggestion line is bounded by the same reason: it names only siblings at
@@ -3792,14 +3796,14 @@ function failUnknownCommand(operands: string[]): never {
   console.error(`error: unknown command '${operands[0]}'`);
   const nextStep = unknownCommandNextStep(commandTree(program), operands);
   if (nextStep) console.error(nextStep);
-  console.error(`Run 'cast --help' for the list of commands.`);
+  console.error(`Run 'swarm --help' for the list of commands.`);
   process.exit(1);
 }
 
-// `cast <unknown> --help` never reaches the root action: commander answers the
+// `swarm <unknown> --help` never reaches the root action: commander answers the
 // help flag first, with the whole root help (a thousand lines) and exit 0, so
 // an agent guessing at a command reads that instead of "no such command". Any
-// other flag after the unknown word fails first too, as "unknown option": `cast
+// other flag after the unknown word fails first too, as "unknown option": `swarm
 // spwan --subagent "x"` said `unknown option '--subagent'`, never naming spawn.
 function failUnknownCommandBeforeHelp(argv: string[]): void {
   const first = argv[2];
@@ -3816,8 +3820,8 @@ function failUnknownCommandBeforeHelp(argv: string[]): void {
 
 // Groups never reach failUnknownCommand — commander answers their unknown
 // subcommands itself, and its built-in ranking is pure string similarity, so
-// `cast doc delta` was answered with "(Did you mean delete?)" and
-// `cast workspace estry` with "(Did you mean destroy?)". Route every level of
+// `swarm doc delta` was answered with "(Did you mean delete?)" and
+// `swarm workspace estry` with "(Did you mean destroy?)". Route every level of
 // the tree through the same guarded suggester the root uses, so no depth can
 // hand a typo an irreversible verb. Everything else about the error — exit
 // code, the group's own help — stays commander's. ct-49545.
@@ -3838,7 +3842,7 @@ function failUnknownCommandBeforeHelp(argv: string[]): void {
     ._showHelpAfterError;
   const pointer = listsItself
     ? ""
-    : `\nRun 'cast ${groupPath.join(" ")} --help' for its commands.`;
+    : `\nRun 'swarm ${groupPath.join(" ")} --help' for its commands.`;
   this.error(
     `error: unknown command '${typed}'${nextStep ? `\n${nextStep}` : ""}${pointer}`,
   );
@@ -3889,18 +3893,18 @@ function usageHint(cmd: Command): string {
   };
 
 program
-  .name("cast")
+  .name("swarm")
   .description(
     "Sync your coding agent sessions to codecast and coordinate the work around them:\n" +
       "sessions, tasks, plans, messages, triggers and decisions.\n\n" +
       "Set up this machine:\n" +
-      "  cast auth                  sign in through the browser (no browser: cast login -)\n" +
-      "  cast start                 start the background sync daemon\n" +
-      "  cast status                check sign-in, daemon and connection\n\n" +
+      "  swarm auth                  sign in through the browser (no browser: swarm login -)\n" +
+      "  swarm start                 start the background sync daemon\n" +
+      "  swarm status                check sign-in, daemon and connection\n\n" +
       "Find a command:\n" +
       "  cast <command> --help      one command's arguments, flags and examples\n" +
-      "  cast guide [topic]         how to use a capability (tasks, triggers, browser, ...)\n" +
-      "  cast agent-context --json  every command with its flags and arguments, as JSON",
+      "  swarm guide [topic]         how to use a capability (tasks, triggers, browser, ...)\n" +
+      "  swarm agent-context --json  every command with its flags and arguments, as JSON",
   )
   .version(getVersion())
   .action(() => {
@@ -3910,7 +3914,7 @@ program
   });
 
 /** The "your pinned state is stale" nudge after a work write. Behind a dynamic
- *  import so `cast state`'s module is paid for by the handful of commands that
+ *  import so `swarm state`'s module is paid for by the handful of commands that
  *  nudge, not by every invocation of the CLI. ct-49546. */
 const warnIfThreadStateStale = () =>
   import("./stateCommand.js").then((m) =>
@@ -3918,13 +3922,13 @@ const warnIfThreadStateStale = () =>
   );
 
 // Every heavy group as a placeholder carrying its name, aliases and
-// description, so `cast --help` and a typo read a complete tree for the price
+// description, so `swarm --help` and a typo read a complete tree for the price
 // of one leaf module. The group argv actually names is swapped in for its real
 // registration just before parse (commandGroups.ts). ct-49546.
 registerGroupStubs(program);
 
 /** What every group's register function is handed. One copy, because both
- *  callers — the group argv names, and `cast agent-context` loading all of them
+ *  callers — the group argv names, and `swarm agent-context` loading all of them
  *  — must hand over the same thing. ct-49547. */
 function groupDeps(): GroupDeps {
   return {
@@ -3957,9 +3961,9 @@ function groupDeps(): GroupDeps {
 program
   .command("auth")
   .description(
-    "Sign this machine in through the browser; cast auth status checks without signing in",
+    "Sign this machine in through the browser; swarm auth status checks without signing in",
   )
-  // Commander accepts excess arguments, so `cast auth status` (a natural guess
+  // Commander accepts excess arguments, so `swarm auth status` (a natural guess
   // by agents) used to open the browser sign-in page instead of reporting.
   .argument(
     "[action]",
@@ -3968,15 +3972,15 @@ program
   .addHelpText(
     "after",
     "\nExamples:\n" +
-      "  cast auth                # open the browser sign-in page and link this machine\n" +
-      "  cast auth status         # signed in or not, and the daemon's state\n" +
-      "  cast login -             # no browser here: paste a setup token from codecast.sh/cli",
+      "  swarm auth                # open the browser sign-in page and link this machine\n" +
+      "  swarm auth status         # signed in or not, and the daemon's state\n" +
+      "  swarm login -             # no browser here: paste a setup token from swarm.littlebird.ai/cli",
   )
   .action(async (action?: string) => {
     if (action === "status") return showStatus({ network: false });
     if (action) {
       console.error(
-        `Unknown auth action "${action}". Run ${fmt.cmd("cast auth")} to sign in or ${fmt.cmd("cast auth status")} to check.`,
+        `Unknown auth action "${action}". Run ${fmt.cmd("swarm auth")} to sign in or ${fmt.cmd("swarm auth status")} to check.`,
       );
       process.exit(1);
     }
@@ -4079,8 +4083,8 @@ mdm
 program
   .command("login")
   .description(
-    "Sign this machine in with a setup token, where there is no browser (else: cast auth)\n\n" +
-      "Get a token at codecast.sh/cli, then run cast login - and paste it: that keeps " +
+    "Sign this machine in with a setup token, where there is no browser (else: swarm auth)\n\n" +
+      "Get a token at swarm.littlebird.ai/cli, then run swarm login - and paste it: that keeps " +
       "it out of the process list and shell history.",
   )
   .argument(
@@ -4107,7 +4111,7 @@ registerSessionSendCommand(program, {
   },
 });
 
-// ── cast stash / restore / kill (dismiss/undismiss = legacy aliases) ─────────
+// ── swarm stash / restore / kill (dismiss/undismiss = legacy aliases) ─────────
 // Inbox visibility management: hide a session from the human's inbox, bring it
 // back, or retire it outright. Same server transitions as the web inbox
 // gestures (stash / restore / kill), so an agent tidying its workers behaves
@@ -4131,9 +4135,9 @@ program
       "An empty never-used session is cleaned up entirely. Reverse with cast\n" +
       "restore.\n\n" +
       "Examples:\n" +
-      "  cast stash jx7c6zk\n" +
-      "  cast stash --hide jx7c6zk  # a reviewed loop the human wants quiet\n" +
-      "  cast stash               # current session (tidy yourself away when done)",
+      "  swarm stash jx7c6zk\n" +
+      "  swarm stash --hide jx7c6zk  # a reviewed loop the human wants quiet\n" +
+      "  swarm stash               # current session (tidy yourself away when done)",
   )
   .argument("[session]", "Session short ID (default: current session)")
   .option(
@@ -4144,7 +4148,7 @@ program
     const target = session || detectCurrentSessionId();
     if (!target) {
       console.error(
-        "No session given and none detected: pass a short ID (e.g. cast stash jx7c6zk)",
+        "No session given and none detected: pass a short ID (e.g. swarm stash jx7c6zk)",
       );
       process.exit(1);
     }
@@ -4161,14 +4165,14 @@ program
     if (result.outcome === "viewer_hide") {
       // A teammate's session: out of YOUR board only; the runner still sees it.
       console.log(
-        `${c.green}ok${c.reset} hid ${c.cyan}${result.short_id}${c.reset}${c.dim}: a teammate's session, hidden from your team board only; their inbox and the agent are untouched (cast restore ${result.short_id} to bring back)${c.reset}`,
+        `${c.green}ok${c.reset} hid ${c.cyan}${result.short_id}${c.reset}${c.dim}: a teammate's session, hidden from your team board only; their inbox and the agent are untouched (swarm restore ${result.short_id} to bring back)${c.reset}`,
       );
       return;
     }
     const note =
       result.outcome === "reap"
         ? ` ${c.dim}(empty session, cleaned up entirely)${c.reset}`
-        : `${c.dim}: hidden from inbox${grouped}, agent still alive, ${wake} (cast restore ${result.short_id} to bring back)${c.reset}`;
+        : `${c.dim}: hidden from inbox${grouped}, agent still alive, ${wake} (swarm restore ${result.short_id} to bring back)${c.reset}`;
     console.log(
       `${c.green}ok${c.reset} ${opts.hide ? "stashed and hid" : "stashed"} ${c.cyan}${result.short_id}${c.reset}${note}`,
     );
@@ -4184,15 +4188,15 @@ program
       "killed session comes back as a card the human can restart; this does not\n" +
       "relaunch the agent by itself.\n\n" +
       "Examples:\n" +
-      "  cast restore jx7c6zk\n" +
-      "  cast restore             # current session (resurface yourself for attention)",
+      "  swarm restore jx7c6zk\n" +
+      "  swarm restore             # current session (resurface yourself for attention)",
   )
   .argument("[session]", "Session short ID (default: current session)")
   .action(async (session: string | undefined) => {
     const target = session || detectCurrentSessionId();
     if (!target) {
       console.error(
-        "No session given and none detected: pass a short ID (e.g. cast restore jx7c6zk)",
+        "No session given and none detected: pass a short ID (e.g. swarm restore jx7c6zk)",
       );
       process.exit(1);
     }
@@ -4230,7 +4234,7 @@ program
       "and the session stays restartable. Deliberate action: the session ID is\n" +
       "required (killing your OWN session cuts you off mid-turn).\n\n" +
       "Example:\n" +
-      "  cast kill jx7c6zk",
+      "  swarm kill jx7c6zk",
   )
   .argument("<session>", "Session short ID (e.g. jx7c6zk)")
   .action(async (session: string) => {
@@ -4238,7 +4242,7 @@ program
     if (result.outcome === "viewer_hide") {
       // Not the runner or an owner: nothing to tear down, only the caller's view changes.
       console.log(
-        `${c.green}ok${c.reset} hid ${c.cyan}${result.short_id}${c.reset}${c.dim}: a teammate's session, hidden from your team board only; the agent was not touched (cast restore ${result.short_id} to bring back)${c.reset}`,
+        `${c.green}ok${c.reset} hid ${c.cyan}${result.short_id}${c.reset}${c.dim}: a teammate's session, hidden from your team board only; the agent was not touched (swarm restore ${result.short_id} to bring back)${c.reset}`,
       );
       return;
     }
@@ -4251,7 +4255,7 @@ program
     // Queued messages die with the session (they would otherwise land later and
     // revive it), so say so — that's the user's content being dropped.
     const dropped = result.canceled_messages
-      ? `, canceled ${result.canceled_messages} queued message${result.canceled_messages === 1 ? "" : "s"} (their text: cast read ${result.short_id} --queued)`
+      ? `, canceled ${result.canceled_messages} queued message${result.canceled_messages === 1 ? "" : "s"} (their text: swarm read ${result.short_id} --queued)`
       : "";
     // Kill is a desired state, not an event: an already-killed session gets its
     // teardown re-enqueued (the server forces past the hide-flag transition), so
@@ -4261,7 +4265,7 @@ program
         ? ` ${c.dim}(empty session, cleaned up entirely)${c.reset}`
         : result.was_hidden
           ? `${c.dim}: ${result.teardown_enqueued ? "teardown re-enqueued" : "teardown already queued for the daemon"}${grouped}${canceled}${dropped}${c.reset}`
-          : `${c.dim}: agent torn down${grouped}${canceled}${dropped} (cast restore ${result.short_id} to resurface)${c.reset}`;
+          : `${c.dim}: agent torn down${grouped}${canceled}${dropped} (swarm restore ${result.short_id} to resurface)${c.reset}`;
     const verb =
       result.was_hidden && result.outcome !== "reap" ? "re-killed" : "killed";
     console.log(
@@ -4274,9 +4278,9 @@ registerSessionParkingCommands(program, {
   print: (text) => console.log(text),
 });
 
-// ── cast keys ─────────────────────────────────────────────────────────────────
+// ── swarm keys ─────────────────────────────────────────────────────────────────
 // Manage provider API keys codecast injects into opencode/pi launches. Keys live
-// on-device in ~/.codecast/provider-keys.json (0600, see providerKeyStore.ts); the
+// on-device in ~/.swarm/provider-keys.json (0600, see providerKeyStore.ts); the
 // daemon sources them into the launch env so the client picks up the provider
 // without touching its own auth store. The
 // default is to manage nothing — clients use whatever auth is already on the
@@ -4291,13 +4295,13 @@ const keysCmd = program
     "Manage provider API keys for opencode/pi\n\n" +
       "Keys are injected as the provider's env var when the daemon launches a\n" +
       "client, so opencode/pi use them without touching their own login. Keys stay\n" +
-      "on THIS device (~/.codecast/provider-keys.json, 0600) and never go to the server in plaintext.\n" +
+      "on THIS device (~/.swarm/provider-keys.json, 0600) and never go to the server in plaintext.\n" +
       "The default is to manage nothing — clients use whatever auth is on the system.\n\n" +
       "Examples:\n" +
-      "  cast keys set openrouter          # paste the key at a hidden prompt\n" +
-      "  cast keys set openrouter sk-or-…  # or pass it (avoid — lands in shell history)\n" +
-      "  cast keys ls                      # what's set (masked) and what isn't\n" +
-      "  cast keys rm openrouter           # stop managing it (back to system default)",
+      "  swarm keys set openrouter          # paste the key at a hidden prompt\n" +
+      "  swarm keys set openrouter sk-or-…  # or pass it (avoid — lands in shell history)\n" +
+      "  swarm keys ls                      # what's set (masked) and what isn't\n" +
+      "  swarm keys rm openrouter           # stop managing it (back to system default)",
   )
   .showHelpAfterError(true);
 
@@ -4357,7 +4361,7 @@ keysCmd
     }
     if (key) {
       process.stderr.write(
-        `${c.yellow}note:${c.reset} passing the key as an argument leaves it in your shell history — prefer 'cast keys set ${provider}' and paste at the prompt.\n`,
+        `${c.yellow}note:${c.reset} passing the key as an argument leaves it in your shell history — prefer 'swarm keys set ${provider}' and paste at the prompt.\n`,
       );
     } else {
       key = await promptHiddenSecret(`Paste ${spec.label} API key (hidden): `);
@@ -4403,7 +4407,7 @@ keysCmd
     );
   });
 
-// ── cast files ────────────────────────────────────────────────────────────────
+// ── swarm files ────────────────────────────────────────────────────────────────
 // A vault is a local directory of markdown the browser can browse and edit over
 // the daemon's loopback bridge. Registering it here is what gives it an id; the
 // files never leave this machine.
@@ -4418,24 +4422,24 @@ const vaultCmd = program
       "here shows up in an open browser tab within a second. Registration is\n" +
       "per-device and the files never leave this machine.\n\n" +
       "Managing the list of folders:\n" +
-      "  cast files add ~/notes\n" +
-      "  cast files add ~/work/wiki --name Wiki\n" +
-      "  cast files ls\n" +
-      "  cast files mirror ~/notes --on   # let other devices read it\n" +
-      "  cast files forget ~/notes        # unregister; the files stay\n\n" +
+      "  swarm files add ~/notes\n" +
+      "  swarm files add ~/work/wiki --name Wiki\n" +
+      "  swarm files ls\n" +
+      "  swarm files mirror ~/notes --on   # let other devices read it\n" +
+      "  swarm files forget ~/notes        # unregister; the files stay\n\n" +
       "Working on notes — the loop an agent runs:\n" +
-      "  cast files search 'tag:health sleep'      # find the note\n" +
-      "  cast files cat Sleep                      # read it\n" +
-      "  cast files grep 'bed at' --path 'Areas/**'  # find the exact line\n" +
-      "  cast files edit Sleep --old 'bed at 11' --new 'bed at 10'\n" +
-      "  cast files links Sleep                    # what points here\n" +
-      "  cast files open Sleep                     # a link for the human\n\n" +
+      "  swarm files search 'tag:health sleep'      # find the note\n" +
+      "  swarm files cat Sleep                      # read it\n" +
+      "  swarm files grep 'bed at' --path 'Areas/**'  # find the exact line\n" +
+      "  swarm files edit Sleep --old 'bed at 11' --new 'bed at 10'\n" +
+      "  swarm files links Sleep                    # what points here\n" +
+      "  swarm files open Sleep                     # a link for the human\n\n" +
       "Paths: every command takes a folder-relative path OR the bare name a\n" +
       "[[wiki link]] would use, resolved by the same rules the app uses. A name\n" +
       "matching several notes errors and lists them.\n\n" +
       "Folders: --vault <id|name|dir> picks one. Without it, commands use the\n" +
       "folder the current directory is inside — so inside a project you can just\n" +
-      "say `cast files cat <note>`. With a single registered folder anywhere,\n" +
+      "say `swarm files cat <note>`. With a single registered folder anywhere,\n" +
       "that one is used.\n\n" +
       "Machine-readable: every read command takes --json.\n\n" +
       "Exit codes: 0 ok · 1 not found · 2 ambiguous (name or folder matched\n" +
@@ -4469,16 +4473,16 @@ vaultCmd
   .description(
     "List the folders this machine can open\n\n" +
       "Two kinds appear here. FOLDERS are directories you registered with\n" +
-      "`cast files add` — they are listed in full. PROJECTS are your own code\n" +
+      "`swarm files add` — they are listed in full. PROJECTS are your own code\n" +
       "repositories, found automatically because they contain markdown; there\n" +
       "are usually hundreds, so only a few are shown unless you ask for --all.\n" +
       "Both open, scan and edit identically once you name one.\n\n" +
       "The row marked `← you are here` is the folder every other command uses\n" +
       "when you leave --vault off.\n\n" +
       "Examples:\n" +
-      "  cast files ls\n" +
-      "  cast files ls --all      # every discovered project too\n" +
-      "  cast files ls --json     # always complete, for scripts",
+      "  swarm files ls\n" +
+      "  swarm files ls --all      # every discovered project too\n" +
+      "  swarm files ls --json     # always complete, for scripts",
   )
   .option("--all", "List every discovered project, not just the first few")
   .option("--json", "Output as JSON")
@@ -4492,7 +4496,7 @@ vaultCmd
     }
     if (vaults.length === 0) {
       console.log(
-        `${c.dim}No folders. Add one with: cast files add ~/notes${c.reset}`,
+        `${c.dim}No folders. Add one with: swarm files add ~/notes${c.reset}`,
       );
       return;
     }
@@ -4521,7 +4525,7 @@ vaultCmd
 
     if (registered.length) {
       console.log(
-        `${c.bold}Folders${c.reset} ${c.dim}— registered with cast files add${c.reset}`,
+        `${c.bold}Folders${c.reset} ${c.dim}— registered with swarm files add${c.reset}`,
       );
       registered.forEach(row);
     }
@@ -4546,7 +4550,7 @@ vaultCmd
       shown.forEach(row);
       if (shown.length < projects.length) {
         console.log(
-          `  ${c.dim}… ${projects.length - shown.length} more — see: cast files ls --all${c.reset}`,
+          `  ${c.dim}… ${projects.length - shown.length} more — see: swarm files ls --all${c.reset}`,
         );
       }
     }
@@ -4568,8 +4572,8 @@ vaultCmd
       "another device. The files stay here and stay canonical; the mirror is a\n" +
       "copy that follows them. Turning it off deletes the copy.\n\n" +
       "Examples:\n" +
-      "  cast files mirror ~/notes --on\n" +
-      "  cast files mirror ~/notes --off",
+      "  swarm files mirror ~/notes --on\n" +
+      "  swarm files mirror ~/notes --off",
   )
   .argument("<dirOrId>", "Folder path or id")
   .option("--on", "Start mirroring this folder")
@@ -4582,7 +4586,7 @@ vaultCmd
     const vault = setVaultMirroring(CONFIG_DIR, dirOrId, !!options.on);
     if (!vault) {
       console.error(
-        `${c.red}No folder matching "${dirOrId}".${c.reset} List them with: cast files ls`,
+        `${c.red}No folder matching "${dirOrId}".${c.reset} List them with: swarm files ls`,
       );
       process.exit(1);
     }
@@ -4619,7 +4623,7 @@ vaultCmd
     const removed = removeVault(CONFIG_DIR, dirOrId);
     if (!removed) {
       console.error(
-        `${c.red}No folder matching "${dirOrId}".${c.reset} List them with: cast files ls`,
+        `${c.red}No folder matching "${dirOrId}".${c.reset} List them with: swarm files ls`,
       );
       process.exit(1);
     }
@@ -4628,10 +4632,10 @@ vaultCmd
     );
   });
 
-// ── cast files: the notes themselves ─────────────────────────────────────────
+// ── swarm files: the notes themselves ─────────────────────────────────────────
 // Everything above manages the LIST of vaults. Everything below reads and
 // writes what is inside one, because the caller these exist for is an agent in
-// a Claude Code session that needs a note the same way it needs a `cast doc` —
+// a Claude Code session that needs a note the same way it needs a `swarm doc` —
 // and it gets there through the vault's own modules (vaultScope for path rules,
 // vaultFs for writing and trashing, the shared VaultIndex for names), so a note
 // touched from a terminal is indistinguishable from one touched in the browser.
@@ -4649,7 +4653,7 @@ function failVault(err: unknown): never {
     }
     if (err.candidates.length > 10) {
       console.error(
-        `  ${c.dim}… ${err.candidates.length - 10} more — see: cast files ls${c.reset}`,
+        `  ${c.dim}… ${err.candidates.length - 10} more — see: swarm files ls${c.reset}`,
       );
     }
     process.exit(err.exitCode);
@@ -4711,11 +4715,11 @@ withVaultOption(
         "use — `Sleep`, `Health/Sleep`, `Areas/Health/Sleep.md` all find the same\n" +
         "note. A name matching several notes lists them and exits 2.\n\n" +
         "Examples:\n" +
-        "  cast files cat Sleep                 # first page (200 lines)\n" +
-        "  cast files cat Sleep 100:250         # an explicit line range\n" +
-        "  cast files cat Sleep :50             # the first 50 lines\n" +
-        "  cast files cat Sleep -p 2 -n         # next page, with line numbers\n" +
-        "  cast files cat Sleep --full --json   # whole note, machine-readable",
+        "  swarm files cat Sleep                 # first page (200 lines)\n" +
+        "  swarm files cat Sleep 100:250         # an explicit line range\n" +
+        "  swarm files cat Sleep :50             # the first 50 lines\n" +
+        "  swarm files cat Sleep -p 2 -n         # next page, with line numbers\n" +
+        "  swarm files cat Sleep --full --json   # whole note, machine-readable",
     )
     .argument("<path>", "Note path or name")
     .argument(
@@ -4774,7 +4778,7 @@ withVaultOption(
     if (view.start > 1 || view.end < lines.length) {
       const next =
         view.page < view.pages
-          ? `${c.dim} · next: ${c.reset}${c.cyan}cast files cat ${ref.path} -p ${view.page + 1}${c.reset}`
+          ? `${c.dim} · next: ${c.reset}${c.cyan}swarm files cat ${ref.path} -p ${view.page + 1}${c.reset}`
           : "";
       console.log(
         `\n${c.dim}─ lines ${view.start}-${view.end} of ${lines.length}${c.reset}${next}`,
@@ -4792,9 +4796,9 @@ withVaultOption(
         "as `path` then `line  text`. The pattern is a regex; one that doesn't\n" +
         "compile is searched for literally.\n\n" +
         "Examples:\n" +
-        "  cast files grep 'deadline'\n" +
-        "  cast files grep 'TODO' --path 'Projects/**' -C 1\n" +
-        "  cast files grep 'p0\\\\.' -i --json",
+        "  swarm files grep 'deadline'\n" +
+        "  swarm files grep 'TODO' --path 'Projects/**' -C 1\n" +
+        "  swarm files grep 'p0\\\\.' -i --json",
     )
     .argument("<pattern>", "Text or regex to find")
     .option("--path <glob>", "Only notes whose path matches this glob")
@@ -4874,7 +4878,7 @@ withVaultOption(
       );
     }
     console.log(
-      `\n${c.dim}Read around a hit: ${c.reset}${c.cyan}cast files cat <path> <start>:<end>${c.reset}`,
+      `\n${c.dim}Read around a hit: ${c.reset}${c.cyan}swarm files cat <path> <start>:<end>${c.reset}`,
     );
   }),
 );
@@ -4892,10 +4896,10 @@ withVaultOption(
         '  "exact words"   this phrase, contiguous\n' +
         "  -draft          drop notes mentioning this\n\n" +
         "Searches titles, tags and prose. To search line by line, use\n" +
-        "cast files grep.\n\n" +
+        "swarm files grep.\n\n" +
         "Examples:\n" +
-        "  cast files search 'tag:health sleep'\n" +
-        "  cast files search 'path:projects \"ship it\"' --json",
+        "  swarm files search 'tag:health sleep'\n" +
+        "  swarm files search 'path:projects \"ship it\"' --json",
     )
     .argument("<query...>", "Query, with optional operators")
     .option("-n, --limit <n>", "Max results", "20")
@@ -4942,9 +4946,9 @@ withVaultOption(
         "--force, so a create can never silently eat someone's writing. The body\n" +
         "comes from --content, --content-file, or standard input.\n\n" +
         "Examples:\n" +
-        "  cast files write 'Inbox/Idea' -c '# Idea\\n\\nTry the thing.'\n" +
-        "  cast files write Sleep --content-file draft.md --force\n" +
-        "  cast files write 'Daily/2026-08-03' <<'EOF'\n" +
+        "  swarm files write 'Inbox/Idea' -c '# Idea\\n\\nTry the thing.'\n" +
+        "  swarm files write Sleep --content-file draft.md --force\n" +
+        "  swarm files write 'Daily/2026-08-03' <<'EOF'\n" +
         "  # Today\n" +
         "  EOF",
     )
@@ -4962,7 +4966,7 @@ withVaultOption(
     const target = await targetNote(ctx, notePath);
     if (target.exists && !options.force) {
       throw new VaultCliError(
-        `${target.path} already exists. Pass --force to replace it, or use: cast files edit ${target.path} --old … --new …`,
+        `${target.path} already exists. Pass --force to replace it, or use: swarm files edit ${target.path} --old … --new …`,
       );
     }
     const body = await bodyFromOptions(options);
@@ -4996,9 +5000,9 @@ withVaultOption(
         "both without touching the file — include more surrounding text to make\n" +
         "the match unique rather than letting a guess corrupt the note.\n\n" +
         "Examples:\n" +
-        "  cast files edit Sleep --old 'bed at 11' --new 'bed at 10'\n" +
-        "  cast files edit Sleep --append '## Tonight\\n\\n- lights out early'\n" +
-        "  cast files edit Sleep --prepend '> Reviewed 2026-08-03'",
+        "  swarm files edit Sleep --old 'bed at 11' --new 'bed at 10'\n" +
+        "  swarm files edit Sleep --append '## Tonight\\n\\n- lights out early'\n" +
+        "  swarm files edit Sleep --prepend '> Reviewed 2026-08-03'",
     )
     .argument("<path>", "Note path or name")
     .option(
@@ -5063,19 +5067,19 @@ withVaultOption(
       "Move a note to the trash\n\n" +
         "The note goes to the OS trash (or the folder's own .trash when that is on\n" +
         "another volume), never an unlink — exactly what deleting from the app\n" +
-        "does. To unregister a whole folder instead, use: cast files forget\n\n" +
+        "does. To unregister a whole folder instead, use: swarm files forget\n\n" +
         "Examples:\n" +
-        "  cast files rm 'Inbox/Old Idea'",
+        "  swarm files rm 'Inbox/Old Idea'",
     )
     .argument("<path>", "Note path or name")
     .option("--json", "Output as JSON"),
 ).action(async (notePath: string, options: any) =>
   runVault(async () => {
-    // The old spelling of `cast files forget`. Refuse rather than reinterpret:
+    // The old spelling of `swarm files forget`. Refuse rather than reinterpret:
     // someone typing a vault root here meant to unregister, not to delete.
     if (findVault(CONFIG_DIR, notePath)) {
       throw new VaultCliError(
-        `"${notePath}" is a registered folder. To unregister it: cast files forget ${notePath}`,
+        `"${notePath}" is a registered folder. To unregister it: swarm files forget ${notePath}`,
       );
     }
     const ctx = await openVault(CONFIG_DIR, options.vault);
@@ -5108,8 +5112,8 @@ withVaultOption(
         "app's rename builds. A link whose text no longer matches the file on\n" +
         "disk is skipped rather than rewritten blind, and reported.\n\n" +
         "Examples:\n" +
-        "  cast files mv Sleep 'Areas/Health/Sleep'\n" +
-        "  cast files mv Sleep Rest --no-rewrite-links",
+        "  swarm files mv Sleep 'Areas/Health/Sleep'\n" +
+        "  swarm files mv Sleep Rest --no-rewrite-links",
     )
     .argument("<from>", "Note path or name")
     .argument("<to>", "New path or name")
@@ -5162,8 +5166,8 @@ withVaultOption(
         "this note lives in some other file, and nothing short of reading them\n" +
         "all can know which. A few thousand notes takes tens of milliseconds.\n\n" +
         "Examples:\n" +
-        "  cast files links Sleep\n" +
-        "  cast files links Sleep --json",
+        "  swarm files links Sleep\n" +
+        "  swarm files links Sleep --json",
     )
     .argument("<path>", "Note path or name")
     .option("--json", "Output as JSON"),
@@ -5241,8 +5245,8 @@ withVaultOption(
         "opens it in whichever folder the reader has open. With several folders\n" +
         "registered, say which one alongside the link.\n\n" +
         "Examples:\n" +
-        "  cast files open Sleep\n" +
-        "  cast files open Sleep --line 42",
+        "  swarm files open Sleep\n" +
+        "  swarm files open Sleep --line 42",
     )
     .argument("<path>", "Note path or name")
     .option("--line <n>", "Anchor the link at a line")
@@ -5272,8 +5276,8 @@ program
       "or one shared with a team you're in). With one argument, renames the\n" +
       "CURRENT session.\n\n" +
       "Examples:\n" +
-      '  cast rename jx7c6zk "Decide: dedupe policy for cold sends"\n' +
-      '  cast rename "Fix flaky auth test"     # current session',
+      '  swarm rename jx7c6zk "Decide: dedupe policy for cold sends"\n' +
+      '  swarm rename "Fix flaky auth test"     # current session',
   )
   .argument(
     "<sessionOrTitle>",
@@ -5288,7 +5292,7 @@ program
       title = sessionOrTitle;
       if (!session) {
         console.error(
-          'No session detected — pass one explicitly: cast rename jx7c6zk "New title"',
+          'No session detected — pass one explicitly: swarm rename jx7c6zk "New title"',
         );
         process.exit(1);
       }
@@ -5299,9 +5303,9 @@ program
     );
   });
 
-// ── cast label ────────────────────────────────────────────────────────────────
+// ── swarm label ────────────────────────────────────────────────────────────────
 // Labels are personal filing: a session is filed under at most ONE label, which
-// you can then filter by (cast sessions/feed/search --label <name>). The catalog
+// you can then filter by (swarm sessions/feed/search --label <name>). The catalog
 // and the filing live server-side (inbox_buckets / bucket_assignments), shared
 // with the web sessions panel.
 const labelCmd = program
@@ -5309,15 +5313,15 @@ const labelCmd = program
   .alias("labels")
   .description(
     "Manage personal session labels\n\n" +
-      "A label is a name you file sessions under, then filter by (cast sessions\n" +
+      "A label is a name you file sessions under, then filter by (swarm sessions\n" +
       "--label <name>). Filing is exclusive — a session carries at most one label.\n" +
       "Labels are personal; teammates never see yours.\n\n" +
       "Examples:\n" +
-      '  cast label set api jx7c6zk     # file a session under "api" (creates it if new)\n' +
-      "  cast label set api             # …file the CURRENT session\n" +
-      "  cast label ls                  # my labels with session counts\n" +
-      "  cast label clear jx7c6zk       # remove a session's label\n" +
-      '  cast label rm api              # delete the "api" label',
+      '  swarm label set api jx7c6zk     # file a session under "api" (creates it if new)\n' +
+      "  swarm label set api             # …file the CURRENT session\n" +
+      "  swarm label ls                  # my labels with session counts\n" +
+      "  swarm label clear jx7c6zk       # remove a session's label\n" +
+      '  swarm label rm api              # delete the "api" label',
   )
   .showHelpAfterError(true);
 
@@ -5340,7 +5344,7 @@ function resolveLabelSession(session: string | undefined): string {
   const sess = session || detectCurrentSessionId();
   if (!sess) {
     console.error(
-      "No session given and none detected — pass a session short ID (e.g. cast label set api jx7c6zk)",
+      "No session given and none detected — pass a session short ID (e.g. swarm label set api jx7c6zk)",
     );
     process.exit(1);
   }
@@ -5458,7 +5462,7 @@ function resolveOwnerTarget(
   if (!r.ok) {
     console.error(
       `No session detected, so "${r.member}" has no session to apply to — ` +
-        `pass one explicitly (e.g. cast ${cmd} jx7c6zk ${r.member})`,
+        `pass one explicitly (e.g. swarm ${cmd} jx7c6zk ${r.member})`,
     );
     process.exit(1);
   }
@@ -5475,8 +5479,8 @@ program
       "An owner is distinct from whose account RUNS the session, and from which\n" +
       "DEVICE it runs on — all three move independently. An agent account (e.g. a\n" +
       "bot on a shared machine) can park a session on a human reviewer; it then\n" +
-      "surfaces in the OWNER's inbox (web NEEDS YOU + cast sessions/feed) marked\n" +
-      "with who runs it. Owners reply with cast send or the web composer.\n\n" +
+      "surfaces in the OWNER's inbox (web NEEDS YOU + swarm sessions/feed) marked\n" +
+      "with who runs it. Owners reply with swarm send or the web composer.\n\n" +
       "Ownership decides whose inbox it is in. A session you run but own no part\n" +
       "of leaves your inbox and stops notifying you, whatever state it is in; name\n" +
       "its id to read it anyway. An owned session stays in the owner's inbox with\n" +
@@ -5485,12 +5489,12 @@ program
       "You can own any session you can see in the feed (your own, or one shared\n" +
       "with a team you're in). Scripts should pass an exact email.\n\n" +
       "Examples:\n" +
-      "  cast own jx7c6zk jason@example.com   # hand off to a teammate (notifies them)\n" +
-      "  cast own jason@example.com           # …hand off the CURRENT session\n" +
-      "  cast own jx7c6zk                     # claim it yourself\n" +
-      "  cast owners jx7c6zk                  # who owns it\n" +
-      "  cast disown jx7c6zk                  # step off it yourself\n" +
-      "  cast disown jx7c6zk --all            # clear every owner",
+      "  swarm own jx7c6zk jason@example.com   # hand off to a teammate (notifies them)\n" +
+      "  swarm own jason@example.com           # …hand off the CURRENT session\n" +
+      "  swarm own jx7c6zk                     # claim it yourself\n" +
+      "  swarm owners jx7c6zk                  # who owns it\n" +
+      "  swarm disown jx7c6zk                  # step off it yourself\n" +
+      "  swarm disown jx7c6zk --all            # clear every owner",
   )
   .argument(
     "<session_or_member>",
@@ -5515,7 +5519,7 @@ program
 program
   .command("disown")
   .description(
-    "Remove an owner from a session — defaults to you (see: cast own)",
+    "Remove an owner from a session — defaults to you (see: swarm own)",
   )
   .argument(
     "<session_or_member>",
@@ -5566,7 +5570,7 @@ program
 program
   .command("owners")
   .description(
-    "List a session's owners — whose inboxes it sits in (see: cast own)",
+    "List a session's owners — whose inboxes it sits in (see: swarm own)",
   )
   .argument(
     "<session_id>",
@@ -5595,7 +5599,7 @@ program
       "runs under a teammate's account, account follows device — it then runs and\n" +
       "bills under YOUR account, while the original author is preserved. You can\n" +
       "pull any session you run or own, or any session visible to your team.\n\n" +
-      "  cast pull jx7c6zk    # run this session on this machine",
+      "  swarm pull jx7c6zk    # run this session on this machine",
   )
   .argument(
     "<session_id>",
@@ -5629,18 +5633,18 @@ const accountsCmd = program
       "sessions keep their old account until restarted, and --continue on use restarts\n" +
       "the ones blocked on a usage limit.\n\n" +
       "Examples:\n" +
-      "  cast accounts ls                  # the saved profiles, ● where sessions run\n" +
-      '  cast accounts save work           # save the account logged in now as "work"\n' +
-      '  cast accounts use personal        # switch this machine to the "personal" profile\n' +
-      "  cast accounts use personal --continue   # ...and restart the limit-blocked sessions on it\n" +
-      "  cast usage                        # the active account's limit windows",
+      "  swarm accounts ls                  # the saved profiles, ● where sessions run\n" +
+      '  swarm accounts save work           # save the account logged in now as "work"\n' +
+      '  swarm accounts use personal        # switch this machine to the "personal" profile\n' +
+      "  swarm accounts use personal --continue   # ...and restart the limit-blocked sessions on it\n" +
+      "  swarm usage                        # the active account's limit windows",
   );
 
 accountsCmd
   .command("ls")
   .alias("list")
   .description(
-    "List saved account profiles (usage per account: cast usage --all)",
+    "List saved account profiles (usage per account: swarm usage --all)",
   )
   .option(
     "--json",
@@ -5665,7 +5669,7 @@ accountsCmd
       }
       if (profiles.length === 0) {
         console.log(
-          `${c.dim}No saved profiles. Save the current login with:${c.reset} cast accounts save <name>`,
+          `${c.dim}No saved profiles. Save the current login with:${c.reset} swarm accounts save <name>`,
         );
         return;
       }
@@ -5703,10 +5707,10 @@ accountsCmd
               ? ` ${c.yellow}· token expired — mint again from Settings${c.reset}`
               : ` ${c.dim}· token, ${Math.ceil((setup.expires_at - Date.now()) / 86400000)}d left${c.reset}`
             : p.login_expired_at
-              ? ` ${c.yellow}· login expired — cast accounts signin ${p.name}${c.reset}`
+              ? ` ${c.yellow}· login expired — swarm accounts signin ${p.name}${c.reset}`
               : launch
                 ? launch.expires_at <= Date.now()
-                  ? ` ${c.yellow}· refresh lifetime over — cast accounts signin ${p.name}${c.reset}`
+                  ? ` ${c.yellow}· refresh lifetime over — swarm accounts signin ${p.name}${c.reset}`
                   : ` ${c.dim}· sessions${c.reset}`
                 : "";
         const reserved = p.reserved_for
@@ -5802,7 +5806,7 @@ accountsCmd
       const config = readConfig() || {};
       if (config.limits_enabled === undefined && listProfiles().length >= 2) {
         console.log(
-          `${c.dim}  tip: cast install limits tells your agents to keep working through usage limits${c.reset}`,
+          `${c.dim}  tip: swarm install limits tells your agents to keep working through usage limits${c.reset}`,
         );
       }
     } catch (err) {
@@ -5950,7 +5954,7 @@ accountsCmd
           `${c.green}✓${c.reset} token stored for ${c.cyan}${name}${c.reset} (${file}, expires ${new Date(info.expires_at).toISOString().slice(0, 10)})`,
         );
         console.log(
-          `${c.dim}  launch on it: cast spawn --account ${name} "<task>"${c.reset}`,
+          `${c.dim}  launch on it: swarm spawn --account ${name} "<task>"${c.reset}`,
         );
       }
     } catch (err) {
@@ -6226,16 +6230,16 @@ accountsCmd
     );
     if (bad.length > 0 && !options.fix) {
       console.log(
-        `\n${c.dim}Repair with:${c.reset} cast accounts verify --fix`,
+        `\n${c.dim}Repair with:${c.reset} swarm accounts verify --fix`,
       );
       console.log(
-        `${c.dim}Then log into each emptied account once (claude /login) and:${c.reset} cast accounts save <name>`,
+        `${c.dim}Then log into each emptied account once (claude /login) and:${c.reset} swarm accounts save <name>`,
       );
     } else if (
       bad.some((r) => r.repair === "dropped-credential" || r.repair === "moved")
     ) {
       console.log(
-        `\n${c.dim}Emptied profiles need one login each:${c.reset} claude /login ${c.dim}then${c.reset} cast accounts save <name>`,
+        `\n${c.dim}Emptied profiles need one login each:${c.reset} claude /login ${c.dim}then${c.reset} swarm accounts save <name>`,
       );
     }
     await publishAccountsInventory();
@@ -6243,7 +6247,7 @@ accountsCmd
 
 accountsCmd
   .command("usage")
-  .description("Alias of `cast usage`")
+  .description("Alias of `swarm usage`")
   .option(
     "--all",
     "One row per saved account: each window's percent and reset, and whether auto-switch could land there",
@@ -6278,7 +6282,7 @@ codexAccountsCmd
   .option("--yes", "skip the confirmation")
   .action(async (options: any) => {
     // Loaded here rather than at the top of index.ts: this is one command's
-    // worth of reach, and every other verb — `cast --help`, `cast send`, a
+    // worth of reach, and every other verb — `swarm --help`, `swarm send`, a
     // typo — was parsing it. bench/bootGraph.guard.test.ts holds the number.
     const { resolveCodexAccount, CodexAccountError } =
       await import("./codexAccounts.js");
@@ -6395,7 +6399,7 @@ codexAccountsCmd
 program
   .command("start")
   .description(
-    "Start the background daemon that watches and syncs agent sessions (cast restart restarts it)",
+    "Start the background daemon that watches and syncs agent sessions (swarm restart restarts it)",
   )
   .option(
     "--wait",
@@ -6545,7 +6549,7 @@ async function attachToManagedPane(
     console.log(
       `${c.yellow}!${c.reset} No pane came up within ${Math.round(opts.timeoutMs / 1000)}s.`,
     );
-    console.log(`  ${c.dim}Check the daemon:${c.reset} cast status`);
+    console.log(`  ${c.dim}Check the daemon:${c.reset} swarm status`);
     console.log(`  ${c.dim}Then retry:${c.reset} ${opts.retryCmd}`);
     process.exit(1);
   }
@@ -6568,7 +6572,7 @@ function attachTimeoutMs(timeout?: string): number {
 }
 
 /**
- * `cast resume <session> --tmux` — bring a session up in the pane the web
+ * `swarm resume <session> --tmux` — bring a session up in the pane the web
  * session is attached to, and put this terminal on it.
  *
  * Nothing is killed. If the agent is already alive the daemon hands back its
@@ -6595,12 +6599,12 @@ async function resumeSessionIntoPane(
   // No freshness bound: a session that never died keeps the pane it is in.
   await attachToManagedPane(result, {
     timeoutMs: attachTimeoutMs(options.timeout),
-    retryCmd: `cast resume ${result.short_id} --tmux`,
+    retryCmd: `swarm resume ${result.short_id} --tmux`,
   });
 }
 
 /**
- * `cast restart <session>` — restart a session's AGENT (the daemon form takes no
+ * `swarm restart <session>` — restart a session's AGENT (the daemon form takes no
  * argument). Same backend as the web header's "Restart session".
  */
 async function restartSessionAgent(
@@ -6633,14 +6637,14 @@ async function restartSessionAgent(
     );
   }
   if (!options.tmux) {
-    console.log(`${c.dim}Watch it:${c.reset} cast read ${result.short_id}`);
+    console.log(`${c.dim}Watch it:${c.reset} swarm read ${result.short_id}`);
     return;
   }
 
   await attachToManagedPane(result, {
     timeoutMs: attachTimeoutMs(options.timeout),
     newerThanSec: requestedAtSec,
-    retryCmd: `cast restart ${result.short_id} --tmux`,
+    retryCmd: `swarm restart ${result.short_id} --tmux`,
   });
 }
 
@@ -6671,13 +6675,13 @@ program
   .addHelpText(
     "after",
     "\nExamples:\n" +
-      "  cast restart --wait           # restart the daemon (updating it first), wait until connected\n" +
-      "  cast restart jx7c6zk          # restart that session's agent\n" +
-      "  cast restart jx7c6zk --tmux   # ...and attach to the pane it comes up in\n\n" +
+      "  swarm restart --wait           # restart the daemon (updating it first), wait until connected\n" +
+      "  swarm restart jx7c6zk          # restart that session's agent\n" +
+      "  swarm restart jx7c6zk --tmux   # ...and attach to the pane it comes up in\n\n" +
       'With a session ID this does what the web header\'s "Restart session" does: the\n' +
       "daemon stops the agent, DISCARDING what it was doing, then resumes the transcript\n" +
-      "in a fresh pane (the pair to cast kill <session>). To attach without disturbing\n" +
-      "it, use cast resume <session> --tmux. The pane --tmux attaches to is the one the\n" +
+      "in a fresh pane (the pair to swarm kill <session>). To attach without disturbing\n" +
+      "it, use swarm resume <session> --tmux. The pane --tmux attaches to is the one the\n" +
       "web session shows, so what you type and what the browser shows are one terminal.",
   )
   .action(async (session: string | undefined, options: any) => {
@@ -6687,7 +6691,7 @@ program
     }
     if (options.tmux || options.repair) {
       console.error(
-        "--tmux and --repair restart a session: pass the session ID (cast restart jx7c6zk --tmux)",
+        "--tmux and --repair restart a session: pass the session ID (swarm restart jx7c6zk --tmux)",
       );
       process.exit(1);
     }
@@ -6703,7 +6707,7 @@ program
         const config = readConfig() || {};
         await refreshEnabledSnippets(config);
         console.log(`Updated to v${available}`);
-        // A daemon started while the update ran (another cast command's
+        // A daemon started while the update ran (another swarm command's
         // auto-start) runs the old code: stop it so the new one starts.
         if (getDaemonPid()) stopDaemon();
       } else {
@@ -6725,23 +6729,23 @@ program
 const daemonCmd = program
   .command("daemon")
   .description(
-    "The background daemon's local terminal token (start, stop and restart are top-level: cast restart)",
+    "The background daemon's local terminal token (start, stop and restart are top-level: swarm restart)",
   );
 
 daemonCmd
   .command("rotate-token")
   .description(
-    "Replace the terminal token the daemon keeps in ~/.codecast/loopback-identity.json, and restart the daemon",
+    "Replace the terminal token the daemon keeps in ~/.swarm/loopback-identity.json, and restart the daemon",
   )
   .addHelpText(
     "after",
     "\nThe token authorizes the loopback WebSocket that the web's integrated terminal\n" +
       "and the browser watch panel connect to. It survives restarts, so rotate it if a\n" +
       "copy of that file may have leaked. Open terminal panels reconnect on their next probe.\n" +
-      "Start, stop and restart the daemon itself with cast start, cast stop and cast restart.",
+      "Start, stop and restart the daemon itself with swarm start, swarm stop and swarm restart.",
   )
   .action(async () => {
-    // Imported lazily: no other cast command should pay for this module.
+    // Imported lazily: no other swarm command should pay for this module.
     const { rotateIdentityToken, identityFile } =
       await import("./loopbackIdentity.js");
     const rotated = rotateIdentityToken(CONFIG_DIR);
@@ -6815,7 +6819,7 @@ program
   .action(async (options) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
 
@@ -6944,7 +6948,7 @@ program
       updateSyncRecord(s.filePath, { conversationId: undefined });
     }
     console.log(
-      `\nCleared cached conversation IDs for ${stuck.length} file${stuck.length === 1 ? "" : "s"}. Restart the daemon (cast restart) so it re-resolves on the next sync pass.`,
+      `\nCleared cached conversation IDs for ${stuck.length} file${stuck.length === 1 ? "" : "s"}. Restart the daemon (swarm restart) so it re-resolves on the next sync pass.`,
     );
   });
 
@@ -6962,7 +6966,7 @@ program
   .action(async (options) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
 
@@ -7084,7 +7088,7 @@ program
     if (options.reconcile) {
       const config = readConfig();
       if (!config?.auth_token || !config?.convex_url) {
-        console.log(fmt.error("  Not authenticated. Run 'cast auth' first."));
+        console.log(fmt.error("  Not authenticated. Run 'swarm auth' first."));
         console.log("");
         return;
       }
@@ -7190,7 +7194,7 @@ program
         );
       }
       console.log(
-        `      ${fmt.muted("Use")} ${fmt.cmd("cast health --clear-dropped")} ${fmt.muted("to clear")}`,
+        `      ${fmt.muted("Use")} ${fmt.cmd("swarm health --clear-dropped")} ${fmt.muted("to clear")}`,
       );
     }
     console.log("");
@@ -7380,7 +7384,7 @@ program
       row("Last run", fmt.muted("never"), 2);
     }
     console.log(
-      `      ${fmt.muted("Use")} ${fmt.cmd("cast health --reconcile")} ${fmt.muted("to run now")}`,
+      `      ${fmt.muted("Use")} ${fmt.cmd("swarm health --reconcile")} ${fmt.muted("to run now")}`,
     );
     console.log("");
 
@@ -7419,11 +7423,11 @@ with no project given, all of them. Without that file, the tsconfig nearest this
 A project can also be a directory or a tsconfig path. One watcher serves every session on the
 tree and re-checks only what changed, so an answer takes seconds.
 
-  cast check                            every project
-  cast check cli web                    two projects by name
-  cast check cli --fresh                restart the watcher first (it reports errors not on disk)
-  cast check --changed-since origin/main
-  cast check-status                     the watchers on this machine and their learned sizes
+  swarm check                            every project
+  swarm check cli web                    two projects by name
+  swarm check cli --fresh                restart the watcher first (it reports errors not on disk)
+  swarm check --changed-since origin/main
+  swarm check-status                     the watchers on this machine and their learned sizes
 
 Exit codes: 0 clean, 1 type errors, 2 unknown project. The rest mean the tool failed and the
 code has no verdict yet: 70 a watcher died, ran out of memory or did not start; 75 the queue
@@ -7546,7 +7550,7 @@ Whenever a failure has a next action, the last stderr line is "cast: hint: <next
 program
   .command("check-watch <root> <project> <tsconfig>", { hidden: true })
   .description(
-    "Run one typecheck watcher in the foreground (internal; `cast check` starts these detached)",
+    "Run one typecheck watcher in the foreground (internal; `swarm check` starts these detached)",
   )
   .action(async (root: string, project: string, tsconfig: string) => {
     const { runWatcher } = await import("./check.js");
@@ -7599,7 +7603,7 @@ program
       "The round-trip goes transcript, server, message delivery, tmux inject and echo back, " +
       "with a throwaway stand-in agent (no Claude tokens, no browser), and cleans up after " +
       "itself. Exit code 0 means the whole loop worked. For a quick look without the " +
-      "round-trip: cast status, or cast doctor --no-e2e.",
+      "round-trip: swarm status, or swarm doctor --no-e2e.",
   )
   .option(
     "--no-e2e",
@@ -7674,7 +7678,7 @@ function requireAuthedConfig(): Config & {
 } {
   const config = readConfig();
   if (!config?.auth_token || !config?.convex_url) {
-    console.error("Not authenticated. Run: cast auth");
+    console.error("Not authenticated. Run: swarm auth");
     process.exit(1);
   }
   return config as Config & { auth_token: string; convex_url: string };
@@ -7699,14 +7703,14 @@ function doctorDeps(
 }
 
 // The command surface, read off the tree commander dispatches against, so an
-// agent discovers `cast` from the binary instead of from prose that drifts.
+// agent discovers `swarm` from the binary instead of from prose that drifts.
 // The one caller of activateAllGroups: the dump has to describe every lazy
 // group, and no ordinary run may pay for that. Needs no auth and no daemon —
 // it is in internalCmds below for that reason. ct-49547.
 program
   .command("agent-context")
   .description(
-    "Print every cast command as JSON: paths, aliases, flags, arguments, and which are destructive",
+    "Print every swarm command as JSON: paths, aliases, flags, arguments, and which are destructive",
   )
   .option("--json", "Print the full machine-readable command surface")
   .action(async (options: { json?: boolean }) => {
@@ -7769,7 +7773,7 @@ program
       const entry = path.join(srcDir, "index.ts");
       if (!fs.existsSync(entry)) {
         console.error(
-          "cast bench boot reads the source tree; run it from a checkout (bun run src/main.ts bench boot)",
+          "swarm bench boot reads the source tree; run it from a checkout (bun run src/main.ts bench boot)",
         );
         process.exit(1);
       }
@@ -7806,7 +7810,7 @@ program
     const deps = doctorDeps(requireAuthedConfig());
     if (deps.getDaemonPid() === null) {
       console.error(
-        "no live daemon to measure; the bench never boots one (`cast start`)",
+        "no live daemon to measure; the bench never boots one (`swarm start`)",
       );
       process.exit(1);
     }
@@ -7839,7 +7843,7 @@ const syncCommand = program
   .description(
     "Bare: upload this machine's unsynced conversations now. With a verb: keep a cloud session's folder in step with the laptop",
   )
-  // An unknown verb (`cast sync ls`) is an error, never the bare upload.
+  // An unknown verb (`swarm sync ls`) is an error, never the bare upload.
   .action(async (_options: unknown, cmd: Command) => {
     const stray = cmd.args[0];
     if (stray) {
@@ -7848,7 +7852,7 @@ const syncCommand = program
         stray,
       ]);
       console.error(
-        `error: unknown command '${stray}'${next ? `\n${next}` : ""}\nRun 'cast sync --help' for its commands; bare cast sync uploads unsynced conversations.`,
+        `error: unknown command '${stray}'${next ? `\n${next}` : ""}\nRun 'swarm sync --help' for its commands; bare swarm sync uploads unsynced conversations.`,
       );
       process.exit(1);
     }
@@ -7856,7 +7860,7 @@ const syncCommand = program
   });
 registerSyncVerbs(syncCommand);
 
-// Every key `cast config` reads and writes: the plain settable ones, then the
+// Every key `swarm config` reads and writes: the plain settable ones, then the
 // ones with their own setter below. The help and the unknown-key error both
 // read this list, so they cannot disagree.
 const CONFIG_SETTABLE_KEYS = [
@@ -7894,16 +7898,16 @@ program
   .description(
     "View or set this machine's CLI settings\n\n" +
       "Examples:\n" +
-      "  cast config                    # View all configuration\n" +
-      "  cast config excluded_paths     # View specific setting\n" +
-      '  cast config excluded_paths "**/node_modules/**"  # Set value\n' +
-      "  cast config set subagents.per_session 6   # workers one session runs at once (default 0: no limit)\n" +
-      "  cast config set subagents.per_machine 30  # workers this machine runs at once (default 24)\n" +
-      "  cast config set check.reserve_gb 24       # memory typecheck watchers leave for everything else (default 8 GB or 20% of RAM, whichever is more)\n" +
-      "  cast config set check.per_machine 8       # at most this many typecheck watchers (default 16; fewer when memory is short)\n" +
-      "  cast config set interactive_jobs.per_machine 4  # commands run as Interactive jobs at once (default 8)\n" +
-      '  cast config set flow.device <machine>     # cast flow run places runs on this machine of yours ("here" keeps them local)\n' +
-      "  cast config set flow.device.<owner>/<repo> <machine>  # the same for one repository",
+      "  swarm config                    # View all configuration\n" +
+      "  swarm config excluded_paths     # View specific setting\n" +
+      '  swarm config excluded_paths "**/node_modules/**"  # Set value\n' +
+      "  swarm config set subagents.per_session 6   # workers one session runs at once (default 0: no limit)\n" +
+      "  swarm config set subagents.per_machine 30  # workers this machine runs at once (default 24)\n" +
+      "  swarm config set check.reserve_gb 24       # memory typecheck watchers leave for everything else (default 8 GB or 20% of RAM, whichever is more)\n" +
+      "  swarm config set check.per_machine 8       # at most this many typecheck watchers (default 16; fewer when memory is short)\n" +
+      "  swarm config set interactive_jobs.per_machine 4  # commands run as Interactive jobs at once (default 8)\n" +
+      '  swarm config set flow.device <machine>     # swarm flow run places runs on this machine of yours ("here" keeps them local)\n' +
+      "  swarm config set flow.device.<owner>/<repo> <machine>  # the same for one repository",
   )
   .argument(
     "[key]",
@@ -7914,7 +7918,7 @@ program
   .allowExcessArguments()
   .action(async (rawKey, rawValue, _options, cmd) => {
     const { MACHINE_CAPS, machineCap } = await import("./machineCaps.js");
-    // `cast config set <key> <value>` reads the same as `cast config <key> <value>`.
+    // `swarm config set <key> <value>` reads the same as `swarm config <key> <value>`.
     const verb = rawKey === "set" || rawKey === "get";
     const key = verb ? rawValue : rawKey;
     const value = verb ? (cmd.args as string[])[2] : rawValue;
@@ -7996,7 +8000,7 @@ program
           }
         }
       } else {
-        console.log("  (no configuration found - run 'cast setup')");
+        console.log("  (no configuration found - run 'swarm setup')");
       }
       return;
     }
@@ -8017,10 +8021,10 @@ program
         ) {
           console.log("No agent default params configured.");
           console.log(
-            "\nUsage: cast config agent <agent> --<flag> <value> [--<flag> <value> ...]",
+            "\nUsage: swarm config agent <agent> --<flag> <value> [--<flag> <value> ...]",
           );
-          console.log("  cast config agent claude --effort max");
-          console.log("  cast config agent claude --effort max --model opus");
+          console.log("  swarm config agent claude --effort max");
+          console.log("  swarm config agent claude --effort max --model opus");
           return;
         }
         for (const [agent, params] of Object.entries(allParams)) {
@@ -8122,7 +8126,7 @@ program
       return;
     }
 
-    // The queue limits: whole numbers, one shape for every queue (cast queue
+    // The queue limits: whole numbers, one shape for every queue (swarm queue
     // shows them all). Workers are capped per session and per machine by the
     // server; typecheck watchers and Interactive jobs per machine by this CLI.
     const capKey =
@@ -8155,7 +8159,7 @@ program
       return;
     }
 
-    // Where cast flow run places its runs (workflow/placedChange.ts): flow.device for every repository,
+    // Where swarm flow run places its runs (workflow/placedChange.ts): flow.device for every repository,
     // flow.device.<owner>/<name> for one. "none" clears it; "here" keeps runs on the machine that starts them.
     if (key === "flow.device" || key?.startsWith("flow.device.")) {
       const repo =
@@ -8191,7 +8195,7 @@ program
       return;
     }
 
-    // The memory typecheck watchers leave for everything else (watcherMemory.ts); cast check-status shows the budget it makes.
+    // The memory typecheck watchers leave for everything else (watcherMemory.ts); swarm check-status shows the budget it makes.
     if (key === "check.reserve_gb") {
       const { budgetBytes, fmtGb, reserveBytes, RESERVE_ENV } =
         await import("./watcherMemory.js");
@@ -8473,12 +8477,12 @@ program
   .command("sync-settings")
   .description(
     "Pick, in an interactive menu, which projects sync and which team each shares with\n\n" +
-      "It needs a terminal to answer it. From a script or an agent use cast sharing,\n" +
-      "which does the same with arguments: cast sharing share <folder> --team <team>\n\n" +
+      "It needs a terminal to answer it. From a script or an agent use swarm sharing,\n" +
+      "which does the same with arguments: swarm sharing share <folder> --team <team>\n\n" +
       "Examples:\n" +
-      "  cast sync-settings           # Interactive project and team configuration\n" +
-      "  cast sync-settings --all     # Sync all projects\n" +
-      "  cast sync-settings --show    # Show current settings only",
+      "  swarm sync-settings           # Interactive project and team configuration\n" +
+      "  swarm sync-settings --all     # Sync all projects\n" +
+      "  swarm sync-settings --show    # Show current settings only",
   )
   .option("--all", "Sync all projects")
   .option("--show", "Show current settings without prompting")
@@ -8486,7 +8490,7 @@ program
     const config = readConfig();
 
     if (!config?.auth_token) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
 
@@ -8858,11 +8862,11 @@ program
 
     if (hasTeams) {
       console.log(
-        `${fmt.muted("Tip: Use")} cast teams map <path> <team> ${fmt.muted("to map projects directly.")}`,
+        `${fmt.muted("Tip: Use")} swarm teams map <path> <team> ${fmt.muted("to map projects directly.")}`,
       );
     } else {
       console.log(
-        `${fmt.muted("Tip: Create or join a team at")} ${fmt.accent("codecast.sh/settings/team")}`,
+        `${fmt.muted("Tip: Create or join a team at")} ${fmt.accent("swarm.littlebird.ai/settings/team")}`,
       );
     }
   });
@@ -8873,13 +8877,13 @@ program
   .description(
     "Your teams, their people, and which directories share with them\n\n" +
       "Examples:\n" +
-      "  cast teams                      # List your teams\n" +
-      '  cast teams members [team]       # The team\'s people and their @handles (message one: cast chat dm)\n  cast team focus "<words>"      # Who decides for which areas: "Sam: deals, intros; Jo: desk" (--dry-run previews)\n' +
-      "  cast teams mappings             # Show directory-to-team mappings\n" +
-      "  cast teams map <path> <team>    # Share a directory with a team (asks about past sessions)\n" +
-      "  cast teams map <path> <team> --new-only   # Share sessions from today on\n" +
-      "  cast teams lock <path>          # Never share: no rule can share the folder\n" +
-      "  cast teams unmap <path>         # Remove a directory mapping or a lock",
+      "  swarm teams                      # List your teams\n" +
+      '  swarm teams members [team]       # The team\'s people and their @handles (message one: swarm chat dm)\n  swarm team focus "<words>"      # Who decides for which areas: "Sam: deals, intros; Jo: desk" (--dry-run previews)\n' +
+      "  swarm teams mappings             # Show directory-to-team mappings\n" +
+      "  swarm teams map <path> <team>    # Share a directory with a team (asks about past sessions)\n" +
+      "  swarm teams map <path> <team> --new-only   # Share sessions from today on\n" +
+      "  swarm teams lock <path>          # Never share: no rule can share the folder\n" +
+      "  swarm teams unmap <path>         # Remove a directory mapping or a lock",
   )
   .argument(
     "[action]",
@@ -8923,7 +8927,7 @@ program
         !["members", "people", "mappings"].includes(action)
       ) {
         console.error(
-          `cast teams ${action} has no --json output; it prints what it changed. --json reads: cast teams, cast teams members, cast teams mappings`,
+          `swarm teams ${action} has no --json output; it prints what it changed. --json reads: swarm teams, swarm teams members, swarm teams mappings`,
         );
         process.exit(1);
       }
@@ -8945,7 +8949,7 @@ program
       ];
       const unknownAction = unknownActionError("teams", action, TEAM_ACTIONS, {
         shown: ["members", "focus", "mappings", "map", "lock", "unmap"],
-        bare: "omit it to list your teams; cast sharing is the fuller sharing view",
+        bare: "omit it to list your teams; swarm sharing is the fuller sharing view",
       });
       if (unknownAction) {
         console.error(unknownAction);
@@ -8953,7 +8957,7 @@ program
       }
       const config = readConfig();
       if (!config?.auth_token) {
-        console.error("Not authenticated. Run: cast auth");
+        console.error("Not authenticated. Run: swarm auth");
         process.exit(1);
       }
 
@@ -8980,7 +8984,7 @@ program
         if (teams.length === 0) {
           console.log("\nYou are not a member of any teams.");
           console.log(
-            `\n${fmt.muted("Create or join a team at")} ${fmt.accent("codecast.sh/settings/team")}`,
+            `\n${fmt.muted("Create or join a team at")} ${fmt.accent("swarm.littlebird.ai/settings/team")}`,
           );
           return;
         }
@@ -9006,7 +9010,7 @@ program
           );
         }
         console.log(
-          `\n${fmt.muted("A team is named by its name wherever --team is taken. People: cast teams members <team>. Folders: cast sharing.")}`,
+          `\n${fmt.muted("A team is named by its name wherever --team is taken. People: swarm teams members <team>. Folders: swarm sharing.")}`,
         );
         return;
       }
@@ -9025,7 +9029,7 @@ program
         const ws = await readWorkspace(pathArg);
         if (ws.kind !== "team") {
           console.error(
-            `No active team. Name one: cast teams members <team> (${teams.map((t) => t.name).join(", ")})`,
+            `No active team. Name one: swarm teams members <team> (${teams.map((t) => t.name).join(", ")})`,
           );
           process.exit(1);
         }
@@ -9050,7 +9054,7 @@ program
           );
         }
         console.log(
-          `\n${fmt.muted("Message someone:")} cast chat dm @handle "<text>"`,
+          `\n${fmt.muted("Message someone:")} swarm chat dm @handle "<text>"`,
         );
         return;
       }
@@ -9122,7 +9126,7 @@ program
 
       if (action === "map") {
         if (!pathArg || !teamArg) {
-          console.error("Usage: cast teams map <path> <team_id_or_name>");
+          console.error("Usage: swarm teams map <path> <team_id_or_name>");
           process.exit(1);
         }
 
@@ -9153,7 +9157,7 @@ program
 
       if (action === "lock") {
         if (!pathArg) {
-          console.error("Usage: cast teams lock <path>");
+          console.error("Usage: swarm teams lock <path>");
           process.exit(1);
         }
         const absPath = path.resolve(pathArg);
@@ -9169,14 +9173,14 @@ program
           process.exit(1);
         }
         console.log(
-          `${fmt.success(icons.check)} ${getProjectName(absPath)} → ${fmt.accent("Never share")} ${fmt.muted("(no rule can share it; `cast teams unmap` lifts the lock)")}`,
+          `${fmt.success(icons.check)} ${getProjectName(absPath)} → ${fmt.accent("Never share")} ${fmt.muted("(no rule can share it; `swarm teams unmap` lifts the lock)")}`,
         );
         return;
       }
 
       if (action === "unmap") {
         if (!pathArg) {
-          console.error("Usage: cast teams unmap <path>");
+          console.error("Usage: swarm teams unmap <path>");
           process.exit(1);
         }
 
@@ -9229,10 +9233,10 @@ program
   .addHelpText(
     "after",
     "\nExamples:\n" +
-      "  cast logs                     # the last 200 lines\n" +
-      "  cast logs -n 50               # the last 50\n" +
-      "  cast logs -n all | grep ERROR # the whole file, filtered\n" +
-      "  cast logs -f                  # follow it live",
+      "  swarm logs                     # the last 200 lines\n" +
+      "  swarm logs -n 50               # the last 50\n" +
+      "  swarm logs -n all | grep ERROR # the whole file, filtered\n" +
+      "  swarm logs -f                  # follow it live",
   )
   .action((options) => {
     const logFile = path.join(CONFIG_DIR, "daemon.log");
@@ -9240,14 +9244,14 @@ program
     const lines = raw === "all" ? Infinity : Number(raw);
     if (lines !== Infinity && (!Number.isInteger(lines) || lines < 1)) {
       console.error(
-        `-n takes a whole number of lines or all (got "${raw}"). Example: cast logs -n 100`,
+        `-n takes a whole number of lines or all (got "${raw}"). Example: swarm logs -n 100`,
       );
       process.exit(1);
     }
 
     if (!fs.existsSync(logFile)) {
       console.error(
-        `No daemon log at ${logFile}: the daemon has not run on this machine. Start it with cast start.`,
+        `No daemon log at ${logFile}: the daemon has not run on this machine. Start it with swarm start.`,
       );
       process.exit(1);
     }
@@ -9309,16 +9313,16 @@ program
       "--label, --mine, -m, -s and -e are the same as label:, author:me, author:, after: and before:.\n\n" +
       "Time formats: 2024-01-15, yesterday, 7d, 2w, 24h\n\n" +
       "Examples:\n" +
-      "  cast search auth                 # team-wide search\n" +
-      "  cast search auth --mine          # only my sessions\n" +
-      "  cast search auth -m samvit       # specific member\n" +
-      "  cast search auth -g -s 7d        # all teams, last 7 days\n" +
-      "  cast search auth --label api     # only sessions I filed under a label\n" +
-      "  cast search file:src/auth.ts     # which sessions edited this file\n" +
-      "  cast search commit:3f2a91c       # the session behind a commit\n" +
-      '  cast search "pr:482 retry after:7d"  # text inside a pull request\'s sessions\n' +
-      "  cast search auth -l              # one line per session, with its match count\n\n" +
-      'Each match shows its message, not its line: cast read <id> --grep "<text>" lists every\n' +
+      "  swarm search auth                 # team-wide search\n" +
+      "  swarm search auth --mine          # only my sessions\n" +
+      "  swarm search auth -m samvit       # specific member\n" +
+      "  swarm search auth -g -s 7d        # all teams, last 7 days\n" +
+      "  swarm search auth --label api     # only sessions I filed under a label\n" +
+      "  swarm search file:src/auth.ts     # which sessions edited this file\n" +
+      "  swarm search commit:3f2a91c       # the session behind a commit\n" +
+      '  swarm search "pr:482 retry after:7d"  # text inside a pull request\'s sessions\n' +
+      "  swarm search auth -l              # one line per session, with its match count\n\n" +
+      'Each match shows its message, not its line: swarm read <id> --grep "<text>" lists every\n' +
       "message in that session holding the text, with the line numbers a range reads.",
   )
   .argument("<query>", "Search text and operators (min 2 characters)")
@@ -9366,7 +9370,7 @@ program
   .action(async (query, options) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
 
@@ -9455,16 +9459,16 @@ program
       "Use -g to view sessions across all teams.\n\n" +
       "Time formats: 2024-01-15, yesterday, 7d, 2w, 24h\n\n" +
       "Examples:\n" +
-      "  cast feed                    # team feed\n" +
-      "  cast feed --mine             # only my sessions\n" +
-      "  cast feed -m samvit          # specific member\n" +
-      "  cast feed -g                 # all teams\n" +
-      "  cast feed -s 7d              # last 7 days\n" +
-      "  cast feed -q auth            # filter by keyword\n" +
-      "  cast feed --state working    # only sessions the agent is working\n" +
-      "  cast feed --state needs-input # only sessions waiting on a human\n" +
-      "  cast feed --mine -n 5 --json   # my 5 latest, machine-readable\n" +
-      "  cast feed --label api        # only sessions I filed under a label",
+      "  swarm feed                    # team feed\n" +
+      "  swarm feed --mine             # only my sessions\n" +
+      "  swarm feed -m samvit          # specific member\n" +
+      "  swarm feed -g                 # all teams\n" +
+      "  swarm feed -s 7d              # last 7 days\n" +
+      "  swarm feed -q auth            # filter by keyword\n" +
+      "  swarm feed --state working    # only sessions the agent is working\n" +
+      "  swarm feed --state needs-input # only sessions waiting on a human\n" +
+      "  swarm feed --mine -n 5 --json   # my 5 latest, machine-readable\n" +
+      "  swarm feed --label api        # only sessions I filed under a label",
   )
   .option("-g, --global", "Show all sessions (not just current team)")
   .option("--mine", "Show only my sessions")
@@ -9493,7 +9497,7 @@ program
   .action(async (options) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
 
@@ -9575,8 +9579,8 @@ program
       "  LIVENESS: a one-shot snapshot, or -w to stream changes live\n\n" +
       "States answer WHO ACTS NEXT, matching the web inbox. NEEDS YOU = a human must unblock it\n" +
       "(open question, permission prompt, dead with output, or a finished turn nobody classified).\n" +
-      "DONE = the agent delivered (`cast state --status done`); review at leisure. WORKING = the\n" +
-      "agent is producing now. DORMANT = a machine wakes it (a declared `cast state --status\n" +
+      "DONE = the agent delivered (`swarm state --status done`); review at leisure. WORKING = the\n" +
+      "agent is producing now. DORMANT = a machine wakes it (a declared `swarm state --status\n" +
       "dormant`, an open background task/Monitor, or an armed trigger into it) — nothing is yours\n" +
       "until then. IDLE = blank sessions. Sessions you name are listed whatever their state.\n\n" +
       "--json prints {counts, sessions: [{id, short_id, work_state, title, message_count, updated_at,\n" +
@@ -9598,26 +9602,26 @@ program
       '("needs_input"); the --state flag accepts either form.\n\n' +
       "Orchestrate a fleet: spawn workers under a label, watch that label, act when a worker\n" +
       "flips to done (finished) or needs_input (blocked); dormant means parked, not blocked:\n" +
-      '  cast spawn --label fleet "task A" "task B"\n' +
-      '  cast sessions --label fleet -w --json   # → {"event":"transition","to":"done",…}\n' +
-      '  cast read <id>  /  cast send <id> "next step"\n\n' +
+      '  swarm spawn --label fleet "task A" "task B"\n' +
+      '  swarm sessions --label fleet -w --json   # → {"event":"transition","to":"done",…}\n' +
+      '  swarm read <id>  /  swarm send <id> "next step"\n\n' +
       "Examples:\n" +
-      "  cast sessions                  # state snapshot of your sessions\n" +
-      "  cast sessions jx7abc           # one session's state, pinned line and message count\n" +
-      "  cast sessions jx7abc jx7def --until          # block until both have settled (anything but working)\n" +
-      "  cast sessions --label fleet --until done --timeout 5m   # …a label's sessions, until done\n" +
-      "  cast sessions -w               # stream state changes live\n" +
-      "  cast sessions jx7abc jx7def -w # watch an explicit set of sessions\n" +
-      "  cast sessions jx7abc jx7def -w --until   # exit once both have settled (wait from a background shell)\n" +
-      "  cast sessions --label fleet -w --json   # NDJSON events for one label's sessions\n" +
-      "  cast sessions --state needs-input   # only what's waiting on you\n" +
-      "  cast sessions --team -w        # stream the whole team's state changes\n" +
-      "  cast sessions --messages -w    # follow messages across your live sessions\n" +
-      "  cast sessions jx7abc --messages -w  # …focused on one session\n" +
-      "  cast sessions jx7abc --messages     # one session's recent messages\n" +
-      "  cast sessions --labels         # my labels with session counts (current project)\n" +
-      "  cast sessions --labels -g      # …across all projects\n" +
-      "  cast sessions --by-label -a    # group all sessions by label",
+      "  swarm sessions                  # state snapshot of your sessions\n" +
+      "  swarm sessions jx7abc           # one session's state, pinned line and message count\n" +
+      "  swarm sessions jx7abc jx7def --until          # block until both have settled (anything but working)\n" +
+      "  swarm sessions --label fleet --until done --timeout 5m   # …a label's sessions, until done\n" +
+      "  swarm sessions -w               # stream state changes live\n" +
+      "  swarm sessions jx7abc jx7def -w # watch an explicit set of sessions\n" +
+      "  swarm sessions jx7abc jx7def -w --until   # exit once both have settled (wait from a background shell)\n" +
+      "  swarm sessions --label fleet -w --json   # NDJSON events for one label's sessions\n" +
+      "  swarm sessions --state needs-input   # only what's waiting on you\n" +
+      "  swarm sessions --team -w        # stream the whole team's state changes\n" +
+      "  swarm sessions --messages -w    # follow messages across your live sessions\n" +
+      "  swarm sessions jx7abc --messages -w  # …focused on one session\n" +
+      "  swarm sessions jx7abc --messages     # one session's recent messages\n" +
+      "  swarm sessions --labels         # my labels with session counts (current project)\n" +
+      "  swarm sessions --labels -g      # …across all projects\n" +
+      "  swarm sessions --by-label -a    # group all sessions by label",
   )
   .option(
     "-w, --watch",
@@ -9668,7 +9672,7 @@ program
   .action(async (sessionIds, options) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
     const siteUrl = resolveSiteUrl(config);
@@ -9698,7 +9702,7 @@ program
     // it was dismissed from the inbox. They also go to the server (session_ids)
     // so a named row is hydrated past the recency window and a subagent row —
     // hidden from the top-level monitor — still answers when asked for by id.
-    // `cast sessions show <id>` / `ls`: the verb is the command itself, never a session id.
+    // `swarm sessions show <id>` / `ls`: the verb is the command itself, never a session id.
     const ids: string[] = (sessionIds || [])
       .map((x: string) => x.trim())
       .filter(
@@ -9913,7 +9917,7 @@ program
       const what = single
         ? `${(initial[0]?.id || ids[0]).slice(0, 7)} ${titles.get(initial[0]?.id) || ""}`.trim()
         : `${initial.length} ${ids.length > 0 ? "" : "live "}session${initial.length === 1 ? "" : "s"}`;
-      const header = `cast sessions: following ${what} — live messages stream below… Ctrl-C to stop`;
+      const header = `swarm sessions: following ${what} — live messages stream below… Ctrl-C to stop`;
       if (options.json) {
         if (process.stderr.isTTY) process.stderr.write(header + "\n");
       } else console.log(`${header}\n`);
@@ -10256,7 +10260,7 @@ program
                 all: options.all || ids.length > 0,
                 groupByLabel: options.byLabel,
                 scopeLabel,
-                command: "cast sessions",
+                command: "swarm sessions",
               }),
         );
       } catch (error) {
@@ -10301,7 +10305,7 @@ program
     ]
       .filter(Boolean)
       .join(", ");
-    const header = `cast sessions: watching ${scopeLabel}${narrowed ? ` (${narrowed})` : ""} for changes… Ctrl-C to stop`;
+    const header = `swarm sessions: watching ${scopeLabel}${narrowed ? ` (${narrowed})` : ""} for changes… Ctrl-C to stop`;
     if (options.json) {
       if (process.stderr.isTTY) process.stderr.write(header + "\n");
     } else console.log(`${header}\n`);
@@ -10351,7 +10355,7 @@ program
         );
     };
     const onSessions = (sessions: any[]) => {
-      if (process.env.CAST_DEBUG)
+      if (process.env.SWARM_DEBUG)
         process.stderr.write(`[push: ${sessions.length} sessions]\n`);
       const cur: typeof prevRows = {};
       for (const s of sessions) {
@@ -10470,11 +10474,11 @@ program
   .description(
     "Chronological list of sessions with title, summary, and link\n\n" +
       "Examples:\n" +
-      "  cast list                    # team sessions\n" +
-      "  cast list --mine             # only my sessions\n" +
-      "  cast list -m samvit          # specific member\n" +
-      "  cast list -g                 # all teams\n" +
-      "  cast list -s 7d              # last 7 days",
+      "  swarm list                    # team sessions\n" +
+      "  swarm list --mine             # only my sessions\n" +
+      "  swarm list -m samvit          # specific member\n" +
+      "  swarm list -g                 # all teams\n" +
+      "  swarm list -s 7d              # last 7 days",
   )
   .option("-g, --global", "Show all sessions (not just current team)")
   .option("--mine", "Show only my sessions")
@@ -10486,7 +10490,7 @@ program
   .action(async (options) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
 
@@ -10558,7 +10562,7 @@ async function selectAndAttachFromLiveSessions(
   if (rawProcs.length === 0) {
     console.log(`${c.dim}No live sessions found${c.reset}`);
     console.log(`\n${c.dim}Start a session with:${c.reset}  claude`);
-    console.log(`${c.dim}Search history with:${c.reset}  cast resume <query>`);
+    console.log(`${c.dim}Search history with:${c.reset}  swarm resume <query>`);
     return;
   }
 
@@ -10739,12 +10743,12 @@ program
       "and never kills a live agent: if the session is already running you simply\n" +
       "attach to where it is.\n\n" +
       "Examples:\n" +
-      "  cast resume                          # list live sessions\n" +
-      "  cast resume logo design              # search: 'logo' AND 'design'\n" +
-      '  cast resume "logo design"            # exact phrase\n' +
-      "  cast resume jx7c6zk --tmux           # resume/attach in the web session's pane\n" +
-      "  cast resume <session-id> --as codex  # convert/resume by exact session id\n" +
-      "  cast resume auth --as codex          # resume Claude session in Codex",
+      "  swarm resume                          # list live sessions\n" +
+      "  swarm resume logo design              # search: 'logo' AND 'design'\n" +
+      '  swarm resume "logo design"            # exact phrase\n' +
+      "  swarm resume jx7c6zk --tmux           # resume/attach in the web session's pane\n" +
+      "  swarm resume <session-id> --as codex  # convert/resume by exact session id\n" +
+      "  swarm resume auth --as codex          # resume Claude session in Codex",
   )
   .argument("[query...]", "Search terms (AND-ed, use quotes for exact phrase)")
   .option("-g, --global", "Search all sessions (not just current project)")
@@ -10780,7 +10784,7 @@ program
   .action(async (queryWords: string[], options) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
 
@@ -10797,9 +10801,9 @@ program
     if (options.tmux) {
       if (!queryWords || queryWords.length !== 1) {
         console.error(
-          "--tmux needs exactly one session ID: cast resume jx7c6zk --tmux",
+          "--tmux needs exactly one session ID: swarm resume jx7c6zk --tmux",
         );
-        console.error(`${c.dim}Find it with: cast sessions${c.reset}`);
+        console.error(`${c.dim}Find it with: swarm sessions${c.reset}`);
         process.exit(1);
       }
       if (options.as) {
@@ -10882,7 +10886,7 @@ program
                 const cmd =
                   effectiveAgent === "codex"
                     ? `codex resume ${exactSessionId}`
-                    : `cast resume ${exactSessionId}`;
+                    : `swarm resume ${exactSessionId}`;
                 console.log(`Would run: ${cmd}`);
               }
               return;
@@ -10975,7 +10979,7 @@ program
                 const cmd =
                   effectiveAgent === "codex"
                     ? `codex resume ${conv.session_id}`
-                    : `cast resume ${conv.session_id}`;
+                    : `swarm resume ${conv.session_id}`;
                 console.log(`Would run: ${cmd}`);
               }
               return;
@@ -11117,8 +11121,8 @@ program
         console.log(`No sessions found matching "${query}"`);
         console.log("");
         console.log("Try:");
-        console.log('  cast resume "different query"');
-        console.log("  cast feed -g  # browse all sessions");
+        console.log('  swarm resume "different query"');
+        console.log("  swarm feed -g  # browse all sessions");
         process.exit(0);
       }
 
@@ -11805,35 +11809,35 @@ program
   .description(
     "Read messages from a conversation\n\n" +
       "Examples:\n" +
-      "  cast read jx70ntf                   # Read the first 20 messages; the last line names the total\n" +
+      "  swarm read jx70ntf                   # Read the first 20 messages; the last line names the total\n" +
       "                                      #  and the commands for the next page and the latest messages\n" +
-      "  cast read jx70ntf 12:20             # Read messages 12-20\n" +
-      "  cast read jx70ntf -n 5              # Read the last 5 messages (fast on any session;\n" +
+      "  swarm read jx70ntf 12:20             # Read messages 12-20\n" +
+      "  swarm read jx70ntf -n 5              # Read the last 5 messages (fast on any session;\n" +
       "                                      #  on a long one, lines count back from the end: -1 is the last)\n" +
-      "  cast read jx70ntf -1                # Read the last message; -5: the last five, -20:-10 a stretch\n" +
+      "  swarm read jx70ntf -1                # Read the last message; -5: the last five, -20:-10 a stretch\n" +
       "                                      #  of them (every label -n prints reads back, up to -500)\n" +
-      "  cast read jx70ntf 12:               # Read from message 12 to end\n" +
-      "  cast read jx70ntf :20               # Read first 20 messages\n" +
-      "  cast read jx70ntf 15                # Read single message 15\n" +
-      "  cast read jx70ntf 15 -c 3           # …with 3 messages each side (12-18)\n" +
-      '  cast read jx70ntf --grep "retry cap" # Every message holding the text (its words, tool calls or\n' +
+      "  swarm read jx70ntf 12:               # Read from message 12 to end\n" +
+      "  swarm read jx70ntf :20               # Read first 20 messages\n" +
+      "  swarm read jx70ntf 15                # Read single message 15\n" +
+      "  swarm read jx70ntf 15 -c 3           # …with 3 messages each side (12-18)\n" +
+      '  swarm read jx70ntf --grep "retry cap" # Every message holding the text (its words, tool calls or\n' +
       "                                      #  results), with the line numbers a range reads; 300: --grep …\n" +
       "                                      #  looks from line 300 on\n" +
-      "  cast read jx70ntf 10:15 --full      # Show full tool call/result content\n" +
+      "  swarm read jx70ntf 10:15 --full      # Show full tool call/result content\n" +
       "                                      # (required for StructuredOutput payloads —\n" +
       "                                      #  without it they collapse to a one-line summary)\n" +
-      "  cast read 'https://codecast.sh/conversation/<id>#msg-<msgId>'\n" +
+      "  swarm read 'https://swarm.littlebird.ai/conversation/<id>#msg-<msgId>'\n" +
       "                                      # Read a window around a linked message\n" +
-      "  cast read '<url-with-#msg>' -c 5    # …with 5 messages of context each side\n\n" +
+      "  swarm read '<url-with-#msg>' -c 5    # …with 5 messages of context each side\n\n" +
       "Ask instead of paging:\n" +
-      '  cast read jx70ntf --ask "did we keep the retry cap?"\n' +
+      '  swarm read jx70ntf --ask "did we keep the retry cap?"\n' +
       "                                      # Answer from that one session, citing its lines;\n" +
       "                                      #  reads the whole session (a huge one: its end first,\n" +
       "                                      #  then its start, naming any stretch left unread) and\n" +
       "                                      #  says when a later message revised the first answer\n" +
-      '  cast read --ask "what did the user ask for first?"\n' +
+      '  swarm read --ask "what did the user ask for first?"\n' +
       "                                      # …about THIS session, past its own compactions\n" +
-      "  cast read jx70ntf --queued          # Messages not delivered yet, each in full",
+      "  swarm read jx70ntf --queued          # Messages not delivered yet, each in full",
   )
   .argument(
     "[conversation-id]",
@@ -11882,7 +11886,7 @@ program
   .action(async (conversationId, range, options, command) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
     if (options.team)
@@ -11947,7 +11951,7 @@ program
     }
     if (conversationId === undefined) {
       console.error(
-        "Error: pass a conversation id (from `cast sessions`), or use --ask to question this session",
+        "Error: pass a conversation id (from `swarm sessions`), or use --ask to question this session",
       );
       process.exit(1);
     }
@@ -12013,7 +12017,7 @@ program
       grep === undefined
     ) {
       console.error(
-        `${c.dim}Line numbers are counted from the start, so reading from line ${startLine} scans every line before it; recent messages are faster from the end (cast read ${parsedId.slice(0, 7)} -50: or -n 50)${c.reset}`,
+        `${c.dim}Line numbers are counted from the start, so reading from line ${startLine} scans every line before it; recent messages are faster from the end (swarm read ${parsedId.slice(0, 7)} -50: or -n 50)${c.reset}`,
       );
     }
     const siteUrl = resolveSiteUrl(config);
@@ -12059,7 +12063,7 @@ program
         // search the session here when it is short enough to read in one go.
         if (count > GREP_LOCAL_MAX_LINES) {
           console.error(
-            `Error: this server cannot search inside a session this long yet (${count} lines). Ask it instead: cast read ${id} --ask "where did we discuss ${grep.replace(/"/g, "")}?"`,
+            `Error: this server cannot search inside a session this long yet (${count} lines). Ask it instead: swarm read ${id} --ask "where did we discuss ${grep.replace(/"/g, "")}?"`,
           );
           process.exit(1);
         }
@@ -12093,7 +12097,7 @@ program
         const kept = sliceBackRange(result.messages ?? [], back);
         if (!kept) {
           console.error(
-            `Error: line -${back.to} is before the start: this session has ${(result.messages ?? []).length} lines (cast read ${id} 1:20 reads its start)`,
+            `Error: line -${back.to} is before the start: this session has ${(result.messages ?? []).length} lines (swarm read ${id} 1:20 reads its start)`,
           );
           process.exit(1);
         }
@@ -12108,7 +12112,7 @@ program
         console.error(
           count === 0
             ? "Error: this session has no messages yet"
-            : `Error: line ${startLine} is past the end: this session has ${count} lines (the latest: cast read ${id} -n 10)`,
+            : `Error: line ${startLine} is past the end: this session has ${count} lines (the latest: swarm read ${id} -n 10)`,
         );
         process.exit(1);
       }
@@ -12158,7 +12162,7 @@ program
     }
   });
 
-// `cast read --grep` against a server that predates it reads the session here.
+// `swarm read --grep` against a server that predates it reads the session here.
 const GREP_LOCAL_MAX_LINES = 3000;
 // Past these, a read or an ask on a session is slow enough to say so first.
 const READ_SLOW_START = 5000;
@@ -12172,8 +12176,8 @@ program
       "The inverse of opening it. A session is unread when it has moved since you\n" +
       "last looked at it; this says so by hand, and the next visit clears it.\n\n" +
       "Examples:\n" +
-      "  cast unread jx70ntf                 # leave that session lit\n" +
-      "  cast read jx70ntf --ack             # …and the other direction",
+      "  swarm unread jx70ntf                 # leave that session lit\n" +
+      "  swarm read jx70ntf --ack             # …and the other direction",
   )
   .argument("<conversation-id>", "Conversation ID, short ID, or a share URL")
   .option("--json", "Machine-readable output")
@@ -12192,7 +12196,7 @@ program
   });
 
 // Map a local agent session id to its codecast conversation id via the endpoint
-// `cast links` already uses. Returns null when the session has no conversation
+// `swarm links` already uses. Returns null when the session has no conversation
 // (never synced, or not this user's).
 async function resolveSessionConversationId(
   config: { auth_token?: string; convex_url?: string },
@@ -12224,7 +12228,7 @@ async function resolveConversationFullId(
     const current = detectCurrentSessionId();
     if (!current) {
       console.error(
-        "No session detected — run this inside an agent session, or pass a session id (from `cast sessions`).",
+        "No session detected — run this inside an agent session, or pass a session id (from `swarm sessions`).",
       );
       process.exit(1);
     }
@@ -12234,7 +12238,7 @@ async function resolveConversationFullId(
     });
     if (!resolved) {
       console.error(
-        "Could not resolve the current session — a session that just started may not have synced yet. Retry in a few seconds, or pass a session id (from `cast sessions`).",
+        "Could not resolve the current session — a session that just started may not have synced yet. Retry in a few seconds, or pass a session id (from `swarm sessions`).",
       );
       process.exit(1);
     }
@@ -12271,9 +12275,9 @@ program
       "and session blame on that public repository names it by title. --private takes it\n" +
       "back down (the link keeps working for anyone who already has it).\n\n" +
       "Examples:\n" +
-      "  cast share                    # share link for THIS session\n" +
-      "  cast share jx70ntf --public   # make that session public\n" +
-      "  cast share jx70ntf --private  # unlist it again",
+      "  swarm share                    # share link for THIS session\n" +
+      "  swarm share jx70ntf --public   # make that session public\n" +
+      "  swarm share jx70ntf --private  # unlist it again",
   )
   .argument(
     "[ref]",
@@ -12293,7 +12297,7 @@ program
       if (!options.private) exitIfPolicyBlocks("public_sharing_disabled");
       const config = readConfig();
       if (!config?.auth_token || !config?.convex_url) {
-        console.error("Not authenticated. Run: cast auth");
+        console.error("Not authenticated. Run: swarm auth");
         process.exit(1);
       }
       if (options.public && options.private) {
@@ -12352,23 +12356,23 @@ program
 program
   .command("link")
   .description(
-    "Build a permalink (deep link) to any codecast object — the inverse of `cast read`\n\n" +
+    "Build a permalink (deep link) to any codecast object — the inverse of `swarm read`\n\n" +
       "Works for sessions/messages, tasks, plans, and docs. Feed it a short id, a full\n" +
       "id, or a pasted URL; for a session you can add a line number (as shown by\n" +
-      "`cast read`) to anchor the exact message. Type is inferred from the id prefix\n" +
+      "`swarm read`) to anchor the exact message. Type is inferred from the id prefix\n" +
       "(ct-… task, pl-… plan, jx… session); pass --type for full ids or docs.\n\n" +
       'With no argument it links to the CURRENT session — the answer to "what is\n' +
-      'the link to this conversation?" (`cast links` also prints it, with a title).\n\n' +
+      'the link to this conversation?" (`swarm links` also prints it, with a title).\n\n' +
       "Examples:\n" +
-      "  cast link                           # link to THIS session\n" +
-      "  cast link jx70ntf 99                # link to message 99 in that session\n" +
-      "  cast link jx70ntf                   # link to the session (no anchor)\n" +
-      "  cast link ct-37187                  # link to a task\n" +
-      "  cast link pl-42                     # link to a plan\n" +
-      "  cast link --type doc <doc-id>       # link to a doc (full id, no prefix to infer)\n" +
-      "  cast link 'https://codecast.sh/conversation/<id>#msg-<msgId>'\n" +
+      "  swarm link                           # link to THIS session\n" +
+      "  swarm link jx70ntf 99                # link to message 99 in that session\n" +
+      "  swarm link jx70ntf                   # link to the session (no anchor)\n" +
+      "  swarm link ct-37187                  # link to a task\n" +
+      "  swarm link pl-42                     # link to a plan\n" +
+      "  swarm link --type doc <doc-id>       # link to a doc (full id, no prefix to infer)\n" +
+      "  swarm link 'https://swarm.littlebird.ai/conversation/<id>#msg-<msgId>'\n" +
       "                                      # expand a short/partial link to canonical form\n" +
-      "  cast link jx70ntf 99 --json         # { url, type, id, message_id, line }",
+      "  swarm link jx70ntf 99 --json         # { url, type, id, message_id, line }",
   )
   .argument(
     "[ref]",
@@ -12376,7 +12380,7 @@ program
   )
   .argument(
     "[line]",
-    "1-based message line to anchor (sessions only, as shown by `cast read`)",
+    "1-based message line to anchor (sessions only, as shown by `swarm read`)",
   )
   .option(
     "--type <type>",
@@ -12386,14 +12390,14 @@ program
   .action(async (ref, line, options) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
 
     // "Link to this conversation" is the most common thing to want and was the
-    // one thing you could not ask for: `cast link` alone failed on a missing
+    // one thing you could not ask for: `swarm link` alone failed on a missing
     // required argument, which is why an agent reached for an invented
-    // `cast codecast` and scraped a placeholder id out of the help text.
+    // `swarm codecast` and scraped a placeholder id out of the help text.
     //
     // detectCurrentSessionId returns the LOCAL agent session id, which the read
     // path below cannot resolve (its resolver deliberately takes only short and
@@ -12406,7 +12410,7 @@ program
       const current = detectCurrentSessionId();
       if (!current) {
         console.error(
-          "No session detected — run this inside an agent session, or pass a session id (from `cast sessions`).",
+          "No session detected — run this inside an agent session, or pass a session id (from `swarm sessions`).",
         );
         process.exit(1);
       }
@@ -12416,7 +12420,7 @@ program
       });
       if (!resolved) {
         console.error(
-          "Could not resolve the current session — a session that just started may not have synced yet. Retry in a few seconds, or pass a session id (from `cast sessions`).",
+          "Could not resolve the current session — a session that just started may not have synced yet. Retry in a few seconds, or pass a session id (from `swarm sessions`).",
         );
         process.exit(1);
       }
@@ -12591,9 +12595,9 @@ program
   .description(
     "Manage private conversations (hidden from team view)\n\n" +
       "Examples:\n" +
-      "  cast private --list                  # List private conversations\n" +
-      "  cast private <session-id>            # Mark as private\n" +
-      "  cast private <session-id> --remove   # Make visible to team",
+      "  swarm private --list                  # List private conversations\n" +
+      "  swarm private <session-id>            # Mark as private\n" +
+      "  swarm private <session-id> --remove   # Make visible to team",
   )
   .argument("[session-id]", "Session ID to mark as private/public")
   .option("--list", "List all private conversations")
@@ -12601,7 +12605,7 @@ program
   .action(async (sessionId, options) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.user_id) {
-      console.error("Not authenticated. Run 'cast auth' first.");
+      console.error("Not authenticated. Run 'swarm auth' first.");
       process.exit(1);
     }
 
@@ -12622,7 +12626,7 @@ program
         if (conversations.length === 0) {
           console.log("\nNo private conversations found.");
           console.log(
-            "Mark conversations as private using: cast private <session-id>",
+            "Mark conversations as private using: swarm private <session-id>",
           );
         } else {
           console.log(`\nPrivate conversations (${conversations.length}):\n`);
@@ -12650,7 +12654,7 @@ program
 
     if (!sessionId) {
       console.error("Session ID is required");
-      console.log("Usage: cast private <session-id>");
+      console.log("Usage: swarm private <session-id>");
       process.exit(1);
     }
 
@@ -12734,7 +12738,7 @@ function bootstrapWatchdog(uid: string, watchdogPlistPath: string): void {
   spawnSync("launchctl", ["bootstrap", uid, watchdogPlistPath], {
     stdio: "ignore",
   });
-  spawnSync("launchctl", ["kickstart", `${uid}/sh.codecast.watchdog`], {
+  spawnSync("launchctl", ["kickstart", `${uid}/ai.littlebird.swarm.watchdog`], {
     stdio: "ignore",
   });
 }
@@ -12747,10 +12751,13 @@ function setupMacOS(disable: boolean): void {
   }
 
   const launchAgentsDir = path.join(home, "Library", "LaunchAgents");
-  const plistPath = path.join(launchAgentsDir, "sh.codecast.daemon.plist");
+  const plistPath = path.join(
+    launchAgentsDir,
+    "ai.littlebird.swarm.daemon.plist",
+  );
   const watchdogPlistPath = path.join(
     launchAgentsDir,
-    "sh.codecast.watchdog.plist",
+    "ai.littlebird.swarm.watchdog.plist",
   );
   const uid = `gui/${process.getuid!()}`;
 
@@ -12977,10 +12984,13 @@ function ensureAutostart(): boolean {
       const home = process.env.HOME;
       if (!home) return false;
       const launchAgentsDir = path.join(home, "Library", "LaunchAgents");
-      const plistPath = path.join(launchAgentsDir, "sh.codecast.daemon.plist");
+      const plistPath = path.join(
+        launchAgentsDir,
+        "ai.littlebird.swarm.daemon.plist",
+      );
       const watchdogPlistPath = path.join(
         launchAgentsDir,
-        "sh.codecast.watchdog.plist",
+        "ai.littlebird.swarm.watchdog.plist",
       );
       const uid = `gui/${process.getuid!()}`;
       const daemonExists = fs.existsSync(plistPath);
@@ -13131,14 +13141,14 @@ function setupWindows(disable: boolean): void {
 program
   .command("setup")
   .description(
-    "Start the sync daemon automatically at login (cast auth sets this up already)\n\n" +
+    "Start the sync daemon automatically at login (swarm auth sets this up already)\n\n" +
       "Supported platforms:\n" +
       "  - macOS: LaunchAgent\n" +
       "  - Linux: systemd user service\n" +
       "  - Windows: inside WSL (a Task Scheduler task starts the daemon at login)\n\n" +
       "Examples:\n" +
-      "  cast setup             # Enable auto-start\n" +
-      "  cast setup --disable   # Disable auto-start",
+      "  swarm setup             # Enable auto-start\n" +
+      "  swarm setup --disable   # Disable auto-start",
   )
   .option("--disable", "Disable auto-start on login")
   .action((options) => {
@@ -13146,7 +13156,7 @@ program
     // authenticated yet before configuring autostart for a daemon that can't run.
     if (!options.disable && !readConfig()?.auth_token) {
       console.error(
-        `Not signed in yet. Run ${fmt.cmd("cast auth")} first; it sets up auto-start too.`,
+        `Not signed in yet. Run ${fmt.cmd("swarm auth")} first; it sets up auto-start too.`,
       );
       process.exit(1);
     }
@@ -13173,10 +13183,7 @@ program
   .description(
     "Remove codecast from this machine: stop the daemon, remove auto-start, hooks, snippets and the binary",
   )
-  .option(
-    "--keep-config",
-    "Keep the ~/.codecast directory (sign-in and settings)",
-  )
+  .option("--keep-config", "Keep the ~/.swarm directory (sign-in and settings)")
   .option("-y, --yes", "Skip the confirmation prompt")
   .action(async (options) => {
     await requireDestructiveConfirm(["uninstall"], { yes: options.yes });
@@ -13195,21 +13202,20 @@ program
         const launchAgentsDir = path.join(home, "Library", "LaunchAgents");
         const plistPath = path.join(
           launchAgentsDir,
-          "sh.codecast.daemon.plist",
+          "ai.littlebird.swarm.daemon.plist",
         );
         const watchdogPlistPath = path.join(
           launchAgentsDir,
-          "sh.codecast.watchdog.plist",
+          "ai.littlebird.swarm.watchdog.plist",
         );
         const uid = `gui/${process.getuid!()}`;
-        spawnSync("launchctl", ["bootout", uid, plistPath], {
-          stdio: "ignore",
-        });
-        spawnSync("launchctl", ["bootout", uid, watchdogPlistPath], {
-          stdio: "ignore",
-        });
-        if (fs.existsSync(plistPath)) fs.unlinkSync(plistPath);
-        if (fs.existsSync(watchdogPlistPath)) fs.unlinkSync(watchdogPlistPath);
+        const legacy = ["daemon", "watchdog"].map((n) =>
+          path.join(launchAgentsDir, `sh.codecast.${n}.plist`),
+        );
+        for (const agent of [plistPath, watchdogPlistPath, ...legacy]) {
+          spawnSync("launchctl", ["bootout", uid, agent], { stdio: "ignore" });
+          if (fs.existsSync(agent)) fs.unlinkSync(agent);
+        }
         console.log("Removed LaunchAgents");
         break;
       }
@@ -13253,8 +13259,9 @@ program
     const { STATUSLINE_HOOK_FILE } = await import("./statuslineHook.js");
     const { removeOwnedStatusLine } = await import("./capabilities/hooks.js");
     const hookFiles: string[] = [
-      ...CODECAST_HOOK_SCRIPTS,
+      ...SWARM_HOOK_SCRIPTS,
       STATUSLINE_HOOK_FILE,
+      ...LEGACY_OWNED.hookScripts,
     ];
 
     // The status line is a top-level key rather than an entry in a hooks array,
@@ -13333,7 +13340,7 @@ program
       // with it — at the one moment they have stopped watching.
       //
       // Swept from the shared catalog, not a hand list: the hand list here
-      // missed browser and chat, so `cast uninstall` left their sections in
+      // missed browser and chat, so `swarm uninstall` left their sections in
       // CLAUDE.md telling agents to run commands that no longer existed. The
       // shared references section rides along — it is not a catalog entry, but
       // it only exists because catalog snippets install it.
@@ -13363,13 +13370,13 @@ program
       console.log(`Kept ${CONFIG_DIR}`);
     }
 
-    // 7. Remove binary and cast symlink
+    // 7. Remove binary and swarm symlink
     const binaryPath = path.join(home, ".local", "bin", "codecast");
     if (fs.existsSync(binaryPath)) {
       fs.unlinkSync(binaryPath);
       console.log(`Removed ${binaryPath}`);
     }
-    const castPath = path.join(home, ".local", "bin", "cast");
+    const castPath = path.join(home, ".local", "bin", "swarm");
     try {
       const target = fs.readlinkSync(castPath);
       if (target === binaryPath || target.endsWith("/codecast")) {
@@ -13385,12 +13392,12 @@ program
   .command("links")
   .description(
     "Get dashboard and share URLs for the current session\n\n" +
-      "For another session by its short id, use `cast link <id>` (the URL) or\n" +
-      "`cast share <id>` (a share link).\n\n" +
+      "For another session by its short id, use `swarm link <id>` (the URL) or\n" +
+      "`swarm share <id>` (a share link).\n\n" +
       "Examples:\n" +
-      "  cast links              # Get links for current project\n" +
-      "  cast links --json       # Output as JSON\n" +
-      "  cast links -s 6f81d21a-19c9-4fa4-bb76-8c50e746a09b   # by agent session UUID",
+      "  swarm links              # Get links for current project\n" +
+      "  swarm links --json       # Output as JSON\n" +
+      "  swarm links -s 6f81d21a-19c9-4fa4-bb76-8c50e746a09b   # by agent session UUID",
   )
   .option("--json", "Output as JSON")
   .option(
@@ -13400,7 +13407,7 @@ program
   .action(async (options) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
 
@@ -13412,7 +13419,7 @@ program
       /[g-z]/.test(sessionId)
     ) {
       console.error(
-        `Error: -s takes the agent's session UUID. For a codecast id like ${sessionId}, run \`cast link ${sessionId}\` or \`cast share ${sessionId}\`.`,
+        `Error: -s takes the agent's session UUID. For a codecast id like ${sessionId}, run \`swarm link ${sessionId}\` or \`swarm share ${sessionId}\`.`,
       );
       process.exit(1);
     }
@@ -13500,7 +13507,7 @@ program
               // Look for codecast links command (production or dev)
               const isCodecastCommand =
                 (line.includes("codecast links") ||
-                  line.includes("cast links") ||
+                  line.includes("swarm links") ||
                   line.includes("index.ts links")) &&
                 line.includes("Bash");
               if (isCodecastCommand) {
@@ -13622,13 +13629,13 @@ program
   .description(
     "Show the impact of a session - files changed, commits made, tools used\n\n" +
       "Examples:\n" +
-      "  cast diff <session-id>     # show changes from session\n" +
-      "  cast diff --today          # aggregate today's sessions\n" +
-      "  cast diff --week           # this week's changes\n" +
-      "  cast diff --full           # include full file diffs\n" +
-      "  cast diff --patch          # show only the patch (no stats)\n" +
-      "  cast diff <session-id> --turns            # the session's turns, numbered\n" +
-      "  cast diff <session-id> --turn last --stat # files and line counts of its newest turn",
+      "  swarm diff <session-id>     # show changes from session\n" +
+      "  swarm diff --today          # aggregate today's sessions\n" +
+      "  swarm diff --week           # this week's changes\n" +
+      "  swarm diff --full           # include full file diffs\n" +
+      "  swarm diff --patch          # show only the patch (no stats)\n" +
+      "  swarm diff <session-id> --turns            # the session's turns, numbered\n" +
+      "  swarm diff <session-id> --turn last --stat # files and line counts of its newest turn",
   )
   .argument("[session-id]", "Session ID to analyze")
   .option("--today", "Aggregate changes from today's sessions")
@@ -13647,7 +13654,7 @@ program
   .action(async (sessionId, options) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
 
@@ -13655,7 +13662,7 @@ program
     const projectPath = process.cwd();
     if (options.stat && !options.turn) {
       console.error(
-        "Error: --stat goes with --turn <n|last>. For the whole session's file list run `cast diff <session-id>` alone.",
+        "Error: --stat goes with --turn <n|last>. For the whole session's file list run `swarm diff <session-id>` alone.",
       );
       process.exit(1);
     }
@@ -13773,7 +13780,7 @@ program
 
         if (!sessionId) {
           console.error(
-            `Error: no session id given, and this directory has no recent session. Pass one: cast diff <session-id>. ${SESSION_ID_HINT}`,
+            `Error: no session id given, and this directory has no recent session. Pass one: swarm diff <session-id>. ${SESSION_ID_HINT}`,
           );
           process.exit(1);
         }
@@ -13840,16 +13847,16 @@ program
       "Without --to the old shape stays: a context transfer document from the\n" +
       "transcript, to stdout or -o.\n\n" +
       "Examples:\n" +
-      "  cast handoff --to codex                   # continue on codex\n" +
-      "  cast handoff --to claude --model opus     # continue on claude, opus\n" +
-      "  cast handoff --model sonnet               # same agent, another model\n" +
-      '  cast handoff --to gemini -m "finish the tests first"   # with direction\n' +
-      "  cast handoff --to codex -m - <<'EOF'      # multi-line direction from stdin\n" +
+      "  swarm handoff --to codex                   # continue on codex\n" +
+      "  swarm handoff --to claude --model opus     # continue on claude, opus\n" +
+      "  swarm handoff --model sonnet               # same agent, another model\n" +
+      '  swarm handoff --to gemini -m "finish the tests first"   # with direction\n' +
+      "  swarm handoff --to codex -m - <<'EOF'      # multi-line direction from stdin\n" +
       "  ...\n" +
       "  EOF\n" +
-      "  cast handoff --to codex --dry-run         # print the composed prompt, start nothing\n" +
-      "  cast handoff                              # context transfer document\n" +
-      "  cast handoff --session abc123 -o /tmp/h.md",
+      "  swarm handoff --to codex --dry-run         # print the composed prompt, start nothing\n" +
+      "  swarm handoff                              # context transfer document\n" +
+      "  swarm handoff --session abc123 -o /tmp/h.md",
   )
   .option(
     "-s, --session <id>",
@@ -13869,7 +13876,7 @@ program
   )
   .option(
     "--account <name>",
-    "Claude account profile the new session runs on (cast accounts token <name>)",
+    "Claude account profile the new session runs on (swarm accounts token <name>)",
   )
   .option(
     "--device <name>",
@@ -13891,7 +13898,7 @@ program
   .action(async (options) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
 
@@ -13901,7 +13908,7 @@ program
     const mode = handoffMode(options);
 
     // The source: an explicit -s wins; then the session running this command
-    // (the common `cast handoff --to codex` from inside an agent); then the
+    // (the common `swarm handoff --to codex` from inside an agent); then the
     // project's most recent session, the document path's historic fallback.
     let sessionId: string | undefined = options.session;
     if (!sessionId && mode === "spawn")
@@ -14056,7 +14063,7 @@ function fmtCallDuration(row: {
 /** The call a reference names, or a thrown error whose `code` says why not
  *  ("not_found", "ambiguous"). A short id (cl-42) or full id resolves on the
  *  server; anything else is a unique prefix of a recent call's id. */
-/** A task's `--from-call` value: a call as `cast calls` names it, resolved
+/** A task's `--from-call` value: a call as `swarm calls` names it, resolved
  *  to the id the server stores; '' passes through to unlink. */
 async function taskCallArg(ref: string): Promise<string> {
   if (!ref.trim()) return "";
@@ -14078,7 +14085,7 @@ async function findCallId(
   const matches = rows.filter((r) => r._id.startsWith(ref));
   if (matches.length === 1) return matches[0]._id;
   // `try` holds the commands the sentence names, for a caller that answers
-  // in JSON (`cast call snap --json`).
+  // in JSON (`swarm call snap --json`).
   const err = (
     code: "not_found" | "ambiguous",
     message: string,
@@ -14087,8 +14094,8 @@ async function findCallId(
   if (matches.length > 1)
     throw err(
       "ambiguous",
-      `"${ref}" matches ${matches.length} recent calls; use more characters, or the short id from \`cast calls\``,
-      ["cast calls"],
+      `"${ref}" matches ${matches.length} recent calls; use more characters, or the short id from \`swarm calls\``,
+      ["swarm calls"],
     );
   // A short id typed without its prefix (`107` for cl-107) is the likeliest
   // miss: say the spelling that works, and whether that call is there.
@@ -14097,14 +14104,14 @@ async function findCallId(
     const there = rows.some((r) => r.short_id === short);
     throw err(
       "not_found",
-      `No recent call matches "${ref}"${there ? `; did you mean ${short}?` : `; a call's short id is written ${short}.`} \`cast calls\` lists them`,
-      there ? [`cast call ${short}`, "cast calls"] : ["cast calls"],
+      `No recent call matches "${ref}"${there ? `; did you mean ${short}?` : `; a call's short id is written ${short}.`} \`swarm calls\` lists them`,
+      there ? [`swarm call ${short}`, "swarm calls"] : ["swarm calls"],
     );
   }
   throw err(
     "not_found",
-    `No recent call matches "${ref}"; \`cast calls\` lists them`,
-    ["cast calls"],
+    `No recent call matches "${ref}"; \`swarm calls\` lists them`,
+    ["swarm calls"],
   );
 }
 
@@ -14117,10 +14124,10 @@ program
       "and revoked. One append only record, written in the same transaction as the\n" +
       "change.\n\n" +
       "Examples:\n" +
-      "  cast audit                          # What you caused and your workspaces' events\n" +
-      "  cast audit --kind share_link_minted # One kind\n" +
-      "  cast audit --session jx7c6zk        # Events on one session\n" +
-      "  cast audit -s 7d --json",
+      "  swarm audit                          # What you caused and your workspaces' events\n" +
+      "  swarm audit --kind share_link_minted # One kind\n" +
+      "  swarm audit --session jx7c6zk        # Events on one session\n" +
+      "  swarm audit -s 7d --json",
   )
   .option("--kind <kind>", "One event kind")
   .option("--session <id>", "A session (id, session id or short id)")
@@ -14171,16 +14178,16 @@ program
       "Each call carries an exact speaker-attributed transcript and, once it\n" +
       "ends, an auto-generated title, summary and action items.\n\n" +
       "Examples:\n" +
-      "  cast calls                   # Recent calls across your teams\n" +
-      "  cast calls -n 50             # More history\n" +
-      "  cast calls --video           # Only calls with video (video+screen: a share has its own file)\n" +
-      "  cast call <id>               # One call: summary + action items\n" +
-      "  cast call <id> --transcript  # Full attributed transcript\n" +
-      "  cast call cl-42:15-25        # Only lines 15 to 25\n" +
-      "  cast call snap cl-42:15      # A frame of a recorded call's video, as a PNG",
+      "  swarm calls                   # Recent calls across your teams\n" +
+      "  swarm calls -n 50             # More history\n" +
+      "  swarm calls --video           # Only calls with video (video+screen: a share has its own file)\n" +
+      "  swarm call <id>               # One call: summary + action items\n" +
+      "  swarm call <id> --transcript  # Full attributed transcript\n" +
+      "  swarm call cl-42:15-25        # Only lines 15 to 25\n" +
+      "  swarm call snap cl-42:15      # A frame of a recorded call's video, as a PNG",
   )
   .option("-n, --limit <n>", "How many calls to list", "20")
-  .option("--video", "Only calls with video (what `cast call snap` can show)")
+  .option("--video", "Only calls with video (what `swarm call snap` can show)")
   .option("--json", "Machine-readable output")
   .action(async (options: any) => {
     const limit = Number(options.limit) || 20;
@@ -14194,14 +14201,14 @@ program
       limit,
     );
     if (options.json) {
-      // Each row with the link and the reference `cast call --json` gives,
+      // Each row with the link and the reference `swarm call --json` gives,
       // and the title the human list prints, so a reader never rebuilds the
       // untitled-call rule from `place`.
       console.log(
         JSON.stringify(
           rows.map((r) => ({
             ref: r.short_id ?? r._id,
-            url: `${CODECAST_BASE_URL}${callAnchorHref(callPathRef(r))}`,
+            url: `${SWARM_BASE_URL}${callAnchorHref(callPathRef(r))}`,
             display_title: callTitle(r),
             ...r,
           })),
@@ -14232,7 +14239,7 @@ program
         : live
           ? ""
           : ` ${c.dim}(no summary)${c.reset}`;
-      // Video `cast call snap` can show (a server that does not say leaves
+      // Video `swarm call snap` can show (a server that does not say leaves
       // the field out, and the row reads as before), and whether a shared
       // screen has its own full-resolution file, the picture worth reading.
       const video =
@@ -14246,26 +14253,26 @@ program
       );
       console.log(`   ${c.dim}${who}${c.reset}`);
     }
-    console.log(`\n${c.dim}cast call <id> for summary + transcript${c.reset}`);
+    console.log(`\n${c.dim}swarm call <id> for summary + transcript${c.reset}`);
   });
 
-// The snap part of `cast call`'s help, in one place: the description below
-// prints it, and `cast call snap --help` prints it alone (snapHelp), since
+// The snap part of `swarm call`'s help, in one place: the description below
+// prints it, and `swarm call snap --help` prints it alone (snapHelp), since
 // an agent asking how to snap should not have to find it under the words,
 // the links and hold.
 const CALL_SNAP_EXAMPLES =
-  "  cast call snap cl-42:15         # the moment line 15 was said (or: snap cl-42 15)\n" +
-  "  cast call snap cl-42@12:34      # 12m34s into the call (also @754s, @754 and @12m34s)\n" +
-  "  cast call snap cl-42:15-25      # frames across lines 15 to 25 (where the screen changed)\n" +
-  "  cast call snap cl-42:15 --crop top-left   # a quarter of the frame at full size, for small text\n" +
-  "  cast call snap cl-42            # right now, while the call records\n";
+  "  swarm call snap cl-42:15         # the moment line 15 was said (or: snap cl-42 15)\n" +
+  "  swarm call snap cl-42@12:34      # 12m34s into the call (also @754s, @754 and @12m34s)\n" +
+  "  swarm call snap cl-42:15-25      # frames across lines 15 to 25 (where the screen changed)\n" +
+  "  swarm call snap cl-42:15 --crop top-left   # a quarter of the frame at full size, for small text\n" +
+  "  swarm call snap cl-42            # right now, while the call records\n";
 const CALL_SNAP_ABOUT =
   "A frame shows the shared screen from its own full-resolution file whenever one was\n" +
   "recorded, else the room (--composite prefers the room, and says so where only a share\n" +
   "was recorded). Each frame prints with the line being said and its citation: cl-42@12:34\n" +
   "alone on a line in a message renders as that same picture for anyone who can read the\n" +
   "call. --json gives each frame's path, kind (screen or composite) and what it shows; a\n" +
-  "refusal gives its code and a `try` list of the commands that will work. `cast call <id>`\n" +
+  "refusal gives its code and a `try` list of the commands that will work. `swarm call <id>`\n" +
   "says what was recorded and marks each filmed line with ▸. Each frame prints its size: a\n" +
   "wide one is shrunk before a model reads it, so for small text on a shared screen take\n" +
   "part of it (--crop) or all of it in overlapping tiles (--tiles 2x1). Times may carry a\n" +
@@ -14280,11 +14287,11 @@ const snapOption = (o: Option) =>
   o.description.startsWith(SNAP_OPTION_PREFIX) ||
   o.long === "--json" ||
   o.long === "--help";
-/** --json as snap's help says it: `cast call`'s line speaks of calls too. */
+/** --json as snap's help says it: `swarm call`'s line speaks of calls too. */
 const SNAP_JSON_HELP =
   "Machine-readable output: each frame's path, size, kind and citation; a refusal as {error, code, try}";
 
-/** `cast call snap --help`: the snap part of `cast call`'s help, alone. */
+/** `swarm call snap --help`: the snap part of `swarm call`'s help, alone. */
 function snapHelp(cmd: Command, helper: Help): string {
   const opts = helper.visibleOptions(cmd).filter(snapOption);
   const width = Math.max(...opts.map((o) => helper.optionTerm(o).length));
@@ -14295,7 +14302,7 @@ function snapHelp(cmd: Command, helper: Help): string {
       `  ${helper.optionTerm(o).padEnd(width)}  ${said(o).replace(/^(?:With `snap`(?::)? )?(\w)/, (_m, c: string) => c.toUpperCase())}`,
   );
   return (
-    "Usage: cast call snap <moment> [options]\n\n" +
+    "Usage: swarm call snap <moment> [options]\n\n" +
     "A frame of a recorded call's video, as a PNG you can open:\n" +
     CALL_SNAP_EXAMPLES +
     "\n" +
@@ -14311,7 +14318,7 @@ program
   .description(
     "Show one call: title, participants, summary and action items; --transcript for every line, snap for a video frame",
   )
-  // After the options, and not under `cast call snap --help`, which prints its own page (snapHelp).
+  // After the options, and not under `swarm call snap --help`, which prints its own page (snapHelp).
   .addHelpText("after", (context) =>
     context.command.args[0] === "snap"
       ? ""
@@ -14319,33 +14326,33 @@ program
         "can name the exact words:\n" +
         "  cl-42           # in a message: the call, as a live pill (a card alone on its line)\n" +
         "  cl-42:15-25     # in a message: lines 15 to 25, embedded alone on a line\n" +
-        "  cast call cl-42 15:25   # print just those lines\n" +
-        "  cast call cl-42@12:34   # the lines being said at 12m34s\n" +
+        "  swarm call cl-42 15:25   # print just those lines\n" +
+        "  swarm call cl-42@12:34   # the lines being said at 12m34s\n" +
         "and a link can too:\n" +
-        "  https://codecast.sh/calls/<id>?turns=<from>-<to>   # those lines, selected\n" +
-        "  https://codecast.sh/calls/<id>?part=summary        # the summary\n" +
-        "  https://codecast.sh/calls/<id>?part=action-<n>     # action item n (from 1)\n\n" +
-        "cast call hold <duration>|off   # from a session a live huddle feeds: hold\n" +
+        "  https://swarm.littlebird.ai/calls/<id>?turns=<from>-<to>   # those lines, selected\n" +
+        "  https://swarm.littlebird.ai/calls/<id>?part=summary        # the summary\n" +
+        "  https://swarm.littlebird.ai/calls/<id>?part=action-<n>     # action item n (from 1)\n\n" +
+        "swarm call hold <duration>|off   # from a session a live huddle feeds: hold\n" +
         "                                # the room's words for a stretch of work\n\n" +
         "From a session a live huddle feeds, the stage everyone in the call sees:\n" +
-        "cast call board                 # the call's board (made if it has none): the\n" +
-        "                                # room's shared picture; edit it with cast board\n" +
-        "cast call pin <ref>             # put a doc, board, sheet, dashboard, a page\n" +
+        "swarm call board                 # the call's board (made if it has none): the\n" +
+        "                                # room's shared picture; edit it with swarm board\n" +
+        "swarm call pin <ref>             # put a doc, board, sheet, dashboard, a page\n" +
         "                                # link or any object (ct-12) on the stage\n" +
-        "cast call unpin <ref>           # take it off\n" +
-        "cast call pins                  # what the stage holds now\n\n" +
-        "cast call join <meeting link>   # send a bot to a Zoom, Meet, Teams, Webex or\n" +
+        "swarm call unpin <ref>           # take it off\n" +
+        "swarm call pins                  # what the stage holds now\n\n" +
+        "swarm call join <meeting link>   # send a bot to a Zoom, Meet, Teams, Webex or\n" +
         "                                # GoTo meeting; it becomes a call, fed to this\n" +
         "                                # session live (--at 15m to schedule, --no-feed)\n" +
-        "cast call leave [bot]           # take the bot out of its meeting\n\n" +
+        "swarm call leave [bot]           # take the bot out of its meeting\n\n" +
         "A recorded call has video, and snap pulls a frame of it as a PNG you can open\n" +
-        "(`cast call snap --help` for this part alone):\n" +
+        "(`swarm call snap --help` for this part alone):\n" +
         CALL_SNAP_EXAMPLES +
         CALL_SNAP_ABOUT,
   )
   .argument(
     "<id>",
-    "Call short id (cl-42), id or unique prefix from `cast calls`; or the verb `hold`, `snap`, `join`, `leave`, `board`, `pin`, `unpin` or `pins`",
+    "Call short id (cl-42), id or unique prefix from `swarm calls`; or the verb `hold`, `snap`, `join`, `leave`, `board`, `pin`, `unpin` or `pins`",
   )
   .argument(
     "[arg]",
@@ -14409,14 +14416,14 @@ program
       options: any,
       command: Command,
     ) => {
-      // The verb goes first. `cast call cl-42 snap` reads as lines named "snap".
+      // The verb goes first. `swarm call cl-42 snap` reads as lines named "snap".
       if (
         !["snap", "hold", "join", "leave"].includes(ref) &&
         (duration === "snap" || duration === "hold")
       ) {
         const rest = command.args.slice(2).join(" ");
         console.error(
-          `The verb comes first: cast call ${duration} ${duration === "snap" ? ref : rest || "3m"}${duration === "snap" && rest ? ` ${rest}` : ""}`,
+          `The verb comes first: swarm call ${duration} ${duration === "snap" ? ref : rest || "3m"}${duration === "snap" && rest ? ` ${rest}` : ""}`,
         );
         process.exit(1);
       }
@@ -14431,7 +14438,7 @@ program
         );
         if (foreign) {
           console.error(
-            `${foreign.long} does not work with \`cast call snap\`; \`cast call snap --help\` lists what does`,
+            `${foreign.long} does not work with \`swarm call snap\`; \`swarm call snap --help\` lists what does`,
           );
           process.exit(1);
         }
@@ -14446,7 +14453,7 @@ program
           {
             post: (route, body) => cliPost(route, body, { throwOnError: true }),
             resolveCallId: (r) => findCallId(r, { throwOnError: true }),
-            baseUrl: CODECAST_BASE_URL,
+            baseUrl: SWARM_BASE_URL,
             share: (file, recordingId, alt, atMs) =>
               shareCallFrame(
                 (route, body) => cliPost(route, body, { throwOnError: true }),
@@ -14471,7 +14478,7 @@ program
         const flag = snapOnly.short ?? snapOnly.long!;
         const arg = snapOnly.flags.match(/<[^>]+>/)?.[0];
         console.error(
-          `${flag} works with \`cast call snap\`: cast call snap ${ref === "hold" ? "cl-42@12:34" : ref} ${flag}${arg ? ` ${arg}` : ""}`,
+          `${flag} works with \`swarm call snap\`: swarm call snap ${ref === "hold" ? "cl-42@12:34" : ref} ${flag}${arg ? ` ${arg}` : ""}`,
         );
         process.exit(1);
       }
@@ -14517,7 +14524,7 @@ program
               cliPost(route, body, { throwOnError: true }),
             session,
             json: !!options.json,
-            webUrl: CODECAST_BASE_URL,
+            webUrl: SWARM_BASE_URL,
           });
         } catch (e) {
           console.error(e instanceof Error ? e.message : String(e));
@@ -14570,7 +14577,7 @@ program
         const mins = Math.round((out.held_until - Date.now()) / 60_000);
         console.log(
           `${c.green}ok${c.reset} holding the huddle's words for ${c.cyan}${out.short_id}${c.reset} ` +
-            `${c.dim}(${mins < 1 ? "under a minute" : `${mins} min`}; a line that names you still reaches you; \`cast call hold off\` lifts it)${c.reset}`,
+            `${c.dim}(${mins < 1 ? "under a minute" : `${mins} min`}; a line that names you still reaches you; \`swarm call hold off\` lifts it)${c.reset}`,
         );
         return;
       }
@@ -14585,7 +14592,7 @@ program
         process.exit(1);
       }
       // A short or full id carries its lines or moment in the shared grammar;
-      // a prefix (`mn7xqx7z@12:34`, what `cast calls` prints for a call with no
+      // a prefix (`mn7xqx7z@12:34`, what `swarm calls` prints for a call with no
       // short id) is read the way snap reads it.
       let asRef = parseCallRef(ref);
       if (!asRef && /[@:]/.test(ref)) {
@@ -14614,7 +14621,7 @@ program
           details?: { try?: string[] };
         };
         const code = e.code ?? "server";
-        const tries = e.try ?? e.details?.try ?? ["cast calls"];
+        const tries = e.try ?? e.details?.try ?? ["swarm calls"];
         if (options.json)
           console.log(
             JSON.stringify({ error: e.message, code, try: tries }, null, 2),
@@ -14626,7 +14633,7 @@ program
         throwOnError: true,
       }).catch(lookupFailed);
       // The video, when the call has any: which lines were filmed and what
-      // `cast call snap` can show. Asked alongside the call, and quiet when the
+      // `swarm call snap` can show. Asked alongside the call, and quiet when the
       // server cannot say (null: nothing is claimed either way).
       const [call, recs]: [any, any] = await Promise.all([
         cliPost("/cli/calls/get", { transcript_id: id }),
@@ -14768,7 +14775,7 @@ program
         // The window printed is centered on the last line before the moment,
         // however long ago. What the moment is said to be on is snap's rule
         // (lineAt: a line is "the last said" only for a little while after
-        // it), so this view, `cast call snap` and a `cl-42@m:ss` card name the
+        // it), so this view, `swarm call snap` and a `cl-42@m:ss` card name the
         // same line.
         const hit = segmentAt(allSegs, at, { holdMs: Infinity });
         const said = snapLib.lineAt(allSegs, at);
@@ -14850,13 +14857,13 @@ program
           );
           if (nearLineRef)
             console.log(
-              `${c.dim}Nearest filmed line: ${c.reset}cast call snap ${nearLineRef}`,
+              `${c.dim}Nearest filmed line: ${c.reset}swarm call snap ${nearLineRef}`,
             );
         }
         return;
       }
       const callUrl = (anchor?: Parameters<typeof callAnchorHref>[1]) =>
-        `${CODECAST_BASE_URL}${callAnchorHref(callPathRef(call), anchor)}`;
+        `${SWARM_BASE_URL}${callAnchorHref(callPathRef(call), anchor)}`;
       if (options.json) {
         // The share link's token is the whole secret of the public page, and
         // this output lands in a session transcript that can be read more
@@ -14902,7 +14909,7 @@ program
       if (guests) console.log(`${c.dim}guests:${c.reset} ${guests}`);
       if (video.length) {
         // The way to a frame names a real line: the first one filmed, the
-        // moment `cast call snap` shows best (words and picture together).
+        // moment `swarm call snap` shows best (words and picture together).
         const firstLine = snapLib.firstFilmedLine(video, allSegs);
         const first = snapLib.nearestRecordedMs(video, video[0].fromMs);
         const example = firstLine
@@ -14919,9 +14926,9 @@ program
         const range = snapLib.bestSpanSnap(handle, video, allSegs);
         const hint =
           range && example
-            ? ` ${c.dim}(frames: ${range}, or one line: cast call snap ${example})${c.reset}`
+            ? ` ${c.dim}(frames: ${range}, or one line: swarm call snap ${example})${c.reset}`
             : example
-              ? ` ${c.dim}(a frame: cast call snap ${example})${c.reset}`
+              ? ` ${c.dim}(a frame: swarm call snap ${example})${c.reset}`
               : "";
         console.log(
           `${c.dim}video:${c.reset} ${snapLib.describeSpansByLine(video, allSegs)}${hint}`,
@@ -14987,21 +14994,21 @@ program
   .description(
     "Generate a concise summary of a session\n\n" +
       "Examples:\n" +
-      "  cast summary <session-id>    # Summarize specific session\n" +
-      "  cast summary --today         # Summarize today's work",
+      "  swarm summary <session-id>    # Summarize specific session\n" +
+      "  swarm summary --today         # Summarize today's work",
   )
   .argument("[session-id]", "Session ID to summarize")
   .option("--today", "Summarize today's most recent session")
   .action(async (sessionId, options) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
 
     if (!sessionId && !options.today) {
       console.error(
-        `Error: pass a session id (cast summary <session-id>) or --today. ${SESSION_ID_HINT}`,
+        `Error: pass a session id (swarm summary <session-id>) or --today. ${SESSION_ID_HINT}`,
       );
       process.exit(1);
     }
@@ -15066,13 +15073,13 @@ const memoryCommand = program
   .command("memory")
   .description(
     "Install or update the memory snippet in your agent instructions\n\n" +
-      "Writes the section that teaches agents to search past sessions (cast search,\n" +
-      "cast read --ask, cast context) into the agent instruction files on this\n" +
-      "machine. It does not search anything itself: for that run `cast search <words>`,\n" +
-      "and `cast guide memory` prints the full command reference.\n\n" +
+      "Writes the section that teaches agents to search past sessions (swarm search,\n" +
+      "swarm read --ask, swarm context) into the agent instruction files on this\n" +
+      "machine. It does not search anything itself: for that run `swarm search <words>`,\n" +
+      "and `swarm guide memory` prints the full command reference.\n\n" +
       "Examples:\n" +
-      "  cast memory              # install or refresh the snippet\n" +
-      "  cast memory --disable    # remove it and keep it off",
+      "  swarm memory              # install or refresh the snippet\n" +
+      "  swarm memory --disable    # remove it and keep it off",
   )
   .option("--disable", "Remove the snippet from this machine and keep it off")
   .action(async (options) => {
@@ -15083,7 +15090,7 @@ const memoryCommand = program
       writeConfig(config);
       removeSnippetSection("memory_enabled");
       console.log("Memory disabled. Snippet removed from this machine.");
-      console.log("Run 'cast memory' to re-enable.");
+      console.log("Run 'swarm memory' to re-enable.");
       return;
     }
 
@@ -15118,12 +15125,12 @@ program
       "\n  stable        Inject recent session history into every new conversation\n" +
       "  hooks         Codecast's Claude Code hooks (session status, delivery, live usage)\n\n" +
       "Examples:\n" +
-      "  cast install                      Interactive wizard (all snippets)\n" +
-      "  cast install --all                Install everything, no prompts\n" +
-      "  cast install workflows            Install just the Workflows snippet\n" +
-      "  cast install workflows --disable  Turn the Workflows snippet off\n" +
-      "  cast install --disable            Turn all snippets off\n" +
-      "  cast install --all --stubs        Install short stubs; agents read `cast guide <topic>`",
+      "  swarm install                      Interactive wizard (all snippets)\n" +
+      "  swarm install --all                Install everything, no prompts\n" +
+      "  swarm install workflows            Install just the Workflows snippet\n" +
+      "  swarm install workflows --disable  Turn the Workflows snippet off\n" +
+      "  swarm install --disable            Turn all snippets off\n" +
+      "  swarm install --all --stubs        Install short stubs; agents read `swarm guide <topic>`",
   )
   .option("--all", "Enable all snippets without prompting")
   .option(
@@ -15132,7 +15139,7 @@ program
   )
   .option(
     "--stubs",
-    "Write short sections (what the capability is, when to use it) and leave the flags to `cast guide <topic>`",
+    "Write short sections (what the capability is, when to use it) and leave the flags to `swarm guide <topic>`",
   )
   .option("--full", "Write the complete sections (the default)")
   .action(async (snippetArg: string | undefined, options) => {
@@ -15141,7 +15148,7 @@ program
     // Full sections or stubs, for this run AND every later refresh: the section
     // writers read `guidance_mode` back off config.json (snippets.ts), so the
     // choice has to be on disk before the first install runs. Full stays the
-    // default until a `cast decide` settles it (ct-49544).
+    // default until a `swarm decide` settles it (ct-49544).
     if (options.stubs || options.full) {
       (config as any).guidance_mode = options.stubs ? "stub" : "full";
       writeConfig(config);
@@ -15167,75 +15174,75 @@ program
       memory: {
         getVersion: getMemoryVersion,
         install: installMemorySnippet,
-        reEnable: "cast memory",
+        reEnable: "swarm memory",
       },
       messaging: {
         getVersion: getMessagingVersion,
         install: installMessagingSnippet,
-        reEnable: "cast messaging install",
+        reEnable: "swarm messaging install",
       },
       forks: {
         getVersion: getForksVersion,
         install: installForksSnippet,
-        reEnable: "cast install",
+        reEnable: "swarm install",
       },
       tasks: {
         getVersion: getWorkVersion,
         install: installWorkSnippet,
-        reEnable: "cast task install",
+        reEnable: "swarm task install",
       },
       triggers: {
         getVersion: getTaskVersion,
         install: installTaskSnippet,
-        reEnable: "cast trigger install",
+        reEnable: "swarm trigger install",
       },
       workflows: {
         getVersion: getWorkflowVersion,
         install: installWorkflowSnippet,
-        reEnable: "cast workflow install",
+        reEnable: "swarm workflow install",
       },
       visual: {
         getVersion: getVisualVersion,
         install: installVisualSnippet,
-        reEnable: "cast install",
+        reEnable: "swarm install",
       },
       publish: {
         getVersion: getPublishVersion,
         install: installPublishSnippet,
-        reEnable: "cast install",
+        reEnable: "swarm install",
       },
       state: {
         getVersion: getStateVersion,
         install: installStateSnippet,
-        reEnable: "cast install",
+        reEnable: "swarm install",
       },
       browser: {
         getVersion: getBrowserVersion,
         install: installBrowserSnippet,
-        reEnable: "cast install",
+        reEnable: "swarm install",
       },
       chat: {
         getVersion: getChatVersion,
         install: installChatSnippet,
-        reEnable: "cast install",
+        reEnable: "swarm install",
       },
       orchestration: {
         getVersion: getWorkVersion,
         install: installOrchestration,
-        reEnable: "cast install",
+        reEnable: "swarm install",
       },
       skills: {
         getVersion: getSkillsVersion,
         install: installSkillsSnippet,
-        reEnable: "cast install skills",
+        reEnable: "swarm install skills",
       },
       // Wired late: the decide slug shipped in the catalog without a behavior
-      // entry, so cast install decide crashed on entry.install(). The golden
+      // entry, so swarm install decide crashed on entry.install(). The golden
       // suite is what caught it.
       decide: {
         getVersion: getDecideVersion,
         install: (update = false) => installSnippetSection("decide", update),
-        reEnable: "cast install decide",
+        reEnable: "swarm install decide",
       },
     };
     for (const [slug, getVersion] of Object.entries(
@@ -15244,14 +15251,14 @@ program
       SNIPPET_BEHAVIOR[slug] = {
         getVersion,
         install: (update = false) => installSnippetSection(slug, update),
-        reEnable: `cast install ${slug}`,
+        reEnable: `swarm install ${slug}`,
       };
     }
     const snippets = SNIPPET_CATALOG.map((d) => ({
       ...d,
       ...SNIPPET_BEHAVIOR[d.slug],
     }));
-    // Single-snippet path: `cast install workflows` (+ --disable to turn off).
+    // Single-snippet path: `swarm install workflows` (+ --disable to turn off).
     // Non-interactive — this is also exactly what the daemon shells out to when
     // the web Settings page toggles a snippet for a device (apply_snippet).
     if (snippetArg) {
@@ -15278,7 +15285,7 @@ program
         await syncHooks(config);
         console.log(
           options.disable
-            ? `${icons.cross} codecast hooks removed. Session status, message delivery to sessions you start yourself, and live usage now fall back to slower paths. ${fmt.cmd("cast install hooks")} turns them back on.`
+            ? `${icons.cross} codecast hooks removed. Session status, message delivery to sessions you start yourself, and live usage now fall back to slower paths. ${fmt.cmd("swarm install hooks")} turns them back on.`
             : `${icons.check} codecast hooks installed`,
         );
         return;
@@ -15307,7 +15314,7 @@ program
         // A feature's hook goes with its section (HARNESS_HOOKS `feature`).
         await syncFeatureHooks(config);
         console.log(
-          `${icons.cross} ${entry.name} disabled. Run ${fmt.cmd(`cast install ${desc?.slug ?? key}`)} to re-enable.`,
+          `${icons.cross} ${entry.name} disabled. Run ${fmt.cmd(`swarm install ${desc?.slug ?? key}`)} to re-enable.`,
         );
         return;
       }
@@ -15348,7 +15355,7 @@ program
       applyStableMode(config, "off", false);
       await syncFeatureHooks(config);
       console.log("All snippets disabled.");
-      console.log(`Run ${fmt.cmd("cast install")} to re-enable.`);
+      console.log(`Run ${fmt.cmd("swarm install")} to re-enable.`);
       return;
     }
 
@@ -15489,16 +15496,16 @@ program
   .description(
     "Bookmark a specific message in a conversation\n\n" +
       "Examples:\n" +
-      "  cast bookmark jx7c6zk 42                    # bookmark message 42\n" +
-      "  cast bookmark jx7c6zk 42 --name auth-fix    # with a name\n" +
-      '  cast bookmark jx7c6zk 42 --note "key insight" # with a note\n' +
-      "  cast bookmark --list                        # list all bookmarks\n" +
-      "  cast bookmark --delete auth-fix             # delete by name",
+      "  swarm bookmark jx7c6zk 42                    # bookmark message 42\n" +
+      "  swarm bookmark jx7c6zk 42 --name auth-fix    # with a name\n" +
+      '  swarm bookmark jx7c6zk 42 --note "key insight" # with a note\n' +
+      "  swarm bookmark --list                        # list all bookmarks\n" +
+      "  swarm bookmark --delete auth-fix             # delete by name",
   )
   .argument("[session-id]", "Session short id (e.g. jx7c6zk)")
   .argument(
     "[message-index]",
-    "Message number to bookmark, as `cast read` numbers them (1-indexed)",
+    "Message number to bookmark, as `swarm read` numbers them (1-indexed)",
   )
   .option("--name <name>", "Name for the bookmark (must be unique)")
   .option("--note <note>", "Optional note for the bookmark")
@@ -15509,7 +15516,7 @@ program
   .action(async (sessionId, messageIndex, options) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
 
@@ -15540,7 +15547,7 @@ program
         if (!result.bookmarks || result.bookmarks.length === 0) {
           console.log("\nNo bookmarks found.");
           console.log(
-            "Create one with: cast bookmark <session-id> <message-index>",
+            "Create one with: swarm bookmark <session-id> <message-index>",
           );
           return;
         }
@@ -15548,7 +15555,7 @@ program
         console.log(`Bookmarks (${result.count}):\n`);
         for (const bm of result.bookmarks) {
           const name = bm.name ? `[${bm.name}]` : "[unnamed]";
-          // The conversation's short id is what `cast read` takes; session_id is the agent's uuid.
+          // The conversation's short id is what `swarm read` takes; session_id is the agent's uuid.
           const where = bm.conversation_id
             ? `${String(bm.conversation_id).slice(0, 7)} msg ${bm.message_index}`
             : `msg ${bm.message_index}`;
@@ -15601,7 +15608,7 @@ program
 
     if (!sessionId || !messageIndex) {
       console.error(
-        "Error: pass a session id and a message number: cast bookmark <session-id> <message-index> [--name <name>] [--note <text>].",
+        "Error: pass a session id and a message number: swarm bookmark <session-id> <message-index> [--name <name>] [--note <text>].",
       );
       console.error(
         "--list shows your bookmarks; --delete <name> removes one.",
@@ -15612,7 +15619,7 @@ program
     const msgIdx = parseInt(messageIndex);
     if (isNaN(msgIdx) || msgIdx < 1) {
       console.error(
-        `Error: message-index '${messageIndex}' is not a message number. Pass the number \`cast read ${sessionId}\` shows beside the message (1 or more).`,
+        `Error: message-index '${messageIndex}' is not a message number. Pass the number \`swarm read ${sessionId}\` shows beside the message (1 or more).`,
       );
       process.exit(1);
     }
@@ -15659,18 +15666,18 @@ program
   .description(
     "Track and retrieve architectural decisions\n\n" +
       "Examples:\n" +
-      "  cast decisions                            # list recent decisions\n" +
-      "  cast decisions --project .                # current project only\n" +
-      '  cast decisions --search "database"        # search decisions\n' +
-      "  cast decisions --tags db,arch             # filter by tags\n" +
-      '  cast decisions add "Use Convex" --reason "Better TypeScript"  # add decision\n' +
-      '  cast decisions add "Cursor pagination" --reason "Better for realtime" --tags api,perf\n' +
-      '  cast decisions add "Breadth gets 20% of buy budget" --reason "..." --files outreach/engine/,outreach/CLAUDE.md\n' +
-      '  cast decisions add "Breadth gets 30%" --reason "..." --supersedes qd776aw   # reverse an earlier one\n' +
-      "  cast decisions --touching main...HEAD    # decisions a change could break: the paths it changes and the sessions that wrote the lines it changes\n" +
-      "  cast decisions --touching                # the same for uncommitted work\n" +
-      "  cast decisions delete qd7c4py             # delete one by the id the list prints as [decision qd7c4py]\n\n" +
-      "These are recorded architecture decisions. They are not cast decide's sd-N cards, which are questions put to a person.",
+      "  swarm decisions                            # list recent decisions\n" +
+      "  swarm decisions --project .                # current project only\n" +
+      '  swarm decisions --search "database"        # search decisions\n' +
+      "  swarm decisions --tags db,arch             # filter by tags\n" +
+      '  swarm decisions add "Use Convex" --reason "Better TypeScript"  # add decision\n' +
+      '  swarm decisions add "Cursor pagination" --reason "Better for realtime" --tags api,perf\n' +
+      '  swarm decisions add "Breadth gets 20% of buy budget" --reason "..." --files outreach/engine/,outreach/CLAUDE.md\n' +
+      '  swarm decisions add "Breadth gets 30%" --reason "..." --supersedes qd776aw   # reverse an earlier one\n' +
+      "  swarm decisions --touching main...HEAD    # decisions a change could break: the paths it changes and the sessions that wrote the lines it changes\n" +
+      "  swarm decisions --touching                # the same for uncommitted work\n" +
+      "  swarm decisions delete qd7c4py             # delete one by the id the list prints as [decision qd7c4py]\n\n" +
+      "These are recorded architecture decisions. They are not swarm decide's sd-N cards, which are questions put to a person.",
   )
   .argument("[action]", "Action: add, delete, or list (the default)")
   .argument(
@@ -15705,7 +15712,7 @@ program
   .action(async (action, titleOrId, options) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
 
@@ -15723,12 +15730,12 @@ program
 
     if (action === "add") {
       if (!titleOrId) {
-        console.error('Usage: cast decisions add "Title" --reason "Why"');
+        console.error('Usage: swarm decisions add "Title" --reason "Why"');
         process.exit(1);
       }
       if (!options.reason) {
         console.error(
-          'Error: --reason is required: cast decisions add "Title" --reason "Why" [--tags a,b]',
+          'Error: --reason is required: swarm decisions add "Title" --reason "Why" [--tags a,b]',
         );
         process.exit(1);
       }
@@ -15796,7 +15803,7 @@ program
 
     if (action === "delete") {
       if (!titleOrId) {
-        console.error("Usage: cast decisions delete <decision-id>");
+        console.error("Usage: swarm decisions delete <decision-id>");
         process.exit(1);
       }
 
@@ -15822,7 +15829,7 @@ program
             console.error(
               hits.length
                 ? `Error: ${decisionId} matches ${hits.length} decisions; pass more of the id.`
-                : `Error: no decision ${decisionId} among your latest 200. \`cast decisions --search "<words>"\` lists ids.`,
+                : `Error: no decision ${decisionId} among your latest 200. \`swarm decisions --search "<words>"\` lists ids.`,
             );
             process.exit(1);
           }
@@ -15933,11 +15940,11 @@ program
   .description(
     "Save and retrieve code patterns for reuse\n\n" +
       "Examples:\n" +
-      "  cast learn                              # list saved patterns\n" +
-      '  cast learn add "convex-http" --description "HTTP action pattern" --content "..."\n' +
-      '  cast learn show "convex-http"           # show pattern content\n' +
-      '  cast learn search "webhook"             # search patterns\n' +
-      '  cast learn delete "convex-http"         # delete pattern',
+      "  swarm learn                              # list saved patterns\n" +
+      '  swarm learn add "convex-http" --description "HTTP action pattern" --content "..."\n' +
+      '  swarm learn show "convex-http"           # show pattern content\n' +
+      '  swarm learn search "webhook"             # search patterns\n' +
+      '  swarm learn delete "convex-http"         # delete pattern',
   )
   .argument("[action]", "Action: add, show, search, delete, or omit to list")
   .argument(
@@ -15959,7 +15966,7 @@ program
   .action(async (action, nameOrQuery, options) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
 
@@ -15978,19 +15985,19 @@ program
     if (action === "add") {
       if (!nameOrQuery) {
         console.error(
-          'Usage: cast learn add "name" --description "..." --content "..."',
+          'Usage: swarm learn add "name" --description "..." --content "..."',
         );
         process.exit(1);
       }
       if (!options.description) {
         console.error(
-          'Error: --description is required: cast learn add "name" --description "..." --content "..."',
+          'Error: --description is required: swarm learn add "name" --description "..." --content "..."',
         );
         process.exit(1);
       }
       if (!options.content) {
         console.error(
-          'Error: --content is required: cast learn add "name" --description "..." --content - <<\'EOF\' (code on stdin)',
+          'Error: --content is required: swarm learn add "name" --description "..." --content - <<\'EOF\' (code on stdin)',
         );
         process.exit(1);
       }
@@ -16037,7 +16044,7 @@ program
 
     if (action === "show") {
       if (!nameOrQuery) {
-        console.error('Usage: cast learn show "pattern-name"');
+        console.error('Usage: swarm learn show "pattern-name"');
         process.exit(1);
       }
 
@@ -16105,7 +16112,7 @@ program
 
     if (action === "delete") {
       if (!nameOrQuery) {
-        console.error('Usage: cast learn delete "pattern-name"');
+        console.error('Usage: swarm learn delete "pattern-name"');
         process.exit(1);
       }
 
@@ -16176,8 +16183,8 @@ program
   .description(
     "Find sessions that touched the same file or are similar to a session\n\n" +
       "Examples:\n" +
-      "  cast similar --file src/auth.ts     # sessions that touched this file\n" +
-      "  cast similar --session abc123       # sessions similar to this one\n\n" +
+      "  swarm similar --file src/auth.ts     # sessions that touched this file\n" +
+      "  swarm similar --session abc123       # sessions similar to this one\n\n" +
       "Note: File touch data may be sparse for older sessions.",
   )
   .option("-f, --file <path>", "Find sessions that touched this file")
@@ -16186,14 +16193,14 @@ program
   .action(async (options) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
 
     if (!options.file && !options.session) {
       console.error("Must specify --file or --session");
-      console.error("Usage: cast similar --file <path>");
-      console.error("       cast similar --session <id>");
+      console.error("Usage: swarm similar --file <path>");
+      console.error("       swarm similar --session <id>");
       process.exit(1);
     }
 
@@ -16241,16 +16248,16 @@ program
     "git blame with session attribution — a drop-in replacement whose author\n" +
       "column shows the codecast session that wrote each line. Output matches\n" +
       "git blame's default and porcelain formats, so editor integrations that\n" +
-      "shell out to `git blame` can call `cast blame` instead. A commit's\n" +
-      "Codecast-Session trailer, which codecast adds to every commit a Claude\n" +
+      "shell out to `git blame` can call `swarm blame` instead. A commit's\n" +
+      "Swarm-Session trailer, which codecast adds to every commit a Claude\n" +
       "Code session makes, names its session outright; other commits are\n" +
       "matched by hash, then subject and time.\n\n" +
       "Examples:\n" +
-      "  cast blame src/auth.ts             # line-level blame with sessions\n" +
-      "  cast blame src/auth.ts:42          # just line 42\n" +
-      "  cast blame -L 10,30 src/auth.ts    # a range\n" +
-      "  cast blame --porcelain src/auth.ts # machine format (+codecast-* keys)\n" +
-      "  cast blame --touches src/auth.ts   # legacy: sessions that touched the file",
+      "  swarm blame src/auth.ts             # line-level blame with sessions\n" +
+      "  swarm blame src/auth.ts:42          # just line 42\n" +
+      "  swarm blame -L 10,30 src/auth.ts    # a range\n" +
+      "  swarm blame --porcelain src/auth.ts # machine format (+codecast-* keys)\n" +
+      "  swarm blame --touches src/auth.ts   # legacy: sessions that touched the file",
   )
   .argument(
     "[file]",
@@ -16306,12 +16313,12 @@ program
 
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
 
     if (!file) {
-      console.error("Missing file argument. Usage: cast blame <file>");
+      console.error("Missing file argument. Usage: swarm blame <file>");
       process.exit(1);
     }
 
@@ -16343,11 +16350,11 @@ program
       return;
     }
 
-    // `cast blame <file>:<line> --open` — resolve the line's session and open
+    // `swarm blame <file>:<line> --open` — resolve the line's session and open
     // the conversation (used by editor keybindings, e.g. VSCode/Cursor).
     if (options.open) {
       if (!lineNumber) {
-        console.error("--open needs a line: cast blame <file>:<line> --open");
+        console.error("--open needs a line: swarm blame <file>:<line> --open");
         process.exit(1);
       }
       try {
@@ -16476,12 +16483,12 @@ program
       "thread carries on with its own work. Each branch receives its direction as\n" +
       "its human's next message.\n\n" +
       "Examples:\n" +
-      '  cast fork "use Redis" "use Postgres" "keep it in-memory"  # this thread takes Redis, 2 branches\n' +
-      '  cast fork --all-branches "use Redis" "use Postgres"       # 2 branches, this thread stays out\n' +
-      '  cast fork --at 42 "what if we cache" "what if we don\'t"   # branch at message 42\n' +
-      '  cast fork "explore the bold refactor"                     # one branch, this thread continues\n' +
-      "  cast fork                                                 # legacy: one unseeded fork\n" +
-      "  cast fork -s abc1234 --from 15 --resume                   # fork another session, open it locally",
+      '  swarm fork "use Redis" "use Postgres" "keep it in-memory"  # this thread takes Redis, 2 branches\n' +
+      '  swarm fork --all-branches "use Redis" "use Postgres"       # 2 branches, this thread stays out\n' +
+      '  swarm fork --at 42 "what if we cache" "what if we don\'t"   # branch at message 42\n' +
+      '  swarm fork "explore the bold refactor"                     # one branch, this thread continues\n' +
+      "  swarm fork                                                 # legacy: one unseeded fork\n" +
+      "  swarm fork -s abc1234 --from 15 --resume                   # fork another session, open it locally",
   )
   .argument(
     "[directions...]",
@@ -16493,7 +16500,7 @@ program
   )
   .option(
     "--at <line>",
-    "Fork at message line N (cast read numbering); default: just before the latest user message, so the fork request stays out of the branches",
+    "Fork at message line N (swarm read numbering); default: just before the latest user message, so the fork request stays out of the branches",
   )
   .option(
     "--tip",
@@ -16534,17 +16541,17 @@ program
   .action(async (rawDirections: string[] | undefined, options: any) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
 
     // Fork --resume reconstitutes the conversation into a fresh LOCAL session, which
     // only Claude and Codex have generators for; --as anything else would silently
     // fall through to a fabricated Claude JSONL + `claude --resume`. Reject upfront,
-    // mirroring `cast resume --as`.
+    // mirroring `swarm resume --as`.
     if (options.as && !isReconstitutionTarget(options.as)) {
       console.error(
-        `Invalid --as value: "${options.as}". cast fork --resume supports "claude" or "codex".`,
+        `Invalid --as value: "${options.as}". swarm fork --resume supports "claude" or "codex".`,
       );
       process.exit(1);
     }
@@ -16556,7 +16563,7 @@ program
       .filter(Boolean);
     let id: string | undefined = options.session;
 
-    // Back-compat: the old `cast fork <id>` took the conversation as the first
+    // Back-compat: the old `swarm fork <id>` took the conversation as the first
     // positional. Positionals are now branch directions, so only treat the first
     // token as a target when it's a bare conversation-id shape AND it's either
     // alone or paired with a legacy targeting flag (--from/--resume). To fork
@@ -16606,7 +16613,7 @@ program
 
       if (!sessionId) {
         console.error(
-          'Could not detect current session. Pass one: cast fork -s <id> "<direction>"',
+          'Could not detect current session. Pass one: swarm fork -s <id> "<direction>"',
         );
         process.exit(1);
       }
@@ -16622,7 +16629,7 @@ program
       const linksResult = (await linksResp.json()) as any;
       if (!linksResult.conversation_id) {
         console.error(
-          "Could not resolve session to conversation. Try: cast fork -s <id>",
+          "Could not resolve session to conversation. Try: swarm fork -s <id>",
         );
         process.exit(1);
       }
@@ -16700,7 +16707,7 @@ program
     if (options.cloud) exitIfPolicyBlocks("cloud_hosts_disabled");
     if (options.cloud && directions.length === 0) {
       console.error(
-        '--cloud needs seeded branches: cast fork --cloud "<direction>" [...]',
+        '--cloud needs seeded branches: swarm fork --cloud "<direction>" [...]',
       );
       process.exit(1);
     }
@@ -16710,7 +16717,7 @@ program
       );
       process.exit(1);
     }
-    // --cloud: same preparation as `cast spawn --cloud`, then each branch is
+    // --cloud: same preparation as `swarm spawn --cloud`, then each branch is
     // created ALREADY pointed at its worktree on the host (owner = the host's
     // device, project_path = the worktree), so the seed below lands there and
     // the deferred resume rebuilds the branch from the server copy on the
@@ -16901,14 +16908,14 @@ program
       for (const b of roster) {
         const warn = b.seeded
           ? ""
-          : ` ${c.yellow}(seed not queued — send it with cast send ${b.short_id})${c.reset}`;
+          : ` ${c.yellow}(seed not queued — send it with swarm send ${b.short_id})${c.reset}`;
         console.log(
           `  ${c.cyan}${b.short_id}${c.reset}  ${promptGist(b.direction)}${warn}`,
         );
       }
       if (labelResult?.failures) {
         console.log(
-          `  ${c.yellow}!${c.reset} ${c.dim}${labelResult.failures} branch${labelResult.failures === 1 ? "" : "es"} not filed — retry with cast label set ${options.label} <id>${c.reset}`,
+          `  ${c.yellow}!${c.reset} ${c.dim}${labelResult.failures} branch${labelResult.failures === 1 ? "" : "es"} not filed — retry with swarm label set ${options.label} <id>${c.reset}`,
         );
       }
       // The agent running this command reads the result mid-turn: it is now
@@ -16959,7 +16966,7 @@ program
         result.short_id || result.conversation_id?.toString().slice(0, 7);
       console.log(`Forked! New conversation: ${shortId}`);
       console.log(
-        `View: https://codecast.sh/conversation/${result.conversation_id}`,
+        `View: https://swarm.littlebird.ai/conversation/${result.conversation_id}`,
       );
 
       if (options.label) {
@@ -16971,7 +16978,7 @@ program
         );
         if (failures)
           console.log(
-            `${c.yellow}!${c.reset} could not file under ${options.label} — retry with cast label set ${options.label} ${shortId}`,
+            `${c.yellow}!${c.reset} could not file under ${options.label} — retry with swarm label set ${options.label} ${shortId}`,
           );
         else
           console.log(
@@ -17062,7 +17069,7 @@ program
           const resolvedArgs =
             options.claudeArgs ?? getAgentArgs(config, "claude") ?? "";
           const launchCmd = `claude --resume ${sessionId}${resumeModelFlag(jsonl, resolvedArgs)}${resumeEffortFlag(jsonl, resolvedArgs)}${resolvedArgs ? " " + resolvedArgs : ""}`;
-          console.log(`\nResume command:\n  cast resume ${sessionId}`);
+          console.log(`\nResume command:\n  swarm resume ${sessionId}`);
           openInNewTab(launchCmd, launchCwd.path);
         }
       }
@@ -17100,24 +17107,24 @@ program
     "Start fresh sessions: nested workers or independent inbox threads\n\n" +
       "For delegated implementers, reviewers and audits that report back to you,\n" +
       "use --subagent. Workers nest under the parent, which manages them with\n" +
-      "cast send / cast read and watches their returned IDs with cast sessions.\n" +
+      "swarm send / swarm read and watches their returned IDs with swarm sessions.\n" +
       "Both modes start with no shared history and support any agent backend.\n\n" +
       "Without --subagent, spawn defaults to a separate inbox card, even from an\n" +
       "agent session. Use that mode for a human-requested independent thread.\n" +
       "Labels, plan bindings and worktrees do not nest a worker.\n\n" +
       "Examples:\n" +
-      '  cast spawn --subagent -- "audit the auth flow" "audit the billing flow"\n' +
-      '  cast spawn --subagent -C ~/src/api "port the v1 routes to v2"\n' +
-      '  cast spawn --subagent --isolated "refactor the store" "rewrite the router"\n' +
-      '  cast spawn --subagent --device nose "run the nightly backfill"\n' +
-      '  cast spawn --subagent --agent codex "review the diff"   # codex subagent under THIS session\n' +
-      '  cast spawn --cloud --shared "run the migration"   # in the host\'s main checkout, not a worktree\n' +
-      '  cast spawn "independent thread the human asked to steer"\n' +
-      "  cast spawn --subagent -- - <<'EOF'\n" +
+      '  swarm spawn --subagent -- "audit the auth flow" "audit the billing flow"\n' +
+      '  swarm spawn --subagent -C ~/src/api "port the v1 routes to v2"\n' +
+      '  swarm spawn --subagent --isolated "refactor the store" "rewrite the router"\n' +
+      '  swarm spawn --subagent --device nose "run the nightly backfill"\n' +
+      '  swarm spawn --subagent --agent codex "review the diff"   # codex subagent under THIS session\n' +
+      '  swarm spawn --cloud --shared "run the migration"   # in the host\'s main checkout, not a worktree\n' +
+      '  swarm spawn "independent thread the human asked to steer"\n' +
+      "  swarm spawn --subagent -- - <<'EOF'\n" +
       "  Multi-line briefing with headings and code blocks,\n" +
       "  delivered exactly as written.\n" +
       "  EOF\n\n" +
-      "To run a prompt, wait, and print the result (no inbox card), use `cast exec`.",
+      "To run a prompt, wait, and print the result (no inbox card), use `swarm exec`.",
   )
   // Optional to commander so a prompt that a bare --subagent swallowed as its
   // parent can be handed back (below); the action still requires one task.
@@ -17129,7 +17136,7 @@ program
   )
   .option(
     "--as <definition>",
-    "Run as a named agent definition (cast agent ls): its client, model, effort, tools and prompt; explicit flags override it",
+    "Run as a named agent definition (swarm agent ls): its client, model, effort, tools and prompt; explicit flags override it",
   )
   .option(
     "--subagent [parent]",
@@ -17142,7 +17149,7 @@ program
   )
   .option(
     "--account <name>",
-    "Claude account profile to run on, without switching the machine's login (needs: cast accounts token <name>)",
+    "Claude account profile to run on, without switching the machine's login (needs: swarm accounts token <name>)",
   )
   .option("--isolated", "Give each session its own git worktree")
   .option(
@@ -17184,13 +17191,13 @@ program
   )
   .option(
     "--unattended",
-    "Run as an unattended principal: reversible actions proceed, protected decisions go through cast decide, no inline questions (the briefing every line hand gets)",
+    "Run as an unattended principal: reversible actions proceed, protected decisions go through swarm decide, no inline questions (the briefing every line hand gets)",
   )
   .option("--json", "Machine-readable output")
   .action(async (rawPrompts: string[], options: any) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
     const siteUrl = resolveSiteUrl(config);
@@ -17211,7 +17218,7 @@ program
       .map((p) => (options.unattended ? applyUnattended(p) : p));
     if (prompts.length === 0) {
       console.error(
-        'Give at least one task: cast spawn --subagent -- "<task>" ["<task>" ...] (see cast spawn --help)',
+        'Give at least one task: swarm spawn --subagent -- "<task>" ["<task>" ...] (see swarm spawn --help)',
       );
       process.exit(1);
     }
@@ -17266,7 +17273,7 @@ program
       if (!parentSession) {
         console.error(
           "Couldn't detect the current session to use as the parent.\n" +
-            'Name it explicitly: cast spawn --subagent <session> "<task>"',
+            'Name it explicitly: swarm spawn --subagent <session> "<task>"',
         );
         process.exit(1);
       }
@@ -17321,7 +17328,7 @@ program
 
     // --cloud: the host is prepared ONCE (wake, refresh the checkout, copy the
     // manifest's gitignored files), then every task acquires its own worktree
-    // there with the host's `cast ws acquire`, so N tasks get N worktrees with
+    // there with the host's `swarm ws acquire`, so N tasks get N worktrees with
     // ports the host itself allocated. The row is created only after the
     // worktree exists, pointed straight at it — no interim state a daemon could
     // misread. See cloud/prepare.ts. By default every worktree starts from
@@ -17399,7 +17406,7 @@ program
           !prepared.git.access.write
         ) {
           say(
-            `no push access on ${prepared.cloud.id} yet (${prepared.git.access.readonly ? "read-only key" : "key not granted"}) — cast hosts key ${prepared.cloud.id}`,
+            `no push access on ${prepared.cloud.id} yet (${prepared.git.access.readonly ? "read-only key" : "key not granted"}) — swarm hosts key ${prepared.cloud.id}`,
           );
         }
         const cc = await convexClient();
@@ -17448,7 +17455,7 @@ program
       seed?: Record<string, unknown>;
       queued?: boolean;
     }[] = [];
-    // A worker counts against this machine's fleet limits (cast config
+    // A worker counts against this machine's fleet limits (swarm config
     // subagents.per_session / per_machine); past them it waits in a queue.
     const fleetCaps = normalizeSubagentCaps(config.subagents);
     const { deviceId: localDeviceId } = await import("./remote/device.js");
@@ -17469,7 +17476,7 @@ program
     // is the atomic claim of the host's main checkout — a refusal here means
     // another session holds it, and nothing on the host has been touched),
     // then the checkout is moved to origin/main on a fresh branch, prepared
-    // with the host's `cast ws root`, and the row placed with the prompt.
+    // with the host's `swarm ws root`, and the row placed with the prompt.
     if (cloud && options.shared) {
       const prompt = prompts[0]!;
       const {
@@ -17529,7 +17536,7 @@ program
         } catch {}
         console.error(`Spawn failed for "${promptGist(prompt)}": ${text}`);
         console.error(
-          `row ${row.short_id} kept with the error; retry: cast cloud start ${row.conversation_id} --workspace shared, or cast kill ${row.short_id}`,
+          `row ${row.short_id} kept with the error; retry: swarm cloud start ${row.conversation_id} --workspace shared, or swarm kill ${row.short_id}`,
         );
         process.exit(1);
       };
@@ -17545,7 +17552,7 @@ program
         await checkInterrupted();
         const branch = `codecast/${freshWorktreeName()}`;
         say(
-          `preparing the host checkout on ${branch} (cast ws root: ports, secret files, install)`,
+          `preparing the host checkout on ${branch} (swarm ws root: ports, secret files, install)`,
         );
         ws = await acquireRemoteRootCheckout(
           cloud.prepared.host,
@@ -17767,17 +17774,17 @@ program
     const waiting = roster.filter((s) => s.queued).length;
     if (waiting) {
       console.log(
-        `  ${c.dim}${waiting} waiting for a slot (${fleetCaps.per_session} per session, ${fleetCaps.per_machine} per machine): each starts when a running worker ends done, blocked or killed. cast queue shows the queue; cast config subagents.per_session <n> changes the limit${c.reset}`,
+        `  ${c.dim}${waiting} waiting for a slot (${fleetCaps.per_session} per session, ${fleetCaps.per_machine} per machine): each starts when a running worker ends done, blocked or killed. swarm queue shows the queue; swarm config subagents.per_session <n> changes the limit${c.reset}`,
       );
     }
     if (labelResult?.failures) {
       console.log(
-        `  ${c.yellow}!${c.reset} ${c.dim}${labelResult.failures} session${labelResult.failures === 1 ? "" : "s"} not filed: retry with cast label set ${options.label} <id>${c.reset}`,
+        `  ${c.yellow}!${c.reset} ${c.dim}${labelResult.failures} session${labelResult.failures === 1 ? "" : "s"} not filed: retry with swarm label set ${options.label} <id>${c.reset}`,
       );
     }
     if (roster[0]?.parent_short_id) {
       console.log(
-        `  ${c.dim}each wakes you when it settles; to wait here: cast sessions ${roster.map((s) => s.short_id).join(" ")} --until${c.reset}`,
+        `  ${c.dim}each wakes you when it settles; to wait here: swarm sessions ${roster.map((s) => s.short_id).join(" ")} --until${c.reset}`,
       );
     }
   });
@@ -17789,7 +17796,7 @@ program
   .action(async (id: string) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
 
@@ -17837,7 +17844,7 @@ program
 
 program
   .command("update")
-  .description("Update cast to the latest version")
+  .description("Update swarm to the latest version")
   .option("--no-auto", "Disable auto-updates")
   .option("--auto", "Enable auto-updates (default)")
   .action(async (options) => {
@@ -17858,7 +17865,7 @@ program
       config.auto_update = false;
       writeConfig(config);
       console.log(
-        "Auto-updates disabled. Run 'cast update' manually to update.",
+        "Auto-updates disabled. Run 'swarm update' manually to update.",
       );
       return;
     }
@@ -17871,7 +17878,7 @@ program
 
     if (isDevMode()) {
       console.log(
-        "cast is running from a source checkout; update it with git pull instead.",
+        "swarm is running from a source checkout; update it with git pull instead.",
       );
       return;
     }
@@ -17880,7 +17887,7 @@ program
     if (!available) {
       // Even if version matches, force reinstall to fix corrupted binaries
       console.log(
-        `cast v${getVersion()} matches latest. Reinstalling to ensure integrity...`,
+        `swarm v${getVersion()} matches latest. Reinstalling to ensure integrity...`,
       );
     } else {
       console.log(`Updating from v${getVersion()} to v${available}...`);
@@ -17949,7 +17956,7 @@ program
   .action(async (version) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
 
@@ -17990,7 +17997,7 @@ program
   .action(async (version) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
 
@@ -18038,7 +18045,7 @@ program
   .action(async (opts) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
     const syncService = new SyncService({
@@ -18072,14 +18079,14 @@ program
     "Natural language query over conversation history\n\n" +
       "Finds the most relevant sessions, then answers from them with a model call made\n" +
       "on this machine, so it needs ANTHROPIC_API_KEY in the environment. To question one\n" +
-      'session you already know, `cast read <id> --ask "<question>"` answers on the server\n' +
+      'session you already know, `swarm read <id> --ask "<question>"` answers on the server\n' +
       "with line citations and needs no key.\n\n" +
       "Examples:\n" +
-      '  cast ask "when did we last refactor the feed?"\n' +
-      '  cast ask "what\'s the pattern for adding CLI commands?"\n' +
-      '  cast ask "why did we switch to Convex?"\n' +
-      '  cast ask "auth bug" -g         # search globally\n' +
-      '  cast ask "auth" -s 7d          # search last 7 days',
+      '  swarm ask "when did we last refactor the feed?"\n' +
+      '  swarm ask "what\'s the pattern for adding CLI commands?"\n' +
+      '  swarm ask "why did we switch to Convex?"\n' +
+      '  swarm ask "auth bug" -g         # search globally\n' +
+      '  swarm ask "auth" -s 7d          # search last 7 days',
   )
   .argument("<query>", "Natural language question")
   .option("-g, --global", "Search all sessions (not just current project)")
@@ -18094,14 +18101,14 @@ program
   .action(async (query, options) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
 
     const apiKey = process.env.ANTHROPIC_API_KEY;
     if (!apiKey) {
       console.error(
-        'Error: cast ask needs ANTHROPIC_API_KEY in the environment. Without one, find the sessions with `cast search "<words>"`, then `cast read <id> --ask "<question>"` answers from one of them on the server.',
+        'Error: swarm ask needs ANTHROPIC_API_KEY in the environment. Without one, find the sessions with `swarm search "<words>"`, then `swarm read <id> --ask "<question>"` answers from one of them on the server.',
       );
       process.exit(1);
     }
@@ -18316,7 +18323,9 @@ Question: ${query}`,
         for (const line of qualifiers) console.log(line);
         console.log("No matching conversations found.");
         if (projectPath) {
-          console.log('\nTry: cast ask "' + query + '" -g   # search globally');
+          console.log(
+            '\nTry: swarm ask "' + query + '" -g   # search globally',
+          );
         }
         console.log("</ANSWER>");
         process.exit(0);
@@ -18447,9 +18456,9 @@ program
       "Searches for conversations related to your task, combining text search\n" +
       "and file-based similarity to surface relevant context.\n\n" +
       "Examples:\n" +
-      '  cast context "add stripe integration"   # search by description\n' +
-      "  cast context --file src/auth.ts         # sessions that touched file\n" +
-      "  cast context --auto                     # infer from git diff/status",
+      '  swarm context "add stripe integration"   # search by description\n' +
+      "  swarm context --file src/auth.ts         # sessions that touched file\n" +
+      "  swarm context --auto                     # infer from git diff/status",
   )
   .argument("[query]", "Search query describing the work")
   .option("-f, --file <path>", "Find sessions that touched this file")
@@ -18465,7 +18474,7 @@ program
   .action(async (query, options) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
 
@@ -18527,9 +18536,9 @@ program
     if (!searchQuery && filePaths.length === 0) {
       console.error("Provide a query, --file, or use --auto in a git repo");
       console.error("\nUsage:");
-      console.error('  cast context "add stripe integration"');
-      console.error("  cast context --file src/auth.ts");
-      console.error("  cast context --auto");
+      console.error('  swarm context "add stripe integration"');
+      console.error("  swarm context --file src/auth.ts");
+      console.error("  swarm context --auto");
       process.exit(1);
     }
 
@@ -18798,24 +18807,24 @@ function triggerScheduleConflict(opts: {
 // The `--on` filter and its narrowing flags: triggerEventFilter.ts.
 const EVENT_NAMES = TRIGGER_EVENT_NAMES.join(", ");
 /** The `<id>` every trigger verb takes. */
-const TRIGGER_ID_ARG = "Trigger id: tr-42 (cast trigger ls lists them)";
+const TRIGGER_ID_ARG = "Trigger id: tr-42 (swarm trigger ls lists them)";
 type TriggerFilter = TriggerScopeFilter;
 
 // ── The workspace's agent ────────────────────────────────────────────────────
 // One standing agent per workspace (personal or team): the root role of its
 // org, named Head of People by default (docs/architecture/org-staffing.md
 // S22). It owns a long-lived session that never completes, is woken by
-// events, and delegates code work to `cast spawn` hands. `cast anchor` is the
+// events, and delegates code work to `swarm spawn` hands. `swarm anchor` is the
 // alias this agent has always answered to; every verb here is a door onto
 // the role.
 /** The one line printed when a workspace has no standing agent yet. */
 const noAgentLine = (scopeType: "team" | "user") =>
-  `${scopeType === "team" ? "The team" : "Your personal workspace"} has no agent yet. Seat one: cast org staff${scopeType === "team" ? " --team" : ""}`;
+  `${scopeType === "team" ? "The team" : "Your personal workspace"} has no agent yet. Seat one: swarm org staff${scopeType === "team" ? " --team" : ""}`;
 
 const anchor = program
   .command("anchor")
   .description(
-    "The workspace's standing agent (alias of its root role, cast role …)",
+    "The workspace's standing agent (alias of its root role, swarm role …)",
   )
   .showHelpAfterError(true)
   .hook("preAction", requireOrgFeatureHook);
@@ -18833,8 +18842,8 @@ async function anchorScope(
   if (!teamId) {
     console.error(
       typeof team === "string"
-        ? `No team matches "${team}": pass --team <name|id> (cast teams lists them)`
-        : "No team named and the active workspace is personal: pass --team <name|id> (cast teams lists them)",
+        ? `No team matches "${team}": pass --team <name|id> (swarm teams lists them)`
+        : "No team named and the active workspace is personal: pass --team <name|id> (swarm teams lists them)",
     );
     process.exit(1);
   }
@@ -18844,7 +18853,7 @@ async function anchorScope(
 anchor
   .command("create")
   .description(
-    "Seat the workspace's agent: its root role, Head of People by default (same as cast org staff)",
+    "Seat the workspace's agent: its root role, Head of People by default (same as swarm org staff)",
   )
   .option(
     "--team [name|id]",
@@ -18858,7 +18867,7 @@ anchor
   .action(async (options: any) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
     const siteUrl = resolveSiteUrl(config);
@@ -18900,7 +18909,7 @@ anchor
     const name = result.role?.name ?? "Head of People";
     if (result.already_existed) {
       console.log(
-        `${c.yellow}•${c.reset} ${where} already has its agent, ${c.cyan}${name}${c.reset} ${c.dim}(${result.short_id ?? ""}) · cast role show ${result.role?.handle ?? "head-of-people"}${c.reset}`,
+        `${c.yellow}•${c.reset} ${where} already has its agent, ${c.cyan}${name}${c.reset} ${c.dim}(${result.short_id ?? ""}) · swarm role show ${result.role?.handle ?? "head-of-people"}${c.reset}`,
       );
     } else {
       console.log(
@@ -18918,7 +18927,7 @@ anchor
   .action(async (options: any) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
     const siteUrl = resolveSiteUrl(config);
@@ -18943,7 +18952,7 @@ anchor
     }
     if (!anchors.length) {
       console.log(
-        `${c.dim}No workspace agent yet. Seat one: cast org staff${c.reset}`,
+        `${c.dim}No workspace agent yet. Seat one: swarm org staff${c.reset}`,
       );
       return;
     }
@@ -18979,7 +18988,7 @@ anchor
   .action(async (message: string, options: any) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
     const siteUrl = resolveSiteUrl(config);
@@ -19084,7 +19093,7 @@ anchor
   .action(async (options: any) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
     const siteUrl = resolveSiteUrl(config);
@@ -19148,7 +19157,7 @@ anchor
   .action(async (channel: string, options: any) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
     const siteUrl = resolveSiteUrl(config);
@@ -19222,8 +19231,8 @@ anchor
       // Which anchor speaks: the calling session's own (an anchor's session
       // names its anchor), else the personal one, else the named team's.
       const sessionId =
-        process.env.CODECAST_SESSION_ID ||
-        process.env.CODECAST_MANAGED_SESSION ||
+        process.env.SWARM_SESSION_ID ||
+        process.env.SWARM_MANAGED_SESSION ||
         undefined;
       // The same canonical pointer every chat command reads: --team by name or
       // id, else the active workspace when it is a team.
@@ -19262,7 +19271,7 @@ anchor
     }
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
     const siteUrl = resolveSiteUrl(config);
@@ -19298,7 +19307,7 @@ const roleGroup =
     .hook("preAction", requireOrgFeatureHook);
 roleGroup.addHelpText(
   "after",
-  '\nExamples:\n  cast role ls                                  # every role here, with its @handle\n  cast role show @infra                         # its session, limits, sessions under it\n  cast role wake @infra "the migration is done"  # message its standing session\n  cast role pause @infra',
+  '\nExamples:\n  swarm role ls                                  # every role here, with its @handle\n  swarm role show @infra                         # its session, limits, sessions under it\n  swarm role wake @infra "the migration is done"  # message its standing session\n  swarm role pause @infra',
 );
 
 async function roleFollowAction(
@@ -19395,8 +19404,8 @@ roleGroup
       process.exit(1);
     }
     const from_session =
-      process.env.CODECAST_SESSION_ID ||
-      process.env.CODECAST_MANAGED_SESSION ||
+      process.env.SWARM_SESSION_ID ||
+      process.env.SWARM_MANAGED_SESSION ||
       undefined;
     const role = await cliPost("/cli/org/scope", {
       role_id: target.role_id,
@@ -19455,8 +19464,8 @@ roleGroup
       process.exit(1);
     }
     const from_session =
-      process.env.CODECAST_SESSION_ID ||
-      process.env.CODECAST_MANAGED_SESSION ||
+      process.env.SWARM_SESSION_ID ||
+      process.env.SWARM_MANAGED_SESSION ||
       undefined;
     if (options.merge !== undefined) {
       if (options.merge !== "on" && options.merge !== "off") {
@@ -19490,7 +19499,7 @@ roleGroup
           )?.workflows?.some((w: any) => w.slug === options.set);
       if (!pushed) {
         console.error(
-          `"${options.set}" is neither a shipped template nor a workflow you pushed. Push it first: cast workflow push <file>`,
+          `"${options.set}" is neither a shipped template nor a workflow you pushed. Push it first: swarm workflow push <file>`,
         );
         process.exit(1);
       }
@@ -19524,8 +19533,8 @@ roleGroup
 // the switch, the limits, the wake log, and the brief. Every verb resolves @handle, or-N
 // or a raw id through the org tree, then calls /cli/role/* or /cli/brief/*.
 const callingSession = (): string | undefined =>
-  process.env.CODECAST_SESSION_ID ||
-  process.env.CODECAST_MANAGED_SESSION ||
+  process.env.SWARM_SESSION_ID ||
+  process.env.SWARM_MANAGED_SESSION ||
   ownSessionId(getRealCwd()) ||
   undefined;
 
@@ -19557,7 +19566,7 @@ async function resolveRoleId(ref: string, team?: string): Promise<string> {
 }
 
 // The role the calling session speaks for (its standing session or a hand),
-// for `cast brief` with no handle and `cast brief edit` inside a role.
+// for `swarm brief` with no handle and `swarm brief edit` inside a role.
 async function ownRole(): Promise<any | null> {
   const session = callingSession();
   if (!session) return null;
@@ -19671,7 +19680,7 @@ roleGroup
   )
   .option(
     "--no-session",
-    "Create the role only; start its session later with cast role provision",
+    "Create the role only; start its session later with swarm role provision",
   )
   .option(
     "--leave-sessions",
@@ -19726,7 +19735,7 @@ roleGroup
       );
     } else {
       console.log(
-        `  ${c.dim}no standing session yet: cast role provision @${role.handle}${c.reset}`,
+        `  ${c.dim}no standing session yet: swarm role provision @${role.handle}${c.reset}`,
       );
     }
   });
@@ -19788,7 +19797,7 @@ roleGroup
     }
     if (!tree?.roles?.length) {
       console.log(
-        `${c.dim}No roles in ${workspaceLabel(ws)}. Create one: cast role create "Name" --handle name${c.reset}`,
+        `${c.dim}No roles in ${workspaceLabel(ws)}. Create one: swarm role create "Name" --handle name${c.reset}`,
       );
       return;
     }
@@ -19882,7 +19891,7 @@ roleGroup
     if (options.svg) {
       if (!options.concept) {
         console.error(
-          `Name what the icon draws: cast role icon ${at} --svg <file> --concept "coin"`,
+          `Name what the icon draws: swarm role icon ${at} --svg <file> --concept "coin"`,
         );
         process.exit(1);
       }
@@ -19955,13 +19964,13 @@ roleGroup
       for (const s of info.siblings)
         console.log(`- @${s.handle} ${s.title}: "${s.concept}"\n  ${s.svg}`);
       console.log(
-        `\nSet yours: cast role icon @${info.handle} --svg <file|-> --concept "<object>"`,
+        `\nSet yours: swarm role icon @${info.handle} --svg <file|-> --concept "<object>"`,
       );
       return;
     }
     if (!info.icon) {
       console.log(
-        `@${info.handle} has no icon yet ${c.dim}· cast role icon @${info.handle} --generate, or draw one: --brief${c.reset}`,
+        `@${info.handle} has no icon yet ${c.dim}· swarm role icon @${info.handle} --generate, or draw one: --brief${c.reset}`,
       );
       return;
     }
@@ -20033,7 +20042,7 @@ roleGroup
       const self = await ownRole();
       if (!self) {
         console.error(
-          "Not inside a role's session: pass a handle (cast role tune @handle ...)",
+          "Not inside a role's session: pass a handle (swarm role tune @handle ...)",
         );
         process.exit(1);
       }
@@ -20135,7 +20144,7 @@ for (const verb of ["pause", "resume", "retire", "restart"] as const) {
 roleGroup
   .command("move")
   .description(
-    "Run a role on THIS machine: its standing session moves here (cast pull), and the role's work follows it. Across accounts it then runs and bills under you; its folder becomes this machine's checkout of the same repo",
+    "Run a role on THIS machine: its standing session moves here (swarm pull), and the role's work follows it. Across accounts it then runs and bills under you; its folder becomes this machine's checkout of the same repo",
   )
   .argument("<handle>", "@handle, or-N, or id")
   .option("--team <name|id>", "Team workspace")
@@ -20161,7 +20170,7 @@ roleGroup
 // The one switch a role has (org-staffing.md S23.1): on, it starts work in
 // its scope and answers decisions there on its own; off, it reads, answers
 // questions and recommends, and a person starts the work. A person's act.
-// `cast role trust <handle> <word>` stays one release as an alias: understand
+// `swarm role trust <handle> <word>` stays one release as an alias: understand
 // is off, decide and direct are on.
 async function setRoleAutonomy(
   handle: string,
@@ -20171,7 +20180,7 @@ async function setRoleAutonomy(
 ) {
   const on = switchFromStageWord(word);
   if (on === null) {
-    console.error(`Say on or off: cast role autonomy ${handle} on|off`);
+    console.error(`Say on or off: swarm role autonomy ${handle} on|off`);
     process.exit(1);
   }
   const role_id = await resolveRoleId(handle, options.team);
@@ -20193,7 +20202,7 @@ async function setRoleAutonomy(
   );
   if (alias)
     console.log(
-      `${c.dim}cast role trust is now cast role autonomy <handle> on|off; the old verb goes away next release.${c.reset}`,
+      `${c.dim}swarm role trust is now swarm role autonomy <handle> on|off; the old verb goes away next release.${c.reset}`,
     );
 }
 
@@ -20212,7 +20221,7 @@ roleGroup
 
 roleGroup
   .command("trust", { hidden: true })
-  .description("Alias of cast role autonomy for one release")
+  .description("Alias of swarm role autonomy for one release")
   .argument("<handle>", "@handle, or-N, or id")
   .argument("<word>", "on | off (understand is off; decide and direct are on)")
   .option("--team <name|id>", "Team workspace")
@@ -20267,7 +20276,7 @@ roleGroup
 
 // The limits (org-staffing.md S23.2): the most a role may do in one day, each
 // set by a person; a role starts with none. A role that reaches one waits for
-// tomorrow and says so in its brief; nothing reaches a person. `cast role
+// tomorrow and says so in its brief; nothing reaches a person. `swarm role
 // caps` stays one release as an alias.
 const dailyLimitArg = (v: string): number | null =>
   v === "none" ? null : parseInt(v, 10);
@@ -20423,7 +20432,7 @@ roleGroup
     printRoleLine(result);
   });
 
-// cast brief [<handle>] — facts + narrative. Inside a role's session, its own.
+// swarm brief [<handle>] — facts + narrative. Inside a role's session, its own.
 const briefCmd = program
   .command("brief")
   .description(
@@ -20446,7 +20455,7 @@ const briefCmd = program
       const self = await ownRole();
       if (!self) {
         console.error(
-          "Not inside a role's session: pass a handle (cast brief @handle)",
+          "Not inside a role's session: pass a handle (swarm brief @handle)",
         );
         process.exit(1);
       }
@@ -20510,7 +20519,7 @@ briefCmd
   .option("--json", "Machine-readable output")
   .addHelpText(
     "after",
-    '\nExamples:\n  cast brief edit - < brief.md                                 # replace the whole narrative\n  cast brief edit --old "- Old rule (2026-10-01)" --new ""       # drop one line\n  cast brief --narrative > brief.md                            # the narrative as stored, to edit in a file',
+    '\nExamples:\n  swarm brief edit - < brief.md                                 # replace the whole narrative\n  swarm brief edit --old "- Old rule (2026-10-01)" --new ""       # drop one line\n  swarm brief --narrative > brief.md                            # the narrative as stored, to edit in a file',
   )
   .action(async (text: string | undefined, options: any) => {
     const patching = options.old !== undefined || options.new !== undefined;
@@ -20532,7 +20541,7 @@ briefCmd
     }
     if (!patching && text === undefined) {
       console.error(
-        'Pass the narrative (cast brief edit - < brief.md) or one change (--old "text" --new "replacement")',
+        'Pass the narrative (swarm brief edit - < brief.md) or one change (--old "text" --new "replacement")',
       );
       process.exit(1);
     }
@@ -20553,7 +20562,7 @@ briefCmd
     let content = text ?? "";
     let replaced = 0;
     // The revision the new narrative was computed from: the read just below
-    // when patching, else this session's last `cast brief` (a role runs it at
+    // when patching, else this session's last `swarm brief` (a role runs it at
     // every wake). The server refuses a save that names none.
     let base = docReadBase(docLedgerSession(), briefKey(role_id));
     if (patching) {
@@ -20631,7 +20640,7 @@ const org = program
   )
   .addHelpText(
     "after",
-    '\nOne role (message it, pause it, change its scope or limits): cast role --help\n  cast role wake @handle "<message>"   # tell a role\'s standing session something\n  cast route --dry "<request>"         # where a request would land, filing nothing',
+    '\nOne role (message it, pause it, change its scope or limits): swarm role --help\n  swarm role wake @handle "<message>"   # tell a role\'s standing session something\n  swarm route --dry "<request>"         # where a request would land, filing nothing',
   )
   .showHelpAfterError(true)
   .hook("preAction", requireOrgFeatureHook);
@@ -20729,14 +20738,14 @@ function failNoRole(
   const near = handles.filter((h) => words.some((w) => h.includes(w)));
   if (near.length) {
     console.error(
-      `Close matches: ${near.slice(0, 6).join(", ")}. Every role: cast role ls`,
+      `Close matches: ${near.slice(0, 6).join(", ")}. Every role: swarm role ls`,
     );
     process.exit(1);
   }
   console.error(
     handles.length
-      ? `Roles here: ${handles.slice(0, 12).join(", ")}${handles.length > 12 ? ` (+${handles.length - 12} more: cast role ls)` : ""}. None of your other workspaces has it either.`
-      : "This workspace has no roles yet (cast org ls), and none of your other workspaces has it either.",
+      ? `Roles here: ${handles.slice(0, 12).join(", ")}${handles.length > 12 ? ` (+${handles.length - 12} more: swarm role ls)` : ""}. None of your other workspaces has it either.`
+      : "This workspace has no roles yet (swarm org ls), and none of your other workspaces has it either.",
   );
   process.exit(1);
 }
@@ -20792,7 +20801,7 @@ org
       process.exit(1);
     }
     // Sessions are many and change by the minute; the structure is the
-    // listing, and one seat's sessions are `cast org show`.
+    // listing, and one seat's sessions are `swarm org show`.
     const sessionLines = (seat: { sessions: any[]; total: number }) => {
       if (!options.sessions) return;
       for (const s of seat.sessions) console.log(orgSessionLine(s));
@@ -20835,7 +20844,7 @@ org
     }
     if (!options.sessions)
       console.log(
-        `${c.dim}Sessions under each: cast org ls --sessions · one role's: cast org show @handle${c.reset}`,
+        `${c.dim}Sessions under each: swarm org ls --sessions · one role's: swarm org show @handle${c.reset}`,
       );
   });
 
@@ -21149,7 +21158,7 @@ registerOrgRoleOpsCommands(program, { ...orgDeps, resolveRoleId });
 registerRouteCommand(program, orgDeps);
 
 // ── Team chat ────────────────────────────────────────────────────────────────
-// Channels, flat threads and the anchor answering in one. `cast chat reply` is
+// Channels, flat threads and the anchor answering in one. `swarm chat reply` is
 // the verb the anchor's wake prompt names, so this group is not optional
 // tooling: without it a woken anchor is told to run a command that does not
 // exist and every mention in chat ends at the ten-minute timeout.
@@ -21160,7 +21169,7 @@ const chat = program
   )
   .showHelpAfterError(true);
 
-// A `cast` running inside an agent session is an AGENT typing, not the
+// A `swarm` running inside an agent session is an AGENT typing, not the
 // human whose token it holds. Chat sends stamp that, and the server refuses to
 // wake an anchor — a billed turn on a second person's laptop — for a line a
 // machine wrote. Every exact session id the agent exports personifies the line;
@@ -21217,7 +21226,7 @@ chat
     }
     if (!result.channels?.length) {
       console.log(
-        `${c.dim}No channels yet. Create one: cast chat new <name>${c.reset}`,
+        `${c.dim}No channels yet. Create one: swarm chat new <name>${c.reset}`,
       );
       return;
     }
@@ -21292,15 +21301,15 @@ chat
   .option("--topic <text>", stdinText("Channel topic"))
   .option(
     "--community",
-    "A public room on codecast.sh/community: anyone reads, every signed in user posts. Admins of the community team only",
+    "A public room on swarm.littlebird.ai/community: anyone reads, every signed in user posts. Admins of the community team only",
   )
   .option(
     "--private",
-    "Only its members see it. Add people from the app, roles and sessions with cast chat add",
+    "Only its members see it. Add people from the app, roles and sessions with swarm chat add",
   )
   .action(async (name: string, options: any) => {
     // A WRITE resolves its workspace here and sends it explicitly. Letting the
-    // server fall back to users.active_team_id is how `cast chat new` once put
+    // server fall back to users.active_team_id is how `swarm chat new` once put
     // a channel in team Union while the shell context said codecast.
     const ws = await writeWorkspace(options.team, { teamRequired: true });
     const result = await cliPost("/cli/chat/create-channel", {
@@ -21411,7 +21420,7 @@ chat
   )
   .option(
     "--thread <root_id>",
-    "One thread, its root and replies (the same as cast chat thread <root_id>)",
+    "One thread, its root and replies (the same as swarm chat thread <root_id>)",
   )
   .option(
     "--team <name|id>",
@@ -21432,7 +21441,7 @@ chat
     if (options.thread) {
       if (options.since) {
         console.error(
-          "--since reads a channel; a thread is read whole: cast chat thread <root_id>",
+          "--since reads a channel; a thread is read whole: swarm chat thread <root_id>",
         );
         process.exit(1);
       }
@@ -21441,7 +21450,7 @@ chat
     }
     if (!options.channel) {
       console.error(
-        "Name what to read: cast chat read --channel <#name|@person|id>, or cast chat read --thread <root_id> for one thread",
+        "Name what to read: swarm chat read --channel <#name|@person|id>, or swarm chat read --thread <root_id> for one thread",
       );
       process.exit(1);
     }
@@ -21514,7 +21523,7 @@ chat
         result.lines.find((l: any) => l.is_root)?.message_id;
       if (root)
         console.log(
-          `${c.dim}  a whole thread: cast chat thread ${String(root).slice(0, 7)}${c.reset}`,
+          `${c.dim}  a whole thread: swarm chat thread ${String(root).slice(0, 7)}${c.reset}`,
         );
       return;
     }
@@ -21541,7 +21550,7 @@ chat
     for (const row of result.messages ?? []) printChatMessage(row, authors);
     if (result.has_more) {
       console.log(
-        `${c.dim}  older above — cast chat read --channel ${options.channel} --cursor ${result.next_cursor}${c.reset}`,
+        `${c.dim}  older above — swarm chat read --channel ${options.channel} --cursor ${result.next_cursor}${c.reset}`,
       );
     }
   });
@@ -21574,7 +21583,7 @@ async function readChatThread(
   }
   if (!result.root) {
     console.error(
-      `No thread with root ${rootId}. A thread is named by its first message's id, which cast chat read --channel <name> prints beside each line.`,
+      `No thread with root ${rootId}. A thread is named by its first message's id, which swarm chat read --channel <name> prints beside each line.`,
     );
     process.exit(1);
   }
@@ -21594,7 +21603,7 @@ async function sendChatLine(
 ) {
   if (!content.trim()) {
     console.error(
-      'The message text is empty. Pass it as an argument: cast chat send --channel <name> "<text>"',
+      'The message text is empty. Pass it as an argument: swarm chat send --channel <name> "<text>"',
     );
     process.exit(1);
   }
@@ -21710,7 +21719,7 @@ chat
   )
   .argument(
     "<people>",
-    "@handle, or several comma-separated (cast teams members lists them)",
+    "@handle, or several comma-separated (swarm teams members lists them)",
   )
   .argument("<text>", stdinText("Message text"))
   .option("--thread <root_id>", "Reply on a thread in that conversation")
@@ -21733,7 +21742,7 @@ chat
       .join(",");
     if (!options.json)
       console.log(
-        `${c.dim}  their replies: cast chat read --channel ${ref}${c.reset}`,
+        `${c.dim}  their replies: swarm chat read --channel ${ref}${c.reset}`,
       );
   });
 
@@ -21794,7 +21803,7 @@ chat
 chat
   .command("archive")
   .description("Archive a channel (or bring one back with --restore)")
-  .argument("<channel_id>", "Channel id (from cast chat channels)")
+  .argument("<channel_id>", "Channel id (from swarm chat channels)")
   .option("--restore", "Un-archive instead")
   .action(async (channelId: string, options: any) => {
     const result = await cliPost("/cli/chat/archive", {
@@ -21940,7 +21949,7 @@ async function slackLinkFor(
   );
   if (!link) {
     console.error(
-      `${chatRef} does not mirror a Slack channel. See: cast chat slack ls`,
+      `${chatRef} does not mirror a Slack channel. See: swarm chat slack ls`,
     );
     process.exit(1);
   }
@@ -21960,7 +21969,7 @@ async function resolveSlackChannelId(
   );
   if (!match) {
     console.error(
-      `No Slack channel named #${name} that the app can see. See: cast chat slack channels`,
+      `No Slack channel named #${name} that the app can see. See: swarm chat slack channels`,
     );
     process.exit(1);
   }
@@ -21996,7 +22005,7 @@ chatSlack
     if (!status.links?.length) {
       if (install)
         console.log(
-          `${c.dim}  No mirrored channels yet. Link one: cast chat slack link <chat-channel> <slack-channel>${c.reset}`,
+          `${c.dim}  No mirrored channels yet. Link one: swarm chat slack link <chat-channel> <slack-channel>${c.reset}`,
         );
       return;
     }
@@ -22242,7 +22251,7 @@ chatSlack
     if (options.history !== "none" && results.some((r) => r.ok)) {
       console.log(
         `${c.dim}  bringing in ${options.history === "all" ? "all" : `the last ${options.history} of`} Slack history; ` +
-          `watch it land with cast chat slack ls${c.reset}`,
+          `watch it land with swarm chat slack ls${c.reset}`,
       );
     }
     if (results.some((r) => !r.ok)) process.exitCode = 1;
@@ -22338,7 +22347,7 @@ chatSlack
     );
     if (result.reimport)
       console.log(
-        `${c.dim}  running the history import again; watch it with cast chat slack ls${c.reset}`,
+        `${c.dim}  running the history import again; watch it with swarm chat slack ls${c.reset}`,
       );
   });
 
@@ -22405,7 +22414,7 @@ chatSlack
     );
     if (!person) {
       console.error(
-        `No Slack person matches ${slackRef}. See cast chat slack people.`,
+        `No Slack person matches ${slackRef}. See swarm chat slack people.`,
       );
       process.exit(1);
     }
@@ -22499,7 +22508,7 @@ chatSlack
     }
     if (state === "on") {
       console.log(
-        `${c.green}✓${c.reset} your direct messages are coming over ${c.dim}(${options.history === "all" ? "all history" : `the last ${options.history}`}); each one becomes a DM here; watch them land with cast chat slack ls${c.reset}`,
+        `${c.green}✓${c.reset} your direct messages are coming over ${c.dim}(${options.history === "all" ? "all history" : `the last ${options.history}`}); each one becomes a DM here; watch them land with swarm chat slack ls${c.reset}`,
       );
     } else {
       console.log(
@@ -22624,15 +22633,15 @@ trigger
   .option("--pr <number>", "Only fire for this pull request")
   .option(
     "--source <name|src-N>",
-    "Only fire for this source (with --on and an event a source reports: error_new, job_failed, check_failed, ...; see cast sources ls). Checked when saved",
+    "Only fire for this source (with --on and an event a source reports: error_new, job_failed, check_failed, ...; see swarm sources ls). Checked when saved",
   )
   .option(
     "--channel <#name|id>",
-    "The team channel a chat_message trigger watches (required with --on chat_message; cast chat channels lists them). Checked when saved",
+    "The team channel a chat_message trigger watches (required with --on chat_message; swarm chat channels lists them). Checked when saved",
   )
   .option(
     "--page <slug|url|path>",
-    "The published page a page_state trigger watches (required with --on page_state; cast publish watch is the short form). Checked when saved",
+    "The published page a page_state trigger watches (required with --on page_state; swarm publish watch is the short form). Checked when saved",
   )
   .option(
     "--collection <names>",
@@ -22664,7 +22673,7 @@ trigger
   .option("--agent <type>", "Agent type: claude (default) or codex", "claude")
   .option(
     "--as <definition>",
-    "Spawned runs launch as this agent definition (cast agent ls): model, effort, tools and prompt",
+    "Spawned runs launch as this agent definition (swarm agent ls): model, effort, tools and prompt",
   )
   .option(
     "--model <model>",
@@ -22677,7 +22686,7 @@ trigger
   )
   .option(
     "--precheck-mode <mode>",
-    'How --precheck is read. exit (default): exit 0 runs. changes: runs when its output differs from the last firing\'s, and its new output goes into the run; the first firing records it and skips, so it needs --every. state: it gets the previous state as JSON in $CAST_PRECHECK_STATE (null at first) and prints {"wake": true|false, "state": ..., "message": "..."}; the state is kept for the next firing, the message goes into the run it wakes.',
+    'How --precheck is read. exit (default): exit 0 runs. changes: runs when its output differs from the last firing\'s, and its new output goes into the run; the first firing records it and skips, so it needs --every. state: it gets the previous state as JSON in $SWARM_PRECHECK_STATE (null at first) and prints {"wake": true|false, "state": ..., "message": "..."}; the state is kept for the next firing, the message goes into the run it wakes.',
   )
   .option(
     "--for <session>",
@@ -22703,10 +22712,10 @@ trigger
     "after",
     `
 Examples:
-  cast trigger add "Check if CI is green on main" --in 30m                 # once, into this session
-  cast trigger add "Summarize open PRs" --every 1d --at "06:00 UTC" --spawn --safe  # daily at 06:00 UTC, a fresh read-only session
-  cast trigger add "Answer the new review comment" --on pr_comment --pr 42
-  cast trigger add "Review PRs" --every 6h --spawn --precheck "gh pr list --json number" --precheck-mode changes`,
+  swarm trigger add "Check if CI is green on main" --in 30m                 # once, into this session
+  swarm trigger add "Summarize open PRs" --every 1d --at "06:00 UTC" --spawn --safe  # daily at 06:00 UTC, a fresh read-only session
+  swarm trigger add "Answer the new review comment" --on pr_comment --pr 42
+  swarm trigger add "Review PRs" --every 6h --spawn --precheck "gh pr list --json number" --precheck-mode changes`,
   )
   .action(async (prompt, options) => {
     prompt = prompt.trim();
@@ -22803,7 +22812,7 @@ Examples:
     }
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
     const siteUrl = resolveSiteUrl(config);
@@ -23096,7 +23105,7 @@ trigger
   .action(async (options) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
     const siteUrl = resolveSiteUrl(config);
@@ -23124,7 +23133,7 @@ trigger
           fmt.muted(
             options.status
               ? `No ${options.status} triggers.`
-              : 'No triggers yet. Arm one: cast trigger add "<prompt>" --in 30m',
+              : 'No triggers yet. Arm one: swarm trigger add "<prompt>" --in 30m',
           ),
         );
         return;
@@ -23195,7 +23204,7 @@ trigger
 
       console.log(
         fmt.muted(
-          `\n${filtered.length} trigger(s). cast trigger show <id> for one in full`,
+          `\n${filtered.length} trigger(s). swarm trigger show <id> for one in full`,
         ),
       );
     } catch (error) {
@@ -23217,7 +23226,7 @@ trigger
   .action(async (id, options) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
     const siteUrl = resolveSiteUrl(config);
@@ -23250,7 +23259,7 @@ trigger
       );
     if (t.last_run_at) {
       const conv = t.last_run_conversation_id
-        ? `, cast read ${String(t.last_run_conversation_id).slice(0, 7)}`
+        ? `, swarm read ${String(t.last_run_conversation_id).slice(0, 7)}`
         : "";
       console.log(
         `  ${fmt.muted("last run")}  ${formatMs(Date.now() - t.last_run_at)} ago${t.last_run_failed ? `, ${c.red}failed${c.reset}` : ""}${conv}`,
@@ -23295,7 +23304,7 @@ trigger
         : undefined;
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
     const siteUrl = resolveSiteUrl(config);
@@ -23304,9 +23313,9 @@ trigger
 
     // Link this run's conversation back to the trigger. The daemon exports the
     // run's session UUID when it spawns the agent; fall back to detecting our own
-    // session from the process tree (covers manual `cast trigger complete`).
+    // session from the process tree (covers manual `swarm trigger complete`).
     const runSessionUuid =
-      process.env.CODECAST_RUN_SESSION_UUID ||
+      process.env.SWARM_RUN_SESSION_UUID ||
       ownSessionId(getRealCwd()) ||
       undefined;
 
@@ -23332,9 +23341,9 @@ trigger
         // A run in a fresh session (the daemon exports its uuid) has just
         // declared who acts next: the server pinned the summary as done, or as
         // blocked with --needs-attention (agentTasks.settleRunConversation).
-        // Mirror it on disk exactly as `cast state` does, so the daemon settles
+        // Mirror it on disk exactly as `swarm state` does, so the daemon settles
         // the turn on the same verdict and the reminder hook sees a declaration.
-        const spawnedRun = process.env.CODECAST_RUN_SESSION_UUID;
+        const spawnedRun = process.env.SWARM_RUN_SESSION_UUID;
         if (spawnedRun && options.summary) {
           writeThreadStatePulse(
             spawnedRun,
@@ -23353,13 +23362,13 @@ trigger
         } else if (rearmAt) {
           // A backend from before the recheck drops the field it does not know.
           console.error(
-            `The backend took the completion but not the recheck. Arm it now: cast trigger add - ${options.againAt ? `--at "${options.againAt}"` : `--in ${options.againIn}`}`,
+            `The backend took the completion but not the recheck. Arm it now: swarm trigger add - ${options.againAt ? `--at "${options.againAt}"` : `--in ${options.againIn}`}`,
           );
           process.exit(1);
         }
       } else {
         console.error(
-          `Could not complete ${id}: only a running trigger completes. cast trigger show ${id} says its status.`,
+          `Could not complete ${id}: only a running trigger completes. swarm trigger show ${id} says its status.`,
         );
         process.exit(1);
       }
@@ -23420,7 +23429,7 @@ trigger
   .command("update")
   .alias("edit")
   .description(
-    "Edit a scheduled or paused trigger in place, passing only what changes; every edit is kept (cast trigger history). A running trigger takes --prompt, --title, --every and --precheck; to look again after this run, end it with cast trigger complete <id> --again-in 30m",
+    "Edit a scheduled or paused trigger in place, passing only what changes; every edit is kept (swarm trigger history). A running trigger takes --prompt, --title, --every and --precheck; to look again after this run, end it with swarm trigger complete <id> --again-in 30m",
   )
   .argument("<id>", TRIGGER_ID_ARG)
   .option("--prompt <prompt>", stdinText("New prompt"))
@@ -23466,7 +23475,7 @@ trigger
   )
   .option(
     "--precheck-mode <mode>",
-    "How the precheck is read: exit, changes or state (see cast trigger add --help). Changing the gate or its mode starts its state over.",
+    "How the precheck is read: exit, changes or state (see swarm trigger add --help). Changing the gate or its mode starts its state over.",
   )
   .option(
     "--for <session>",
@@ -23492,12 +23501,12 @@ trigger
   .action(async (id, options) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
     const siteUrl = resolveSiteUrl(config);
 
-    // Same rule as `cast trigger add`: a binding is what makes runs inject,
+    // Same rule as `swarm trigger add`: a binding is what makes runs inject,
     // so asking for both at once has no coherent answer.
     if (options.spawn && options.for) {
       console.error(
@@ -23608,7 +23617,7 @@ trigger
       }
       if (!result.success) {
         console.error(
-          `${id} was not updated: only a scheduled or paused trigger takes this edit, and a running one takes --prompt, --title, --every and --precheck alone (cast trigger show ${id} says which it is). To look again after the run you are in: cast trigger complete ${id} --again-in 30m`,
+          `${id} was not updated: only a scheduled or paused trigger takes this edit, and a running one takes --prompt, --title, --every and --precheck alone (swarm trigger show ${id} says which it is). To look again after the run you are in: swarm trigger complete ${id} --again-in 30m`,
         );
         process.exit(1);
       }
@@ -23616,7 +23625,7 @@ trigger
         console.log(fmt.muted(`No changes: ${id} already matches`));
       } else {
         console.log(
-          `${c.green}ok${c.reset} Updated ${c.cyan}${id}${c.reset}: ${result.changed.join(", ")} (see \`cast trigger history ${id}\`)`,
+          `${c.green}ok${c.reset} Updated ${c.cyan}${id}${c.reset}: ${result.changed.join(", ")} (see \`swarm trigger history ${id}\`)`,
         );
       }
     } catch (error) {
@@ -23636,7 +23645,7 @@ trigger
   .action(async (id) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
     const siteUrl = resolveSiteUrl(config);
@@ -23738,7 +23747,7 @@ trigger
 trigger
   .command("log")
   .description(
-    "A trigger's last run: its session (cast read <id> opens it), its summary, and any firing its precheck skipped",
+    "A trigger's last run: its session (swarm read <id> opens it), its summary, and any firing its precheck skipped",
   )
   .argument("<id>", TRIGGER_ID_ARG)
   .option(
@@ -23748,7 +23757,7 @@ trigger
   .action(async (id, options: { json?: boolean }) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast auth");
+      console.error("Not authenticated. Run: swarm auth");
       process.exit(1);
     }
     const siteUrl = resolveSiteUrl(config);
@@ -23823,7 +23832,7 @@ trigger
       : "";
     console.log(`Last run: ${c.cyan}${runShortId}${c.reset}${title}${ago}`);
     if (t.last_run_summary) console.log(t.last_run_summary);
-    console.log(fmt.muted(`Read it: cast read ${runShortId}`));
+    console.log(fmt.muted(`Read it: swarm read ${runShortId}`));
   });
 
 trigger
@@ -23839,7 +23848,7 @@ trigger
       config.task_enabled = false;
       writeConfig(config);
       console.log(
-        "Trigger snippet disabled. Run 'cast trigger install' to re-enable.",
+        "Trigger snippet disabled. Run 'swarm trigger install' to re-enable.",
       );
       return;
     }
@@ -23869,7 +23878,7 @@ async function taskAction(
 ): Promise<void> {
   const config = readConfig();
   if (!config?.auth_token || !config?.convex_url) {
-    console.error("Not authenticated. Run: cast auth");
+    console.error("Not authenticated. Run: swarm auth");
     process.exit(1);
   }
   const siteUrl = resolveSiteUrl(config);
@@ -23904,7 +23913,7 @@ async function taskAction(
         run: "an armed",
       };
       console.error(
-        `Could not ${action} ${id}: only ${needs[action] ?? "an armed"} trigger can be. cast trigger show ${id} says its status.`,
+        `Could not ${action} ${id}: only ${needs[action] ?? "an armed"} trigger can be. swarm trigger show ${id} says its status.`,
       );
       process.exit(1);
     }
@@ -23928,7 +23937,7 @@ async function resolveTaskId(
   const input = idInput.trim();
   // Every failure here ends the command with exit 1: a caller that went on
   // with no id would report success for a trigger it never touched.
-  const LIST_TRIGGERS = "cast trigger ls --all";
+  const LIST_TRIGGERS = "swarm trigger ls --all";
   const notFound = (why: string): never => {
     console.error(`${why}. Find it with: ${LIST_TRIGGERS}`);
     process.exit(1);
@@ -23941,7 +23950,7 @@ async function resolveTaskId(
       wrongKindIdError(input, {
         kind: "trigger",
         example: "tr-42",
-        find: "cast trigger ls lists them",
+        find: "swarm trigger ls lists them",
       }),
     );
     process.exit(1);
@@ -24025,7 +24034,7 @@ async function fetchTrigger(
     : null;
   if (!row) {
     console.error(
-      `${id} is not among your own triggers, so it cannot be read here. List yours with: cast trigger ls --all`,
+      `${id} is not among your own triggers, so it cannot be read here. List yours with: swarm trigger ls --all`,
     );
     process.exit(1);
   }
@@ -24060,7 +24069,7 @@ function readCliEndpoint() {
 function getCliEndpoint() {
   const endpoint = readCliEndpoint();
   if (endpoint) return endpoint;
-  console.error("Not authenticated. Run: cast auth");
+  console.error("Not authenticated. Run: swarm auth");
   process.exit(1);
 }
 
@@ -24074,7 +24083,7 @@ async function workspaceRoster() {
 
 /** The org feature (roles, seats, the workspace agent) is per team, default
  *  off, and seated in the personal workspace only through a team that has it
- *  on. Every `cast org`, `cast role` and `cast anchor` verb runs this first:
+ *  on. Every `swarm org`, `swarm role` and `swarm anchor` verb runs this first:
  *  the workspace is the subcommand's --team when it names one, else the
  *  active one, and an off feature stops with the shared refusal. */
 async function requireOrgFeatureHook(
@@ -24105,7 +24114,7 @@ async function requireWorkspaceFeature(
   console.error(
     ws.kind === "team"
       ? `${name} is not enabled for this team. A team admin can turn it on under Settings → Team.`
-      : `${name} is a team feature — pick a team with --team <name|id> (cast chat channels --team lists yours).`,
+      : `${name} is a team feature — pick a team with --team <name|id> (swarm chat channels --team lists yours).`,
   );
   process.exit(1);
 }
@@ -24198,7 +24207,7 @@ async function resolveChatChannelId(
     (ch: any) => String(ch.name).toLowerCase() === name,
   );
   if (!match) {
-    console.error(`No channel named #${name}. See: cast chat channels`);
+    console.error(`No channel named #${name}. See: swarm chat channels`);
     process.exit(1);
   }
   return String(match._id);
@@ -24206,7 +24215,7 @@ async function resolveChatChannelId(
 
 // `throwOnError` hands a failure back as an Error with the same message
 // instead of printing it and exiting, for a command that must report every
-// failure its own way (`cast call snap --json` answers in JSON).
+// failure its own way (`swarm call snap --json` answers in JSON).
 async function cliPost(
   urlPath: string,
   body: Record<string, any>,
@@ -24404,7 +24413,7 @@ function evaluateCondition(task: any, outcomes: Map<string, string>): boolean {
 
 function appendLocalProgress(planShortId: string, event: Record<string, any>) {
   try {
-    const dir = path.join(getRealCwd(), ".codecast");
+    const dir = path.join(getRealCwd(), ".swarm");
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
     const progressFile = path.join(dir, `progress-${planShortId}.jsonl`);
     const liveFile = path.join(dir, `live-${planShortId}.json`);
@@ -24725,13 +24734,13 @@ program
 
     // Unplanned tasks
     if (unplannedTasks.length > 0) {
-      // A long backlog is read with cast task ls; the overview keeps its head.
+      // A long backlog is read with swarm task ls; the overview keeps its head.
       const allSorted = sortTasks(unplannedTasks);
       const sorted = options.all
         ? allSorted
         : allSorted.slice(0, OVERVIEW_UNPLANNED_CAP);
       lines.push(
-        `${o.bold}UNPLANNED TASKS${o.reset}${allSorted.length > sorted.length ? ` ${o.dim}(first ${sorted.length} of ${allSorted.length}; cast task ls lists them all)${o.reset}` : ""}`,
+        `${o.bold}UNPLANNED TASKS${o.reset}${allSorted.length > sorted.length ? ` ${o.dim}(first ${sorted.length} of ${allSorted.length}; swarm task ls lists them all)${o.reset}` : ""}`,
       );
       for (const t of sorted) {
         const icon = taskIcon(t);
@@ -24906,7 +24915,7 @@ work
   )
   .option(
     "--from-call <call>",
-    "The call this task was pulled from (cl-42, from `cast calls`); implies --from-meeting, and the task shows on the call's page",
+    "The call this task was pulled from (cl-42, from `swarm calls`); implies --from-meeting, and the task shows on the call's page",
   )
   .option(
     "--model <model>",
@@ -24918,11 +24927,11 @@ work
   )
   .option(
     "--ephemeral",
-    "Bookkeeping with no value once done (a checklist, a probe): kept off the board, the feed and notifications; cast task keep undoes it",
+    "Bookkeeping with no value once done (a checklist, a probe): kept off the board, the feed and notifications; swarm task keep undoes it",
   )
   .option(
     "--goal-ref <ref>",
-    "The goal it serves: a metric ref (in-N:key) or project short id from cast goals",
+    "The goal it serves: a metric ref (in-N:key) or project short id from swarm goals",
   )
   .option(
     "--predict <line>",
@@ -24933,7 +24942,7 @@ work
     "Output the created task as JSON (one object for one title, an array for several)",
   )
   .action(async (title: string, options: any) => {
-    // Bulk decomposition: `cast task create --parent ct-x -` gives one subtask
+    // Bulk decomposition: `swarm task create --parent ct-x -` gives one subtask
     // title per line (a title never spans lines), so a whole decomposition is
     // one command instead of N round-trips.
     const titles = title
@@ -25218,7 +25227,7 @@ work
         exitNotFound(
           "task",
           shortId,
-          `cast task ls -q "<words from its title>"`,
+          `swarm task ls -q "<words from its title>"`,
         );
       rows.push(result);
     }
@@ -25411,8 +25420,8 @@ async function printTaskShow(
   console.log();
 }
 
-/** What a start leaves behind in this shell, for `cast task start` and
- *  `cast task ready --claim`: the task pulse and the plan binding always, and
+/** What a start leaves behind in this shell, for `swarm task start` and
+ *  `swarm task ready --claim`: the task pulse and the plan binding always, and
  *  the server's notes unless `quiet` (--json prints the result instead). */
 async function afterTaskStarted(
   shortId: string,
@@ -25481,7 +25490,7 @@ work
   )
   .option(
     "--as <definition>",
-    "For --spawn: run the session as a named agent definition (cast agent ls)",
+    "For --spawn: run the session as a named agent definition (swarm agent ls)",
   )
   .action(async (shortId: string, options: any) => {
     // The caller's own session, never a guess (taskClaim.ts): the server hands
@@ -25512,7 +25521,7 @@ work
 work
   .command("done")
   .description(
-    "Mark a task as done, with no review (to send finished work for review, use cast task handoff)",
+    "Mark a task as done, with no review (to send finished work for review, use swarm task handoff)",
   )
   .argument("<short_id>", "Task short ID")
   .option("-m, --message <text>", stdinText("Completion comment"))
@@ -25606,7 +25615,7 @@ work
         const slug = pageSlugFromRef(ref);
         if (!slug)
           throw new Error(
-            `--page ${ref}: expected a page slug or a codecast.sh/a/<slug> url`,
+            `--page ${ref}: expected a page slug or a swarm.littlebird.ai/a/<slug> url`,
           );
         return slug;
       });
@@ -25706,7 +25715,7 @@ work
       );
       console.log(
         fmt.muted(
-          `  ${held.decision} is a person's to answer, and their answer moves the task. To park until then: cast task dep ${shortId} --blocked-by ${held.decision}`,
+          `  ${held.decision} is a person's to answer, and their answer moves the task. To park until then: swarm task dep ${shortId} --blocked-by ${held.decision}`,
         ),
       );
       await warnIfThreadStateStale();
@@ -25805,7 +25814,7 @@ work
   .argument("<short_id>", "Task short ID")
   .option(
     "-s, --status <status>",
-    "New status: a category (backlog, open, in_progress, in_review, done, dropped) or one of your team's statuses by name, e.g. today. cancelled means dropped; what a task waits on is cast task dep",
+    "New status: a category (backlog, open, in_progress, in_review, done, dropped) or one of your team's statuses by name, e.g. today. cancelled means dropped; what a task waits on is swarm task dep",
   )
   .option(
     "-p, --priority <level>",
@@ -25821,7 +25830,7 @@ work
   .option("--plan <plan_id>", "Plan short ID to associate this task with")
   .option(
     "--from-call <call>",
-    "The call this task was pulled from (cl-42, from `cast calls`); pass '' to unlink",
+    "The call this task was pulled from (cl-42, from `swarm calls`); pass '' to unlink",
   )
   .option(
     "--parent <task_id>",
@@ -25837,7 +25846,7 @@ work
   .option(
     "--steps <lines>",
     stdinText(
-      "Checklist items shown on the task (not plan steps; those are cast plan steps), one per line; replaces the list",
+      "Checklist items shown on the task (not plan steps; those are swarm plan steps), one per line; replaces the list",
     ),
   )
   .option(
@@ -25846,7 +25855,7 @@ work
   )
   .option(
     "--goal-ref <ref>",
-    "The goal the problem threatens: a metric ref (in-N:key) or project short id from cast goals, or none; '' clears",
+    "The goal the problem threatens: a metric ref (in-N:key) or project short id from swarm goals, or none; '' clears",
   )
   .option(
     "--category <kind>",
@@ -26014,7 +26023,7 @@ work
     "Add or remove what a task waits on: tasks, a PR, green CI, a decision or a time",
   )
   .description(
-    "Add or remove what a task waits on: other tasks, a PR, green CI, a decision or a time. Name what the task needs: cast task dep ct-9 --blocked-by ct-5 means ct-9 needs ct-5. A task waiting on something is not ready; it clears by itself when the blocking task is done, the PR merges, the decision is answered or the time passes. A wait that fails (PR closed, decision dismissed) keeps blocking until you remove it",
+    "Add or remove what a task waits on: other tasks, a PR, green CI, a decision or a time. Name what the task needs: swarm task dep ct-9 --blocked-by ct-5 means ct-9 needs ct-5. A task waiting on something is not ready; it clears by itself when the blocking task is done, the PR merges, the decision is answered or the time passes. A wait that fails (PR closed, decision dismissed) keeps blocking until you remove it",
   )
   .argument(
     "<short_id>",
@@ -26028,7 +26037,7 @@ work
   .option("--remove-blocks <id>", "Remove: this task no longer blocks <id>")
   .option(
     "--remove-blocked-by <refs>",
-    "Remove blockers, written as for --blocked-by, or by a wait's id (cast task show prints it after each wait). A time wait is removed by its id or its absolute time, since 2h names a new moment each time it is read",
+    "Remove blockers, written as for --blocked-by, or by a wait's id (swarm task show prints it after each wait). A time wait is removed by its id or its absolute time, since 2h names a new moment each time it is read",
   )
   .action(async (shortId: string, options: any) => {
     if (
@@ -26041,7 +26050,7 @@ work
         "Specify --blocks, --blocked-by, --remove-blocks, or --remove-blocked-by",
       );
       console.error(
-        `Usage: cast task dep <id> --blocked-by ct-12,"#42",sd-4,2h  (<id> waits on each)`,
+        `Usage: swarm task dep <id> --blocked-by ct-12,"#42",sd-4,2h  (<id> waits on each)`,
       );
       process.exit(1);
     }
@@ -26116,7 +26125,7 @@ work
       const pulse = readTaskPulse();
       if (!pulse?.task) {
         console.error(
-          "No task bound to current session. Use: cast task start <id>",
+          "No task bound to current session. Use: swarm task start <id>",
         );
         process.exit(1);
       }
@@ -26127,7 +26136,7 @@ work
       exitNotFound(
         "task",
         shortId!,
-        `cast task ls -q "<words from its title>"`,
+        `swarm task ls -q "<words from its title>"`,
       );
     if (options.json) {
       printJson(result);
@@ -26227,7 +26236,7 @@ work
     // Linked sessions by short id (newest last), each with its summary when
     // one exists. Older backends only send `sessionSummaries`.
     if (result.sessions?.length) {
-      console.log(`\n## Sessions (newest last · cast read <id>)`);
+      console.log(`\n## Sessions (newest last · swarm read <id>)`);
       for (const sess of result.sessions) {
         const title = sess.title ? ` ${inlineForeignText(sess.title)}` : "";
         const summary = sess.summary
@@ -26265,7 +26274,7 @@ work
       const pulse = readTaskPulse();
       if (!pulse?.task) {
         console.error(
-          "No task bound to current session. Use: cast task start <id>",
+          "No task bound to current session. Use: swarm task start <id>",
         );
         process.exit(1);
       }
@@ -26276,7 +26285,7 @@ work
       exitNotFound(
         "task",
         shortId!,
-        `cast task ls -q "<words from its title>"`,
+        `swarm task ls -q "<words from its title>"`,
       );
     if (options.json) {
       printJson(result);
@@ -26372,7 +26381,7 @@ work
       await afterTaskStarted(claim.task.short_id, sessionId, claim);
       console.log(
         fmt.muted(
-          `Next: read it with cast task context ${claim.task.short_id}, do the work, then cast task handoff ${claim.task.short_id} --status done --evidence "<what you verified>"`,
+          `Next: read it with swarm task context ${claim.task.short_id}, do the work, then swarm task handoff ${claim.task.short_id} --status done --evidence "<what you verified>"`,
         ),
       );
       return;
@@ -26391,7 +26400,7 @@ work
       // An empty frontier is a finished plan or a held one: say where to tell.
       console.log(
         fmt.muted(
-          `No ready tasks. ${options.plan ? `cast plan status ${options.plan} shows what holds the rest.` : "cast task ls shows blocked work."}`,
+          `No ready tasks. ${options.plan ? `swarm plan status ${options.plan} shows what holds the rest.` : "swarm task ls shows blocked work."}`,
         ),
       );
       return;
@@ -26460,12 +26469,12 @@ work
     if (options.disable) {
       config.work_enabled = false;
       writeConfig(config);
-      // Same promise as `cast install tasks --disable`: section and task
+      // Same promise as `swarm install tasks --disable`: section and task
       // reminder both come off.
       removeSnippetSection("work_enabled");
       await syncFeatureHooks(config);
       console.log(
-        "Work snippet disabled. Run 'cast task install' to re-enable.",
+        "Work snippet disabled. Run 'swarm task install' to re-enable.",
       );
       return;
     }
@@ -26515,7 +26524,7 @@ async function resolveProjectId(ref: string, team?: string): Promise<string> {
   if (result.kind === "empty") return ref;
   if (result.kind === "none") {
     console.error(`No project matching "${ref}" in your workspace`);
-    console.error(`Run 'cast project ls' to see your projects.`);
+    console.error(`Run 'swarm project ls' to see your projects.`);
     process.exit(1);
   }
   console.error(
@@ -26637,7 +26646,7 @@ projectCmd
   .action(async (ref: string, options: any) => {
     const id = await resolveProjectId(ref, options.team);
     const p = await cliPost("/cli/projects/get", { id });
-    if (!p) exitNotFound("project", ref, "cast project ls");
+    if (!p) exitNotFound("project", ref, "swarm project ls");
     if (options.json) {
       printJson(p);
       return;
@@ -26686,7 +26695,7 @@ projectCmd
     console.log();
   });
 
-// The charter flags `cast project update` and `cast plan update` share
+// The charter flags `swarm project update` and `swarm plan update` share
 // (docs/architecture/org-staffing.md S7). One reading of the flags, one body:
 // a repeatable flag replaces the whole list, "none" clears a value.
 function charterOptions(cmd: any, project: boolean): any {
@@ -26904,14 +26913,14 @@ projectCmd
 
 // A project's memory is its pinned docs (session-projects.md SP6): every
 // session in the project starts with their index. Remember files one, forget
-// unpins it (the doc stays, editable through cast doc).
+// unpins it (the doc stays, editable through swarm doc).
 async function memoryProject(
   ref: string | undefined,
 ): Promise<{ id: string; label: string }> {
   if (ref) {
     const id = await resolveProjectId(ref);
     const p = await cliPost("/cli/projects/get", { id });
-    if (!p) exitNotFound("project", ref, "cast project ls");
+    if (!p) exitNotFound("project", ref, "swarm project ls");
     return { id: p._id, label: p.short_id ?? p._id };
   }
   const session = callingSession() || detectCurrentSessionId();
@@ -26920,7 +26929,7 @@ async function memoryProject(
     : null;
   if (!context?.id) {
     console.error(
-      "This session is in no project: name one (cast project ls), or put the session in one (cast project join <project>)",
+      "This session is in no project: name one (swarm project ls), or put the session in one (swarm project join <project>)",
     );
     process.exit(1);
   }
@@ -27004,7 +27013,7 @@ projectCmd
     if (!rows.length) {
       console.log(
         fmt.muted(
-          `No memory in ${project.label} yet: cast project remember "<fact>"`,
+          `No memory in ${project.label} yet: swarm project remember "<fact>"`,
         ),
       );
       return;
@@ -27015,7 +27024,7 @@ projectCmd
       );
     console.log(
       fmt.muted(
-        `\n  ${rows.length} in ${project.label}; cast doc show <id> opens one, cast project forget <id> unpins it`,
+        `\n  ${rows.length} in ${project.label}; swarm doc show <id> opens one, swarm project forget <id> unpins it`,
       ),
     );
   });
@@ -27029,7 +27038,7 @@ projectCmd
   .action(async (docId: string) => {
     await cliPost("/cli/docs/update", { id: docId, pinned: false });
     console.log(
-      `${c.green}ok${c.reset} ${c.cyan}${docId}${c.reset} is out of the project's memory; the doc stays (cast doc show ${docId})`,
+      `${c.green}ok${c.reset} ${c.cyan}${docId}${c.reset} is out of the project's memory; the doc stays (swarm doc show ${docId})`,
     );
   });
 
@@ -27119,7 +27128,7 @@ projectCmd
   .action(async (ref: string, options: any) => {
     const id = await resolveProjectId(ref);
     const rows = await cliPost("/cli/projects/updates", { id });
-    if (!Array.isArray(rows)) exitNotFound("project", ref, "cast project ls");
+    if (!Array.isArray(rows)) exitNotFound("project", ref, "swarm project ls");
     if (options.json) {
       printJson(rows);
       return;
@@ -27128,7 +27137,7 @@ projectCmd
     if (shown.length === 0) {
       console.log(
         fmt.muted(
-          "No updates yet. Post one with: cast project post <id> <body>",
+          "No updates yet. Post one with: swarm project post <id> <body>",
         ),
       );
       return;
@@ -27251,7 +27260,8 @@ projectCmd
     const body: Record<string, any> = { id, limit: options.limit };
     if (options.since) body.since = parseSinceWindow(options.since);
     const events = await cliPost("/cli/projects/timeline", body);
-    if (!Array.isArray(events)) exitNotFound("project", ref, "cast project ls");
+    if (!Array.isArray(events))
+      exitNotFound("project", ref, "swarm project ls");
     if (options.json) {
       printJson(events);
       return;
@@ -27297,7 +27307,7 @@ projectCmd
   .action(async (ref: string, options: any) => {
     const id = await resolveProjectId(ref);
     const out = await cliPost("/cli/projects/outputs", { id });
-    if (!out) exitNotFound("project", ref, "cast project ls");
+    if (!out) exitNotFound("project", ref, "swarm project ls");
     if (options.json) {
       printJson(out);
       return;
@@ -27328,7 +27338,7 @@ projectCmd
       }
     }
     const sections: Array<[string, any[], (o: any) => string]> = [
-      ["Pages", out.pages, (o) => `https://codecast.sh${o.href}`],
+      ["Pages", out.pages, (o) => `https://swarm.littlebird.ai${o.href}`],
       ["Docs", out.docs, (o) => `${WEB_URL}${o.href}`],
       ["Images", out.images, (o) => o.url],
     ];
@@ -27349,7 +27359,7 @@ projectCmd
 // A goal the company is trying to reach, carried by projects, with one owner
 // (docs/architecture/initiatives-projects-role-page.md I1). The word a person
 // reads is "goal" (the top one is the mission); the data and the wire keep
-// their older name, initiative, so `cast initiative` and `cast in` stay as
+// their older name, initiative, so `swarm initiative` and `swarm in` stay as
 // aliases. `update` posts an update (how it is going); `set` changes the
 // fields; `milestone`, `ask`, `answer`, `decide` and `source` each write one
 // entry of the intent record (I5) through the record's one door.
@@ -27358,7 +27368,7 @@ const initiativeCmd = program
   .command("goal")
   .aliases(["initiative", "in"])
   .description(
-    "Manage goals (what the company is trying to reach, carried by projects, with an owner and a health); one session's own goal is cast loop",
+    "Manage goals (what the company is trying to reach, carried by projects, with an owner and a health); one session's own goal is swarm loop",
   )
   .showHelpAfterError(true);
 
@@ -27622,7 +27632,7 @@ initiativeCmd
     if (!Array.isArray(rows) || rows.length === 0) {
       console.log(
         fmt.muted(
-          'No goals yet. Create one with: cast goal create "Title" --owner @role --project <ref>',
+          'No goals yet. Create one with: swarm goal create "Title" --owner @role --project <ref>',
         ),
       );
       return;
@@ -27650,7 +27660,7 @@ initiativeCmd
       cliPost("/cli/initiatives/get", { id: ref }),
       tryCliPost("/cli/envs/goal-levels", { goal: ref }),
     ]);
-    if (!row) exitNotFound("goal", ref, "cast goal ls");
+    if (!row) exitNotFound("goal", ref, "swarm goal ls");
     if (options.json) {
       printJson({
         ...(levels ? { ...row, env_levels: levels.levels } : row),
@@ -27851,7 +27861,7 @@ initiativeCmd
   });
 
 // A role reports a metric's value the way a template instance reports its
-// scoreboard (`cast org template report`): key=value pairs, one source a person
+// scoreboard (`swarm org template report`): key=value pairs, one source a person
 // can open, the same recordScores path on the server.
 initiativeCmd
   .command("report")
@@ -28110,12 +28120,12 @@ const doc = program
 // spellings work. Anything else is refused before a call, with the reads that
 // find the id.
 const DOC_ID_HELP =
-  "Document id (as cast doc ls or cast doc search prints it; doc:<id> works too)";
+  "Document id (as swarm doc ls or swarm doc search prints it; doc:<id> works too)";
 function docIdArg(value: string): string {
   const id = value.trim().replace(/^doc:/, "");
   if (!looksLikeConvexId(id))
     throw new InvalidArgumentError(
-      `Not a document id. Find one with: cast doc search "<words from its title>" (or cast doc ls).`,
+      `Not a document id. Find one with: swarm doc search "<words from its title>" (or swarm doc ls).`,
     );
   return id;
 }
@@ -28259,15 +28269,15 @@ doc
   .description(
     "Show a document's content (paginated for long docs)\n\n" +
       "Examples:\n" +
-      "  cast doc show <id>             # first page (200 lines)\n" +
-      "  cast doc show <id> -p 2        # next page\n" +
-      "  cast doc show <id> 100:250     # an explicit line range\n" +
-      "  cast doc show <id> 100:        # line 100 to the end\n" +
-      "  cast doc show <id> :50         # the first 50 lines\n" +
-      "  cast doc show <id> -L 500      # bigger page size\n" +
-      "  cast doc show <id> -n          # with a line-number gutter\n" +
-      "  cast doc show <id> --full      # whole doc, no paging\n" +
-      "  cast doc show <id> -c          # every comment, without the content",
+      "  swarm doc show <id>             # first page (200 lines)\n" +
+      "  swarm doc show <id> -p 2        # next page\n" +
+      "  swarm doc show <id> 100:250     # an explicit line range\n" +
+      "  swarm doc show <id> 100:        # line 100 to the end\n" +
+      "  swarm doc show <id> :50         # the first 50 lines\n" +
+      "  swarm doc show <id> -L 500      # bigger page size\n" +
+      "  swarm doc show <id> -n          # with a line-number gutter\n" +
+      "  swarm doc show <id> --full      # whole doc, no paging\n" +
+      "  swarm doc show <id> -c          # every comment, without the content",
   )
   .argument("<id>", DOC_ID_HELP, docIdArg)
   .argument(
@@ -28297,7 +28307,7 @@ doc
   .action(async (id: string, range: string | undefined, options: any) => {
     const result = await cliPost("/cli/docs/get", { id });
     if (!result)
-      exitNotFound("doc", id, `cast doc search "<words from its title>"`);
+      exitNotFound("doc", id, `swarm doc search "<words from its title>"`);
     // A whole-body rewrite may build on this read only when it showed the
     // whole body as stored: all of it, raw (below, or --json).
     const sawBody = () =>
@@ -28377,9 +28387,9 @@ doc
       end >= total
         ? ""
         : range
-          ? `cast doc show ${id} ${end + 1}:${end + (end - start + 1)}`
+          ? `swarm doc show ${id} ${end + 1}:${end + (end - start + 1)}`
           : page < pages
-            ? `cast doc show ${id} -p ${page + 1}`
+            ? `swarm doc show ${id} -p ${page + 1}`
             : "";
 
     console.log("");
@@ -28407,7 +28417,7 @@ doc
       const hints = next
         ? `${c.dim} · next: ${c.reset}${c.cyan}${next}${c.reset}`
         : "";
-      const find = `${c.dim} · search: ${c.reset}${c.cyan}cast doc grep ${id} <text>${c.reset}`;
+      const find = `${c.dim} · search: ${c.reset}${c.cyan}swarm doc grep ${id} <text>${c.reset}`;
       console.log(`${where}${hints}${find}`);
     }
 
@@ -28482,7 +28492,7 @@ doc
   )
   .action(async (id: string, options: any) => {
     // The charter guard (docs.ts) reads the calling session; stamped the way
-    // `cast doc comment` stamps it.
+    // `swarm doc comment` stamps it.
     const sessionId = detectCurrentSessionId();
     if ((options.old !== undefined) !== (options.new !== undefined)) {
       console.error(
@@ -28516,7 +28526,7 @@ doc
         const message = (err as Error).message;
         console.error(
           /old_string not found/.test(message)
-            ? `"${options.old}" is not in the document. Check the exact text with: cast doc grep ${id} "${options.old}"`
+            ? `"${options.old}" is not in the document. Check the exact text with: swarm doc grep ${id} "${options.old}"`
             : `Error: ${message}`,
         );
         process.exit(1);
@@ -28557,7 +28567,7 @@ doc
         if (options.force) body.force = true;
         else if (!body.base) {
           console.error(
-            `This session has not read all of doc ${id}, so replacing its whole content could undo edits you have not seen. Read it first with \`cast doc show ${id} --full\`, then write again (or change part of it with --old/--new).`,
+            `This session has not read all of doc ${id}, so replacing its whole content could undo edits you have not seen. Read it first with \`swarm doc show ${id} --full\`, then write again (or change part of it with --old/--new).`,
           );
           process.exit(1);
         }
@@ -28611,10 +28621,10 @@ doc
   .description(
     "Search within one document's body (prints matching lines with line numbers)\n\n" +
       "Examples:\n" +
-      "  cast doc grep <id> 'scoring'        # every line mentioning scoring\n" +
-      "  cast doc grep <id> 'P0\\.' -i         # regex, case-insensitive\n" +
-      "  cast doc grep <id> markets -C 2     # 2 lines of context each side\n\n" +
-      "Then jump to a hit with: cast doc show <id> <start>:<end>",
+      "  swarm doc grep <id> 'scoring'        # every line mentioning scoring\n" +
+      "  swarm doc grep <id> 'P0\\.' -i         # regex, case-insensitive\n" +
+      "  swarm doc grep <id> markets -C 2     # 2 lines of context each side\n\n" +
+      "Then jump to a hit with: swarm doc show <id> <start>:<end>",
   )
   .argument("<id>", DOC_ID_HELP, docIdArg)
   .argument("<pattern>", "Text or regex to find")
@@ -28629,7 +28639,7 @@ doc
   .action(async (id: string, pattern: string, options: any) => {
     const result = await cliPost("/cli/docs/get", { id });
     if (!result)
-      exitNotFound("doc", id, `cast doc search "<words from its title>"`);
+      exitNotFound("doc", id, `swarm doc search "<words from its title>"`);
     const lines = (result.content || "").split("\n");
 
     const matcher = buildMatcher(pattern, !!options.ignoreCase);
@@ -28665,7 +28675,7 @@ doc
       );
     }
     console.log(
-      `\n${c.dim}Read around a hit: ${c.reset}${c.cyan}cast doc show ${id} <start>:<end>${c.reset}`,
+      `\n${c.dim}Read around a hit: ${c.reset}${c.cyan}swarm doc show ${id} <start>:<end>${c.reset}`,
     );
   });
 
@@ -28722,7 +28732,7 @@ plan
   .option(
     "-g, --goal <text>",
     stdinText(
-      "The plan's objective: what it sets out to do (the company's goals are cast goal records, reached through --project)",
+      "The plan's objective: what it sets out to do (the company's goals are swarm goal records, reached through --project)",
     ),
   )
   .option("-b, --body <text>", stdinText("Plan body"))
@@ -28743,7 +28753,7 @@ plan
   )
   .option(
     "-t, --template <name>",
-    "Steps from a template: plan-implement-verify, implement-review-fix, full-lifecycle, or one saved with cast plan template save",
+    "Steps from a template: plan-implement-verify, implement-review-fix, full-lifecycle, or one saved with swarm plan template save",
   )
   .option(
     "--steps <lines>",
@@ -28858,13 +28868,13 @@ plan
     if (sessionId && !options.fromSession)
       say(
         fmt.muted(
-          `  Run ${c.cyan}cast plan bind ${result.short_id}${c.reset} to bind this session to the plan`,
+          `  Run ${c.cyan}swarm plan bind ${result.short_id}${c.reset} to bind this session to the plan`,
         ),
       );
     if (steps)
       say(
         fmt.muted(
-          `  ${c.cyan}cast task ready --plan ${result.short_id} --claim${c.reset} takes the first ready step`,
+          `  ${c.cyan}swarm task ready --plan ${result.short_id} --claim${c.reset} takes the first ready step`,
         ),
       );
     if (!body.project_id && !options.json)
@@ -28874,7 +28884,7 @@ plan
       printJson({ short_id: result.short_id, title, tasks: createdTasks });
   });
 
-/** How recently a plan was touched to count as live in `cast plan ls`. */
+/** How recently a plan was touched to count as live in `swarm plan ls`. */
 const PLAN_LIVE_DAYS = 14;
 
 /** The workspace's goals and projects, read in the plan's own workspace, so
@@ -29004,7 +29014,7 @@ plan
   .option("--json", "Output as JSON (the plan row with its tasks)")
   .action(async (planId: string, options: any) => {
     const result = await cliPost("/cli/plans/get", { short_id: planId });
-    if (!result) exitNotFound("plan", planId, "cast plan ls --all");
+    if (!result) exitNotFound("plan", planId, "swarm plan ls --all");
     // Only the JSON carries the body (doc_content); the summary below does not.
     if (options.json) {
       noteDocRevisions(
@@ -29023,8 +29033,8 @@ plan
     console.log(
       `  ${c.cyan}${p.short_id}${c.reset} | ${p.status} | ${progress}`,
     );
-    // Why: the same prose `cast plan context` fences reaches this terminal too,
-    // and an agent reads `cast plan show` just as often as a human. Same two
+    // Why: the same prose `swarm plan context` fences reaches this terminal too,
+    // and an agent reads `swarm plan show` just as often as a human. Same two
     // blocks, same caps; the decoration that stays is ours (ct-49593).
     const planBlock = renderFencedPlanRecord(p, PLAN_COMMENT_AGE);
     if (planBlock) console.log(`\n${planBlock}`);
@@ -29045,19 +29055,19 @@ plan
       const pulse = readTaskPulse();
       if (!pulse?.plan) {
         console.error(
-          "No plan bound to current session. Use: cast plan bind <id>",
+          "No plan bound to current session. Use: swarm plan bind <id>",
         );
         process.exit(1);
       }
       planId = pulse.plan;
     }
     const result = await cliPost("/cli/plans/get", { short_id: planId });
-    if (!result) exitNotFound("plan", planId!, "cast plan ls --all");
+    if (!result) exitNotFound("plan", planId!, "swarm plan ls --all");
     console.log(renderPlanContext(result));
   });
 
 /**
- * Everything `cast plan context` prints, as one string a golden test can pin.
+ * Everything `swarm plan context` prints, as one string a golden test can pin.
  *
  * Why: this output goes straight into an agent's terminal, and every field
  * below it is prose someone else wrote — the plan doc, its comments, and task
@@ -29180,7 +29190,7 @@ charterOptions(
     if (options.policy) body.messaging_policy = options.policy;
     if (options.project) {
       const target = await cliPost("/cli/plans/get", { short_id: planId });
-      if (!target) exitNotFound("plan", planId, "cast plan ls --all");
+      if (!target) exitNotFound("plan", planId, "swarm plan ls --all");
       body.project_id = await resolveProjectId(
         options.project,
         target.team_id ?? "personal",
@@ -29188,9 +29198,9 @@ charterOptions(
     }
     if (bodyContent !== undefined) {
       body.body = bodyContent;
-      // The body was written against some read of the plan (`cast plan
+      // The body was written against some read of the plan (`swarm plan
       // show`): its revision lets the server refuse it if the doc moved on.
-      // A plan's body is read as its doc (`cast doc show <doc> --full`); the
+      // A plan's body is read as its doc (`swarm doc show <doc> --full`); the
       // plan's own create or body write counts too, the newer one winning.
       const docId =
         options.base || options.force
@@ -29206,7 +29216,7 @@ charterOptions(
       if (options.force) body.force = true;
       else if (!body.base && docId) {
         console.error(
-          `This session has not read the body of plan ${planId}, so replacing it could undo edits you have not seen. Read it first with \`cast doc show ${docId} --full\`, then write again.`,
+          `This session has not read the body of plan ${planId}, so replacing it could undo edits you have not seen. Read it first with \`swarm doc show ${docId} --full\`, then write again.`,
         );
         process.exit(1);
       }
@@ -29237,7 +29247,7 @@ charterOptions(
       "Specify --log, --goal, --title, --body, --body-file, --project, --policy, or a charter flag (--metric, --priority, --owner, --non-goal)",
     );
     console.error(
-      `Usage: cast plan update <plan_id> --goal "..." or cast plan comment <plan_id> "note"`,
+      `Usage: swarm plan update <plan_id> --goal "..." or swarm plan comment <plan_id> "note"`,
     );
     process.exit(1);
   }
@@ -29579,7 +29589,7 @@ plan
     if (blocked.length)
       console.log(
         fmt.muted(
-          `  ${blocked.length} blocked (cast plan wave ${planId} lists what holds each)`,
+          `  ${blocked.length} blocked (swarm plan wave ${planId} lists what holds each)`,
         ),
       );
     const parkedLine = parkedNote(readiness);
@@ -29645,7 +29655,7 @@ plan
       return;
     }
 
-    console.log(fmt.muted(`\n  Monitor: cast plan agents ${planId}`));
+    console.log(fmt.muted(`\n  Monitor: swarm plan agents ${planId}`));
 
     try {
       const taskIds = toSpawn.map((t: any) => t.short_id).join(", ");
@@ -29691,7 +29701,7 @@ plan
             if (
               out.includes("Status: DONE") ||
               out.includes("task done") ||
-              out.includes("cast task done")
+              out.includes("swarm task done")
             ) {
               console.log(
                 `  ${c.green}done${c.reset}  ${c.cyan}${task.short_id}${c.reset} ${inlineForeignText(task.title)}`,
@@ -30002,7 +30012,7 @@ Output valid JSON array of task objects. Nothing else.`;
         ),
       );
       console.log(
-        fmt.muted(`  Run: cast plan orchestrate ${planId} --dry-run`),
+        fmt.muted(`  Run: swarm plan orchestrate ${planId} --dry-run`),
       );
 
       await cliPost("/cli/plans/log", {
@@ -30054,7 +30064,7 @@ plan
 
     const scheduleResume = (reason: string) => {
       if (!reschedule) return;
-      const resumePrompt = `Run this command to continue autopilot orchestration: cast plan autopilot ${planId} --max-runtime 2h`;
+      const resumePrompt = `Run this command to continue autopilot orchestration: swarm plan autopilot ${planId} --max-runtime 2h`;
       const args = [
         "trigger",
         "add",
@@ -31524,7 +31534,7 @@ plan
       try {
         const progressFile = path.join(
           getRealCwd(),
-          ".codecast",
+          ".swarm",
           `progress-${planId}.jsonl`,
         );
         if (fs.existsSync(progressFile)) {
@@ -31739,7 +31749,7 @@ plan
     try {
       const progressFile = path.join(
         getRealCwd(),
-        ".codecast",
+        ".swarm",
         `progress-${planId}.jsonl`,
       );
       if (fs.existsSync(progressFile)) {
@@ -31952,7 +31962,7 @@ plan
     "Replay progress events for a plan (from local .jsonl or Convex)",
   )
   .argument("<plan_id>", "Plan short ID")
-  .option("--local", "Read from local .codecast/progress-<id>.jsonl")
+  .option("--local", "Read from local .swarm/progress-<id>.jsonl")
   .option("--from <n>", "Start from sequence number")
   .option("--follow", "Follow mode: watch for new events")
   .option("--json", "Output raw JSON")
@@ -31960,7 +31970,7 @@ plan
     if (options.local) {
       const progressFile = path.join(
         getRealCwd(),
-        ".codecast",
+        ".swarm",
         `progress-${planId}.jsonl`,
       );
       if (!fs.existsSync(progressFile)) {
@@ -32257,7 +32267,7 @@ plan
 // Apply a stable-mode choice: persist config keys and sync the session-start
 // hooks (Claude settings hook, Codex/Cursor hooks.json entries, opencode
 // plugin — each a no-op for clients not present on this machine).
-// Shared by the `cast stable` command and the `cast install` flow.
+// Shared by the `swarm stable` command and the `swarm install` flow.
 function applyStableMode(
   config: Config,
   mode: "solo" | "team" | "off",
@@ -32279,16 +32289,16 @@ function applyStableMode(
 program
   .command("cursor")
   .description(
-    "Cursor chat sync: cast cursor on|off|status\n\n" +
+    "Cursor chat sync: swarm cursor on|off|status\n\n" +
       "On macOS, reading Cursor's data needs a one-time permission (\"codecast\n" +
-      'would like to access data from other apps"). `cast cursor on` restarts\n' +
+      'would like to access data from other apps"). `swarm cursor on` restarts\n' +
       "the daemon so that prompt appears now, in context — never at login.",
   )
   .argument("[action]", "on | off | status", "status")
   .action(async (action: string) => {
     const config = readConfig();
     if (!config) {
-      console.error("Not configured. Run: cast auth");
+      console.error("Not configured. Run: swarm auth");
       process.exit(1);
     }
     const printStatus = () => {
@@ -32304,10 +32314,10 @@ program
             "  Fix: System Settings → Privacy & Security → allow codecast access to app data",
           );
           console.log(
-            "  (or grant Full Disk Access), then run `cast cursor on` again.",
+            "  (or grant Full Disk Access), then run `swarm cursor on` again.",
           );
         } else if (!access && pref !== "on") {
-          console.log("  Enable with: cast cursor on");
+          console.log("  Enable with: swarm cursor on");
         }
       }
     };
@@ -32362,11 +32372,11 @@ program
         "  System Settings → Privacy & Security → allow codecast access to app data",
       );
       console.log(
-        "  (or grant Full Disk Access), then run `cast cursor on` again.",
+        "  (or grant Full Disk Access), then run `swarm cursor on` again.",
       );
     } else {
       console.log(
-        "Still waiting on the permission dialog — run `cast cursor status` after answering it.",
+        "Still waiting on the permission dialog — run `swarm cursor status` after answering it.",
       );
     }
   });
@@ -32382,11 +32392,11 @@ program
       "By default, feeds are scoped to the current project.\n" +
       "Use -g to include sessions from all projects.\n\n" +
       "Examples:\n" +
-      "  cast stable solo       # Current project only\n" +
-      "  cast stable solo -g    # All projects\n" +
-      "  cast stable team -g    # Team, all projects\n" +
-      "  cast stable off        # Disable\n" +
-      "  cast stable            # Show current status",
+      "  swarm stable solo       # Current project only\n" +
+      "  swarm stable solo -g    # All projects\n" +
+      "  swarm stable team -g    # Team, all projects\n" +
+      "  swarm stable off        # Disable\n" +
+      "  swarm stable            # Show current status",
   )
   .argument("[mode]", "solo, team, or off")
   .option(
@@ -32416,7 +32426,7 @@ program
       } else {
         console.log(`${fmt.muted("○")} Stable mode: ${fmt.muted("off")}`);
         console.log(
-          `  ${fmt.muted("Run")} ${fmt.cmd("cast stable solo")} ${fmt.muted("or")} ${fmt.cmd("cast stable team")} ${fmt.muted("to enable")}`,
+          `  ${fmt.muted("Run")} ${fmt.cmd("swarm stable solo")} ${fmt.muted("or")} ${fmt.cmd("swarm stable team")} ${fmt.muted("to enable")}`,
         );
       }
       return;
@@ -32450,7 +32460,7 @@ program
       );
     }
     console.log(
-      `  ${fmt.muted("Run")} ${fmt.cmd("cast stable off")} ${fmt.muted("to disable")}`,
+      `  ${fmt.muted("Run")} ${fmt.cmd("swarm stable off")} ${fmt.muted("to disable")}`,
     );
     if (fs.existsSync(path.join(os.homedir(), ".codex"))) {
       console.log(
@@ -32579,7 +32589,7 @@ workflow
   .addOption(
     new Option(
       "--change <file>",
-      "With --device: the frozen change (JSON) that machine fetches and freezes before the run starts (cast flow run writes it)",
+      "With --device: the frozen change (JSON) that machine fetches and freezes before the run starts (swarm flow run writes it)",
     ).hideHelp(),
   )
   .action(async (fileArg: string | undefined, options: any) => {
@@ -32631,7 +32641,7 @@ workflow
     }
     if (!resolved) {
       console.error(
-        `Workflow not found: ${file} (not a file, not a shipped template, and not one of your pushed workflows; see cast workflow list)`,
+        `Workflow not found: ${file} (not a file, not a shipped template, and not one of your pushed workflows; see swarm workflow list)`,
       );
       process.exit(1);
     }
@@ -32684,7 +32694,7 @@ workflow
     const projectPath = process.cwd();
     // A run placed on another machine (ct-98920): the server maps this folder to that machine's checkout of its origin.
     let placeOn: { device_id: string; name: string } | null = null;
-    // The same words as `cast flow run --device`: "here" keeps the run on this machine.
+    // The same words as `swarm flow run --device`: "here" keeps the run on this machine.
     const { flowDeviceChoice } = await import("./workflow/placedChange.js");
     const named = options.device
       ? flowDeviceChoice(String(options.device), undefined, null)
@@ -32867,7 +32877,7 @@ workflow
     }
 
     if (options.detach) {
-      // The daemon executes it (`cast workflow run-daemon`); nothing runs here.
+      // The daemon executes it (`swarm workflow run-daemon`); nothing runs here.
       if (!runOpts.runId) {
         console.error(
           "--detach needs a registered run: sign in, and leave out --dry-run",
@@ -32906,7 +32916,7 @@ workflow
   .action(async (runId: string) => {
     const config = readConfig();
     if (!config?.auth_token || !config?.convex_url) {
-      console.error("Not authenticated. Run: cast login");
+      console.error("Not authenticated. Run: swarm login");
       process.exit(1);
     }
     const siteUrl = resolveSiteUrl(config);
@@ -32963,7 +32973,7 @@ workflow
       console.error(`Run ${runId} is ${run.status}: nothing to run.`);
       process.exit(1);
     }
-    // A run placed here from another machine (cast flow run --device, workflow/placedChange.ts): its change comes by
+    // A run placed here from another machine (swarm flow run --device, workflow/placedChange.ts): its change comes by
     // origin, and its worktree and change.json are made in this machine's checkout before the runner reads them.
     if (!resume && run.placed_change) {
       const { preparePlacedChange } =
@@ -33108,7 +33118,7 @@ workflow
 workflow
   .command("runs")
   .description(
-    "List workflow runs, newest first: age, status, workflow, task, current node, gate decision, and a failed run's reason. One run in full: cast workflow show <ct-N>; stop one: cast workflow cancel <ct-N>",
+    "List workflow runs, newest first: age, status, workflow, task, current node, gate decision, and a failed run's reason. One run in full: swarm workflow show <ct-N>; stop one: swarm workflow cancel <ct-N>",
   )
   .option("--task <ct-N>", "Runs bound to one task")
   .option("--plan <pl-N>", "Runs bound to one plan")
@@ -33300,11 +33310,11 @@ workflow
 workflow
   .command("resume <task>")
   .description(
-    "Try a failed line run again from a station of its graph, on its own branch, once what failed it is fixed; an approved run whose merge was left to a person resumes the same way, at its merge station. A resume is a new attempt: each station's visits count again. A trial problem resumes with cast line trial rerun <task> --at <station>. To stop a run instead: cast workflow cancel <task>",
+    "Try a failed line run again from a station of its graph, on its own branch, once what failed it is fixed; an approved run whose merge was left to a person resumes the same way, at its merge station. A resume is a new attempt: each station's visits count again. A trial problem resumes with swarm line trial rerun <task> --at <station>. To stop a run instead: swarm workflow cancel <task>",
   )
   .requiredOption(
     "--at <station>",
-    "The station to resume at, by id or label (verify, to check and evaluate the branch again; cast workflow show <task> lists them)",
+    "The station to resume at, by id or label (verify, to check and evaluate the branch again; swarm workflow show <task> lists them)",
   )
   .option(
     "--onto-main",
@@ -33406,7 +33416,7 @@ workflow
     const resolved = resolveWorkflowSource(file);
     if (!resolved) {
       console.error(
-        `Workflow not found: ${file} (not a file and not a shipped template; cast workflow list names them)`,
+        `Workflow not found: ${file} (not a file and not a shipped template; swarm workflow list names them)`,
       );
       process.exit(1);
     }
@@ -33468,7 +33478,7 @@ workflow
     const { BUILTIN_WORKFLOW_TEMPLATES } =
       await import("./workflow/templates.js");
     // Shipped templates live inside the binary; run one by name:
-    // cast workflow run line --task ct-x
+    // swarm workflow run line --task ct-x
     for (const [name, source] of Object.entries(BUILTIN_WORKFLOW_TEMPLATES)) {
       try {
         const graph = parseWorkflowSource(source);
@@ -33476,7 +33486,7 @@ workflow
         console.log(
           `  ${name.padEnd(24)} ${(graph.goal || graph.name).replace(/\$task_title/g, "<the task's title>")}`,
         );
-        console.log(`  ${" ".repeat(24)} builtin (cast workflow run ${name})`);
+        console.log(`  ${" ".repeat(24)} builtin (swarm workflow run ${name})`);
       } catch {
         console.log(`  ${name} (parse error)`);
       }
@@ -33484,7 +33494,7 @@ workflow
 
     const searchDirs = [
       path.join(process.cwd(), "workflows"),
-      path.join(os.homedir(), ".cast", "workflows"),
+      path.join(defaultConfigDir(), "workflows"),
     ];
 
     let found = true;
@@ -33501,7 +33511,7 @@ workflow
           )
         )
           continue;
-        const wfFile = path.join(dir, entry.name, "workflow.cast");
+        const wfFile = path.join(dir, entry.name, "workflow.swarm");
         if (!fs.existsSync(wfFile)) continue;
 
         try {
@@ -33519,7 +33529,7 @@ workflow
 
     if (!found)
       console.log(
-        "No workflow templates found.\nAdd .cast files under workflows/<name>/workflow.cast",
+        "No workflow templates found.\nAdd .cast files under workflows/<name>/workflow.swarm",
       );
   });
 
@@ -33532,7 +33542,7 @@ workflow
     const path = await import("path");
 
     const dir = path.join(process.cwd(), "workflows", name);
-    const file = path.join(dir, "workflow.cast");
+    const file = path.join(dir, "workflow.swarm");
 
     if (fs.existsSync(file)) {
       console.error(`Workflow already exists: ${file}`);
@@ -33563,7 +33573,7 @@ workflow
   .description("Push a workflow to the web UI")
   .option(
     "--publish",
-    "Publish it to a workspace's pool of flows (cast flow publish runs this)",
+    "Publish it to a workspace's pool of flows (swarm flow publish runs this)",
   )
   .option(
     "--team <name>",
@@ -33581,12 +33591,12 @@ workflow
       if (!filePath) {
         // Try common locations
         const candidates = [
-          path.join(process.cwd(), "workflow.cast"),
+          path.join(process.cwd(), "workflow.swarm"),
           path.join(
             process.cwd(),
             "workflows",
             path.basename(process.cwd()),
-            "workflow.cast",
+            "workflow.swarm",
           ),
         ];
         filePath = candidates.find((f) => fs.existsSync(f));
@@ -33605,7 +33615,7 @@ workflow
       );
       const apiToken = config?.auth_token;
       if (!apiToken) {
-        console.error("Not authenticated. Run `cast login`.");
+        console.error("Not authenticated. Run `swarm login`.");
         process.exit(1);
       }
 
@@ -33636,7 +33646,7 @@ workflow
       console.log(
         `${result.updated ? "Updated" : "Created"} workflow: ${graph.name} (${slug})${origin ? `, editable from ${origin.file} on this machine` : ""}`,
       );
-      console.log(`View at: https://codecast.sh/workflows`);
+      console.log(`View at: https://swarm.littlebird.ai/workflows`);
     },
   );
 
@@ -33653,7 +33663,7 @@ workflow
       config.workflow_enabled = false;
       writeConfig(config);
       console.log(
-        "Workflow snippet disabled. Run 'cast workflow install' to re-enable.",
+        "Workflow snippet disabled. Run 'swarm workflow install' to re-enable.",
       );
       return;
     }
@@ -33683,7 +33693,7 @@ const messaging = program
 messaging
   .command("install")
   .description(
-    "Install the messaging snippet (how to use cast send) into agent instructions (CLAUDE.md, AGENTS.md)",
+    "Install the messaging snippet (how to use swarm send) into agent instructions (CLAUDE.md, AGENTS.md)",
   )
   .option("--disable", "Remove the messaging snippet and stop refreshing it")
   .action(async (options: any) => {
@@ -33695,7 +33705,7 @@ messaging
       // Disabling takes the section back out of the instruction files too.
       const removed = removeSnippetSection("messaging_enabled");
       console.log(
-        `Messaging snippet disabled${removed ? " and removed from your agent instructions" : ""}. Run 'cast messaging install' to re-enable.`,
+        `Messaging snippet disabled${removed ? " and removed from your agent instructions" : ""}. Run 'swarm messaging install' to re-enable.`,
       );
       return;
     }
@@ -33711,7 +33721,9 @@ messaging
       console.log(`Messaging snippet updated in ${targetList}`);
     } else if (result.installed) {
       console.log(`Messaging snippet installed in ${targetList}`);
-      console.log("Your sessions can now message each other with 'cast send'.");
+      console.log(
+        "Your sessions can now message each other with 'swarm send'.",
+      );
     } else {
       console.log("Messaging snippet is up to date.");
     }
@@ -33720,13 +33732,13 @@ messaging
 // Check for updates in background (non-blocking). Everything this lifecycle
 // prints goes to stderr: it runs inside whatever command was typed, and that
 // command's stdout may be read by a program (a line station's
-// `cd "$(cast ws path $worktree)"` failed on every box behind a release). The
+// `cd "$(swarm ws path $worktree)"` failed on every box behind a release). The
 // SessionStart hook and git's credential helper are output protocols too: a
 // cached notice would become part of Claude's prompt in the first case and the
 // credential git reads in the second, so neither enters this lifecycle. Their fast paths claim them
 // before index.ts loads; the guard here is for a wrapper script that still
 // starts at index.ts, which reaches runFastPath only after this line.
-// CODECAST_NO_AUTO_UPDATE is set on the `_build-id` child an update spawns:
+// SWARM_NO_AUTO_UPDATE is set on the `_build-id` child an update spawns:
 // without it that child could start its own update, which recurses.
 // Kept so a command that exits explicitly (`_watchdog`) can let an update in
 // flight finish first instead of cutting a download short on every pass.
@@ -33737,7 +33749,7 @@ let autoUpdateInstalling = false;
 if (
   !isStableContextFastPath &&
   !isCredentialHelperFastPath(process.argv) &&
-  !process.env.CODECAST_NO_AUTO_UPDATE
+  !process.env.SWARM_NO_AUTO_UPDATE
 )
   autoUpdateSettled = checkForUpdates().then(async (available) => {
     if (!available) return;
@@ -33760,7 +33772,7 @@ if (
       return;
     }
 
-    // Same ordering as `cast update`: update first, then bounce the daemon only
+    // Same ordering as `swarm update`: update first, then bounce the daemon only
     // if the new executable carries different daemon code.
     const daemonWasRunning = getDaemonPid() !== null;
 
@@ -33768,7 +33780,7 @@ if (
     autoUpdateInstalling = true;
     const { success } = await performUpdate();
     if (success) {
-      // The same refresh `cast update` runs, so an automatic update can never
+      // The same refresh `swarm update` runs, so an automatic update can never
       // write a different set of files than a manual one. Every write it makes
       // is recorded as caused by this update.
       if (config) {
@@ -33815,7 +33827,7 @@ program.hook("preAction", (thisCommand, actionCommand) => {
     process.exit(1);
   }
   const cmdName = actionCommand.name();
-  // `cast run --env KEY=VALUE` carries values meant for one host, never for the command log.
+  // `swarm run --env KEY=VALUE` carries values meant for one host, never for the command log.
   const rawArgs: string[] = actionCommand.args ?? [];
   const args =
     (cmdName === "run"
@@ -33915,7 +33927,7 @@ if (runFastPath(process.argv)) {
   // The one command group argv names replaces its placeholder before commander
   // sees anything, so parsing, the preAction hook and the unknown-subcommand
   // suggester all run against the real command — and no other group is loaded.
-  // A verb with no group (`cast send`), `cast --help` and a typo resolve to
+  // A verb with no group (`swarm send`), `swarm --help` and a typo resolve to
   // nothing here and pay for no group at all. ct-49546.
   activateGroup(program, groupTokenInArgv(process.argv), groupDeps())
     // parseAsync, so an action's own refusal (a thrown Error) lands in the

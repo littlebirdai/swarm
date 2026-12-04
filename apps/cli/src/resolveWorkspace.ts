@@ -3,7 +3,7 @@
 // Before this, every subcommand guessed: pass `--team` through if given,
 // otherwise send nothing and let the server resolve `users.active_team_id`.
 // That is two sources of truth for one question, and they disagree. It was
-// reproduced live — `cast chat new` with no `--team` created a channel in team
+// reproduced live — `swarm chat new` with no `--team` created a channel in team
 // Union while the shell context said codecast, because the server read a
 // pointer the user had last moved in the web app.
 //
@@ -39,7 +39,7 @@ export type WorkspaceRoster = {
   userId?: string;
 };
 
-/** How long a fetched pointer stays fresh. Short: a `cast ws`-style long-lived
+/** How long a fetched pointer stays fresh. Short: a `swarm ws`-style long-lived
  *  process must see a team switch made in the web app within a few seconds. */
 export const WORKSPACE_TTL_MS = 15_000;
 

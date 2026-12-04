@@ -1,7 +1,7 @@
 // The request that asks a model to write a change guide for a pull request
 // whose author did not write one (the PR page's Guide tab). Pure, so the evals
 // can replay exactly what prod sends. The reply is the same markdown an author
-// writes with `cast task handoff --guide`, parsed by parseChangeGuide, so a
+// writes with `swarm task handoff --guide`, parsed by parseChangeGuide, so a
 // generated guide and an author's guide are one shape and one renderer.
 
 import { parseChangeGuide, type ChangeGuide } from "@swarm/ship/changeGuide";

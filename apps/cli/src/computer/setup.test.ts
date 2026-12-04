@@ -1,5 +1,5 @@
 /**
- * `cast computer setup`, driven through commander with a fake Mac behind it
+ * `swarm computer setup`, driven through commander with a fake Mac behind it
  * (ct-49790).
  *
  * The states are the whole specification: both grants missing, one missing,
@@ -67,7 +67,7 @@ async function run(argv: string[], opts: RunOptions) {
     }) as never,
   });
   try {
-    await program.parseAsync(["node", "cast", "computer", ...argv]);
+    await program.parseAsync(["node", "swarm", "computer", ...argv]);
   } catch (e) {
     if (!(e instanceof Error) || !e.message.startsWith("__exit")) throw e;
   }
@@ -109,7 +109,7 @@ describe("both grants missing", () => {
     expect(r.text).toContain("Screen Recording lets the helper take a picture");
     expect(r.text).toContain("Accessibility granted.");
     expect(r.text).toContain("Screen Recording granted.");
-    expect(r.text).toContain("cast computer is ready.");
+    expect(r.text).toContain("swarm computer is ready.");
     expect(r.exit).toBe(null);
   });
 
@@ -283,7 +283,7 @@ describe("nobody at the keyboard", () => {
       "wait",
       "read",
     ]);
-    expect(r.text).toContain("cast computer is ready.");
+    expect(r.text).toContain("swarm computer is ready.");
   });
 
   test("--yes gives up rather than waiting forever for a human who is not there", async () => {
@@ -314,12 +314,12 @@ describe("a machine the helper cannot run on", () => {
       materialize: async () => {
         throw new ComputerError(
           "unsupported_capability",
-          "cast computer runs on macOS only",
+          "swarm computer runs on macOS only",
         );
       },
     });
     expect(r.exit).toBe(1);
-    expect(r.stderr).toContain("cast computer runs on macOS only");
+    expect(r.stderr).toContain("swarm computer runs on macOS only");
     expect(r.harness.calls).toEqual([]);
   });
 });

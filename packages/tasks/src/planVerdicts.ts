@@ -1,6 +1,6 @@
 // A plan's tasks judged by graph.ts's readiness (task-graph.md TG1), for every
 // plan surface: the CLI's orchestrate, status and wave (cli/planReadiness) and
-// the fenced task list of `cast plan show` and `context` (planForeignText).
+// the fenced task list of `swarm plan show` and `context` (planForeignText).
 //
 // Blockers and parents outside the plan resolve from `outside`, the rows
 // plans.get read for them (`graph_outside`). A ref it did not look up (an

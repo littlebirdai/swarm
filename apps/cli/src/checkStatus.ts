@@ -1,5 +1,5 @@
 /**
- * `cast check-status`: the typecheck watchers on this machine, the memory
+ * `swarm check-status`: the typecheck watchers on this machine, the memory
  * they hold against the budget that admits them, and what each (repo,
  * project) has been learned to need (watcherMemory.ts).
  */
@@ -154,7 +154,7 @@ export function renderWatcherStatus(
   }
   lines.push(
     "",
-    "Change it: cast config check.reserve_gb <n> · check.per_machine <n>",
+    "Change it: swarm config check.reserve_gb <n> · check.per_machine <n>",
   );
   return lines.join("\n");
 }

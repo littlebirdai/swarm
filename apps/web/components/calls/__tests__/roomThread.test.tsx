@@ -41,7 +41,7 @@ beforeEach(async () => {
 });
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
-  url: "https://local.codecast.sh",
+  url: "https://local.swarm.littlebird.ai",
   pretendToBeVisual: true,
 });
 // The composer measures its own row; jsdom has no observer to do it with.
@@ -1204,7 +1204,7 @@ test("a page link on a line of its own is the page itself, in the rail at a heig
       _id: "m1",
       user_id: "u-ann",
       user_name: "Ann Lee",
-      text: "https://codecast.sh/a/abcdefgh12",
+      text: "https://swarm.littlebird.ai/a/abcdefgh12",
       at: START + 100,
       mine: false,
       agent: null,

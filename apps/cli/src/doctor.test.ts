@@ -1,4 +1,4 @@
-// Unit tests for the pure pieces of `cast doctor`, plus a real-process test of
+// Unit tests for the pure pieces of `swarm doctor`, plus a real-process test of
 // the stand-in agent: the stub's JSONL output is parsed with the SAME parser
 // the daemon's sync loop uses, so a drift between the stub's transcript shape
 // and what production accepts fails here instead of as a false doctor alarm.
@@ -33,14 +33,12 @@ const baseConfig = {
 } as unknown as Config;
 
 describe("pickDoctorProjectDir", () => {
-  test("sync all: defaults to a dir under ~/.codecast/doctor", () => {
+  test("sync all: defaults to a dir under ~/.swarm/doctor", () => {
     const dir = pickDoctorProjectDir(
       { ...baseConfig, sync_mode: "all" } as Config,
       "abc123",
     );
-    expect(dir).toBe(
-      path.join(os.homedir(), ".codecast", "doctor", "e2e-abc123"),
-    );
+    expect(dir).toBe(path.join(os.homedir(), ".swarm", "doctor", "e2e-abc123"));
   });
 
   test("selected mode: falls through to a dir under an allowed root", () => {
@@ -65,7 +63,7 @@ describe("pickDoctorProjectDir", () => {
       {
         ...baseConfig,
         sync_mode: "all",
-        excluded_paths: path.join(os.homedir(), ".codecast"),
+        excluded_paths: path.join(os.homedir(), ".swarm"),
       } as unknown as Config,
       "x",
     );
@@ -109,9 +107,9 @@ describe("exportHasToken", () => {
   });
 });
 
-// What `cast doctor` says about a stall nobody was awake to see, and about a
+// What `swarm doctor` says about a stall nobody was awake to see, and about a
 // daemon that is down because it told its supervisor not to restart it. Both
-// read files under an isolated config dir — the real ~/.codecast is untouched.
+// read files under an isolated config dir — the real ~/.swarm is untouched.
 describe("doctor rendering of the daemon's breadcrumbs", () => {
   let configDir: string;
   const at = 1_800_000_000_000;
@@ -167,12 +165,12 @@ describe("doctor rendering of the daemon's breadcrumbs", () => {
   test("a dead daemon reads as fixable until it declared its exit terminal", () => {
     expect(
       daemonDownDetail(configDir, { configured: true, state: "not running" }),
-    ).toBe("not running (launchd state: not running) — run `cast start`");
+    ).toBe("not running (launchd state: not running) — run `swarm start`");
     writeDaemonExitStamp("HOME is not set", configDir);
     expect(
       daemonDownDetail(configDir, { configured: true, state: "not running" }),
     ).toBe(
-      "not running and supervision is disarmed — HOME is not set; fix that, then run `cast start`",
+      "not running and supervision is disarmed — HOME is not set; fix that, then run `swarm start`",
     );
   });
 });

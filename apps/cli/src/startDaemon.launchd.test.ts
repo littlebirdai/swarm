@@ -8,12 +8,12 @@ import {
   WATCHDOG_HEARTBEAT_STALE_MS,
 } from "./supervision.js";
 
-// `cast start` on a machine with the LaunchAgent installed must make launchd
+// `swarm start` on a machine with the LaunchAgent installed must make launchd
 // actually spawn the daemon, and must not claim success when it did not.
 //
 // launchd bootstrap is a no-op on a job it already has loaded, and it holds a
 // loaded KeepAlive job whose recent runs all crashed in a pended state instead
-// of respawning it. With bootstrap alone, `cast start` did nothing and then
+// of respawning it. With bootstrap alone, `swarm start` did nothing and then
 // printed "Daemon started" after its 5s poll timed out — the daemon stayed dead
 // for 90 minutes on 2026-09-15 until someone ran kickstart by hand.
 //
@@ -90,7 +90,7 @@ describe("_watchdog pass", () => {
   });
 });
 
-describe("cast start --wait", () => {
+describe("swarm start --wait", () => {
   test("a daemon the health wait saw come up clears startDaemon's failed exit code", () => {
     const ok = functionBody("finishWithHealthWait");
     expect(ok.indexOf("process.exitCode = 0")).toBeGreaterThan(-1);
@@ -107,7 +107,7 @@ describe("binary watchdog loop, executed", () => {
   const runOnce = (passBody: string, setup?: (home: string) => void) => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), "watchdog-bin-"));
     const bin = path.join(home, "bin");
-    fs.mkdirSync(path.join(home, ".codecast"), { recursive: true });
+    fs.mkdirSync(path.join(home, ".swarm"), { recursive: true });
     fs.mkdirSync(bin, { recursive: true });
     fs.writeFileSync(path.join(bin, "pass"), `#!/bin/sh\n${passBody}\n`, {
       mode: 0o755,
@@ -135,7 +135,7 @@ describe("binary watchdog loop, executed", () => {
     });
     const read = (p: string) => {
       try {
-        return fs.readFileSync(path.join(home, ".codecast", p), "utf-8");
+        return fs.readFileSync(path.join(home, ".swarm", p), "utf-8");
       } catch {
         return "";
       }
@@ -187,7 +187,7 @@ describe("binary watchdog loop, executed", () => {
   test("oversized daemon logs are rotated, as in the from-source form", () => {
     const r = runOnce("exit 0", (home) =>
       fs.writeFileSync(
-        path.join(home, ".codecast", "daemon.log"),
+        path.join(home, ".swarm", "daemon.log"),
         "x".repeat(100),
       ),
     );

@@ -63,10 +63,10 @@ describe("freshWorktreeName", () => {
   });
 });
 
-describe("parseAcquireOutput — the host's `cast ws acquire --json`", () => {
+describe("parseAcquireOutput — the host's `swarm ws acquire --json`", () => {
   const ok = JSON.stringify({
     name: "cloud-1",
-    path: "/home/ubuntu/work/r/.codecast/worktrees/cloud-1",
+    path: "/home/ubuntu/work/r/.swarm/worktrees/cloud-1",
     branch: "codecast/cloud-1",
     state: "ready",
     ports: { web: 3221 },
@@ -80,7 +80,7 @@ describe("parseAcquireOutput — the host's `cast ws acquire --json`", () => {
     );
     expect(ws).toEqual({
       name: "cloud-1",
-      path: "/home/ubuntu/work/r/.codecast/worktrees/cloud-1",
+      path: "/home/ubuntu/work/r/.swarm/worktrees/cloud-1",
       branch: "codecast/cloud-1",
       ports: { web: 3221 },
       created: true,
@@ -162,7 +162,7 @@ describe("launchModelKey — the row's model id back to the launch option key", 
   });
 });
 
-describe("parkedRowStillPending — `cast cloud start` only places a row still waiting", () => {
+describe("parkedRowStillPending — `swarm cloud start` only places a row still waiting", () => {
   test("pending is ours to prepare; anything else was re-pointed or placed already", () => {
     expect(parkedRowStillPending({ cloud_placement: "pending" })).toBe(true);
     expect(parkedRowStillPending({ cloud_placement: null })).toBe(false);
@@ -227,9 +227,9 @@ describe("agent logins step (readyHostHome step 1)", () => {
     savedEnv = { ...process.env };
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "prepare-logins-"));
     home = path.join(dir, "home");
-    fs.mkdirSync(path.join(home, ".codecast"), { recursive: true });
+    fs.mkdirSync(path.join(home, ".swarm"), { recursive: true });
     process.env.HOME = home;
-    process.env.CODECAST_DIR = path.join(home, ".codecast");
+    process.env.SWARM_DIR = path.join(home, ".swarm");
     // The login sources read CODEX_HOME before HOME; a pinned or real one must not leak in.
     delete process.env.CODEX_HOME;
   });
@@ -475,7 +475,7 @@ describe("agent logins step (readyHostHome step 1)", () => {
       },
     });
     expect(report.tools).toEqual(tools);
-    expect(report.logins?.pushed).toBe(false); // no CODECAST_DIR config → not logged in; the step still ran
+    expect(report.logins?.pushed).toBe(false); // no SWARM_DIR config → not logged in; the step still ran
     expect(report.mirror).toBe("mirrored 0 changed config file(s) (abcdef12)");
     expect(lines).toContain(
       "host tools: 1 ok, 1 installed, 1 missing, 0 unsupported (installed gh)",
@@ -537,7 +537,7 @@ describe("agent logins step (readyHostHome step 1)", () => {
     ).toBeUndefined();
   });
 
-  test("a host behind this laptop's cast is reported, and the other home steps still run", async () => {
+  test("a host behind this laptop's swarm is reported, and the other home steps still run", async () => {
     const { writeHosts } = await import("../browser/cloudHost.js");
     const { HostCastBehind } = await import("../hosts/installRelease.js");
     writeHosts([{ id: "box", address: "10.0.0.9", provider: "aws" } as any]);
@@ -725,7 +725,7 @@ describe("shared checkout helpers (ct-49428)", () => {
         title: "isolated",
         status: "active",
         cloud_workspace: "isolated",
-        project_path: "/home/ubuntu/work/r/.codecast/worktrees/x",
+        project_path: "/home/ubuntu/work/r/.swarm/worktrees/x",
       },
       {
         conversation_id: "conv_sh",
@@ -1072,7 +1072,7 @@ describe("the laptop seed's pure parts (ct-49433)", () => {
     expect(() =>
       finishSeededWorktree(
         host,
-        "/home/ubuntu/work/r/.codecast/worktrees/x",
+        "/home/ubuntu/work/r/.swarm/worktrees/x",
         seed,
       ),
     ).toThrow("missing a full sha");

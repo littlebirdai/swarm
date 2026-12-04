@@ -1,4 +1,4 @@
-// A vendor's recording id as `cast replay show|snap|repro` takes it
+// A vendor's recording id as `swarm replay show|snap|repro` takes it
 // (/cli/replays/resolve): the PostHog session id or Sentry replay id an agent
 // found through HogQL or an issue, named without --source. A recording the
 // store holds answers its rp-N; one it does not is imported from the

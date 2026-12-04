@@ -318,7 +318,7 @@ const ENTITY_ID_RE = /(^|[^\w-])((?:ct|pl|tr)-\d+)\b/g;
 /** Whether a message carries a web link standing alone on its line, the one
  *  shape codecast draws as a preview card. Slack is asked to unfurl only
  *  then, so the mirror shows the same preview and a line of object pills
- *  (which travel as codecast.sh links) does not unfurl into a stack of cards. */
+ *  (which travel as swarm.littlebird.ai links) does not unfurl into a stack of cards. */
 export function hasStandalonePreviewLink(md: string): boolean {
   return md.split("\n").some((line) => {
     const t = line.trim();

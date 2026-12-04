@@ -16,16 +16,16 @@ import { DEVICE_ONLINE_MS } from "./deviceRouting";
 
 const ME = "users_me" as Id<"users">;
 const keys = [
-  "CAST_MACHINES_USERS",
-  "CAST_MACHINES_AWS_ACCESS_KEY_ID",
-  "CAST_MACHINES_AWS_SECRET_ACCESS_KEY",
-  "CAST_CLOUD_WAKE_HOSTS",
+  "SWARM_MACHINES_USERS",
+  "SWARM_MACHINES_AWS_ACCESS_KEY_ID",
+  "SWARM_MACHINES_AWS_SECRET_ACCESS_KEY",
+  "SWARM_CLOUD_WAKE_HOSTS",
 ];
 let saved: Array<string | undefined>;
 beforeEach(() => {
   saved = keys.map((k) => process.env[k]);
   keys.forEach((k) => delete process.env[k]);
-  process.env.CAST_MACHINES_USERS = ME;
+  process.env.SWARM_MACHINES_USERS = ME;
 });
 afterEach(() =>
   keys.forEach((k, i) =>
@@ -82,9 +82,9 @@ function setup(extra: Record<string, any[]> = {}) {
   return { db, ctx, scheduled, create };
 }
 
-describe("Cast on a cast machine", () => {
+describe("Cast on a swarm machine", () => {
   test("a person not enabled keeps the hosted engine", async () => {
-    process.env.CAST_MACHINES_USERS = "someone_else";
+    process.env.SWARM_MACHINES_USERS = "someone_else";
     const { db, create } = setup({
       assistant_turns: [],
       wallets: [],
@@ -100,7 +100,7 @@ describe("Cast on a cast machine", () => {
   });
 });
 
-describe("waking a cast machine", () => {
+describe("waking a swarm machine", () => {
   const machineRow = {
     _id: "cm1",
     user_id: ME,
@@ -136,9 +136,9 @@ describe("waking a cast machine", () => {
     expect(scheduled.map((s) => s.fn)).toContain("cloudWake:wake");
   });
 
-  test("the wake uses the cast keys and refuses when the running cap is full", async () => {
-    process.env.CAST_MACHINES_AWS_ACCESS_KEY_ID = "AKIATEST";
-    process.env.CAST_MACHINES_AWS_SECRET_ACCESS_KEY = "secret";
+  test("the wake uses the swarm keys and refuses when the running cap is full", async () => {
+    process.env.SWARM_MACHINES_AWS_ACCESS_KEY_ID = "AKIATEST";
+    process.env.SWARM_MACHINES_AWS_SECRET_ACCESS_KEY = "secret";
     const { ctx } = setup({ cast_machines: [machineRow], devices: [asleep()] });
     await requestRemoteWake(ctx, { user_id: ME, owner_device_id: "machine-1" });
     const device = ctx.db._tables.devices[0];
@@ -182,10 +182,12 @@ test("first-boot script refuses values that could break out of it", () => {
     }),
   ).toThrow();
   const script = castMachineUserData({
-    site: "https://convex.codecast.sh",
+    site: "https://convex.swarm.littlebird.ai",
     proxyKey: "castm_abc",
     setupToken: "tok_123",
   });
-  expect(script).toContain("https://convex.codecast.sh/cli/cast/anthropic");
-  expect(script).toContain("cast login tok_123");
+  expect(script).toContain(
+    "https://convex.swarm.littlebird.ai/cli/cast/anthropic",
+  );
+  expect(script).toContain("swarm login tok_123");
 });

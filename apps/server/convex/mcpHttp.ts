@@ -2,7 +2,7 @@
 // endpoints that connect an agent to it. docs/architecture/agent-mcp.md.
 //
 // The OAuth routes answer only where MCP_OAUTH_ENABLED=1 is set on the
-// deployment; elsewhere they are 404 and /mcp takes a `cast` token alone.
+// deployment; elsewhere they are 404 and /mcp takes a `swarm` token alone.
 import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import {
@@ -31,9 +31,12 @@ const PAGE_TEXT_MAX = 200_000;
 /** Requests one JSON-RPC batch may carry. */
 const MAX_BATCH = 20;
 
-/** The origin agents see: codecast.sh in prod (its server proxies here). */
+/** The origin agents see: swarm.littlebird.ai in prod (its server proxies here). */
 export const publicOrigin = () =>
-  (process.env.MCP_PUBLIC_ORIGIN || "https://codecast.sh").replace(/\/+$/, "");
+  (process.env.MCP_PUBLIC_ORIGIN || "https://swarm.littlebird.ai").replace(
+    /\/+$/,
+    "",
+  );
 /** Where the consent page lives: the web app. */
 const webOrigin = () =>
   (process.env.MCP_WEB_ORIGIN || publicOrigin()).replace(/\/+$/, "");
@@ -285,7 +288,7 @@ export const authorizationServerMetadata = httpAction(async () => {
 
 // ── Registration and tokens ──
 
-/** The caller's address for limits: the one codecast.sh signed when the
+/** The caller's address for limits: the one swarm.littlebird.ai signed when the
  *  signature verifies under MCP_FORWARD_SECRET, else what our front proxy saw. */
 export async function callerAddress(request: Request): Promise<string> {
   const secret = process.env.MCP_FORWARD_SECRET;

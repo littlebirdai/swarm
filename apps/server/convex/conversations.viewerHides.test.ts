@@ -153,7 +153,7 @@ describe("a viewer's hide of a teammate's session", () => {
     expect(db._tables.inbox_hides).toHaveLength(0);
   });
 
-  test("cast stash / cast restore fall back to a viewer hide for a session I can see but do not own", async () => {
+  test("swarm stash / swarm restore fall back to a viewer hide for a session I can see but do not own", async () => {
     const db = fixtures();
     const ctx = { auth: auth(ME), db };
     const hid = await (cliSetSessionVisibility as any)._handler(ctx, {

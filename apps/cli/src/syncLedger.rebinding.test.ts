@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-test("ledger writes and legacy position reads follow CODECAST_DIR after import", async () => {
+test("ledger writes and legacy position reads follow SWARM_DIR after import", async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "ledger-rebinding-"));
   try {
     const modulePath = new URL("./syncLedger.ts", import.meta.url).pathname;
@@ -17,17 +17,17 @@ test("ledger writes and legacy position reads follow CODECAST_DIR after import",
       fs.writeFileSync(transcript, "{}");
       fs.writeFileSync(path.join(a, "positions.json"), JSON.stringify({ legacy: 1 }));
       fs.writeFileSync(path.join(b, "positions.json"), JSON.stringify({ legacy: 2 }));
-      process.env.CODECAST_DIR = a;
+      process.env.SWARM_DIR = a;
       const ledger = await import(${JSON.stringify(modulePath)});
       if (ledger.getSyncRecord("legacy").lastSyncedPosition !== 1) throw Error("A legacy");
       ledger.updateSyncRecord(transcript, { lastSyncedPosition: 10 });
-      process.env.CODECAST_DIR = b;
+      process.env.SWARM_DIR = b;
       if (ledger.getSyncRecord("legacy").lastSyncedPosition !== 2) throw Error("B legacy");
       if (ledger.getSyncRecord(transcript) !== null) throw Error("A leaked into B");
       ledger.updateSyncRecord(transcript, { lastSyncedPosition: 20 });
     `;
     const child = Bun.spawn([process.execPath, "--eval", script], {
-      env: { ...process.env, CODECAST_DIR: root },
+      env: { ...process.env, SWARM_DIR: root },
       stdout: "pipe",
       stderr: "pipe",
     });

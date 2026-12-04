@@ -16,7 +16,7 @@ import { mintLaunchToken } from "./agentEnv.js";
 describe("buildResumeEnvPrefix", () => {
   test("a resumed cloud worktree gets its reserved port back", () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "resume-env-"));
-    const stateDir = path.join(root, ".codecast/workspaces/cloud-test");
+    const stateDir = path.join(root, ".swarm/workspaces/cloud-test");
     fs.mkdirSync(stateDir, { recursive: true });
     fs.writeFileSync(
       path.join(stateDir, "state.json"),
@@ -25,7 +25,7 @@ describe("buildResumeEnvPrefix", () => {
     try {
       const prefix = buildResumeEnvPrefix(
         "codex",
-        path.join(root, ".codecast/worktrees/cloud-test"),
+        path.join(root, ".swarm/worktrees/cloud-test"),
       );
       expect(prefix).toContain("PORT_WEB='3241'");
       expect(prefix).toContain("AGENT_RESOURCE_INDEX='2'");
@@ -56,10 +56,10 @@ describe("buildResumeEnvPrefix", () => {
     // The resume is the launch that supersedes whatever the pane ran before, so
     // its token is what the daemon fences the old process's hook posts with.
     expect(buildResumeEnvPrefix("claude", undefined, token)).toContain(
-      ` CODECAST_LAUNCH_TOKEN=${token} CLAUDE_CODE_RESUME_THRESHOLD_MINUTES=`,
+      ` SWARM_LAUNCH_TOKEN=${token} CLAUDE_CODE_RESUME_THRESHOLD_MINUTES=`,
     );
     expect(buildResumeEnvPrefix("gemini", undefined, token)).toBe(
-      `${AGENT_ENV_SCRUB} CODECAST_LAUNCH_TOKEN=${token}`,
+      `${AGENT_ENV_SCRUB} SWARM_LAUNCH_TOKEN=${token}`,
     );
     expect(
       buildResumeEnvPrefix("claude", undefined, token).startsWith(

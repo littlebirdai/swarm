@@ -1,5 +1,5 @@
 /**
- * `cast computer remote` on the laptop: the person's switch for which cloud
+ * `swarm computer remote` on the laptop: the person's switch for which cloud
  * hosts may drive this Mac's apps (computer/remoteGrant.ts). Granting is the
  * person's; an agent session is refused and handed the card to raise.
  */
@@ -98,13 +98,13 @@ export async function grantRemote(o: {
     `${fmt.success(icons.check)} ${host.id} may drive this Mac's apps (${describeGrant(readHosts().find((h) => h.id === host.id)?.laptopComputer)}); the daemon links it within a minute`,
   );
   console.log(
-    fmt.muted(`  stop it: cast computer remote revoke --host ${host.id}`),
+    fmt.muted(`  stop it: swarm computer remote revoke --host ${host.id}`),
   );
 }
 
 export async function revokeRemote(o: { host: string }): Promise<void> {
   const host = readHosts().find((h) => h.id === o.host);
-  if (!host) die(`no cloud host ${o.host} here (cast hosts ls)`);
+  if (!host) die(`no cloud host ${o.host} here (swarm hosts ls)`);
   patchHost(host.id, { laptopComputer: undefined });
   // Nothing left on the link: its key goes too, and the daemon closes it.
   if (host.laptopBrowser === false) {
@@ -148,7 +148,7 @@ export async function listRemote(o: { json?: boolean }): Promise<void> {
   }));
   if (o.json) return void console.log(JSON.stringify(rows, null, 2));
   if (!rows.length)
-    return void console.log("no cloud hosts on this laptop (cast hosts ls)");
+    return void console.log("no cloud hosts on this laptop (swarm hosts ls)");
   for (const r of rows) {
     console.log(
       `${r.host}${r.address ? `  ${r.address}` : ""}${r.shared ? "  shared" : ""}`,

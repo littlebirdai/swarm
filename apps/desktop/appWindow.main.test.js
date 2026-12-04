@@ -22,7 +22,7 @@ function recordSends(rig) {
 function navigations(win) {
   return win.webContents.ran
     .map((js) => {
-      const m = js.match(/codecast-navigate', \{ detail: (.*) \}\)\)/);
+      const m = js.match(/swarm-navigate', \{ detail: (.*) \}\)\)/);
       return m ? JSON.parse(m[1]) : null;
     })
     .filter(Boolean);
@@ -50,7 +50,7 @@ test("opening an app window loads its home with the app flag; a second open rais
   assert.ok(
     chat.options.webPreferences.additionalArguments.includes("--tab-window"),
   );
-  assert.deepEqual(chat.last("loadURL"), ["https://codecast.sh/chat"]);
+  assert.deepEqual(chat.last("loadURL"), ["https://swarm.littlebird.ai/chat"]);
   chat.emit("ready-to-show");
   assert.equal(chat.isVisible(), true);
 
@@ -73,7 +73,9 @@ test("an app window opens on the path it was asked for and remembers its bounds"
   const rig = harness.loadShell();
   rig.handlers.get("open-app-window")(rig.event(), "work", "/tasks/ct-1");
   const work = rig.windows.at(-1);
-  assert.deepEqual(work.last("loadURL"), ["https://codecast.sh/tasks/ct-1"]);
+  assert.deepEqual(work.last("loadURL"), [
+    "https://swarm.littlebird.ai/tasks/ct-1",
+  ]);
   work.bounds = { x: 300, y: 200, width: 900, height: 700 };
   work.emit("close", { defaultPrevented: false, preventDefault() {} });
   assert.deepEqual(harness.readSettings().appWindows.work.bounds, {
@@ -160,7 +162,9 @@ test("detaching a chat path opens the Chat window rather than a plain breakout",
       "--app-window=chat",
     ),
   );
-  assert.deepEqual(win.last("loadURL"), ["https://codecast.sh/chat/ch1"]);
+  assert.deepEqual(win.last("loadURL"), [
+    "https://swarm.littlebird.ai/chat/ch1",
+  ]);
   // The same path again raises it: no second window.
   rig.handlers.get("detach-tab")(rig.event(), "/chat/ch2");
   assert.equal(rig.windows.length, created + 1);
@@ -213,12 +217,12 @@ test("a deep link for a work path lands in the Work window when one exists", asy
   recordSends(rig);
   rig.listeners.get("open-url")?.(
     { preventDefault() {} },
-    "codecast://open/tasks/ct-9",
+    "swarm://open/tasks/ct-9",
   );
   const got = work.webContents.sent
     .filter(([ch]) => ch === "deep-link")
     .map(([, url]) => url);
-  assert.deepEqual(got, ["codecast://open/tasks/ct-9"]);
+  assert.deepEqual(got, ["swarm://open/tasks/ct-9"]);
   assert.equal(
     rig.mainWindow.webContents.sent.some(([ch]) => ch === "deep-link"),
     false,
@@ -256,9 +260,7 @@ test("an app window claims the warm spare: no new window, told what it is before
   );
   const nav = log.findIndex(
     ([kind, js]) =>
-      kind === "run" &&
-      js.includes("codecast-navigate") &&
-      js.includes('"/docs"'),
+      kind === "run" && js.includes("swarm-navigate") && js.includes('"/docs"'),
   );
   assert.ok(role !== -1, "the claimed spare is told it is the Work window");
   assert.ok(nav !== -1, "the claimed spare is navigated to the path");
@@ -283,13 +285,13 @@ test("a deep link for a chat path reaches the Chat window even with the main win
   const before = rig.windows.length;
   rig.listeners.get("open-url")(
     { preventDefault() {} },
-    "codecast://open/chat/ch1",
+    "swarm://open/chat/ch1",
   );
   assert.deepEqual(
     chat.webContents.sent
       .filter(([ch]) => ch === "deep-link")
       .map(([, u]) => u),
-    ["codecast://open/chat/ch1"],
+    ["swarm://open/chat/ch1"],
   );
   // No main window was booted for a link the Chat window could show.
   assert.equal(rig.windows.length, before);
@@ -297,7 +299,7 @@ test("a deep link for a chat path reaches the Chat window even with the main win
   // activation boots, as it always was, and lands there on load.
   rig.listeners.get("open-url")(
     { preventDefault() {} },
-    "codecast://open/conversation/c1",
+    "swarm://open/conversation/c1",
   );
   assert.equal(rig.windows.length, before);
   rig.listeners.get("activate")();
@@ -308,7 +310,7 @@ test("a deep link for a chat path reaches the Chat window even with the main win
     main.webContents.sent
       .filter(([ch]) => ch === "deep-link")
       .map(([, u]) => u),
-    ["codecast://open/conversation/c1"],
+    ["swarm://open/conversation/c1"],
   );
   assert.equal(
     chat.webContents.sent.filter(([ch]) => ch === "deep-link").length,
@@ -354,7 +356,9 @@ test("a plain breakout asking for a chat path gets the Chat window instead of sh
       "--app-window=chat",
     ),
   );
-  assert.deepEqual(chat.last("loadURL"), ["https://codecast.sh/chat/ch1"]);
+  assert.deepEqual(chat.last("loadURL"), [
+    "https://swarm.littlebird.ai/chat/ch1",
+  ]);
 });
 
 test("closing the main window hides it and the dock brings the same window back; a quit closes it for real", async () => {

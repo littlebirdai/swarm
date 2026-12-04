@@ -65,10 +65,10 @@ describe("adoptManagedBinary", () => {
     fs.mkdirSync(path.join(home, ".local/bin"), { recursive: true });
     const copy = path.join(home, ".local/bin/codecast");
     fs.writeFileSync(copy, "old");
-    fs.symlinkSync("codecast", path.join(home, ".local/bin/cast"));
+    fs.symlinkSync("codecast", path.join(home, ".local/bin/swarm"));
     expect(adoptManagedBinary(home, "/bin/sh")).toEqual([copy]);
     expect(fs.readlinkSync(copy)).toBe("/bin/sh");
-    expect(fs.realpathSync(path.join(home, ".local/bin/cast"))).toBe(
+    expect(fs.realpathSync(path.join(home, ".local/bin/swarm"))).toBe(
       fs.realpathSync("/bin/sh"),
     );
     expect(adoptManagedBinary(home, "/bin/sh")).toEqual([]);

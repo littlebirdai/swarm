@@ -18,9 +18,9 @@ function run(
     input: JSON.stringify(payload),
     env: {
       ...process.env,
-      CODECAST_SDK_SESSION: "",
+      SWARM_SDK_SESSION: "",
       HOME: home,
-      CODECAST_DIR: path.join(home, ".codecast"),
+      SWARM_DIR: path.join(home, ".swarm"),
       PATH: `${bin}:${process.env.PATH}`,
       ...extraEnv,
     },
@@ -34,14 +34,14 @@ function claim(sessionId: string): {
 } {
   return JSON.parse(
     fs.readFileSync(
-      path.join(home, ".codecast", "session-registry", `${sessionId}.json`),
+      path.join(home, ".swarm", "session-registry", `${sessionId}.json`),
       "utf-8",
     ),
   );
 }
 
 beforeAll(() => {
-  home = fs.mkdtempSync(path.join(os.tmpdir(), "codecast-session-register-"));
+  home = fs.mkdtempSync(path.join(os.tmpdir(), "swarm-session-register-"));
   hookFile = path.join(home, "session-register.sh");
   fs.writeFileSync(hookFile, SESSION_REGISTER_HOOK, { mode: 0o755 });
   bin = path.join(home, "bin");
@@ -66,11 +66,11 @@ exit 0
 test("a session on the SDK backend writes no claim: it has no terminal", () => {
   run(
     { session_id: "sdk-sess", hook_event_name: "SessionStart" },
-    { CODECAST_SDK_SESSION: "1" },
+    { SWARM_SDK_SESSION: "1" },
   );
   expect(
     fs.existsSync(
-      path.join(home, ".codecast", "session-registry", "sdk-sess.json"),
+      path.join(home, ".swarm", "session-registry", "sdk-sess.json"),
     ),
   ).toBe(false);
   run({ session_id: "tty-sess", hook_event_name: "SessionStart" });
@@ -103,14 +103,14 @@ describe("session-register hook", () => {
   test("forwards the launch token", () => {
     run(
       { session_id: "reg-tok", hook_event_name: "SessionStart" },
-      { CODECAST_LAUNCH_TOKEN: "tok-abc" },
+      { SWARM_LAUNCH_TOKEN: "tok-abc" },
     );
     expect(claim("reg-tok").launch_token).toBe("tok-abc");
   });
 
   test("a live claim is left alone on UserPromptSubmit", () => {
     const id = "reg-live";
-    const dir = path.join(home, ".codecast", "session-registry");
+    const dir = path.join(home, ".swarm", "session-registry");
     fs.mkdirSync(dir, { recursive: true });
     const existing = {
       pid: process.pid,
@@ -125,10 +125,10 @@ describe("session-register hook", () => {
   });
 
   test("SessionStart takes the claim from a live older copy of the same session", () => {
-    // A second `cast resume` of a session on a machine where yesterday's copy
+    // A second `swarm resume` of a session on a machine where yesterday's copy
     // still runs: the new process is the one deliveries must reach.
     const id = "reg-relaunch";
-    const dir = path.join(home, ".codecast", "session-registry");
+    const dir = path.join(home, ".swarm", "session-registry");
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(
       path.join(dir, `${id}.json`),
@@ -146,7 +146,7 @@ describe("session-register hook", () => {
 
   test("a dead-pid claim is rewritten", () => {
     const id = "reg-dead";
-    const dir = path.join(home, ".codecast", "session-registry");
+    const dir = path.join(home, ".swarm", "session-registry");
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(
       path.join(dir, `${id}.json`),
@@ -164,13 +164,13 @@ describe("session-register hook", () => {
   });
 
   describe("headless run parent declaration", () => {
-    const configDir = () => path.join(home, ".codecast");
+    const configDir = () => path.join(home, ".swarm");
     const headless = (id: string, env: Record<string, string>) =>
       run(
         { session_id: id, hook_event_name: "SessionStart", source: "startup" },
         {
-          CODECAST_DIR: "",
-          CODECAST_CONVERSATION_ID: "",
+          SWARM_DIR: "",
+          SWARM_CONVERSATION_ID: "",
           CLAUDE_CODE_ENTRYPOINT: "",
           ...env,
         },
@@ -178,7 +178,7 @@ describe("session-register hook", () => {
 
     test("names the conversation the run inherited", () => {
       headless("hl-1", {
-        CODECAST_CONVERSATION_ID: "jx7parent",
+        SWARM_CONVERSATION_ID: "jx7parent",
         CLAUDE_CODE_ENTRYPOINT: "sdk-cli",
       });
       expect(declaredSpawnParent(configDir(), "hl-1")).toEqual({
@@ -188,7 +188,7 @@ describe("session-register hook", () => {
 
     test("an interactive session declares nothing, even with a conversation id of its own", () => {
       headless("hl-2", {
-        CODECAST_CONVERSATION_ID: "jx7self",
+        SWARM_CONVERSATION_ID: "jx7self",
         CLAUDE_CODE_ENTRYPOINT: "cli",
       });
       expect(declaredSpawnParent(configDir(), "hl-2")).toBeNull();
@@ -201,7 +201,7 @@ describe("session-register hook", () => {
 
     test("an Agent SDK run declares too", () => {
       headless("hl-5", {
-        CODECAST_CONVERSATION_ID: "jx7parent",
+        SWARM_CONVERSATION_ID: "jx7parent",
         CLAUDE_CODE_ENTRYPOINT: "sdk-py",
       });
       expect(declaredSpawnParent(configDir(), "hl-5")).toEqual({
@@ -217,17 +217,17 @@ describe("session-register hook", () => {
           source: "resume",
         },
         {
-          CODECAST_CONVERSATION_ID: "jx7parent",
+          SWARM_CONVERSATION_ID: "jx7parent",
           CLAUDE_CODE_ENTRYPOINT: "sdk-cli",
         },
       );
       expect(declaredSpawnParent(configDir(), "hl-6")).toBeNull();
     });
 
-    test("a declaration cast exec wrote first wins", () => {
+    test("a declaration swarm exec wrote first wins", () => {
       declareSpawnParent(configDir(), "hl-4", "caller-session");
       headless("hl-4", {
-        CODECAST_CONVERSATION_ID: "jx7parent",
+        SWARM_CONVERSATION_ID: "jx7parent",
         CLAUDE_CODE_ENTRYPOINT: "sdk-cli",
       });
       expect(declaredSpawnParent(configDir(), "hl-4")).toEqual({

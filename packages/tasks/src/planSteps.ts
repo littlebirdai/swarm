@@ -1,6 +1,6 @@
 /**
  * Plans that write their own order (docs/architecture/task-graph.md TG6).
- * `cast plan create --steps -` and `cast plan steps <plan> -` read waves, a
+ * `swarm plan create --steps -` and `swarm plan steps <plan> -` read waves, a
  * saved template carries edges as indices; both become one list of steps
  * whose `after` names earlier steps by index, which the CLI creates in order.
  */

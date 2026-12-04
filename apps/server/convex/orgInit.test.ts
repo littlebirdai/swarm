@@ -2564,7 +2564,7 @@ function proposalDecision(
   };
 }
 
-describe("cast org apply", () => {
+describe("swarm org apply", () => {
   test("an explicit personal stack never inherits the asking session's team", async () => {
     const db = fixtures({
       decision_stacks: [

@@ -422,7 +422,7 @@ describe("helpers", () => {
     expect(cardFailing(red)).toBe(2);
     expect(checksLabel(cardChecks(red))).toBe("2 of 3 checks fail");
     expect(checksLabel(cardChecks(red), true)).toBe("2 of 3 fail");
-    expect(reportsFailure("cast check: 0 errors. 12 pass.")).toBe(false);
+    expect(reportsFailure("swarm check: 0 errors. 12 pass.")).toBe(false);
     expect(reportsFailure("2 errors")).toBe(true);
     expect(proofSummary({ before: [], after: [] }).evidence).toBe(
       "No proof recorded",

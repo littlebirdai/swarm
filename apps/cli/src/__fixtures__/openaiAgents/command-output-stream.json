@@ -6,7 +6,7 @@
       "event_id": "evt_1a1db91b9bb44803823193c5c49a4c68fea26ef75f5644d090",
       "session": {
         "metadata": {
-          "source": "codecast-test"
+          "source": "swarm-test"
         },
         "id": "sess_0f7b7e6339beed12006abe1507180081948f238d0da68f9f6a",
         "object": "agent.session",
@@ -116,7 +116,7 @@
       "event_id": "evt_d59c72fa75a3424c8baa97dac02af8fb4d7ca073a44245148a",
       "session": {
         "metadata": {
-          "source": "codecast-test"
+          "source": "swarm-test"
         },
         "id": "sess_0f7b7e6339beed12006abe1507180081948f238d0da68f9f6a",
         "object": "agent.session",

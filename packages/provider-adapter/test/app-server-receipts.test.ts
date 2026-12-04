@@ -156,7 +156,7 @@ it.effect("an accepted provider item commits before emitting one receipt", () =>
       fake.waitObserved((items) => items.length === 1),
     );
     const clientId = fake.observed()[0]?.message.params?.clientUserMessageId;
-    expect(clientId).toBe("codecast-delivery:delivery");
+    expect(clientId).toBe("swarm-delivery:delivery");
     yield* Effect.promise(() =>
       fake.wrote({
         frame: {

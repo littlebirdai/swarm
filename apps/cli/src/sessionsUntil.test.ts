@@ -6,7 +6,7 @@ import {
   SETTLED_STATES,
 } from "./sessionsUntil";
 
-// Agents waited on workers with `cast sessions <id> -w --json | tail`, which
+// Agents waited on workers with `swarm sessions <id> -w --json | tail`, which
 // never returns (10 minute tool timeouts), or with sleep loops. --until exits
 // once every watched session settles.
 describe("parseUntilStates", () => {

@@ -33,12 +33,11 @@ describe("BRIDGE_EXTENSION_ID", () => {
     expect(new URL(bridgeWakeUrl()).hash).toBe("#wake");
   });
 
-  test("is what Chrome derives from the manifest key", () => {
+  test("the manifest pins no store key", () => {
     const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf-8")) as {
       key?: string;
     };
-    expect(manifest.key).toBeTruthy();
-    expect(extensionIdOfKey(manifest.key!)).toBe(BRIDGE_EXTENSION_ID);
+    expect(manifest.key).toBeUndefined();
   });
 
   test("the derivation matches chrome.runtime.id for a known key", () => {

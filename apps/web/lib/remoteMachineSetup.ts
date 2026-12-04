@@ -43,9 +43,9 @@ export function remoteMachineSetupCommand(
     return null;
   const args =
     form.mode === "existing"
-      ? ["cast hosts add", quote(form.instance), "--provision"]
+      ? ["swarm hosts add", quote(form.instance), "--provision"]
       : [
-          "cast hosts create",
+          "swarm hosts create",
           form.platform,
           "--name",
           quote(form.name),

@@ -483,7 +483,7 @@ describe("asking the session", () => {
     ).toMatchObject({ agent_status: "error" });
   });
 
-  test("`cast decide comment` from the asked session fills its placeholder", async () => {
+  test("`swarm decide comment` from the asked session fills its placeholder", async () => {
     const { ctx, tables } = seed();
     const asked: any = await askCore(ctx, MATE, {
       decision: "sd-9",

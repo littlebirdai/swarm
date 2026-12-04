@@ -1,4 +1,4 @@
-// .codecast/deploy.toml: a repository's deploy targets (docs/architecture/deploys.md DP10).
+// .swarm/deploy.toml: a repository's deploy targets (docs/architecture/deploys.md DP10).
 // They live in their own file so workspace.toml keeps the schema every released CLI
 // reads; an older CLI never opens this one.
 
@@ -10,7 +10,7 @@ import {
   type ShipStepRef,
 } from "@swarm/deploys/deployTargets";
 
-export const DEPLOY_TARGETS_REL_PATH = ".codecast/deploy.toml";
+export const DEPLOY_TARGETS_REL_PATH = ".swarm/deploy.toml";
 
 /** The checkout's declared targets; none when the file is absent. Throws DeployTargetError (or a TOML error) naming the file. */
 export function readDeployTargets(
@@ -38,7 +38,7 @@ export function deployTargetWarnings(
   return entries.flatMap((e) =>
     (e.unknown ?? []).map(
       (k) =>
-        `${file}: target ${e.target.name}: '${k}' is not a key this cast reads, so it is ignored (a newer cast's step? cast update; a typo? fix it)`,
+        `${file}: target ${e.target.name}: '${k}' is not a key this swarm reads, so it is ignored (a newer cast's step? swarm update; a typo? fix it)`,
     ),
   );
 }

@@ -44,8 +44,8 @@ const edges = [
 const origin = (hash: string) => ({
   device_id: "dev-1",
   root: "/repo",
-  file: ".codecast/flows/review-fix.cast",
-  files: [{ node: "review", prompt: ".codecast/flows/review-fix/review.md" }],
+  file: ".swarm/flows/review-fix.swarm",
+  files: [{ node: "review", prompt: ".swarm/flows/review-fix/review.md" }],
   graph_hash: hash,
   nodes: [{ id: "review", h: hash.slice(0, 8) }],
 });
@@ -103,7 +103,7 @@ async function setup() {
     } as any);
     return { owner, mate, stranger, team, conv, wf, workspace: `team:${team}` };
   });
-  /** A `cast workflow run` from the team session, its runner reporting the graph. */
+  /** A `swarm workflow run` from the team session, its runner reporting the graph. */
   const runGraph = async (
     hash = "aaaaaaaaaaaaaaaa",
     extra: Record<string, any> = {},
@@ -210,7 +210,7 @@ describe("used in sessions", () => {
       ),
       nodes,
       edges,
-      file: ".codecast/flows/ship-widget.cast",
+      file: ".swarm/flows/ship-widget.swarm",
       files: [],
       graph_nodes: [],
       script: "export const meta = { name: 'ship-widget' }",
@@ -255,7 +255,7 @@ describe("used in sessions", () => {
       ),
       nodes,
       edges,
-      file: ".codecast/flows/ship-widget.cast",
+      file: ".swarm/flows/ship-widget.swarm",
       files: [],
       graph_nodes: [],
     };
@@ -321,7 +321,7 @@ describe("used in sessions", () => {
       source,
       nodes,
       edges,
-      file: ".codecast/flows/calls.cast",
+      file: ".swarm/flows/calls.swarm",
       files: [],
       graph_nodes: [],
     });
@@ -341,7 +341,7 @@ describe("used in sessions", () => {
         ctx,
         run as any,
         graph(
-          `digraph calls {\n  graph [extends="../line/base.cast"]\n}\n`,
+          `digraph calls {\n  graph [extends="../line/base.swarm"]\n}\n`,
           "2222222222222222",
         ),
         "graph",

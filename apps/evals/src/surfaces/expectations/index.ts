@@ -54,7 +54,7 @@ export function briefing(snap: ExpectationsSnap): string {
     "project.ref": snap.project.ref,
   });
   return withHarnessNote(text, snap, [
-    `Write the proposal to ${PROPOSAL_FILE} in the current directory: \`cast expectations propose\` is refused here, so that file is what this run is graded on.`,
+    `Write the proposal to ${PROPOSAL_FILE} in the current directory: \`swarm expectations propose\` is refused here, so that file is what this run is graded on.`,
   ]);
 }
 

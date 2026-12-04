@@ -232,7 +232,7 @@ describe("the budget", () => {
     );
   });
 
-  test("cast brief prints the shape of every section, and how full the brief is once that matters", () => {
+  test("swarm brief prints the shape of every section, and how full the brief is once that matters", () => {
     const bare = playbookGuideLines("Docs: quiet week");
     expect(bare).toHaveLength(7);
     expect(bare[1]).toStartWith("  ## North metric: ");
@@ -256,7 +256,7 @@ describe("how a role wakes", () => {
     expect(wakeTuneRefusal(WAKE_TUNE.min_ms)).toBeNull();
     expect(wakeTuneRefusal(WAKE_TUNE.max_ms)).toBeNull();
     expect(wakeTuneRefusal(30 * 60_000)).toContain("30m is outside that");
-    expect(wakeTuneRefusal(14 * 86_400_000)).toContain("cast org propose");
+    expect(wakeTuneRefusal(14 * 86_400_000)).toContain("swarm org propose");
   });
 
   test("the wake reads in one line, from the trigger's own fields", () => {

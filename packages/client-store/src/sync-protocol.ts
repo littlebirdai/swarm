@@ -73,7 +73,7 @@ export function applySyncTable<T extends { _id: string }>(
     deepFields?: readonly string[];
     // Readonly on purpose: the sessions preserve list derives from the shared
     // INBOX_FACT_FIELDS `as const` tuple. The engine only iterates the list,
-    // so the cast below is sound.
+    // so the swarm below is sound.
     preserveFields?: readonly string[];
     pruneAbsentScope?: (record: T) => boolean;
   },

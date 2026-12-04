@@ -1062,8 +1062,12 @@ describe("list cells", () => {
   });
   test("a player link asks for remote assets on this view only", () => {
     expect(
-      withRemoteAssets("https://replay.codecast.sh/p/CAP?t=5&controls=0"),
-    ).toBe("https://replay.codecast.sh/p/CAP?t=5&controls=0&assets=remote");
+      withRemoteAssets(
+        "https://replay.swarm.littlebird.ai/p/CAP?t=5&controls=0",
+      ),
+    ).toBe(
+      "https://replay.swarm.littlebird.ai/p/CAP?t=5&controls=0&assets=remote",
+    );
     expect(withRemoteAssets("not a link")).toBe("not a link");
   });
 });

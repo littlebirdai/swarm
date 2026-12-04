@@ -532,7 +532,7 @@ export function useAgentsInRoom(
 // role joins as its standing agent; a session, a new agent or a Slack
 // channel joins as a live feed of the room's words. Whoever is already in
 // the room, already ringing, or already routed is left out of the list.
-const AGENT_FACE_PREF = "codecast:call-agent-face";
+const AGENT_FACE_PREF = "swarm:call-agent-face";
 function readAgentFacePref(): boolean {
   try {
     return localStorage.getItem(AGENT_FACE_PREF) !== "off";

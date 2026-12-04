@@ -309,7 +309,7 @@ describe("mergeUserMessageFeed", () => {
   });
 
   test("marks only the seed prompt of a machine-started conversation", async () => {
-    // `cast spawn` from another session writes the first prompt; everything the
+    // `swarm spawn` from another session writes the first prompt; everything the
     // person types into that session afterwards is theirs.
     const store: Store = {
       spawned: {
@@ -325,7 +325,7 @@ describe("mergeUserMessageFeed", () => {
           {
             _id: "seed",
             timestamp: 100,
-            content: "Implement task ct-49524. Run cast task start.",
+            content: "Implement task ct-49524. Run swarm task start.",
           },
         ],
       },

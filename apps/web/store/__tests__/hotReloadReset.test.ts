@@ -6,7 +6,7 @@ it("keeps account data out of the reset floor when a populated store is hot repl
   const priorState = useInboxStore.getState();
   const globals = globalThis as any;
   const priorDocument = globals.document;
-  const priorStore = globals.__codecastInboxStore;
+  const priorStore = globals.__swarmInboxStore;
   let scans = 0;
   const sessions = new Proxy(
     { private: { _id: "private", title: "Prior account" } },
@@ -19,7 +19,7 @@ it("keeps account data out of the reset floor when a populated store is hot repl
   );
   useInboxStore.setState({ sessions } as any);
   globals.document = {};
-  globals.__codecastInboxStore = useInboxStore;
+  globals.__swarmInboxStore = useInboxStore;
   try {
     const reloaded = await import(`../inboxStore.ts?reset-test=${Date.now()}`);
     expect(reloaded.useInboxStore).toBe(useInboxStore);
@@ -34,7 +34,7 @@ it("keeps account data out of the reset floor when a populated store is hot repl
     useInboxStore.setState(priorState, true);
     if (priorDocument === undefined) delete globals.document;
     else globals.document = priorDocument;
-    if (priorStore === undefined) delete globals.__codecastInboxStore;
-    else globals.__codecastInboxStore = priorStore;
+    if (priorStore === undefined) delete globals.__swarmInboxStore;
+    else globals.__swarmInboxStore = priorStore;
   }
 });

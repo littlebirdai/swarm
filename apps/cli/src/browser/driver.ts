@@ -1,5 +1,5 @@
 /**
- * How a `cast browser` command reaches the built-in browser: this process
+ * How a `swarm browser` command reaches the built-in browser: this process
  * opens its own socket to Chrome and does the tab setup itself, as cheaply as
  * a fresh process can (see `openDriver`). Every verb of the built-in driver
  * runs against the one interface below.

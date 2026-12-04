@@ -5,8 +5,8 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { wslCastArgs } from "./wsl";
 
-// Codecast session blame for VS Code / Cursor. A thin client over the `cast`
-// CLI: it shells out to `cast blame …` (which holds the auth token and does the
+// Codecast session blame for VS Code / Cursor. A thin client over the `swarm`
+// CLI: it shells out to `swarm blame …` (which holds the auth token and does the
 // SHA→session resolution server-side) and surfaces the result as current-line
 // decorations + commands. No attribution logic lives here — the CLI is the one
 // source of truth, shared with the vim-fugitive integration.
@@ -28,7 +28,7 @@ let resolvedCli: string | undefined;
 let warnedMissing = false;
 let out: vscode.OutputChannel;
 let extensionVersion = "unknown"; // package.json's version, read at activation
-const LOG_FILE = path.join(os.homedir(), ".codecast", "vscode-ext.log");
+const LOG_FILE = path.join(os.homedir(), ".swarm", "vscode-ext.log");
 
 function log(msg: string): void {
   out?.appendLine(msg);
@@ -43,22 +43,21 @@ function log(msg: string): void {
 
 function inlineEnabled(): boolean {
   return (
-    vscode.workspace
-      .getConfiguration("codecast")
-      .get<boolean>("inlineBlame") !== false
+    vscode.workspace.getConfiguration("swarm").get<boolean>("inlineBlame") !==
+    false
   );
 }
 
-// GUI-launched editors don't inherit the shell PATH, so a bare `cast` (installed
+// GUI-launched editors don't inherit the shell PATH, so a bare `swarm` (installed
 // to ~/.local/bin) isn't found. Resolve a real path: an explicit setting wins,
 // then common install dirs, then a login shell (whatever the user's rc sets up).
 // Cached for the session.
 function configuredCli(): string | undefined {
   const configured = vscode.workspace
-    .getConfiguration("codecast")
+    .getConfiguration("swarm")
     .get<string>("cliPath")
     ?.trim();
-  return configured && configured !== "cast" ? configured : undefined;
+  return configured && configured !== "swarm" ? configured : undefined;
 }
 
 function resolveCliSync(): string | undefined {
@@ -66,21 +65,21 @@ function resolveCliSync(): string | undefined {
   if (configured) return configured;
   if (resolvedCli) return resolvedCli;
   const candidates = [
-    path.join(os.homedir(), ".local/bin/cast"),
-    "/opt/homebrew/bin/cast",
-    "/usr/local/bin/cast",
-    "/usr/bin/cast",
+    path.join(os.homedir(), ".local/bin/swarm"),
+    "/opt/homebrew/bin/swarm",
+    "/usr/local/bin/swarm",
+    "/usr/bin/swarm",
   ];
   for (const c of candidates) if (existsSync(c)) return (resolvedCli = c);
   return undefined; // fall back to a login-shell lookup in runCast
 }
 
 // The user's real login PATH, learned once via their shell. A GUI-launched
-// editor starts with a stripped PATH, which breaks `cast` AND any runtime it
-// shells out to (e.g. the dev `cast` is a bun wrapper; bun lives in ~/.bun/bin).
+// editor starts with a stripped PATH, which breaks `swarm` AND any runtime it
+// shells out to (e.g. the dev `swarm` is a bun wrapper; bun lives in ~/.bun/bin).
 let userPath: string | undefined;
 async function learnUserPath(): Promise<void> {
-  // Windows reaches cast through wsl.exe, whose login shell sets its own PATH.
+  // Windows reaches swarm through wsl.exe, whose login shell sets its own PATH.
   if (process.platform === "win32") return;
   const shell = process.env.SHELL || "/bin/zsh";
   try {
@@ -101,7 +100,7 @@ async function learnUserPath(): Promise<void> {
 
 // Build a PATH: the learned login PATH (if any) plus a static floor of the
 // usual user bin dirs the GUI session drops — including runtime dirs so a
-// wrapper-style `cast` can find its interpreter.
+// wrapper-style `swarm` can find its interpreter.
 function augmentedEnv(): NodeJS.ProcessEnv {
   const home = os.homedir();
   const floor = [
@@ -124,7 +123,7 @@ function runCast(args: string[], cwd: string): Promise<string> {
   const bin = resolveCliSync();
   const env = augmentedEnv();
   const tag = (err: any, stderr?: string) => {
-    // Distinguish "cast can't be run at all" from "it ran but found nothing".
+    // Distinguish "swarm can't be run at all" from "it ran but found nothing".
     err.castMissing =
       err?.code === "ENOENT" ||
       err?.code === 127 ||
@@ -160,7 +159,7 @@ function runCast(args: string[], cwd: string): Promise<string> {
         (err, stdout, stderr) => {
           if (!err) return resolve(stdout);
           // ENOEXEC = the launcher has a broken/missing shebang (e.g. a dev
-          // `cast` wrapper). A shell runs it regardless of shebang, so retry the
+          // `swarm` wrapper). A shell runs it regardless of shebang, so retry the
           // binary through bash — direct `bash <file> <args>`, no rc, no noise.
           if ((err as any).code === "ENOEXEC") {
             log(`  ↻ ENOEXEC — retrying via bash ${bin}`);
@@ -191,10 +190,10 @@ function runCast(args: string[], cwd: string): Promise<string> {
     }
     // Last resort: run through a login shell so the user's rc PATH applies.
     const shell = process.env.SHELL || "/bin/bash";
-    const quoted = ["cast", ...args]
+    const quoted = ["swarm", ...args]
       .map((a) => `'${a.replace(/'/g, "'\\''")}'`)
       .join(" ");
-    log(`run (login shell ${shell}): cast ${args.join(" ")}`);
+    log(`run (login shell ${shell}): swarm ${args.join(" ")}`);
     execFile(
       shell,
       ["-lic", quoted],
@@ -213,7 +212,7 @@ function runCast(args: string[], cwd: string): Promise<string> {
   });
 }
 
-// Parse `cast blame --line-porcelain`: every line block carries full headers,
+// Parse `swarm blame --line-porcelain`: every line block carries full headers,
 // and resolved lines get extra `codecast-*` keys injected after `summary`.
 function parseLinePorcelain(out: string): Map<number, LineInfo> {
   const map = new Map<number, LineInfo>();
@@ -230,7 +229,7 @@ function parseLinePorcelain(out: string): Map<number, LineInfo> {
       if (cur.conversation) map.set(finalLine, cur as LineInfo);
       continue;
     }
-    const kv = raw.match(/^codecast-(\w+) (.*)$/);
+    const kv = raw.match(/^(?:swarm|codecast)-(\w+) (.*)$/);
     if (!kv) continue;
     const [, key, val] = kv;
     if (key === "session") cur.session = val;
@@ -243,7 +242,7 @@ function parseLinePorcelain(out: string): Map<number, LineInfo> {
   return map;
 }
 
-// One actionable nudge if `cast` can't be run at all — far better than the
+// One actionable nudge if `swarm` can't be run at all — far better than the
 // silent "no session resolved" that a missing CLI otherwise produces.
 function warnCastMissing(): void {
   if (warnedMissing) return;
@@ -251,15 +250,15 @@ function warnCastMissing(): void {
   vscode.window
     .showWarningMessage(
       process.platform === "win32"
-        ? "Codecast: couldn't run `cast` inside WSL. Install it with `irm codecast.sh/install.ps1 | iex` in PowerShell, or open this folder in WSL."
-        : "Codecast: couldn't run the `cast` CLI. Install it from codecast.sh, or set codecast.cliPath to the output of `which cast`.",
+        ? "Codecast: couldn't run `swarm` inside WSL. Install it with `irm swarm.littlebird.ai/install.ps1 | iex` in PowerShell, or open this folder in WSL."
+        : "Codecast: couldn't run the `swarm` CLI. Install it from swarm.littlebird.ai, or set swarm.cliPath to the output of `which swarm`.",
       "Open Settings",
     )
     .then((choice) => {
       if (choice)
         vscode.commands.executeCommand(
           "workbench.action.openSettings",
-          "codecast.cliPath",
+          "swarm.cliPath",
         );
     });
 }
@@ -281,7 +280,7 @@ async function loadBlame(doc: vscode.TextDocument): Promise<void> {
     blameCache.set(fsPath, map);
     log(`loadBlame ok: ${path.basename(fsPath)} → ${map.size} resolved lines`);
   } catch (err: any) {
-    blameCache.set(fsPath, new Map()); // not a repo / not tracked / cast missing
+    blameCache.set(fsPath, new Map()); // not a repo / not tracked / swarm missing
     log(`loadBlame failed: ${path.basename(fsPath)} → ${err?.message || err}`);
     if (err?.castMissing) warnCastMissing();
   } finally {
@@ -327,7 +326,7 @@ function renderCurrentLine(editor: vscode.TextEditor): void {
   ]);
   statusItem.text = `$(comment-discussion) ${info.session}`;
   statusItem.tooltip = `${info.title}${info.author ? " — " + info.author : ""}\nClick to open the conversation`;
-  statusItem.command = "codecast.openSession";
+  statusItem.command = "swarm.openSession";
   statusItem.show();
 }
 
@@ -440,7 +439,7 @@ async function runDiagnostics(): Promise<void> {
   log(`learned login PATH: ${userPath || "(login-shell probe failed)"}`);
   log(`augmented PATH used for cast: ${augmentedEnv().PATH}`);
   const bin = resolveCliSync();
-  log(`resolved cast binary: ${bin || "(none — will use login shell)"}`);
+  log(`resolved swarm binary: ${bin || "(none — will use login shell)"}`);
   if (bin) log(`  exists: ${existsSync(bin)}`);
 
   const editor = vscode.window.activeTextEditor;
@@ -482,7 +481,7 @@ export function activate(context: vscode.ExtensionContext): void {
   extensionVersion = String(context.extension.packageJSON.version ?? "unknown");
   log(`════════ codecast extension activated (v${extensionVersion}) ════════`);
   log(
-    `config cliPath: ${vscode.workspace.getConfiguration("codecast").get("cliPath")}`,
+    `config cliPath: ${vscode.workspace.getConfiguration("swarm").get("cliPath")}`,
   );
   log(`process PATH: ${process.env.PATH || "(empty)"}`);
   log(`resolved cast: ${resolveCliSync() || "(none)"}`);
@@ -495,11 +494,11 @@ export function activate(context: vscode.ExtensionContext): void {
   };
 
   context.subscriptions.push(
-    vscode.commands.registerCommand("codecast.openSession", openSession),
-    vscode.commands.registerCommand("codecast.sessionLog", sessionLog),
-    vscode.commands.registerCommand("codecast.diagnostics", runDiagnostics),
-    vscode.commands.registerCommand("codecast.toggleInlineBlame", async () => {
-      const cfg = vscode.workspace.getConfiguration("codecast");
+    vscode.commands.registerCommand("swarm.openSession", openSession),
+    vscode.commands.registerCommand("swarm.sessionLog", sessionLog),
+    vscode.commands.registerCommand("swarm.diagnostics", runDiagnostics),
+    vscode.commands.registerCommand("swarm.toggleInlineBlame", async () => {
+      const cfg = vscode.workspace.getConfiguration("swarm");
       await cfg.update(
         "inlineBlame",
         !inlineEnabled(),
@@ -524,7 +523,7 @@ export function activate(context: vscode.ExtensionContext): void {
     ),
   );
 
-  // Learn the real shell PATH first (so the dev `cast`→bun wrapper resolves),
+  // Learn the real shell PATH first (so the dev `swarm`→bun wrapper resolves),
   // then blame the file that's already open.
   void learnUserPath().finally(() => {
     if (vscode.window.activeTextEditor)

@@ -44,7 +44,7 @@ const c = {
   reset: "",
 };
 
-describe("cast initiative: reading what a person types", () => {
+describe("swarm initiative: reading what a person types", () => {
   test("a health in any spelling", () => {
     for (const t of ["on_track", "on-track", "On Track", "ontrack"])
       expect(parseInitiativeHealth(t)).toBe("on_track");
@@ -57,7 +57,7 @@ describe("cast initiative: reading what a person types", () => {
   });
 });
 
-describe("cast initiative ls", () => {
+describe("swarm initiative ls", () => {
   test("one line carries status, owner, projects, progress, health with its date and the target", () => {
     const line = initiativeLine(c, {
       short_id: "in-3",
@@ -259,7 +259,7 @@ const FULL = {
   ],
 };
 
-describe("cast initiative: the arguments of the record", () => {
+describe("swarm initiative: the arguments of the record", () => {
   test("a milestone with its day, and a title that only looks like one", () => {
     expect(parseMilestoneArg("Private beta open=2026-11-01")).toEqual({
       title: "Private beta open",
@@ -367,7 +367,7 @@ describe("cast initiative: the arguments of the record", () => {
   });
 });
 
-describe("cast initiative: which entry a person means", () => {
+describe("swarm initiative: which entry a person means", () => {
   test("milestones number in reading order, the rest as written, and a source's key is its address", () => {
     expect(
       recordEntries(FULL, "milestones").map((e) => `${e.n} ${e.key}`),
@@ -416,7 +416,7 @@ describe("cast initiative: which entry a person means", () => {
     expect(key("brokers before lenders")).toBe("note:brokers before lenders");
   });
   test("a miss prints the entries and the command to type next", () => {
-    const retry = "cast goal milestone in-3 --done <n>";
+    const retry = "swarm goal milestone in-3 --done <n>";
     const milestones = [
       "  1. Design partner signed",
       "  2. Pricing page live",
@@ -432,11 +432,11 @@ describe("cast initiative: which entry a person means", () => {
     });
     expect(
       pickRecordEntry(FULL, "decisions", "lenders", {
-        retry: "cast goal record in-3 --list decisions --remove <n>",
+        retry: "swarm goal record in-3 --list decisions --remove <n>",
       }),
     ).toEqual({
       error:
-        'No decision on in-3 matches "lenders". It has:\n  1. Ship to brokers first\nName one by its number: cast goal record in-3 --list decisions --remove <n>',
+        'No decision on in-3 matches "lenders". It has:\n  1. Ship to brokers first\nName one by its number: swarm goal record in-3 --list decisions --remove <n>',
     });
     expect(pickRecordEntry(FULL, "decisions", "lenders")).toEqual({
       error:
@@ -446,19 +446,19 @@ describe("cast initiative: which entry a person means", () => {
   test("a goal with none of a list says the command that adds one", () => {
     expect(pickRecordEntry({ short_id: "in-9" }, "milestones", "1")).toEqual({
       error:
-        'in-9 has no milestones yet. Add one: cast goal milestone in-9 "<title>" --date <YYYY-MM-DD>',
+        'in-9 has no milestones yet. Add one: swarm goal milestone in-9 "<title>" --date <YYYY-MM-DD>',
     });
     expect(pickRecordEntry({ short_id: "in-9" }, "questions", "1")).toEqual({
       error:
-        'in-9 has no questions yet. Add one: cast goal ask in-9 "<question>"',
+        'in-9 has no questions yet. Add one: swarm goal ask in-9 "<question>"',
     });
     expect(pickRecordEntry({ short_id: "in-9" }, "decisions", "x")).toEqual({
       error:
-        'in-9 has no decisions yet. Add one: cast goal decide in-9 "<decision>"',
+        'in-9 has no decisions yet. Add one: swarm goal decide in-9 "<decision>"',
     });
     expect(pickRecordEntry({ short_id: "in-9" }, "sources", "x")).toEqual({
       error:
-        "in-9 has no sources yet. Add one: cast goal source in-9 <address or the words said>",
+        "in-9 has no sources yet. Add one: swarm goal source in-9 <address or the words said>",
     });
   });
   test("a command that takes only some entries refuses the rest by name, and matches words among the ones it takes", () => {
@@ -491,7 +491,7 @@ describe("cast initiative: which entry a person means", () => {
     });
     expect(picked("lenders")).toEqual({
       error:
-        'No open question on in-3 matches "lenders". It has:\n  2. Do we price per seat?\nName one by its number: cast goal answer in-3 <n> "<answer>"',
+        'No open question on in-3 matches "lenders". It has:\n  2. Do we price per seat?\nName one by its number: swarm goal answer in-3 <n> "<answer>"',
     });
     // With --replace every question is taken.
     const replacing = (
@@ -503,11 +503,11 @@ describe("cast initiative: which entry a person means", () => {
   });
 });
 
-describe("cast initiative: the op each record command sends", () => {
+describe("swarm initiative: the op each record command sends", () => {
   const SEP_21 = new Date(2026, 8, 21, 12).getTime();
   const named = (text: string, flag: string) => ({
     text,
-    retry: `cast goal milestone in-3 ${flag} <n>`,
+    retry: `swarm goal milestone in-3 ${flag} <n>`,
   });
 
   test("milestone: a title adds one, with its day in the title or in --date, and where it was set", () => {
@@ -593,7 +593,7 @@ describe("cast initiative: the op each record command sends", () => {
     });
     expect(milestoneWrite("in-3", undefined, { done: "2", at: null })).toEqual({
       error:
-        "A reached milestone is reopened with: cast goal milestone in-3 --edit <n> --at none",
+        "A reached milestone is reopened with: swarm goal milestone in-3 --edit <n> --at none",
     });
   });
   test("milestone --edit sends only what changes: the title, the day, the source, the day it was reached", () => {
@@ -714,7 +714,10 @@ describe("cast initiative: the op each record command sends", () => {
         action: "edit",
         entry: { text: "Do we price per team?" },
       },
-      pick: { text: "2", retry: 'cast goal ask in-3 --edit <n> "<new words>"' },
+      pick: {
+        text: "2",
+        retry: 'swarm goal ask in-3 --edit <n> "<new words>"',
+      },
     });
     expect(
       saidWrite("in-3", "decisions", undefined, {
@@ -731,7 +734,7 @@ describe("cast initiative: the op each record command sends", () => {
       },
       pick: {
         text: "brokers",
-        retry: 'cast goal decide in-3 --edit <n> "<new words>"',
+        retry: 'swarm goal decide in-3 --edit <n> "<new words>"',
       },
     });
     expect(saidWrite("in-3", "questions", undefined, { edit: "2" })).toEqual({
@@ -756,14 +759,14 @@ describe("cast initiative: the op each record command sends", () => {
     });
     expect(write.pick).toMatchObject({
       text: "per seat",
-      retry: 'cast goal answer in-3 <n> "<answer>"',
+      retry: 'swarm goal answer in-3 <n> "<answer>"',
     });
     expect(
       answerWrite("in-3", "1", "Per seat", { replace: true }) as RecordWrite,
     ).toEqual({
       verb: "Replaced the answer to a question on",
       op: { list: "questions", action: "close", answer: "Per seat" },
-      pick: { text: "1", retry: 'cast goal answer in-3 <n> "<answer>"' },
+      pick: { text: "1", retry: 'swarm goal answer in-3 <n> "<answer>"' },
     });
     expect(answerWrite("in-3", "1", "Per seat", { at: "none" })).toEqual({
       error:
@@ -827,7 +830,7 @@ describe("cast initiative: the op each record command sends", () => {
       op: { list: "sources", action: "remove" },
       pick: {
         text: "call:cl-42#14",
-        retry: "cast goal record in-3 --list sources --remove <n>",
+        retry: "swarm goal record in-3 --list sources --remove <n>",
       },
     });
     expect(removeWrite("in-3", "notes", "1")).toEqual({
@@ -837,7 +840,7 @@ describe("cast initiative: the op each record command sends", () => {
   });
 });
 
-describe("cast initiative: the lines of the record", () => {
+describe("swarm initiative: the lines of the record", () => {
   test("a metric reads now against its target, the standing, the date and the trend", () => {
     const [cost, teams] = metricReadings(FULL);
     const trends = metricTrends(FULL);
@@ -922,7 +925,7 @@ describe("cast initiative: the lines of the record", () => {
   });
 });
 
-describe("cast initiative: what a record write answers", () => {
+describe("swarm initiative: what a record write answers", () => {
   test("an added milestone prints as it stands, then where the goal is on its way", () => {
     expect(
       recordWriteLines(
@@ -1052,7 +1055,7 @@ describe("cast initiative: what a record write answers", () => {
   });
 });
 
-describe("cast initiative show", () => {
+describe("swarm initiative show", () => {
   const show = (row: any) =>
     initiativeShowLines(c, row, {
       now: NOW,
@@ -1147,7 +1150,7 @@ describe("cast initiative show", () => {
   Metrics each number against its target
   Cost per intro: not reported yet, target < $250 · cost_per_intro
   Weekly active teams: 412 of 1000, behind (yesterday) · up from 380, toward the target · weekly_active_teams · https://x.test/board
-  Report a value: cast goal report in-3 cost_per_intro=<value> --source <link or short id>
+  Report a value: swarm goal report in-3 cost_per_intro=<value> --source <link or short id>
 
   Milestones
   Next milestone: Pricing page live by 2026-09-28 (1 of 4 reached)
@@ -1193,9 +1196,9 @@ describe("cast initiative show", () => {
     });
     expect(text).toContain("  Owner none");
     expect(text).toContain(
-      "  Not on the record yet: why, done when, milestones, sources. cast goal --help lists the commands that write them.",
+      "  Not on the record yet: why, done when, milestones, sources. swarm goal --help lists the commands that write them.",
     );
-    expect(text).toContain("  None yet: cast goal add-project in-1 <project>");
+    expect(text).toContain("  None yet: swarm goal add-project in-1 <project>");
     for (const absent of [
       "Why",
       "Done when",
@@ -1210,7 +1213,7 @@ describe("cast initiative show", () => {
   });
 });
 
-describe("cast goal show with numbers read over a window", () => {
+describe("swarm goal show with numbers read over a window", () => {
   const WEEK = 7 * DAY;
   const points = Array.from({ length: 40 }, (_, i) => ({
     at: NOW - (39 - i) * 6 * 3600_000,

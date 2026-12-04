@@ -373,9 +373,9 @@ describe("tab ls and engine wording", () => {
     expect(normalizeTabArgs(["docs"])).toEqual(["docs"]);
   });
 
-  test("engine messages name cast browser, never the engine binary", () => {
+  test("engine messages name swarm browser, never the engine binary", () => {
     expect(castVoice("No tab with label `ls`; run `agent-browser tab`")).toBe(
-      "No tab with label `ls`; run `cast browser tab`",
+      "No tab with label `ls`; run `swarm browser tab`",
     );
   });
 

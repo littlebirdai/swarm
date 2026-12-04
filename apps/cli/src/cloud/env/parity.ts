@@ -1,5 +1,5 @@
 /**
- * The parity ledger behind `cast cloud`: every piece of this laptop's
+ * The parity ledger behind `swarm cloud`: every piece of this laptop's
  * environment the inventory found, and what happened to it on the cloud
  * machine.
  *

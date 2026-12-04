@@ -8,7 +8,7 @@ import { sanitizeCanvasCss } from "@swarm/render/canvasCss";
 //   2. No third-party network egress — a canvas viewed by a teammate must not
 //      phone home. Remote images and CSS url() fetches would leak viewer IP +
 //      timing, so only data: URIs, same-document (#id) references, and images
-//      on our own trusted origins (Convex storage — where `cast image` uploads
+//      on our own trusted origins (Convex storage — where `swarm image` uploads
 //      and pasted transcript images live) survive.
 // Rendering happens in a Shadow DOM (see HtmlSnippet.tsx for why shadow +
 // sanitize beats an iframe).

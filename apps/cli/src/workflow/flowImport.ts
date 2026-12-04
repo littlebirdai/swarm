@@ -348,7 +348,7 @@ export type ImportedFlow = {
   notes: string[];
 };
 
-/** A traced script as a flow's files: the graph's source and each station's text, at paths relative to `.codecast/flows`. */
+/** A traced script as a flow's files: the graph's source and each station's text, at paths relative to `.swarm/flows`. */
 export type ScriptFlowFiles = {
   slug: string;
   label: string;
@@ -358,7 +358,7 @@ export type ScriptFlowFiles = {
   notes: string[];
 };
 
-/** The trace as `<slug>.cast` and a prompt file per station, in memory. */
+/** The trace as `<slug>.swarm` and a prompt file per station, in memory. */
 export function scriptFlowFiles(
   trace: ScriptTrace,
   opts: { kind: "line" | "segment"; slug?: string; session?: string | null },
@@ -411,7 +411,7 @@ export function scriptFlowFiles(
     ? `, description=${dot(trace.meta.description)}`
     : "";
   lines.push(
-    `// Imported from a Claude Code workflow (${trace.meta.name ?? slug}) by cast flow import (flows.md FL5).`,
+    `// Imported from a Claude Code workflow (${trace.meta.name ?? slug}) by swarm flow import (flows.md FL5).`,
   );
   lines.push(`digraph ${slug.replace(/-/g, "_")} {`);
   // A draft of the session that imported it: its names, description and prompts still carry that run's task.
@@ -498,7 +498,7 @@ export function scriptFlowFiles(
   };
 }
 
-/** Write the trace as `.codecast/flows/<slug>.cast` with a prompt file per station. */
+/** Write the trace as `.swarm/flows/<slug>.swarm` with a prompt file per station. */
 export async function importWorkflowScript(
   script: string,
   opts: {
@@ -522,8 +522,8 @@ export async function importWorkflowScript(
     );
     return top.status === 0 ? top.stdout.trim() : opts.cwd;
   })();
-  const flowsDir = path.join(root, ".codecast", "flows");
-  const file = path.join(flowsDir, `${flow.slug}.cast`);
+  const flowsDir = path.join(root, ".swarm", "flows");
+  const file = path.join(flowsDir, `${flow.slug}.swarm`);
   if (fs.existsSync(file) && !opts.force)
     throw new Error(
       `${path.relative(opts.cwd, file)} exists: pass --force to replace it, or --slug for another name`,
@@ -550,11 +550,11 @@ export async function importWorkflowScript(
 }
 
 /** Where a traced script's flow sits in a checkout: what a saved copy materializes at (convex session_flows.file). */
-const FLOWS_REL = ".codecast/flows";
+const FLOWS_REL = ".swarm/flows";
 
 /**
  * A Claude Code Workflow script as the graph a session ran (convex
- * flowLibrary, "used in sessions"): traced the way `cast flow import` traces
+ * flowLibrary, "used in sessions"): traced the way `swarm flow import` traces
  * it, parsed from memory, with its hash and the push payload's stations and
  * routes. The draft mark is the same for every session, so one script is one
  * graph wherever it ran.
@@ -580,7 +580,7 @@ export async function traceScriptGraph(script: string, args?: unknown) {
     source: flow.source,
     nodes,
     edges,
-    file: `${FLOWS_REL}/${flow.slug}.cast`,
+    file: `${FLOWS_REL}/${flow.slug}.swarm`,
     files: flow.files
       .filter((f) => f.node)
       .map((f) => ({ node: f.node!, prompt: `${FLOWS_REL}/${f.rel}` })),

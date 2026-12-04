@@ -1,5 +1,5 @@
 // What a climb says about itself: the status every agent station reads
-// (`cast climb status`), and the summary the climb leaves on its goal and task
+// (`swarm climb status`), and the summary the climb leaves on its goal and task
 // at the end (candidates tried, what separated, what overfit, guard
 // refusals, cost against the budget, and how it ended).
 import type { Cand, ClimbState, Cut } from "./engine.js";

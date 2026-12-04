@@ -24,7 +24,7 @@ import { ENROLL_SIGN_IN_COOLDOWN_MS, nextEnrollStep } from "../mdm.js";
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "managed-policy-"));
 const saved = {
   prefs: process.env[MANAGED_PREFS_ENV],
-  dir: process.env.CODECAST_DIR,
+  dir: process.env.SWARM_DIR,
   home: process.env.HOME,
 };
 let n = 0;
@@ -55,7 +55,7 @@ beforeEach(() => {
   fs.mkdirSync(dir, { recursive: true });
   profile = path.join(dir, "managed.json");
   process.env[MANAGED_PREFS_ENV] = profile;
-  process.env.CODECAST_DIR = dir;
+  process.env.SWARM_DIR = dir;
   process.env.HOME = path.join(dir, "home");
   resetManagedPolicyCache();
 });
@@ -63,7 +63,7 @@ beforeEach(() => {
 afterEach(() => {
   for (const [k, v] of [
     [MANAGED_PREFS_ENV, saved.prefs],
-    ["CODECAST_DIR", saved.dir],
+    ["SWARM_DIR", saved.dir],
     ["HOME", saved.home],
   ] as const) {
     if (v === undefined) delete process.env[k];
@@ -136,7 +136,7 @@ test("the profile is parsed once per file change", () => {
 test.skipIf(process.platform !== "darwin")(
   "a plist profile reads through plutil, even beside values JSON cannot hold",
   () => {
-    const plist = path.join(dir, "sh.codecast.plist");
+    const plist = path.join(dir, "ai.littlebird.swarm.plist");
     fs.writeFileSync(
       plist,
       `<?xml version="1.0" encoding="UTF-8"?>
@@ -163,7 +163,7 @@ test("the overlay shows managed values to readers and never reaches config.json"
     CloudHostsDisabled: true,
   });
   const raw: Config = {
-    convex_url: "https://convex.codecast.sh",
+    convex_url: "https://convex.swarm.littlebird.ai",
     excluded_paths: "/tmp/mine",
     auto_update: false,
     team_policy: TEAM,
@@ -301,7 +301,7 @@ test("enroll is a no-op once enrolled and signed in", () => {
   ).toBe("enroll");
 });
 
-test("cast mdm status --json reports a fixture profile", () => {
+test("swarm mdm status --json reports a fixture profile", () => {
   writeProfile({
     BrowserControlDisabled: true,
     EnrollmentToken: "cc_enr_0123456789abcdefghij",
@@ -312,7 +312,7 @@ test("cast mdm status --json reports a fixture profile", () => {
     [path.join(import.meta.dir, "..", "index.ts"), "mdm", "status", "--json"],
     {
       encoding: "utf-8",
-      env: { ...process.env, CODECAST_NO_AUTO_UPDATE: "1", NO_COLOR: "1" },
+      env: { ...process.env, SWARM_NO_AUTO_UPDATE: "1", NO_COLOR: "1" },
       timeout: 60_000,
     },
   );

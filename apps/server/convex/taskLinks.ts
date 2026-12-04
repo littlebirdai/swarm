@@ -220,8 +220,8 @@ async function blockerLinks(
   );
 }
 
-/** Every link of `task`, resolved for `userId`, for `cast task show`,
- *  `cast task context` and the web. A link the reader cannot follow is left
+/** Every link of `task`, resolved for `userId`, for `swarm task show`,
+ *  `swarm task context` and the web. A link the reader cannot follow is left
  *  out; the raw ids stay on the row. Blocks and related stop at the task
  *  page's cap (GRAPH_LINK_CAP), so both readers list the same tasks. */
 export async function taskLinksOf(
@@ -972,7 +972,7 @@ async function cutEdge(
 // Entry points: CLI (api token), web (dispatch side effects call the cores)
 // ---------------------------------------------------------------------------
 
-/** `cast task supersede <old> <new>`. */
+/** `swarm task supersede <old> <new>`. */
 export const supersede = mutation({
   args: {
     api_token: v.string(),
@@ -994,7 +994,7 @@ export const supersede = mutation({
   },
 });
 
-/** `cast task relate <a> <b>`. */
+/** `swarm task relate <a> <b>`. */
 export const relate = mutation({
   args: {
     api_token: v.string(),
@@ -1008,7 +1008,7 @@ export const relate = mutation({
   },
 });
 
-/** `cast task unrelate <a> <b>`. */
+/** `swarm task unrelate <a> <b>`. */
 export const unrelate = mutation({
   args: {
     api_token: v.string(),

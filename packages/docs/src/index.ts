@@ -36,7 +36,7 @@ export const DOC_TYPES = [
   "spec",
   "investigation",
   "handoff",
-  // The long body of a `cast decide --doc` decision (session_decisions.doc_id).
+  // The long body of a `swarm decide --doc` decision (session_decisions.doc_id).
   "decision",
   // A standing role's two documents (org-roles-standing.md T2): the charter
   // humans write, and the brief the role keeps as its memory.
@@ -96,9 +96,9 @@ export type DocOrigin = "human" | "agent";
  * The three classes a person tells apart, mirroring tasks (human board /
  * agent-internal / mined suggestions):
  *
- * - `human` — a person created the doc in the UI (or `cast doc create`
+ * - `human` — a person created the doc in the UI (or `swarm doc create`
  *   outside a session).
- * - `agent` — an agent deliberately filed it: `cast doc create` in a session,
+ * - `agent` — an agent deliberately filed it: `swarm doc create` in a session,
  *   a plan body, a plan-mode capture.
  * - `mined` — nobody filed it; machinery collected it: session extracts,
  *   synced files, bulk imports.
@@ -295,8 +295,8 @@ const DOC_MENTION_OUTLINE_MAX = 40;
 /**
  * A long doc as an agent should first see it: the opening whole lines up to
  * `maxChars`, then the headings that follow with the line each starts on, so
- * the agent can read exactly the section it needs (`cast doc show <id> 52:`).
- * Line numbers count raw content lines from 1, the way `cast doc show` pages.
+ * the agent can read exactly the section it needs (`swarm doc show <id> 52:`).
+ * Line numbers count raw content lines from 1, the way `swarm doc show` pages.
  */
 export function docMentionExcerpt(
   content: string,
@@ -362,12 +362,12 @@ export function renderDocMentionExcerpt(
 ): string {
   const ex = docMentionExcerpt(content, maxChars);
   if (!ex.truncated)
-    return `${ex.excerpt.trim()}\n\n> \`cast doc show ${docId}\` for the document\n`;
+    return `${ex.excerpt.trim()}\n\n> \`swarm doc show ${docId}\` for the document\n`;
   let md = `${ex.excerpt.trimEnd()}\n\n… excerpt ends at line ${ex.shownLines} of ${ex.totalLines}.`;
   if (ex.outline.length) {
     md += ` Sections after it:\n\n${ex.outline.map((o) => `- L${o.line} ${o.heading}`).join("\n")}\n`;
   }
-  md += `\n> \`cast doc show ${docId} <from>:<to>\` reads a line range, \`cast doc grep ${docId} '<text>'\` searches it, \`--full\` reads it all\n`;
+  md += `\n> \`swarm doc show ${docId} <from>:<to>\` reads a line range, \`swarm doc grep ${docId} '<text>'\` searches it, \`--full\` reads it all\n`;
   return md;
 }
 

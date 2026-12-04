@@ -12,8 +12,8 @@ import type { ClientDismissed } from "../store/inboxStore";
 export type NativeApp = "mac" | "ios";
 
 export const NATIVE_APP_LINKS: Record<NativeApp, string> = {
-  // The web server 302s this to the pinned dmg on dl.codecast.sh.
-  mac: "https://codecast.sh/download/mac",
+  // The web server 302s this to the pinned dmg on dl.swarm.littlebird.ai.
+  mac: "https://swarm.littlebird.ai/download/mac",
   ios: SITE_LINKS.appStore,
 };
 

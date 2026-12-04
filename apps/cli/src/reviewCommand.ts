@@ -1,4 +1,4 @@
-// `cast review` — review notes on files and lines, batched, then handed to an
+// `swarm review` — review notes on files and lines, batched, then handed to an
 // agent in one message.
 //
 // The gesture it replaces: reading a diff, spotting five things, and typing
@@ -107,7 +107,7 @@ export function resolveNoteRef(
   if (matches.length === 1) return matches[0];
   if (matches.length > 1)
     throw new Error(
-      `${ref} matches ${matches.length} notes. Use the number from cast review ls.`,
+      `${ref} matches ${matches.length} notes. Use the number from swarm review ls.`,
     );
   throw new Error(`No review note matches ${ref}`);
 }
@@ -195,14 +195,14 @@ export function repoRelativePath(
 // ── The command ──────────────────────────────────────────────────────────────
 
 function realCwd(): string {
-  return process.env.CODECAST_CWD ?? process.cwd();
+  return process.env.SWARM_CWD ?? process.cwd();
 }
 
 function requireRepoRoot(cwd: string): string {
   const root = repoRootOf(cwd);
   if (!root) {
     console.error(
-      "cast review works inside a git checkout, and there is no repository here.",
+      "swarm review works inside a git checkout, and there is no repository here.",
     );
     process.exit(1);
   }
@@ -250,14 +250,14 @@ export function registerReviewCommand(
     .addHelpText(
       "after",
       `
-  cast review add src/api.ts:42 "this leaks on the error path"
-  cast review add src/api.ts:10-20 "extract this"
-  cast review add src/api.ts:file "the whole module needs a test"
-  cast review ls                       the batch, with stale notes flagged
-  cast review send jx7abcd             deliver the batch to a session
-  cast review send --dry-run           print exactly what would be sent
-  cast review send jx7abcd --resolve   deliver, then resolve the notes sent
-  cast review rm 2                     drop a note by its number in ls
+  swarm review add src/api.ts:42 "this leaks on the error path"
+  swarm review add src/api.ts:10-20 "extract this"
+  swarm review add src/api.ts:file "the whole module needs a test"
+  swarm review ls                       the batch, with stale notes flagged
+  swarm review send jx7abcd             deliver the batch to a session
+  swarm review send --dry-run           print exactly what would be sent
+  swarm review send jx7abcd --resolve   deliver, then resolve the notes sent
+  swarm review rm 2                     drop a note by its number in ls
 
 Notes live with the repository's other comments, so the web diff view shows the
 same ones. The batch belongs to this worktree; sending stamps the notes sent,
@@ -396,7 +396,7 @@ and editing one puts it back in the batch.
         const target = session ?? deps.detectCurrentSessionId();
         if (!target) {
           console.error(
-            "Name the session to send to: cast review send <session>",
+            "Name the session to send to: swarm review send <session>",
           );
           process.exit(1);
         }
@@ -434,7 +434,7 @@ and editing one puts it back in the batch.
   review
     .command("edit")
     .description("Rewrite a note; an edited note goes back in the batch")
-    .argument("<ref>", "the number from cast review ls, or the note id")
+    .argument("<ref>", "the number from swarm review ls, or the note id")
     .argument("<note>", "the new text")
     .action(async (ref: string, note: string) => {
       const repoRoot = requireRepoRoot(realCwd());
@@ -453,7 +453,7 @@ and editing one puts it back in the batch.
     )
     .argument(
       "<ref>",
-      "the number from cast review ls, or the review comment id",
+      "the number from swarm review ls, or the review comment id",
     )
     .argument("<disposition>", "fixed | deferred | rejected")
     .option(
@@ -519,13 +519,13 @@ and editing one puts it back in the batch.
   review
     .command("rm")
     .description("Drop notes from the batch")
-    .argument("<refs...>", "numbers from cast review ls, or note ids")
+    .argument("<refs...>", "numbers from swarm review ls, or note ids")
     .action(async (refs: string[]) => {
       const repoRoot = requireRepoRoot(realCwd());
       const notes = await loadBatch(deps, repoRoot, true);
       // Resolve every reference against ONE listing before deleting any of
       // them: deleting as we go would renumber the notes the later arguments
-      // name, and `cast review rm 1 2` would drop the wrong second note.
+      // name, and `swarm review rm 1 2` would drop the wrong second note.
       const targets = refs.map((ref) => resolveNoteRef(notes, ref));
       for (const target of targets) {
         await apiPost(deps, "/cli/review/rm", { comment_id: target._id });

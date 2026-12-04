@@ -117,7 +117,7 @@ export async function graphOutside(
   return await readInWorkspace(ctx, referrers);
 }
 
-/** How many `blocks` and how many `related` tasks one task page or `cast task
+/** How many `blocks` and how many `related` tasks one task page or `swarm task
  *  show` reads. Its blockers are read whole: readiness needs every one. */
 export const GRAPH_LINK_CAP = 50;
 
@@ -258,7 +258,7 @@ export async function stampGraphStatus(
 
 /**
  * Why an open task is off the ready list when its blockers do not say
- * (`cast task show` and `context`): its parent is being worked or could not
+ * (`swarm task show` and `context`): its parent is being worked or could not
  * be read, or it is not triaged. Null when it is ready, blocked (its Blocked
  * by lines say why), not open, or superseded (shown at the top). Readiness
  * for an ephemeral task depends on who asks, so it is judged as if it were
@@ -463,7 +463,7 @@ export function storedGraphRefs(
       throw new Error(
         field === "blocks"
           ? `"${waits[0]}" is not a task: blocks names the tasks that wait on this one (ct-12)`
-          : `"${waits[0]}" is a wait, not a task: add it with cast task dep ${args.short_id ?? "<task>"} --blocked-by "${waits[0]}"`,
+          : `"${waits[0]}" is a wait, not a task: add it with swarm task dep ${args.short_id ?? "<task>"} --blocked-by "${waits[0]}"`,
       );
     }
     out[field] = tasks;

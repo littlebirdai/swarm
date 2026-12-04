@@ -1,4 +1,4 @@
-// `cast decide` — the asking half of the decision queue.
+// `swarm decide` — the asking half of the decision queue.
 //
 // An agent hands its human ONE well-formed decision: the question, explicit
 // options, and enough context (reasoning, tradeoff, consequences) to choose
@@ -11,12 +11,12 @@
 // posting, the agent should END ITS TURN (blocking mode) or continue with the
 // declared default (--advisory).
 //
-// A posted decision is not final. `cast decide edit [id]` changes the open
+// A posted decision is not final. `swarm decide edit [id]` changes the open
 // question in place (the facts changed, the question changes with them);
-// `cast decide cancel [id]` withdraws it; `cast decide ls` lists this session's
+// `swarm decide cancel [id]` withdraws it; `swarm decide ls` lists this session's
 // decisions with their ids and how each was answered. With no id, edit and
 // cancel act on the session's one open decision. Same first-word dispatch as
-// `cast publish ls|rm|…`, so a question that happens to start with one of
+// `swarm publish ls|rm|…`, so a question that happens to start with one of
 // these words must be quoted — it always is.
 //
 // W2 (docs/architecture/decisions-as-documents.md D6): an ask may carry a
@@ -163,7 +163,7 @@ export function parseDecideSpec(text: string): DecideSpec {
   return { ...raw, options };
 }
 
-// `cast decide answer <sd> <what>`: "3" for single (also the first pick of a
+// `swarm decide answer <sd> <what>`: "3" for single (also the first pick of a
 // multi), "1,3" for multi, "2>1>3" for rank; form answers come from --form
 // k=v pairs. Indexes on the wire are 0-based.
 export function parseAnswerSpec(
@@ -418,7 +418,7 @@ const DECIDE_SUBCOMMANDS = new Set([
 const DECISION_ID = {
   kind: "decision",
   example: "sd-123",
-  find: "cast decide ls lists this session's, cast decide ls --mine every one you hold",
+  find: "swarm decide ls lists this session's, swarm decide ls --mine every one you hold",
 };
 
 export function looksLikeDecisionId(value: string | undefined): boolean {
@@ -444,8 +444,8 @@ export function pickDecisionTarget(
     const last = rows[0];
     return {
       error: last
-        ? `No open decision in this session. The latest one is ${describeResolution(last)}; run \`cast decide ls\`.`
-        : 'No open decision in this session. Post one with `cast decide "<question>" -o … -o … --context …`.',
+        ? `No open decision in this session. The latest one is ${describeResolution(last)}; run \`swarm decide ls\`.`
+        : 'No open decision in this session. Post one with `swarm decide "<question>" -o … -o … --context …`.',
     };
   }
   return {
@@ -521,7 +521,7 @@ export function formatDecisionList(
   return (
     body +
     `\n\nThe work has likely moved past ${stale.length === 1 ? "an open decision" : `${stale.length} open decisions`}. ` +
-    `Withdraw the ones that no longer apply (cast decide cancel <id>), or bring them up to date (cast decide edit <id>), ` +
+    `Withdraw the ones that no longer apply (swarm decide cancel <id>), or bring them up to date (swarm decide edit <id>), ` +
     `a stale question in your human's queue costs attention and earns nothing.`
   );
 }
@@ -700,7 +700,7 @@ export interface AnsweredRow {
   task: { short_id: string; title: string; status: string; project?: string };
 }
 
-// `cast decide ls --answered-since`: needs no session, so a plain shell (a
+// `swarm decide ls --answered-since`: needs no session, so a plain shell (a
 // product's box reading rulings into its own agent) can page through a
 // team's answers with the cursor the reply carries.
 async function listAnsweredSince(
@@ -771,10 +771,10 @@ async function handOff(
   const note: string | undefined = options.note?.trim() || undefined;
   const to: string[] = options.to;
   if (verb === "pass" && to.length > 1)
-    fail("cast decide pass gives a decision to one person: one --to.");
+    fail("swarm decide pass gives a decision to one person: one --to.");
   if (verb === "escalate" && !note)
     fail(
-      "cast decide escalate needs --note: say why it goes up (--note - reads it from stdin).",
+      "swarm decide escalate needs --note: say why it goes up (--note - reads it from stdin).",
     );
   const result =
     verb === "pass"
@@ -936,7 +936,7 @@ function printPreview(
   }
 }
 
-// `cast decide kit` prints the guide to the decision page kit; `cast decide kit
+// `swarm decide kit` prints the guide to the decision page kit; `swarm decide kit
 // page.html [out.html]` writes that page with the kit and codecast's colour
 // tokens inline, the way the published page is served, to open before posting.
 // With --serve it serves that preview over http instead, rebuilt from the file
@@ -983,11 +983,11 @@ function runDecisionKit(args: string[], serve = false): void {
   console.log(target);
 }
 
-/** What `cast decide <verb> --help` prints: each verb's usage and only the flags it reads. */
+/** What `swarm decide <verb> --help` prints: each verb's usage and only the flags it reads. */
 export const DECIDE_VERB_HELP: Record<string, VerbHelpSpec> = {
   ls: {
     usage:
-      "cast decide ls [--mine | --stack <ds-N> | --answered-since <time>] [--json]",
+      "swarm decide ls [--mine | --stack <ds-N> | --answered-since <time>] [--json]",
     summary:
       "This session's decisions with their answers; --mine every pending one you hold; --answered-since a team's answered cards",
     flags: [
@@ -1002,12 +1002,12 @@ export const DECIDE_VERB_HELP: Record<string, VerbHelpSpec> = {
     ],
   },
   show: {
-    usage: "cast decide show <sd-N> [--json]",
+    usage: "swarm decide show <sd-N> [--json]",
     summary: "One decision with its document, ladder and answer",
     flags: ["--json"],
   },
   edit: {
-    usage: "cast decide edit [sd-N] [--question …] [--context …] [-o … ]",
+    usage: "swarm decide edit [sd-N] [--question …] [--context …] [-o … ]",
     summary:
       "Rewrite this session's open decision in place, keeping its spot in the queue (default: the open one)",
     flags: [
@@ -1029,48 +1029,48 @@ export const DECIDE_VERB_HELP: Record<string, VerbHelpSpec> = {
     ],
   },
   cancel: {
-    usage: "cast decide cancel [sd-N]",
+    usage: "swarm decide cancel [sd-N]",
     summary:
       "Withdraw this session's open decision when it no longer applies (default: the open one)",
     flags: ["--session", "--json"],
   },
   answer: {
     usage:
-      'cast decide answer <sd-N> <n | "1,3" | "2>1>3"> [--note -] [--form k=v]',
+      'swarm decide answer <sd-N> <n | "1,3" | "2>1>3"> [--note -] [--form k=v]',
     summary:
       "Answer a decision: as a person at a plain shell, as the holder role under a grant, or for your human at their explicit word",
     flags: ["--note", "--form", "--for-human", "--json"],
   },
   recommend: {
-    usage: "cast decide recommend <sd-N> <n> [--note -]",
+    usage: "swarm decide recommend <sd-N> <n> [--note -]",
     summary:
       "As a role on the decision's ladder, recommend an option to the people who decide",
     flags: ["--note", "--session", "--json"],
   },
   pass: {
-    usage: "cast decide pass <sd-N> [--to <person>] [--note -]",
+    usage: "swarm decide pass <sd-N> [--to <person>] [--note -]",
     summary: "Pass a decision up the ladder, or to a named teammate",
     flags: ["--to", "--note", "--session", "--json"],
   },
   escalate: {
-    usage: "cast decide escalate <sd-N> --note -",
+    usage: "swarm decide escalate <sd-N> --note -",
     summary: "Hand a decision up to the owner's manager, saying why",
     flags: ["--note", "--json"],
   },
   comment: {
-    usage: 'cast decide comment <sd-N> "<words>"',
+    usage: 'swarm decide comment <sd-N> "<words>"',
     summary:
       "Comment in a decision's team thread (- reads the words from stdin)",
     flags: ["--session"],
   },
   kit: {
-    usage: "cast decide kit [page.html [out.html]] [--serve]",
+    usage: "swarm decide kit [page.html [out.html]] [--serve]",
     summary:
       "The decision page kit: its guide, or a page rendered the way the card serves it",
     flags: ["--serve"],
   },
   brief: {
-    usage: "cast decide brief",
+    usage: "swarm decide brief",
     summary:
       "The presenter brief: how to write a decision a person answers without opening the session",
   },
@@ -1105,7 +1105,7 @@ export function registerDecideCommand(
     )
     .option(
       "--report <file>",
-      "HTML/markdown report published as the decision's body (reuses cast publish)",
+      "HTML/markdown report published as the decision's body (reuses swarm publish)",
     )
     .option(
       "--proposal <xp-N>",
@@ -1113,7 +1113,7 @@ export function registerDecideCommand(
     )
     .option(
       "--run <command>",
-      "Ask permission for any cast command only your person may run (a grant, a spend, a publish, a pairing, a setting on their laptop): the question says in plain words what will happen, the card asks Yes or Not now with the command only as a small terminal line at its foot, and Yes runs it as theirs; its output comes back as the answer. Never ask them to type a cast command instead",
+      "Ask permission for any swarm command only your person may run (a grant, a spend, a publish, a pairing, a setting on their laptop): the question says in plain words what will happen, the card asks Yes or Not now with the command only as a small terminal line at its foot, and Yes runs it as theirs; its output comes back as the answer. Never ask them to type a swarm command instead",
     )
     .option(
       "--on <machine>",
@@ -1121,7 +1121,7 @@ export function registerDecideCommand(
     )
     .option(
       "--card <card.json>",
-      "A change card (cast card build) the decision is about; the queue draws it natively. Without -o the options are Ship, Revise, Drop",
+      "A change card (swarm card build) the decision is about; the queue draws it natively. Without -o the options are Ship, Revise, Drop",
     )
     .option(
       "--advisory",
@@ -1150,7 +1150,7 @@ export function registerDecideCommand(
     )
     .option(
       "--stack <ds-N>",
-      "Append to a decision stack (cast stack create); ls: list that stack's members",
+      "Append to a decision stack (swarm stack create); ls: list that stack's members",
     )
     .option(
       "--impact <n :: why>",
@@ -1259,7 +1259,7 @@ export function registerDecideCommand(
         )
           return listAnsweredSince(deps, options);
         // A one-word lowercase "question" near a verb is a typo of the verb
-        // (`cast decide shwo sd-1`), never a question a person could answer.
+        // (`swarm decide shwo sd-1`), never a question a person could answer.
         if (
           question &&
           !DECIDE_SUBCOMMANDS.has(question) &&
@@ -1427,7 +1427,7 @@ export function registerDecideCommand(
             fail(wrongKindIdError(target, DECISION_ID));
           if (!looksLikeDecisionId(target))
             fail(
-              `Usage: cast decide ${sub} <sd-N> ${sub === "recommend" ? "<n> [--note -]" : sub === "pass" ? "[--to <person>] [--note -]" : sub === "escalate" ? "--note -" : sub === "answer" ? '<n | "1,3" | "2>1>3" | --form k=v>' : sub === "comment" ? '"<words>"' : ""}`.trim(),
+              `Usage: swarm decide ${sub} <sd-N> ${sub === "recommend" ? "<n> [--note -]" : sub === "pass" ? "[--to <person>] [--note -]" : sub === "escalate" ? "--note -" : sub === "answer" ? '<n | "1,3" | "2>1>3" | --form k=v>' : sub === "comment" ? '"<words>"' : ""}`.trim(),
             );
           if (handoff)
             return sub === "comment"
@@ -1515,7 +1515,7 @@ export function registerDecideCommand(
             const n =
               sub === "recommend" ? parseInt(rest[1] ?? "", 10) : undefined;
             if (n !== undefined && (isNaN(n) || n < 1 || n > 9))
-              fail("Usage: cast decide recommend <sd-N> <n> [--note -]");
+              fail("Usage: swarm decide recommend <sd-N> <n> [--note -]");
             const result = await decideApi(
               deps,
               {
@@ -1542,7 +1542,7 @@ export function registerDecideCommand(
                 );
               console.log(
                 fmt.muted(
-                  "  The card is in its people's queue now; they decide. If your role holds a grant for this category here, answer instead: cast decide answer.",
+                  "  The card is in its people's queue now; they decide. If your role holds a grant for this category here, answer instead: swarm decide answer.",
                 ),
               );
             }
@@ -1780,7 +1780,7 @@ export function registerDecideCommand(
         question = question ?? spec?.question ?? card?.cause.title;
         if (!question)
           fail(
-            'Usage: cast decide "<question>" -o … -o … --context …, or: ls | show | edit [id] | cancel [id] | recommend | answer',
+            'Usage: swarm decide "<question>" -o … -o … --context …, or: ls | show | edit [id] | cancel [id] | recommend | answer',
           );
         if (!optionList)
           fail("Provide 1-9 options (-o), they map to keys 1-9 in the queue.");
@@ -1800,7 +1800,7 @@ export function registerDecideCommand(
         }
         if (options.blocking)
           fail(
-            "--blocking is for `cast decide edit`; a new decision blocks unless you pass --advisory.",
+            "--blocking is for `swarm decide edit`; a new decision blocks unless you pass --advisory.",
           );
         if (spec?.advisory && !options.advisory) {
           options.advisory = true;
@@ -1960,7 +1960,7 @@ export function registerDecideCommand(
         );
         console.log(
           fmt.muted(
-            "If the facts change: cast decide edit, never a second decision. If it no longer applies: cast decide cancel.",
+            "If the facts change: swarm decide edit, never a second decision. If it no longer applies: swarm decide cancel.",
           ),
         );
 
@@ -1993,7 +1993,7 @@ export function registerDecideCommand(
           }
           console.log(
             fmt.muted(
-              "If the work has moved past any of these, withdraw them: cast decide cancel <id>.",
+              "If the work has moved past any of these, withdraw them: swarm decide cancel <id>.",
             ),
           );
         }

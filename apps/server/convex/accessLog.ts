@@ -71,7 +71,7 @@ export const noteCallRecordingOpen = mutation({
   },
 });
 
-/** The CLI read a conversation (`cast read`, `cast diff`: /cli/read) or exported it (/cli/export). */
+/** The CLI read a conversation (`swarm read`, `swarm diff`: /cli/read) or exported it (/cli/export). */
 export const recordCliConversation = internalMutation({
   args: {
     api_token: v.string(),
@@ -93,7 +93,7 @@ export const recordCliConversation = internalMutation({
   },
 });
 
-/** The CLI fetched a call's recording files (`cast call snap`: /cli/calls/recordings). */
+/** The CLI fetched a call's recording files (`swarm call snap`: /cli/calls/recordings). */
 export const recordCliCallRecording = internalMutation({
   args: { api_token: v.string(), call: v.string() },
   handler: async (ctx, args) => {

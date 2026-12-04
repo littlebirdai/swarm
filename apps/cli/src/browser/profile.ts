@@ -19,7 +19,7 @@
  * still decrypts.
  *
  * The clone is a POINT-IN-TIME COPY. It drifts as the real profile's sessions
- * refresh, so `cast browser start --resync` re-copies. It also means an agent's
+ * refresh, so `swarm browser start --resync` re-copies. It also means an agent's
  * writes never touch the human's real browser state.
  *
  * ## What the clone must NOT share: Google's session cookies
@@ -38,7 +38,7 @@
  * Google's web on its own, as a session distinct from the human's (verified:
  * a stripped clone comes up with its own SID). Chosen by the human on
  * 2026-08-17 over a fully detached clone that needs a manual sign-in per
- * clone. `cast browser login` remains for the case where that does not
+ * clone. `swarm browser login` remains for the case where that does not
  * happen (token revoked, a site that keeps its session outside cookies).
  */
 

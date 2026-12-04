@@ -1,4 +1,4 @@
-// The change flow's Verdicts station (flows.md FL4): `cast flow verdicts`
+// The change flow's Verdicts station (flows.md FL4): `swarm flow verdicts`
 // says where a round's CI and review send the run. CI's verdict is ci.json,
 // which a command station wrote on the run's machine. The reviewer's verdict
 // is what its session pinned, passed in by the graph, and it counts only when

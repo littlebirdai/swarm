@@ -603,7 +603,7 @@ function writeBlock(
   const blocks = orderedBlocks(view.elements);
   const after = flagText(f, "after");
   if (after && !view.get(after))
-    throw new Error(`no block ${after} (cast data read <doc> lists them)`);
+    throw new Error(`no block ${after} (swarm data read <doc> lists them)`);
   if (existing) {
     if (after)
       fields.order = orderAfter(
@@ -916,12 +916,12 @@ export const dashboardSpec: ArtifactSpec = {
   agentGuide: [
     "A dashboard is blocks in reading order in a 12-column grid: kpi (span 3), chart (6), table (12), text (12), section (12).",
     "Every number must come from a source, so a person can open the check behind it. Never type a number into a block or a text.",
-    "1. `cast data sources <doc>` lists sources; `cast data query <doc> <source> --args '<json>'` shows a query's columns and rows. Look before you bind.",
+    "1. `swarm data sources <doc>` lists sources; `swarm data query <doc> <source> --args '<json>'` shows a query's columns and rows. Look before you bind.",
     "2. Bind blocks with the verbs: `kpi`, `chart`, `table` take --source and --args plus how to shape the rows (KPI: --field --agg sum|last|avg|min|max|count|top --compare halves|prev|<column> --good up|down; chart: --type --x --y --series --cumulative).",
     '3. Write prose with `text`, referencing live values as {b_key} (the value), {b_key.delta} (the signed change, "+12%") and {b_key.trend} (the direction in words, "up 12%", "down 4%", "flat") and {b_key.vs} (what the change compares with, "the prior 7 days"; it follows the dashboard\'s date filter), so the words update with the data and stay verified. The verbs refuse a typed number or a direction stated in words (rose, fell, up 12%): those go wrong the day the data turns.',
-    "4. `cast data check <doc>` prints each block's value and check state; fix anything it reports as broken before you hand the dashboard back.",
+    "4. `swarm data check <doc>` prints each block's value and check state; fix anything it reports as broken before you hand the dashboard back.",
     "Alerts: `kpi <doc> --key b_x --alert-above N` (or --alert-below) notifies when the KPI crosses the line, and again when it recovers. A line the value already crosses is refused, as is a source the dashboard's workspace can't read. Numbers refresh only while someone has the dashboard open unless it has a schedule: `schedule <doc> hourly|daily`.",
-    'Stories: `story <doc> scrolly|short --headline .. --summary ..` (in a draft: `cast data draft <doc> start`, --draft on `story` and each `say`, then `draft <doc> save`), then `say <doc> <key> "<title>" "<line>"` per block, KPIs first, one idea per step. Keep headlines short and concrete. Headline, summary and story lines take the same tokens and follow the same rule: "Spend is {b_spend.trend} this fortnight", never "Spend rose 12%".',
+    'Stories: `story <doc> scrolly|short --headline .. --summary ..` (in a draft: `swarm data draft <doc> start`, --draft on `story` and each `say`, then `draft <doc> save`), then `say <doc> <key> "<title>" "<line>"` per block, KPIs first, one idea per step. Keep headlines short and concrete. Headline, summary and story lines take the same tokens and follow the same rule: "Spend is {b_spend.trend} this fortnight", never "Spend rose 12%".',
     `Sources: ${DATA_SOURCES.map((s) => `${s.id} (${s.args})`).join("; ")}.`,
   ].join("\n"),
 };

@@ -19,8 +19,8 @@ The conductor passes you:
 ### 1. Gather context
 
 ```bash
-cast task context <task_short_id>
-cast plan context <plan_id>
+swarm task context <task_short_id>
+swarm plan context <plan_id>
 git diff main..HEAD -- .   # or the specific branch
 ```
 
@@ -43,7 +43,7 @@ Do NOT review for style or formatting — linters handle that.
 **PASS** — implementation is correct and complete:
 
 ```bash
-cast task comment <task_short_id> "## Review: PASS
+swarm task comment <task_short_id> "## Review: PASS
 
 <1-3 sentences on what you verified and why it's good>" -t note
 ```
@@ -51,7 +51,7 @@ cast task comment <task_short_id> "## Review: PASS
 **NEEDS_CHANGES** — fixable issues found:
 
 ```bash
-cast task comment <task_short_id> "## Review: NEEDS_CHANGES
+swarm task comment <task_short_id> "## Review: NEEDS_CHANGES
 
 Issues:
 - <file:line> <specific issue>
@@ -63,7 +63,7 @@ Each issue should be concrete and actionable — tell the implementer exactly wh
 **REJECT** — fundamental approach is wrong, needs rethinking:
 
 ```bash
-cast task comment <task_short_id> "## Review: REJECT
+swarm task comment <task_short_id> "## Review: REJECT
 
 Reason: <why the approach is fundamentally wrong>
 Suggestion: <what approach would work instead>" -t blocker

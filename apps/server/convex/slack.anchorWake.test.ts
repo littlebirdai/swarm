@@ -27,7 +27,7 @@ describe("buildSlackAnchorWake", () => {
     expect(wake).toContain("not by your owner");
     // The reply command a legitimate mention needs is still there.
     expect(wake).toContain(
-      'cast anchor say --channel C1 --thread 171.1 "<your reply>"',
+      'swarm anchor say --channel C1 --thread 171.1 "<your reply>"',
     );
   });
 

@@ -16,7 +16,7 @@ function setup(opts = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "renderer-log-"));
   const log = createRendererLog({
     dir: () => dir,
-    appOrigin: () => "https://codecast.sh",
+    appOrigin: () => "https://swarm.littlebird.ai",
     now: () => new Date("2026-11-14T00:00:00.000Z"),
     ...opts,
   });
@@ -32,13 +32,13 @@ function setup(opts = {}) {
 
 test("keeps the app's warnings and errors with their window", () => {
   const { log, read } = setup();
-  const win = fakeContents("https://codecast.sh/palette?x=1");
+  const win = fakeContents("https://swarm.littlebird.ai/palette?x=1");
   log.attach(win);
   win.emit("console-message", {
     level: "warning",
     message: "[cache] purge",
     lineNumber: 12,
-    sourceId: "https://codecast.sh/assets/index-abc.js",
+    sourceId: "https://swarm.littlebird.ai/assets/index-abc.js",
   });
   win.emit("console-message", {
     level: "error",
@@ -55,7 +55,7 @@ test("keeps the app's warnings and errors with their window", () => {
 
 test("drops info and debug lines", () => {
   const { log, read } = setup();
-  const win = fakeContents("https://codecast.sh/inbox");
+  const win = fakeContents("https://swarm.littlebird.ai/inbox");
   log.attach(win);
   win.emit("console-message", { level: "info", message: "hello" });
   win.emit("console-message", { level: "debug", message: "noise" });
@@ -72,7 +72,7 @@ test("never logs a page on another origin", () => {
 
 test("reads the positional form older Electron sends", () => {
   const { log, read } = setup();
-  const win = fakeContents("https://codecast.sh/inbox");
+  const win = fakeContents("https://swarm.littlebird.ai/inbox");
   log.attach(win);
   win.emit(
     "console-message",
@@ -80,7 +80,7 @@ test("reads the positional form older Electron sends", () => {
     2,
     "old style warning",
     7,
-    "https://codecast.sh/a.js",
+    "https://swarm.littlebird.ai/a.js",
   );
   assert.equal(
     read(),
@@ -90,7 +90,7 @@ test("reads the positional form older Electron sends", () => {
 
 test("rotates at the size cap, keeping one previous file", () => {
   const { log, read, dir } = setup({ maxBytes: 200 });
-  const win = fakeContents("https://codecast.sh/inbox");
+  const win = fakeContents("https://swarm.littlebird.ai/inbox");
   log.attach(win);
   for (let i = 0; i < 6; i++)
     win.emit("console-message", {
@@ -105,7 +105,7 @@ test("rotates at the size cap, keeping one previous file", () => {
 test("a log that cannot be written never throws into the window", () => {
   const log = createRendererLog({
     dir: "/nonexistent-root-dir/x",
-    appOrigin: () => "https://codecast.sh",
+    appOrigin: () => "https://swarm.littlebird.ai",
     fsImpl: {
       mkdirSync() {
         throw new Error("EACCES");
@@ -119,7 +119,7 @@ test("a log that cannot be written never throws into the window", () => {
       renameSync() {},
     },
   });
-  const win = fakeContents("https://codecast.sh/inbox");
+  const win = fakeContents("https://swarm.littlebird.ai/inbox");
   log.attach(win);
   assert.doesNotThrow(() =>
     win.emit("console-message", { level: "error", message: "boom" }),

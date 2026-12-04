@@ -1,4 +1,4 @@
-// What `cast pr` is allowed to see and change.
+// What `swarm pr` is allowed to see and change.
 //
 // Two rules carry the whole surface. A pull request is readable by members of
 // its team and nobody else, so a caller outside the team gets "no such pull
@@ -191,7 +191,7 @@ describe("resolving a pull request", () => {
     });
     expect(result.pull_request?.id).toBe("pr_1");
     expect(result.pull_request?.codecast_url).toBe(
-      "https://codecast.sh/pr/codecast-sh/codecast/42",
+      "https://swarm.littlebird.ai/pr/codecast-sh/codecast/42",
     );
     expect(result.pull_request?.url).toBe(
       "https://github.com/codecast-sh/codecast/pull/42",
@@ -429,7 +429,7 @@ describe("show", () => {
     ]);
   });
 
-  // An agent commenting through `cast pr comment` has no GitHub username, so
+  // An agent commenting through `swarm pr comment` has no GitHub username, so
   // the author falls back to the session that wrote it rather than going blank.
   test("a comment an agent wrote names the session behind it", async () => {
     const testCtx = await ctx({

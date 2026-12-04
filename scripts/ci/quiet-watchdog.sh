@@ -16,8 +16,8 @@ shift
 log=$(mktemp)
 # Every synchronous spawn the tests make, as it starts and returns
 # (apps/cli/src/test-helpers/spawnTrace.ts): the hang sat inside one.
-export CODECAST_SPAWN_TRACE=$(mktemp)
-trap 'rm -f "$log" "$CODECAST_SPAWN_TRACE"' EXIT
+export SWARM_SPAWN_TRACE=$(mktemp)
+trap 'rm -f "$log" "$SWARM_SPAWN_TRACE"' EXIT
 
 # The command writes straight into the log, a regular file, and tail streams
 # it to the job. Through a pipe, bun 1.3.14 under --isolate registers fd 1 with
@@ -35,7 +35,7 @@ tailpid=$!
 # Lines of the trace ("<time> <pid> <what> <payload>") whose <what> is $1 and
 # was not followed by $2 from the same pid, for pids that still exist.
 in_flight() {
-  awk -v begin="$1" -v end="$2" '$3==begin{s[$2]=$0} $3==end{delete s[$2]} END{for(p in s)print s[p]}' "$CODECAST_SPAWN_TRACE" 2>/dev/null |
+  awk -v begin="$1" -v end="$2" '$3==begin{s[$2]=$0} $3==end{delete s[$2]} END{for(p in s)print s[p]}' "$SWARM_SPAWN_TRACE" 2>/dev/null |
     while read -r line; do
       set -- $line
       kill -0 "$2" 2>/dev/null && echo "$line" | cut -c1-300

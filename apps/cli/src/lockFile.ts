@@ -281,7 +281,7 @@ export interface FileLockOptions {
    *  say so — silence reads as hung, and an agent's answer to hung is to kill
    *  and retry, the exact reflex a lock exists to prevent. */
   onWait?: (holderPid: number) => void;
-  /** Names the lock in the timeout error, e.g. "cast browser start". */
+  /** Names the lock in the timeout error, e.g. "swarm browser start". */
   describe?: string;
   /** What the holder is doing, stamped beside its pid so a listing can say. */
   what?: string;

@@ -120,10 +120,10 @@ interface Pin {
 }
 
 const liveHome = (): string =>
-  process.env.CODECAST_EVALS_HOME ||
+  process.env.SWARM_EVALS_HOME ||
   join(homedir(), ".local", "share", "codecast", "evals");
 const liveSimHome = (): string =>
-  process.env.CODECAST_SIM_HOME ||
+  process.env.SWARM_SIM_HOME ||
   join(homedir(), ".local", "share", "codecast", "sim");
 
 // ── pin ─────────────────────────────────────────────────────────────────────
@@ -219,8 +219,8 @@ const readPin = (): Pin | null =>
 
 const childEnv = (p: Pin): NodeJS.ProcessEnv => ({
   ...process.env,
-  CODECAST_EVALS_HOME: p.home,
-  CODECAST_SIM_HOME: p.simHome,
+  SWARM_EVALS_HOME: p.home,
+  SWARM_SIM_HOME: p.simHome,
   [NOW_ENV]: String(p.at),
   NO_COLOR: "1",
   FORCE_COLOR: "0",

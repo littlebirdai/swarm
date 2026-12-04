@@ -1,11 +1,11 @@
 /**
- * `cast computer do`: several steps against one app in one process.
+ * `swarm computer do`: several steps against one app in one process.
  *
- * Every separate `cast computer` command pays the CLI's startup and a helper
+ * Every separate `swarm computer` command pays the CLI's startup and a helper
  * handshake, which dwarfs the accessibility work behind it; the Preview session
  * this was built from spent about fifty commands on one signature. A batch
  * keeps one client open, and each step runs through the same `execute` as the
- * single command, so a batched click and `cast computer click` are one code
+ * single command, so a batched click and `swarm computer click` are one code
  * path with one set of errors.
  *
  * Steps read the way the human sees the window. The shortcuts:
@@ -308,7 +308,7 @@ export async function runComputerBatch(
   }
 }
 
-/** `cast computer do`: read the plan, run it, print each step, set the exit code. */
+/** `swarm computer do`: read the plan, run it, print each step, set the exit code. */
 export async function runComputerDo(
   steps: string[],
   o: ComputerOptions & { keepGoing?: boolean },
@@ -317,7 +317,7 @@ export async function runComputerDo(
   const plan = await readStepPlan(steps);
   if (!plan.length) {
     console.error(
-      '✗ no steps given. Try: cast computer do --app com.apple.Preview "click Sign" "wait Created"',
+      '✗ no steps given. Try: swarm computer do --app com.apple.Preview "click Sign" "wait Created"',
     );
     return (deps.exit ?? process.exit)(1) as never;
   }

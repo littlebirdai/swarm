@@ -5,7 +5,7 @@
  * Why the accessibility tree and not pixels: DOM-driven agents beat vision-
  * driven ones on ordinary web tasks by a wide margin, and a screenshot costs
  * one to two thousand tokens to say less. Screenshots stay available (see
- * `cast browser shot`) for the cases where layout IS the question.
+ * `swarm browser shot`) for the cases where layout IS the question.
  *
  * ## Refs are anchored to the node, not to the snapshot
  *
@@ -627,7 +627,7 @@ export async function snapshotPage(
 }
 
 /**
- * Matching for `cast browser find`.
+ * Matching for `swarm browser find`.
  *
  * The caller is an agent, so the job is not to be right — it is to get the
  * target onto a short ranked list and let the caller pick. Three consequences:

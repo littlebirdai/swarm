@@ -1,6 +1,6 @@
 "use client";
 // /pages — gallery of the published pages in the active workspace
-// (cast publish). Data: store.artifacts, fed by artifacts.listForWeb (hooks/useSyncArtifacts).
+// (swarm publish). Data: store.artifacts, fed by artifacts.listForWeb (hooks/useSyncArtifacts).
 
 import { useMemo, useState } from "react";
 import { useArtifacts } from "../../hooks/useSyncArtifacts";

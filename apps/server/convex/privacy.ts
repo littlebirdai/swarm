@@ -632,7 +632,7 @@ export async function resolveCreationPrivacy(
 }
 
 /**
- * A worker under a parent (`cast spawn --subagent`, an agent's own subagent)
+ * A worker under a parent (`swarm spawn --subagent`, an agent's own subagent)
  * shares exactly as its parent does: its output is part of the parent's work,
  * so a teammate who can read the parent must be able to open the worker card
  * under it, and a private parent's worker stays private. Its own folder does

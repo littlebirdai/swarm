@@ -150,7 +150,7 @@ export type OrgProposalChange = {
    *  words, or an approval that carried words. Shown while `reply.at` is
    *  later than `revision.at`; an amend makes the row answerable again. */
   reply?: OrgChangeReply;
-  /** The author's answer to a question on this change (`cast org revise --answer`). */
+  /** The author's answer to a question on this change (`swarm org revise --answer`). */
   answer?: OrgChangeAnswer;
 };
 

@@ -314,7 +314,7 @@ describe("daemon restart gating", () => {
     expect(body).toContain("readPidFile(PID_FILE)");
     expect(body).toContain("pid !== protectedPid");
     // killProcessTree is SIGTERM, wait, then SIGKILL, so the victim flushes.
-    // The wait is the budget `cast stop` uses, because the victim runs the same
+    // The wait is the budget `swarm stop` uses, because the victim runs the same
     // shutdown: a shorter one kills it mid retry flush, which is the one case
     // the flush exists for.
     expect(body).toContain("killProcessTree(daemons, DAEMON_STOP_SIGKILL_MS)");
@@ -337,7 +337,7 @@ describe("daemon restart gating", () => {
 
   // A second daemon taking SIGTERM used to unlink the live daemon's
   // daemon.version and daemon.build, and an absent build id turns the veto off.
-  // The guard cannot be "do I own the pid file": `cast stop` unlinks it before
+  // The guard cannot be "do I own the pid file": `swarm stop` unlinks it before
   // the daemon gets here, so that would leave the stamps behind after a stop.
   test("the version and build stamps survive a stop by a daemon that does not hold the lock", () => {
     const daemon = src("daemon.ts");

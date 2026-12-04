@@ -18,7 +18,7 @@ test("each kind says how to use the secret, and the tag round-trips", () => {
     env: ["STRIPE_SECRET_KEY"],
   });
   expect(key).toContain(
-    "`cast vault run stripe-test -- <command>` sets STRIPE_SECRET_KEY",
+    "`swarm vault run stripe-test -- <command>` sets STRIPE_SECRET_KEY",
   );
   expect(parseVaultReady(key)).toEqual({
     id: "sec-4",
@@ -36,10 +36,10 @@ test("each kind says how to use the secret, and the tag round-trips", () => {
       kind: "signin",
       sites: ["vercel.com"],
     }),
-  ).toContain("`cast browser open vercel.com` starts signed in");
+  ).toContain("`swarm browser open vercel.com` starts signed in");
   expect(
     ready({ short_id: "sec-7", name: "staging", kind: "login", has_otp: true }),
-  ).toContain("`cast vault otp staging`");
+  ).toContain("`swarm vault otp staging`");
 });
 
 test("a typed message without the tag is not a ready line", () => {

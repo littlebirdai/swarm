@@ -95,7 +95,7 @@ async function queueMemberCommand(
 }
 
 // ---------------------------------------------------------------------------
-// Registering a machine (run on the box by its admin: `cast hosts team register`)
+// Registering a machine (run on the box by its admin: `swarm hosts team register`)
 // ---------------------------------------------------------------------------
 
 /**
@@ -730,7 +730,7 @@ export async function listTeamHostsFor(ctx: QueryCtx, userId: Id<"users">) {
   return out;
 }
 
-/** Every team machine on the viewer's teams, with its members and load: the web feeder and `cast hosts team ls`. */
+/** Every team machine on the viewer's teams, with its members and load: the web feeder and `swarm hosts team ls`. */
 export const list = query({
   args: { api_token: v.optional(v.string()) },
   handler: async (ctx, args) => {

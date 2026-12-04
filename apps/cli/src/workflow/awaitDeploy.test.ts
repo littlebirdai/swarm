@@ -215,7 +215,7 @@ const declared = parseDeployTargets(
         name: "cli",
         run: "cut.sh",
         policy: "release",
-        ci: "cast line deploy ci",
+        ci: "swarm line deploy ci",
         deadline: "45m",
         when: "cli/**",
       },
@@ -298,7 +298,7 @@ describe("deployDuties", () => {
     expect(
       lineHeld({ command: null, target: null, trigger: "person" }),
     ).toEqual({});
-    expect(ciGateOf("cast line deploy ci --workflow ci.yml")).toEqual({
+    expect(ciGateOf("swarm line deploy ci --workflow ci.yml")).toEqual({
       workflow: "ci.yml",
     });
     expect(ciGateOf("./scripts/ci-green.sh")).toEqual({});
@@ -526,7 +526,7 @@ describe("awaitDeploy", () => {
       { sha: SHA, base: "main", plan, intervalMs: MIN },
       f.io,
     );
-    // On green main every release target goes in one `cast deploy`, which orders mobile after backend.
+    // On green main every release target goes in one `swarm deploy`, which orders mobile after backend.
     expect(f.sends).toEqual([
       { targets: ["backend", "mobile", "cli"], tick: 0 },
     ]);
@@ -677,7 +677,7 @@ describe("awaitDeploy", () => {
       line: "Deploy stuck: cli is not live with 1a2b3c4 after 45m (last: dp-3 sending 1a2b3c4). Live: web dp-4.",
     });
     expect(f.blocks).toEqual([
-      "Deploy stuck: cli is not live with 1a2b3c4 after 45m (last: dp-3 sending 1a2b3c4). Live: web dp-4. Send it again from the Deploys page or with `cast deploy cli`.",
+      "Deploy stuck: cli is not live with 1a2b3c4 after 45m (last: dp-3 sending 1a2b3c4). Live: web dp-4. Send it again from the Deploys page or with `swarm deploy cli`.",
     ]);
     // It stopped at the first look past the deadline, not at the station's timeout.
     expect(f.at()).toBe(46 * MIN);
@@ -701,7 +701,7 @@ describe("awaitDeploy", () => {
       "Deploy stuck: web is not live with 1a2b3c4 after 30m (last: waiting for its push deploy to carry 1a2b3c4).",
     );
     expect(f.lines[1]).toBe(
-      "Cannot read the deploy targets (cast line deploy targets --json, from the server) for web; trying again (10m in).",
+      "Cannot read the deploy targets (swarm line deploy targets --json, from the server) for web; trying again (10m in).",
     );
   });
 
@@ -742,7 +742,7 @@ describe("awaitDeploy", () => {
       {
         send: async () => ({
           code: 1,
-          last: "not published: cast line deploy targets --publish",
+          last: "not published: swarm line deploy targets --publish",
         }),
       },
     );
@@ -758,7 +758,7 @@ describe("awaitDeploy", () => {
       ),
     ).toEqual({
       code: 1,
-      line: "No deploy carries 1a2b3c4: cast deploy sent no deploy of backend (not published: cast line deploy targets --publish).",
+      line: "No deploy carries 1a2b3c4: swarm deploy sent no deploy of backend (not published: swarm line deploy targets --publish).",
     });
     expect(f.at()).toBe(MIN);
   });
@@ -1283,12 +1283,12 @@ describe("mainCiAt", () => {
   });
 });
 
-// A flow whose Merge station is `cast line merge`, which records the merge on the run and writes no merge.json, then
+// A flow whose Merge station is `swarm line merge`, which records the merge on the run and writes no merge.json, then
 // composes Deploy (a watch flow: merge, then deploy, then watch).
 describe("the merged commit with no merge.json", () => {
   const graph = parseWorkflowSource(`digraph watch {
     start [shape=Mdiamond]
-    merge [label="Merge", shape=parallelogram, script="cast line merge --run $run_id --branch $branch"]
+    merge [label="Merge", shape=parallelogram, script="swarm line merge --run $run_id --branch $branch"]
     deploy [flow="deploy"]
     watch [shape=Msquare]
     start -> merge -> deploy -> watch

@@ -18,7 +18,7 @@ import {
 // every other signal. These cover the web's copies of that derivation, which
 // used to read inbox_dismissed_at (a DIFFERENT field — the command kill surfaces
 // never write it) or nothing at all, so the same session read "killed" to
-// `cast sessions` and "working" to the web. See ct-41083.
+// `swarm sessions` and "working" to the web. See ct-41083.
 
 const REAL_A = "a".repeat(32);
 
@@ -39,7 +39,7 @@ function session(id: string, extra: Partial<InboxSession> = {}): InboxSession {
 // convCommand("killSession"): the /sessions kill button and the panel's
 // kill-and-complete. It stamps inbox_killed_at alone; nothing stamps
 // inbox_dismissed_at, which is why reading that field to answer "is this
-// killed?" silently missed every one of them. (`cast kill` and the web's own
+// killed?" silently missed every one of them. (`swarm kill` and the web's own
 // kill action write BOTH stamps, so those rows were never the gap.)
 function killed(extra: Partial<InboxSession> = {}): InboxSession {
   return session(REAL_A, { inbox_killed_at: 1_000, ...extra });

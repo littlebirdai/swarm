@@ -26,20 +26,20 @@ function documentPolicy(relayOrigin?: string): string {
     `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com`,
     "font-src 'self' data: https://fonts.gstatic.com",
     "img-src 'self' data: blob: https:",
-    `media-src 'self' blob: ${CONVEX_HTTP} https://media.codecast.sh ${LOOPBACK}`,
+    `media-src 'self' blob: ${CONVEX_HTTP} https://media.swarm.littlebird.ai ${LOOPBACK}`,
     `connect-src 'self' ${CONVEX_HTTP} ${CONVEX_WS}${relay} ${POSTHOG} https://*.ingest.us.sentry.io ${LOOPBACK} ${LOOPBACK_WS} wss://api.openai.com https://*.livekit.cloud wss://*.livekit.cloud ${AVATARS} ${GOOGLE_ADS}`,
     `frame-src 'self' https: ${LOOPBACK}`,
     "worker-src 'self'",
     `object-src ${CONVEX_HTTP}`,
     "base-uri 'self'",
     "form-action 'self'",
-    "frame-ancestors 'self' https://local.codecast.sh",
+    "frame-ancestors 'self' https://local.swarm.littlebird.ai",
   ].join("; ");
 }
 
 export const DOCUMENT_POLICY = documentPolicy();
 
-// max-age only: no includeSubDomains (other hosts under codecast.sh are not
+// max-age only: no includeSubDomains (other hosts under swarm.littlebird.ai are not
 // ours to pin) and no preload. One day while the first reports come in; the
 // review in plans/security-closure-ledger.json raises it.
 export const HSTS = "max-age=86400";

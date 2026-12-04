@@ -563,7 +563,7 @@ export function watchUnreachableStatus(a: {
     );
   }
   return failed(
-    "No local daemon reachable — watching needs cast running on this machine.",
+    "No local daemon reachable — watching needs swarm running on this machine.",
   );
 }
 

@@ -1,4 +1,4 @@
-// `cast flow save|versions|restore|pin` (ct-70169): where a flow's runs read
+// `swarm flow save|versions|restore|pin` (ct-70169): where a flow's runs read
 // its graph, and its versions. A flow in the library runs its current version
 // on every machine; `save` switches a flow there from its file and saves
 // later edits, `restore` writes an older version back as the current one,
@@ -58,7 +58,7 @@ async function libraryFlowId(
     { throwOnError: true },
   );
   const hit = (r?.flows ?? []).find(
-    (f: { slug: string }) => f.slug === slug.replace(/\.cast$/, ""),
+    (f: { slug: string }) => f.slug === slug.replace(/\.swarm$/, ""),
   );
   return {
     id: hit ? String(hit._id) : null,
@@ -95,7 +95,7 @@ async function flowOp(
     const { id, where } = await libraryFlowId(deps, name, team);
     if (!id)
       throw new Error(
-        `${where} has no flow ${name} in its library: cast flow ls --team ${team} lists it`,
+        `${where} has no flow ${name} in its library: swarm flow ls --team ${team} lists it`,
       );
     return call(id);
   }
@@ -128,7 +128,7 @@ export function registerFlowVersionCommands(flow: Command, deps: Deps): void {
     const message = err instanceof Error ? err.message : String(err);
     const missing = /^No flow (.+)$/.exec(message);
     console.error(
-      missing ? notFoundLine("flow", missing[1]!, "cast flow ls") : message,
+      missing ? notFoundLine("flow", missing[1]!, "swarm flow ls") : message,
     );
     process.exit(1);
   };

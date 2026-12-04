@@ -60,8 +60,8 @@ describe("workflow/runResume (a run outlives its runner)", () => {
   beforeEach(() => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "cast-resume-test-"));
     stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "cast-resume-state-"));
-    origDir = process.env.CODECAST_DIR;
-    process.env.CODECAST_DIR = stateDir;
+    origDir = process.env.SWARM_DIR;
+    process.env.SWARM_DIR = stateDir;
     origFetch = globalThis.fetch;
     origLog = console.log;
     console.log = () => {};
@@ -109,8 +109,8 @@ describe("workflow/runResume (a run outlives its runner)", () => {
   afterEach(() => {
     globalThis.fetch = origFetch;
     console.log = origLog;
-    if (origDir === undefined) delete process.env.CODECAST_DIR;
-    else process.env.CODECAST_DIR = origDir;
+    if (origDir === undefined) delete process.env.SWARM_DIR;
+    else process.env.SWARM_DIR = origDir;
     fs.rmSync(tmpDir, { recursive: true, force: true });
     fs.rmSync(stateDir, { recursive: true, force: true });
     fs.rmSync(lineRunDir(tmpDir, `line-${runId}`), {
@@ -386,9 +386,9 @@ describe("workflow/runResume (a run outlives its runner)", () => {
       eval -> exit
     }`);
     const profile = (cmd: string) => {
-      fs.mkdirSync(path.join(tmpDir, ".codecast"), { recursive: true });
+      fs.mkdirSync(path.join(tmpDir, ".swarm"), { recursive: true });
       fs.writeFileSync(
-        path.join(tmpDir, ".codecast", "line.toml"),
+        path.join(tmpDir, ".swarm", "line.toml"),
         `[line.commands]\neval = ${JSON.stringify(`mkdir -p $run_dir && echo ${cmd} >> $run_dir/eval.log`)}\n`,
       );
     };
@@ -462,7 +462,7 @@ describe("workflow/runResume (a run outlives its runner)", () => {
         calls.some((c) => c.route === "/cli/workflow-runs/poll-gate"),
       );
       fs.writeFileSync(
-        path.join(tmpDir, ".codecast", "line.toml"),
+        path.join(tmpDir, ".swarm", "line.toml"),
         "[line.commands\neval = ",
       );
       gateAnswer = "S";
@@ -530,7 +530,7 @@ describe("workflow/runResume (a run outlives its runner)", () => {
     ).toBe("decide");
   });
 
-  // A failed run resumed at a station (cast workflow resume) is a new attempt: the cap that stops a loop within one
+  // A failed run resumed at a station (swarm workflow resume) is a new attempt: the cap that stops a loop within one
   // attempt (max_visits) counts that attempt's visits only (ct-59974 died at implement's 3 of 3, then its cause was fixed).
   describe("a failed run resumed at a station as a new attempt", () => {
     const capped = () =>
@@ -1287,7 +1287,7 @@ describe("workflow/runResume deadRunPanes", () => {
           { session: "wf-8h0tdw", command: "bash", activityS: old },
           { session: "wf-8h0tdw", command: "bash", activityS: old },
           { session: "wf-8gwa6d", command: "-zsh", activityS: old },
-          { session: "wf-8h01x4", command: "cast", activityS: old },
+          { session: "wf-8h01x4", command: "swarm", activityS: old },
           { session: "wf-8h0ek6", command: "bash", activityS: now - 60 },
           { session: "cc-claude-abc", command: "bash", activityS: old },
         ],

@@ -7,7 +7,7 @@
 // the log, the proposal and the undo preview say one thing in one way.
 //
 // The Convex writer (convex/lib/orgChangeLog.ts), the queries and the undo
-// (convex/orgChanges.ts), the web History tab and `cast org log` all read
+// (convex/orgChanges.ts), the web History tab and `swarm org log` all read
 // this one file. Ids are strings here: the shared package knows no Convex.
 
 import { autonomyChangeWords, autonomyOn } from "./roleAutonomy";
@@ -1099,7 +1099,7 @@ function logOnlySentence(row: OrgLogRow): string {
 }
 
 /** The one sentence a row reads as: the History tab, a role's Scope view,
- *  the undo preview and `cast org log` all print this. Total, like changeLine. */
+ *  the undo preview and `swarm org log` all print this. Total, like changeLine. */
 export function orgLogLine(row: OrgLogRow): string {
   const change = orgLogRowChange(row);
   // The switch (org-staffing.md S23.1): history says what the person did.

@@ -10,7 +10,7 @@ import {
 import { THREAD_STATE_HOOK } from "./threadStateHook.js";
 
 // Run the installed hook exactly as Claude Code would: pipe a hook-event JSON
-// to it with HOME pointed at a scratch dir that holds the stamp `cast state`
+// to it with HOME pointed at a scratch dir that holds the stamp `swarm state`
 // writes, plus a fake transcript whose message count we control.
 let home: string;
 let hookFile: string;
@@ -33,7 +33,7 @@ function transcript(sessionId: string, messages: number): string {
 }
 
 function stamp(sessionId: string): void {
-  const dir = path.join(home, ".codecast", "thread-state");
+  const dir = path.join(home, ".swarm", "thread-state");
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(
     path.join(dir, `${sessionId}.json`),
@@ -41,12 +41,11 @@ function stamp(sessionId: string): void {
   );
 }
 
-/** What `cast state` does on every write: drop the mark so the baseline resets. */
+/** What `swarm state` does on every write: drop the mark so the baseline resets. */
 function rewriteState(sessionId: string): void {
-  fs.rmSync(
-    path.join(home, ".codecast", "thread-state", "counters", sessionId),
-    { force: true },
-  );
+  fs.rmSync(path.join(home, ".swarm", "thread-state", "counters", sessionId), {
+    force: true,
+  });
 }
 
 function run(
@@ -65,7 +64,7 @@ function run(
     env: {
       ...process.env,
       HOME: home,
-      CODECAST_DIR: path.join(home, ".codecast"),
+      SWARM_DIR: path.join(home, ".swarm"),
     },
   }).toString();
 }
@@ -75,11 +74,11 @@ function fresh(): string {
 }
 
 beforeAll(() => {
-  home = fs.mkdtempSync(path.join(os.tmpdir(), "codecast-thread-state-hook-"));
+  home = fs.mkdtempSync(path.join(os.tmpdir(), "swarm-thread-state-hook-"));
   // The reminder jobs run only while their Agent Features entry is on.
-  fs.mkdirSync(path.join(home, ".codecast"), { recursive: true });
+  fs.mkdirSync(path.join(home, ".swarm"), { recursive: true });
   fs.writeFileSync(
-    path.join(home, ".codecast", "config.json"),
+    path.join(home, ".swarm", "config.json"),
     JSON.stringify({ state_enabled: true, work_enabled: true }, null, 2),
   );
   hookFile = path.join(home, "thread-state.sh");
@@ -103,7 +102,7 @@ describe("thread-state hook", () => {
     const out = run(id, "Stop", THREAD_STATE_RECRUIT_MSGS);
     const json = JSON.parse(out);
     expect(json.decision).toBe("block");
-    expect(json.reason).toContain("cast state --status");
+    expect(json.reason).toContain("swarm state --status");
     expect(json.reason).toContain("dormant");
     // Once per session — never nagged again however long it runs, and never
     // while the Stop hook is already holding it.
@@ -116,12 +115,12 @@ describe("thread-state hook", () => {
 
   test("silent while Thread State is off in Agent Features", () => {
     fs.writeFileSync(
-      path.join(home, ".codecast", "config.json"),
+      path.join(home, ".swarm", "config.json"),
       JSON.stringify({ state_enabled: false }),
     );
     expect(run(fresh(), "Stop", THREAD_STATE_RECRUIT_MSGS)).toBe("");
     fs.writeFileSync(
-      path.join(home, ".codecast", "config.json"),
+      path.join(home, ".swarm", "config.json"),
       JSON.stringify({ state_enabled: true, work_enabled: true }),
     );
   });
@@ -154,7 +153,7 @@ describe("thread-state hook", () => {
     const json = JSON.parse(out);
     expect(json.decision).toBe("block");
     expect(json.reason).toContain(`${THREAD_STATE_NUDGE_MSGS} messages old`);
-    expect(json.reason).toContain("cast state");
+    expect(json.reason).toContain("swarm state");
     // Ignored: not nagged again, however far the thread runs.
     expect(run(id, "Stop", 30 + THREAD_STATE_NUDGE_MSGS + 300)).toBe("");
     expect(
@@ -162,7 +161,7 @@ describe("thread-state hook", () => {
     ).toBe("");
   });
 
-  test("cast state re-arms it: a maintained state is reminded again later", () => {
+  test("swarm state re-arms it: a maintained state is reminded again later", () => {
     const id = fresh();
     stamp(id);
     run(id, "Stop", 10);
@@ -209,7 +208,7 @@ describe("thread-state hook", () => {
       env: {
         ...process.env,
         HOME: home,
-        CODECAST_DIR: path.join(home, ".codecast"),
+        SWARM_DIR: path.join(home, ".swarm"),
       },
     }).toString();
     expect(out).toBe("");
@@ -229,7 +228,7 @@ describe("thread-state hook", () => {
       env: {
         ...process.env,
         HOME: home,
-        CODECAST_DIR: path.join(home, ".codecast"),
+        SWARM_DIR: path.join(home, ".swarm"),
       },
       timeout: 2000,
     }).toString();
@@ -257,7 +256,7 @@ describe("thread-state hook", () => {
       env: {
         ...process.env,
         HOME: home,
-        CODECAST_DIR: path.join(home, ".codecast"),
+        SWARM_DIR: path.join(home, ".swarm"),
         PATH: `${bin}:${process.env.PATH}`,
       },
     }).toString();

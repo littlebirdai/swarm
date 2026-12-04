@@ -6,13 +6,13 @@ import { PUBLISH_VERB_HELP, registerPublishCommand } from "./publish";
 
 function helpFor(argv: string[]): string {
   let out = "";
-  const program = new Command("cast").exitOverride().configureOutput({
+  const program = new Command("swarm").exitOverride().configureOutput({
     writeOut: (s) => (out += s),
     writeErr: (s) => (out += s),
   });
   addVerbHelp(program.command("decide"), {
     edit: {
-      usage: "cast decide edit [sd-N]",
+      usage: "swarm decide edit [sd-N]",
       summary: "Rewrite the open decision",
       flags: ["--question", "--json"],
     },
@@ -24,7 +24,7 @@ function helpFor(argv: string[]): string {
     .option("--json", "Machine-readable output")
     .action(() => {});
   try {
-    program.parse(["node", "cast", ...argv]);
+    program.parse(["node", "swarm", ...argv]);
   } catch {
     /* help exits through exitOverride */
   }
@@ -34,10 +34,10 @@ function helpFor(argv: string[]): string {
 describe("--help after a positional verb", () => {
   test("prints only that verb's usage and flags", () => {
     const out = helpFor(["decide", "edit", "--help"]);
-    expect(out).toStartWith("Usage: cast decide edit [sd-N]");
+    expect(out).toStartWith("Usage: swarm decide edit [sd-N]");
     expect(out).toContain("--question <text>");
     expect(out).not.toContain("--note");
-    expect(out).toContain("Every verb and flag: cast decide --help");
+    expect(out).toContain("Every verb and flag: swarm decide --help");
   });
 
   test("the bare command and an unknown word keep the whole help", () => {
@@ -51,7 +51,7 @@ describe("--help after a positional verb", () => {
       getCliEndpoint: () => ({ siteUrl: "", apiToken: "" }),
       detectCurrentSessionId: () => null,
     };
-    const program = new Command("cast");
+    const program = new Command("swarm");
     registerDecideCommand(program, deps);
     registerPublishCommand(program, deps);
     for (const [name, specs] of [

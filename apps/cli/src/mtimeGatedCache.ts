@@ -1,7 +1,7 @@
 import * as fs from "fs";
 
 // Keyed on the mtimes of the files the payload derives from rather than a TTL:
-// a `cast accounts save` in another process, a fresh /login, or a usage refresh
+// a `swarm accounts save` in another process, a fresh /login, or a usage refresh
 // shows up on the very next heartbeat instead of after a blind expiry window.
 // The compute result — including a failed/null one — is memoized against the
 // same mtimes, so a broken source file isn't re-parsed every call.

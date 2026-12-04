@@ -1,7 +1,7 @@
 // The parts of a presenter replay (scripts/line-present-replay.ts) that hold
 // logic: finding a problem's checkpoint, building the station's opening
 // message the way the runner does, reading what the recording guard kept of
-// each write, folding the `cast decide` calls into the decision the founder
+// each write, folding the `swarm decide` calls into the decision the founder
 // would have seen, and drawing that decision as one standalone page.
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -253,7 +253,7 @@ export function readWrites(runDir: string): WriteRecord[] {
   return out.sort((a, b) => a.n - b.n);
 }
 
-/** `cast decide`'s own option table, read without running its action: the argv parses as the CLI would parse it. */
+/** `swarm decide`'s own option table, read without running its action: the argv parses as the CLI would parse it. */
 export function parseDecideArgv(args: string[]): {
   operands: string[];
   opts: Record<string, any>;
@@ -324,8 +324,8 @@ function reportKind(file: string, content: string | null): "html" | "md" {
 }
 
 /**
- * The decision the founder would have seen: the station's last `cast decide`
- * post with every later `cast decide edit` applied. Null when it posted none.
+ * The decision the founder would have seen: the station's last `swarm decide`
+ * post with every later `swarm decide edit` applied. Null when it posted none.
  */
 export function captureDecision(
   writes: WriteRecord[],
@@ -481,7 +481,7 @@ export interface CapturedPin {
   fields: any | null;
 }
 
-/** The station's last `cast state` pin: its report, and the fenced json block the graph reads its fields from. */
+/** The station's last `swarm state` pin: its report, and the fenced json block the graph reads its fields from. */
 export function capturePin(writes: WriteRecord[]): CapturedPin | null {
   const pins = writes.filter((w) => w.argv[0] === "state");
   const last = pins[pins.length - 1];
@@ -522,7 +522,7 @@ const CANVAS_FENCE = /^```cast-canvas[^\n]*\n([\s\S]*?)^```[ \t]*$/gm;
 function canvasFrame(html: string): string {
   const title = /data-canvas-title="([^"]*)"/.exec(html)?.[1];
   const doc = injectPageTheme(
-    `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data: https://codecast.sh https://*.codecast.sh https://*.convex.cloud https://*.r2.dev">` +
+    `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data: https://swarm.littlebird.ai https://*.swarm.littlebird.ai https://*.convex.cloud https://*.r2.dev">` +
       `<style>html,body{margin:0;background:transparent}body{color:var(--sol-text);font-family:var(--font-mono),ui-monospace,monospace;font-size:13px;line-height:1.5;padding:12px}a{color:var(--sol-blue)}</style></head><body>${html}</body></html>`,
   );
   return `<figure class="canvas">${title ? `<figcaption>${esc(title)}</figcaption>` : ""}<iframe class="fit" sandbox="allow-same-origin" srcdoc="${esc(doc)}"></iframe></figure>`;
@@ -652,7 +652,7 @@ export function renderPreview(
   let body: string;
   if (!decision) {
     rig.push(`<span class="gap">no decision posted</span>`);
-    body = `<section class="none"><h1>The station posted no decision</h1><p>No <code>cast decide</code> call was recorded in this run. Its last message:</p><pre>${esc(meta.said ?? "(none)")}</pre></section>`;
+    body = `<section class="none"><h1>The station posted no decision</h1><p>No <code>swarm decide</code> call was recorded in this run. Its last message:</p><pre>${esc(meta.said ?? "(none)")}</pre></section>`;
   } else {
     rig.push(
       `context ${words(decision.context)} words`,

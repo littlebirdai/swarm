@@ -21,7 +21,7 @@ fs.writeFileSync(
 fs.writeFileSync(path.join(root, LOGIN_PATH_FILENAME), `${bin}:/usr/bin:/bin`);
 let restoreEnv: () => void;
 beforeAll(() => {
-  restoreEnv = patchEnv({ CODECAST_DIR: root });
+  restoreEnv = patchEnv({ SWARM_DIR: root });
 });
 afterAll(() => {
   restoreEnv();

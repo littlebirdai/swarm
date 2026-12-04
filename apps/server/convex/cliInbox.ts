@@ -24,7 +24,7 @@ import {
 import { computeInboxSessions } from "./lib/inboxCompute";
 import { makeMemoGet } from "./lib/inboxMaps";
 
-// The `cast sessions` tally + row filter, split out of inboxForCLI as a PURE
+// The `swarm sessions` tally + row filter, split out of inboxForCLI as a PURE
 // function over already-enriched rows. This logic has been wrong twice — a
 // killed row double-counted under a comment denying it, then `-a` zeroing the
 // retirement figures while listing the rows — and both times a test would have
@@ -36,10 +36,10 @@ export function tallyInboxRows(
     stateFilter?: string | null;
     labelByConv: Map<string, string>;
     /**
-     * Conversation ids the caller named explicitly (`cast sessions <id>`).
+     * Conversation ids the caller named explicitly (`swarm sessions <id>`).
      * Subagent rows are hidden from the top-level monitor, but a row you ask
      * for by id must answer — it is the wait signal an orchestrator watches
-     * for a `cast spawn --subagent` worker.
+     * for a `swarm spawn --subagent` worker.
      */
     requestedIds?: Set<string>;
     // The clock the activity freshness rule reads; a query passes its frozen
@@ -152,7 +152,7 @@ export function tallyInboxRows(
     const bucket: InboxBucket = s.bucket;
     // A stampless row is a bug in whoever emitted it, but it must cost ONE
     // ROW, not the inbox. Throwing here failed the whole query, so a single
-    // unstamped subagent turned `cast sessions` into "Internal error" and hid
+    // unstamped subagent turned `swarm sessions` into "Internal error" and hid
     // every other session the user has (ct-49761). Skip it, count it, and name
     // it in the logs so the upstream gap stays visible instead of silent.
     if (!work_state || !bucket) {
@@ -272,8 +272,8 @@ async function readCliWatchPage(
 
 // CLI-facing inbox: the same fully-enriched, per-user session set the web inbox
 // renders (computeInboxSessions), collapsed to a single `work_state` per row via
-// the shared classifier and sorted most-actionable-first. Powers `cast monitor`
-// and `cast feed`'s precise `--state` view. api_token authed (CLI has no cookie).
+// the shared classifier and sorted most-actionable-first. Powers `swarm monitor`
+// and `swarm feed`'s precise `--state` view. api_token authed (CLI has no cookie).
 export const inboxForCLI = query({
   args: {
     api_token: v.string(),
@@ -283,7 +283,7 @@ export const inboxForCLI = query({
     watch: v.optional(v.boolean()),
     label: v.optional(v.string()),
     project_path: v.optional(v.string()),
-    // Explicit session refs from `cast sessions <id> …` (short id, session UUID,
+    // Explicit session refs from `swarm sessions <id> …` (short id, session UUID,
     // or conversation id). Resolved own-only; the rows are hydrated past the
     // recency window and a subagent row among them is listed instead of hidden.
     session_ids: v.optional(v.array(v.string())),

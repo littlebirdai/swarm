@@ -11,8 +11,8 @@ import schema from "./schema";
 import { allModules } from "./testModules.testkit";
 import { hashToken } from "./apiTokens";
 import {
-  CAST_ENV_MAX_RUNNING,
-  CAST_ENV_PATH,
+  SWARM_ENV_MAX_RUNNING,
+  SWARM_ENV_PATH,
   envMachineUserData,
   parseInstance,
   validPublicKey,
@@ -23,9 +23,9 @@ setDefaultTimeout(60_000);
 const KEY = "ssh-ed25519 " + "A".repeat(68) + " me@laptop";
 const TOKEN = "cast-env-test-token";
 const envKeys = [
-  "CAST_MACHINES_USERS",
-  "CAST_MACHINES_AWS_ACCESS_KEY_ID",
-  "CAST_MACHINES_AWS_SECRET_ACCESS_KEY",
+  "SWARM_MACHINES_USERS",
+  "SWARM_MACHINES_AWS_ACCESS_KEY_ID",
+  "SWARM_MACHINES_AWS_SECRET_ACCESS_KEY",
 ];
 let saved: Array<string | undefined>;
 const realFetch = globalThis.fetch;
@@ -37,8 +37,8 @@ const describeXml = (id: string, state: string, ip?: string) =>
 
 beforeEach(() => {
   saved = envKeys.map((k) => process.env[k]);
-  process.env.CAST_MACHINES_AWS_ACCESS_KEY_ID = "AKIATEST";
-  process.env.CAST_MACHINES_AWS_SECRET_ACCESS_KEY = "secret";
+  process.env.SWARM_MACHINES_AWS_ACCESS_KEY_ID = "AKIATEST";
+  process.env.SWARM_MACHINES_AWS_SECRET_ACCESS_KEY = "secret";
   ec2Calls = [];
   running = 0;
   // EC2 answers by Action; nothing leaves the process.
@@ -88,7 +88,7 @@ async function setup() {
     return u;
   });
   const call = async (body: object) => {
-    const r = await t.fetch(CAST_ENV_PATH, {
+    const r = await t.fetch(SWARM_ENV_PATH, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ api_token: TOKEN, ...body }),
@@ -98,7 +98,7 @@ async function setup() {
   return { t, user, call };
 }
 
-describe("cast cloud machines", () => {
+describe("swarm cloud machines", () => {
   test("only enabled people get one", async () => {
     const { call } = await setup();
     expect((await call({ op: "request", ssh_public_key: KEY })).status).toBe(
@@ -109,7 +109,7 @@ describe("cast cloud machines", () => {
 
   test("a request launches one machine from the template with the laptop's key, and asking again returns it", async () => {
     const { t, user, call } = await setup();
-    process.env.CAST_MACHINES_USERS = String(user);
+    process.env.SWARM_MACHINES_USERS = String(user);
     const first = await call({ op: "request", ssh_public_key: KEY });
     expect(first.status).toBe(200);
     expect(first.body).toMatchObject({
@@ -144,8 +144,8 @@ describe("cast cloud machines", () => {
 
   test("the running cap refuses a launch and a start", async () => {
     const { user, call } = await setup();
-    process.env.CAST_MACHINES_USERS = String(user);
-    running = CAST_ENV_MAX_RUNNING;
+    process.env.SWARM_MACHINES_USERS = String(user);
+    running = SWARM_ENV_MAX_RUNNING;
     expect((await call({ op: "request", ssh_public_key: KEY })).status).toBe(
       503,
     );
@@ -153,7 +153,7 @@ describe("cast cloud machines", () => {
 
   test("describe, start and stop act on the caller's own instance only", async () => {
     const { user, call } = await setup();
-    process.env.CAST_MACHINES_USERS = String(user);
+    process.env.SWARM_MACHINES_USERS = String(user);
     expect((await call({ op: "describe" })).status).toBe(404);
     await call({ op: "request", ssh_public_key: KEY });
     ec2Calls = [];
@@ -170,8 +170,8 @@ describe("cast cloud machines", () => {
 
   test("a bad token or a key that is not a key is refused", async () => {
     const { user, call, t } = await setup();
-    process.env.CAST_MACHINES_USERS = String(user);
-    const r = await t.fetch(CAST_ENV_PATH, {
+    process.env.SWARM_MACHINES_USERS = String(user);
+    const r = await t.fetch(SWARM_ENV_PATH, {
       method: "POST",
       body: JSON.stringify({ api_token: "nope", op: "describe" }),
     });

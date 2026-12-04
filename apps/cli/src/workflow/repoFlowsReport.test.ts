@@ -1,4 +1,4 @@
-// A checkout's own flows as the web's Ship picker reads them (repoFlowsReport.ts): each `.codecast/flows` graph with its
+// A checkout's own flows as the web's Ship picker reads them (repoFlowsReport.ts): each `.swarm/flows` graph with its
 // `extends` expanded, under the repository its origin names, sent again only when it changed.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
@@ -29,12 +29,12 @@ const BASE = `digraph change {
 let root: string;
 beforeEach(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), "repo-flows-"));
-  fs.mkdirSync(path.join(root, ".codecast", "flows"), { recursive: true });
+  fs.mkdirSync(path.join(root, ".swarm", "flows"), { recursive: true });
   fs.mkdirSync(path.join(root, "line"), { recursive: true });
-  fs.writeFileSync(path.join(root, "line", "change.cast"), BASE);
+  fs.writeFileSync(path.join(root, "line", "change.swarm"), BASE);
   fs.writeFileSync(
-    path.join(root, ".codecast", "flows", "change.cast"),
-    `digraph change {\n  graph [extends="../../line/change.cast"]\n}\n`,
+    path.join(root, ".swarm", "flows", "change.swarm"),
+    `digraph change {\n  graph [extends="../../line/change.swarm"]\n}\n`,
   );
 });
 afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -59,7 +59,7 @@ describe("a checkout's own flows", () => {
 
   test("a draft and a checkout with no origin report nothing", () => {
     fs.writeFileSync(
-      path.join(root, ".codecast", "flows", "mine.cast"),
+      path.join(root, ".swarm", "flows", "mine.swarm"),
       `digraph mine {\n  graph [kind="line", draft="jx7abcd"]\n  start [shape=Mdiamond]\n  exit [shape=Msquare]\n  start -> exit\n}\n`,
     );
     expect(repoFlowsReport(root, REMOTE)!.flows.map((f) => f.slug)).toEqual([
@@ -84,14 +84,14 @@ describe("a checkout's own flows", () => {
     ).toBe("sent");
     sent.pop();
     fs.writeFileSync(
-      path.join(root, "line", "change.cast"),
+      path.join(root, "line", "change.swarm"),
       BASE.replace('label="PR"', 'label="Pull request"'),
     );
     expect(await reportRepoFlows(root, post, cache)).toBe("sent");
     expect(sent.length).toBe(2);
     expect(sent[0]).not.toBe(sent[1]);
     // A refused post is tried again next time.
-    fs.writeFileSync(path.join(root, "line", "change.cast"), BASE);
+    fs.writeFileSync(path.join(root, "line", "change.swarm"), BASE);
     expect(await reportRepoFlows(root, async () => false, cache)).toBe(
       "skipped",
     );

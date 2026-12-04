@@ -290,11 +290,11 @@ describe("prepareTreeAt", () => {
     const repo = mkdtempSync(join(tmpdir(), "line-tree-repo-"));
     const home = mkdtempSync(join(tmpdir(), "line-tree-home-"));
     const saved = {
-      root: process.env.CODECAST_EVALS_REPO_ROOT,
-      home: process.env.CODECAST_EVALS_HOME,
+      root: process.env.SWARM_EVALS_REPO_ROOT,
+      home: process.env.SWARM_EVALS_HOME,
     };
-    process.env.CODECAST_EVALS_REPO_ROOT = repo;
-    process.env.CODECAST_EVALS_HOME = home;
+    process.env.SWARM_EVALS_REPO_ROOT = repo;
+    process.env.SWARM_EVALS_HOME = home;
     try {
       git(repo, "init", "-q");
       put(repo, "packages/app/prompt.ts", "v1\n");
@@ -329,8 +329,8 @@ describe("prepareTreeAt", () => {
       expect(git(repo, "worktree", "list").split("\n")).toHaveLength(1);
     } finally {
       for (const [k, v] of [
-        ["CODECAST_EVALS_REPO_ROOT", saved.root],
-        ["CODECAST_EVALS_HOME", saved.home],
+        ["SWARM_EVALS_REPO_ROOT", saved.root],
+        ["SWARM_EVALS_HOME", saved.home],
       ] as const) {
         if (v === undefined) delete process.env[k];
         else process.env[k] = v;

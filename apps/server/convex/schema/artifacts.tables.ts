@@ -2,7 +2,7 @@ import { defineTable } from "convex/server";
 import { v } from "convex/values";
 
 export const artifactTables = {
-  // Published HTML artifacts (`cast publish` → codecast.sh/a/<slug>). The HTML
+  // Published HTML artifacts (`swarm publish` → swarm.littlebird.ai/a/<slug>). The HTML
   // body lives in file storage, not the row; the unguessable slug is the only
   // access gate (same model as doc share links). See artifacts.ts.
   artifacts: defineTable({
@@ -55,8 +55,8 @@ export const artifactTables = {
     // next bump snapshots this version.
     last_edited_by: v.optional(v.string()),
     // Evidence (the-line.md L6): the task and station this page was produced
-    // for. Set by cast publish --task/--plan, by a publish from a session
-    // bound to a task, or by cast task handoff --page.
+    // for. Set by swarm publish --task/--plan, by a publish from a session
+    // bound to a task, or by swarm task handoff --page.
     task_id: v.optional(v.id("tasks")),
     plan_id: v.optional(v.id("plans")),
     station: v.optional(v.string()),
@@ -210,7 +210,7 @@ export const artifactViewTables = {
   }).index("by_artifact", ["artifact_id"]),
 
   // Signed-in commenter identity for the sandboxed artifact pages. The pages
-  // are an opaque origin (CSP sandbox) and can never read codecast.sh auth, so
+  // are an opaque origin (CSP sandbox) and can never read swarm.littlebird.ai auth, so
   // the web app mints an unguessable token per (user, artifact) that travels
   // back to the page in the #i= fragment — same transport as the owner key.
   // Holding the token lets its bearer comment AS that user on that one

@@ -17,7 +17,7 @@ import {
 
 const FIRST_REPORT_MS = 60_000;
 const REPORT_INTERVAL_MS = 10 * 60_000;
-const WINDOW_LOCK = "codecast-client-resource-window";
+const WINDOW_LOCK = "swarm-client-resource-window";
 let lastReportAt = -Infinity;
 
 function* sampleCollections(): Generator<CollectionSample> {

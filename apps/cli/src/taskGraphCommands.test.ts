@@ -194,13 +194,13 @@ describe("parkAfterBlocking", () => {
     expect(
       parkAfterBlocking("s1", "ct-5", open, { task: "CT-005", started: true }),
     ).toMatch(
-      /^Until it clears, run cast state --status dormant "Waiting on PR #42"/,
+      /^Until it clears, run swarm state --status dormant "Waiting on PR #42"/,
     );
   });
 
   test("a session holding another task is told nothing wakes it", () => {
     const line =
-      "This session does not hold ct-5, so nothing wakes it when this clears (cast task start ct-5 to hold it).";
+      "This session does not hold ct-5, so nothing wakes it when this clears (swarm task start ct-5 to hold it).";
     expect(
       parkAfterBlocking("s1", "ct-5", open, { task: "ct-6", started: true }),
     ).toBe(line);
@@ -534,8 +534,8 @@ describe("plan steps", () => {
       createPlanSteps(deps, "pl-1", stepsFromText("A\nB\nC :: it's done\nD")),
     ).rejects.toThrow(
       'Plan is in another workspace\n2 of 4 steps filed (ct-1, ct-2); "C" and the steps after it were not. Add them with:\n' +
-        "  cast task create 'C' --plan pl-1 --found-during none -d 'it'\\''s done'\n" +
-        "  cast task create 'D' --plan pl-1 --found-during none",
+        "  swarm task create 'C' --plan pl-1 --found-during none -d 'it'\\''s done'\n" +
+        "  swarm task create 'D' --plan pl-1 --found-during none",
     );
     // Half of a later wave filed: its rest waits on the wave before; the waves after are appended.
     n = 0;
@@ -554,9 +554,9 @@ describe("plan steps", () => {
     ).catch((e) => e.message);
     expect(err).toBe(
       'refused\n2 of 5 steps filed (ct-1, ct-2); "UI" and the steps after it were not. Add them with:\n' +
-        "  cast task create 'UI' --plan pl-1 --found-during none --blocked-by ct-1\n" +
+        "  swarm task create 'UI' --plan pl-1 --found-during none --blocked-by ct-1\n" +
         "then the 2 steps after them, which go after the plan's last wave:\n" +
-        "cast plan steps pl-1 - <<'STEPS'\nReview\n\nShip\nSTEPS",
+        "swarm plan steps pl-1 - <<'STEPS'\nReview\n\nShip\nSTEPS",
     );
 
     // The advice files where the base did: a person's board, the plan's project and workspace.
@@ -574,10 +574,10 @@ describe("plan steps", () => {
       { base },
     ).catch((e) => e.message);
     expect(advice).toContain(
-      "  cast task create 'C' --plan pl-1 --found-during none --human --project 'proj1' --team 'team_a'\n",
+      "  swarm task create 'C' --plan pl-1 --found-during none --human --project 'proj1' --team 'team_a'\n",
     );
     expect(advice).toContain(
-      "cast plan steps pl-1 --human - <<'STEPS'\nD :: it ships\nE\nSTEPS",
+      "swarm plan steps pl-1 --human - <<'STEPS'\nD :: it ships\nE\nSTEPS",
     );
   });
 
@@ -636,7 +636,7 @@ describe("plan steps", () => {
         null,
       ),
     ).toEqual([
-      "Ephemeral: only the session that filed it gets it from cast task ready",
+      "Ephemeral: only the session that filed it gets it from swarm task ready",
     ]);
     expect(
       offFrontierLines({ status: "done", ephemeral: true }, undefined),

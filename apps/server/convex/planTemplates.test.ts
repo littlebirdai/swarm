@@ -1,4 +1,4 @@
-// `cast plan template save|ls|rm` (docs/architecture/task-graph.md TG6): a
+// `swarm plan template save|ls|rm` (docs/architecture/task-graph.md TG6): a
 // plan's live steps and edges become a template whose blockers all point
 // back, saving a name again replaces it, and only its author removes it.
 import { describe, expect, test } from "bun:test";

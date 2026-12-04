@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { resolveCommitSessions } from "./blame";
 import { makeFakeDb } from "./testDb";
 
-// A commit's Codecast-Session trailer is the surest attribution blame has: it
+// A commit's Swarm-Session trailer is the surest attribution blame has: it
 // outranks the commits table, stored hashes and subject matching, but only for
 // a viewer who may see the session it names.
 

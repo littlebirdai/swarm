@@ -1267,7 +1267,7 @@ describe("story articles", () => {
       "x".repeat(5000) +
       "</div>\n```";
     const embeds = {
-      page1: "https://codecast.sh/a/eval-report",
+      page1: "https://swarm.littlebird.ai/a/eval-report",
       canvas1: canvas,
     };
     const body = articleBody(
@@ -1276,7 +1276,7 @@ describe("story articles", () => {
       embeds,
     );
     expect(body).toBe(
-      `The eval report:\n\nhttps://codecast.sh/a/eval-report\n\nThe flow, before and after:\n\n${canvas}`,
+      `The eval report:\n\nhttps://swarm.littlebird.ai/a/eval-report\n\nThe flow, before and after:\n\n${canvas}`,
     );
   });
 

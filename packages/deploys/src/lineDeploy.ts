@@ -1,6 +1,6 @@
 /**
  * The triggers a line profile may name (deploys.md DP4): `person` (the Deploy
- * button, `cast line deploy --go`) and `role` (the profile's role asks for a
+ * button, `swarm line deploy --go`) and `role` (the profile's role asks for a
  * deploy whenever fixes wait, within its deploy grant's daily limit) start a
  * deploy; `schedule` and `count` are reserved.
  */

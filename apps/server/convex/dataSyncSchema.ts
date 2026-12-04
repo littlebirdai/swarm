@@ -1,6 +1,6 @@
 // Data sync: folders outside any repo that a person's machines share, such as
 // a tool's local data dir (eval freezes under ~/.local/share/codecast/evals).
-// A repo declares them in .codecast/workspace.toml ([host] data); every daemon
+// A repo declares them in .swarm/workspace.toml ([host] data); every daemon
 // of that person keeps its copy level with this index (dataSync.ts). Personal
 // by construction: a row is one person's file and carries no team routing.
 // Spliced into schema.ts as `...dataSyncTables`.
@@ -12,7 +12,7 @@ export const dataSyncTables = {
   data_folders: defineTable({
     user_id: v.id("users"),
     path: v.string(),
-    // The repo whose manifest declared it, for `cast data` to show.
+    // The repo whose manifest declared it, for `swarm data` to show.
     declared_by: v.optional(v.string()),
     // Live bytes of this folder's files, held against the per-person quota.
     bytes: v.number(),

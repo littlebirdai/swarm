@@ -24,12 +24,12 @@ function isPhantomProjectPath(p: string): boolean {
  * Rejects temp dirs and bare home directories or shallower (/Users/m1,
  * /home/ubuntu, /root, /): those come from a session whose cwd fell back to
  * $HOME and are phantoms. Strips worktree suffixes (.conductor/<x>,
- * .codecast/worktrees/<x>).
+ * .swarm/worktrees/<x>).
  */
 export function normalizeProjectPath(raw: string): string | null {
   let p = raw.replace(/\/+$/, "");
   p = p.replace(/\/\.conductor\/[^/]+$/, "");
-  p = p.replace(/\/\.codecast\/worktrees\/[^/]+$/, "");
+  p = p.replace(/\/\.(?:swarm|codecast)\/worktrees\/[^/]+$/, "");
   return isPhantomProjectPath(p) ? null : p;
 }
 

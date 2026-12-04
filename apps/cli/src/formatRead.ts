@@ -1,4 +1,4 @@
-// What `cast read` prints: a page of numbered messages, its footer, and the
+// What `swarm read` prints: a page of numbered messages, its footer, and the
 // ref a shared short id needs. Loaded by the read commands only.
 
 import { fmt } from "./colors.js";
@@ -103,7 +103,7 @@ export function formatReadResult(
     );
     for (const o of others) {
       lines.push(
-        `     cast read ${distinctIdPrefix(
+        `     swarm read ${distinctIdPrefix(
           o.id,
           allIds.filter((x) => x !== o.id),
         )}   ${o.title} (${formatDate(o.updated_at)})`,
@@ -161,7 +161,7 @@ export function formatReadResult(
     }
     if (resultOnlyMatch)
       block.push(
-        `       ${fmt.muted(`(in a tool result: cast read ${ref} ${msg.line} --full)`)}`,
+        `       ${fmt.muted(`(in a tool result: swarm read ${ref} ${msg.line} --full)`)}`,
       );
 
     if (hasToolCalls && msg.tool_calls) {
@@ -202,7 +202,7 @@ export function formatReadResult(
         // mistaken that for an empty result. Point at the exact command.
         if (calls.some((tc) => tc.name === "StructuredOutput")) {
           block.push(
-            `       ${fmt.muted(`↳ full payload: cast read ${ref} ${msg.line} --full`)}`,
+            `       ${fmt.muted(`↳ full payload: swarm read ${ref} ${msg.line} --full`)}`,
           );
         }
       }
@@ -265,9 +265,9 @@ function readFooter(
       return `no message in this session contains ${quoted}${g?.searched ? ` (searched ${g.searched} lines)` : ""}`;
     const more =
       g?.more && shown.length
-        ? `; more: cast read ${id} ${shown[shown.length - 1] + 1}: --grep ${quoted}`
+        ? `; more: swarm read ${id} ${shown[shown.length - 1] + 1}: --grep ${quoted}`
         : "";
-    return `${found}${g?.more ? "+" : ""} message${found === 1 ? "" : "s"} contain ${quoted}${more}; open one with: cast read ${id} <line> -c 3`;
+    return `${found}${g?.more ? "+" : ""} message${found === 1 ? "" : "s"} contain ${quoted}${more}; open one with: swarm read ${id} <line> -c 3`;
   }
   if (shown.length === 0) return null;
   const first = shown[0];
@@ -282,8 +282,8 @@ function readFooter(
         : `lines ${first} to ${last} of ${about}${total}, counted back from the end`,
     ];
     if (reach > back)
-      parts.push(`earlier: cast read ${id} -${reach}:-${back + 1}`);
-    if (last < -1) parts.push(`later: cast read ${id} ${last + 1}:`);
+      parts.push(`earlier: swarm read ${id} -${reach}:-${back + 1}`);
+    if (last < -1) parts.push(`later: swarm read ${id} ${last + 1}:`);
     return parts.join("; ");
   }
   const parts = [
@@ -293,12 +293,12 @@ function readFooter(
   ];
   if (last < total) {
     parts.push(
-      `next: cast read ${id} ${last + 1}:${Math.min(total, last + 20)}`,
+      `next: swarm read ${id} ${last + 1}:${Math.min(total, last + 20)}`,
     );
-    parts.push(`latest: cast read ${id} -n 10`);
+    parts.push(`latest: swarm read ${id} -n 10`);
   } else if (first > 1) {
     parts.push(
-      `earlier: cast read ${id} ${Math.max(1, first - 20)}:${first - 1}`,
+      `earlier: swarm read ${id} ${Math.max(1, first - 20)}:${first - 1}`,
     );
   }
   return parts.join("; ");
@@ -326,7 +326,7 @@ export function fitReadPage(
       texts: [
         b.text.slice(0, maxChars),
         fmt.muted(
-          `… message ${b.line} is ${b.text.length} characters, cut to fit a ${limit}; whole: cast read ${id} ${b.line} --full --json`,
+          `… message ${b.line} is ${b.text.length} characters, cut to fit a ${limit}; whole: swarm read ${id} ${b.line} --full --json`,
         ),
       ],
       cut: true,
@@ -371,13 +371,13 @@ export function fitReadPage(
     if (lo > 0)
       texts.unshift(
         fmt.muted(
-          `… ${lo} earlier message${lo === 1 ? "" : "s"} cut to fit a ${limit}; read them: cast read ${id} ${blocks[0].line}:${blocks[lo - 1].line}`,
+          `… ${lo} earlier message${lo === 1 ? "" : "s"} cut to fit a ${limit}; read them: swarm read ${id} ${blocks[0].line}:${blocks[lo - 1].line}`,
         ) + "\n",
       );
     if (hi < blocks.length - 1)
       texts.push(
         fmt.muted(
-          `… page ends here (${limit}); continue: cast read ${id} ${blocks[hi + 1].line}:${blocks[blocks.length - 1].line}`,
+          `… page ends here (${limit}); continue: swarm read ${id} ${blocks[hi + 1].line}:${blocks[blocks.length - 1].line}`,
         ),
       );
     return { texts, cut: true };
@@ -395,8 +395,8 @@ export function fitReadPage(
     // The one message kept is itself past the page: cut it as above and name the rest.
     const lone = fitReadPage(kept, maxChars, id).texts;
     const rest = fromEnd
-      ? `read further back: cast read ${id} ${kept[0].line - (blocks.length - 1)}:${kept[0].line - 1}`
-      : `continue: cast read ${id} ${blocks[1].line}:${blocks[blocks.length - 1].line}`;
+      ? `read further back: swarm read ${id} ${kept[0].line - (blocks.length - 1)}:${kept[0].line - 1}`
+      : `continue: swarm read ${id} ${blocks[1].line}:${blocks[blocks.length - 1].line}`;
     return { texts: [...lone, fmt.muted(`… ${rest}`)], cut: true };
   }
   const cut = blocks.length - kept.length;
@@ -404,7 +404,7 @@ export function fitReadPage(
     return {
       texts: [
         fmt.muted(
-          `… ${cut} older message${cut === 1 ? "" : "s"} cut to fit a ${limit}; read further back: cast read ${id} ${kept[kept.length - 1].line - cut}:${kept[kept.length - 1].line - 1}`,
+          `… ${cut} older message${cut === 1 ? "" : "s"} cut to fit a ${limit}; read further back: swarm read ${id} ${kept[kept.length - 1].line - cut}:${kept[kept.length - 1].line - 1}`,
         ) + "\n",
         ...kept.reverse().map((b) => b.text),
       ],
@@ -417,7 +417,7 @@ export function fitReadPage(
     texts: [
       ...kept.map((b) => b.text),
       fmt.muted(
-        `… page ends here (${limit}); continue: cast read ${id} ${next}:${last}`,
+        `… page ends here (${limit}); continue: swarm read ${id} ${next}:${last}`,
       ),
     ],
     cut: true,

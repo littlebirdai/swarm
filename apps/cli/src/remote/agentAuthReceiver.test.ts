@@ -18,7 +18,7 @@ beforeEach(() => {
     fs.mkdtempSync(path.join(os.tmpdir(), "agent-auth-receiver-")),
   );
   home = path.join(dir, "home");
-  fs.mkdirSync(path.join(home, ".codecast"), { recursive: true });
+  fs.mkdirSync(path.join(home, ".swarm"), { recursive: true });
 });
 
 afterEach(() => {
@@ -27,7 +27,7 @@ afterEach(() => {
 
 function config(userId: string): void {
   fs.writeFileSync(
-    path.join(home, ".codecast", "config.json"),
+    path.join(home, ".swarm", "config.json"),
     JSON.stringify({ user_id: userId, auth_token: "t" }),
     { mode: 0o600 },
   );
@@ -48,7 +48,7 @@ function run(bundle: Partial<AgentAuthBundle> & Record<string, unknown>) {
     {
       input: JSON.stringify(full),
       encoding: "utf-8",
-      env: { ...process.env, HOME: home, CAST_MIRROR_LOCK_WAIT: "2" },
+      env: { ...process.env, HOME: home, SWARM_MIRROR_LOCK_WAIT: "2" },
       timeout: 30_000,
     },
   );
@@ -75,7 +75,7 @@ function read(rel: string): string {
 /** A stamp saying device D pushed these paths earlier (the receiver keeps any file D did not push). */
 function pushedByD(...paths: string[]): void {
   fs.writeFileSync(
-    path.join(home, ".codecast", "agent-auth-origin.json"),
+    path.join(home, ".swarm", "agent-auth-origin.json"),
     JSON.stringify({
       user_id: "U",
       device_id: "D",
@@ -114,7 +114,7 @@ d("agent auth receiver (python3) against a temp HOME", () => {
     expect(mode(".codex")).toBe(0o700);
     expect(mode(".local/share/opencode")).toBe(0o700);
     expect(mode(".local/share/opencode/auth.json")).toBe(0o600);
-    const stamp = JSON.parse(read(".codecast/agent-auth-origin.json"));
+    const stamp = JSON.parse(read(".swarm/agent-auth-origin.json"));
     expect(stamp).toEqual({
       user_id: "U",
       device_id: "D",
@@ -124,10 +124,8 @@ d("agent auth receiver (python3) against a temp HOME", () => {
         "~/.local/share/opencode/auth.json": "D",
       },
     });
-    expect(mode(".codecast/agent-auth-origin.json")).toBe(0o600);
-    expect(fs.existsSync(path.join(home, ".codecast", "mirror.lock"))).toBe(
-      false,
-    );
+    expect(mode(".swarm/agent-auth-origin.json")).toBe(0o600);
+    expect(fs.existsSync(path.join(home, ".swarm", "mirror.lock"))).toBe(false);
   });
 
   test("a base64 file lands byte for byte (a login store that is a database)", () => {
@@ -199,16 +197,16 @@ d("agent auth receiver (python3) against a temp HOME", () => {
         ],
       }).outcome.files,
     ).toBe(2);
-    fs.mkdirSync(path.join(home, ".codecast", "codex-accounts", "ashot"), {
+    fs.mkdirSync(path.join(home, ".swarm", "codex-accounts", "ashot"), {
       recursive: true,
     });
     fs.writeFileSync(
-      path.join(home, ".codecast", "codex-accounts", "ashot", "auth.json"),
+      path.join(home, ".swarm", "codex-accounts", "ashot", "auth.json"),
       "snap",
     );
-    fs.writeFileSync(path.join(home, ".codecast", "codex-accounts.json"), "{}");
+    fs.writeFileSync(path.join(home, ".swarm", "codex-accounts.json"), "{}");
     fs.writeFileSync(
-      path.join(home, ".codecast", "codex-usage-accounts.json"),
+      path.join(home, ".swarm", "codex-usage-accounts.json"),
       "{}",
     );
     const r = run({
@@ -222,18 +220,16 @@ d("agent auth receiver (python3) against a temp HOME", () => {
     expect(r.outcome.deleted).toBe(2);
     expect(fs.existsSync(path.join(home, ".codex", "auth.json"))).toBe(false);
     expect(fs.existsSync(path.join(home, ".grok", "auth.json"))).toBe(false);
-    expect(fs.existsSync(path.join(home, ".codecast", "codex-accounts"))).toBe(
+    expect(fs.existsSync(path.join(home, ".swarm", "codex-accounts"))).toBe(
       false,
     );
     expect(
-      fs.existsSync(path.join(home, ".codecast", "codex-accounts.json")),
+      fs.existsSync(path.join(home, ".swarm", "codex-accounts.json")),
     ).toBe(false);
     expect(
-      fs.existsSync(path.join(home, ".codecast", "codex-usage-accounts.json")),
+      fs.existsSync(path.join(home, ".swarm", "codex-usage-accounts.json")),
     ).toBe(false);
-    expect(JSON.parse(read(".codecast/agent-auth-origin.json")).files).toEqual(
-      {},
-    );
+    expect(JSON.parse(read(".swarm/agent-auth-origin.json")).files).toEqual({});
   });
 
   test("a second device of the same user never deletes the first device's files, and a host-local login is never deleted", () => {
@@ -259,7 +255,7 @@ d("agent auth receiver (python3) against a temp HOME", () => {
     expect(read(".codex/auth.json")).toBe("from-D");
     expect(read(".grok/auth.json")).toBe("host-local");
     // The stamp keeps D's entry beside E's own.
-    expect(JSON.parse(read(".codecast/agent-auth-origin.json"))).toMatchObject({
+    expect(JSON.parse(read(".swarm/agent-auth-origin.json"))).toMatchObject({
       device_id: "E",
       files: { "~/.codex/auth.json": "D", "~/.gemini/oauth_creds.json": "E" },
     });
@@ -272,7 +268,7 @@ d("agent auth receiver (python3) against a temp HOME", () => {
     expect(read(".gemini/oauth_creds.json")).toBe("from-E");
     // An older list-shaped stamp counts as owned by its device.
     fs.writeFileSync(
-      path.join(home, ".codecast", "agent-auth-origin.json"),
+      path.join(home, ".swarm", "agent-auth-origin.json"),
       JSON.stringify({
         user_id: "U",
         device_id: "D",
@@ -286,15 +282,15 @@ d("agent auth receiver (python3) against a temp HOME", () => {
 
   test("the snapshots go when codex auth is carried too; other harnesses leave them alone", () => {
     config("U");
-    fs.mkdirSync(path.join(home, ".codecast", "codex-accounts"), {
+    fs.mkdirSync(path.join(home, ".swarm", "codex-accounts"), {
       recursive: true,
     });
     run({ files: [file("~/.grok/auth.json", "{}")] });
-    expect(fs.existsSync(path.join(home, ".codecast", "codex-accounts"))).toBe(
+    expect(fs.existsSync(path.join(home, ".swarm", "codex-accounts"))).toBe(
       true,
     );
     run({ files: [file("~/.codex/auth.json", "{}", 5)] });
-    expect(fs.existsSync(path.join(home, ".codecast", "codex-accounts"))).toBe(
+    expect(fs.existsSync(path.join(home, ".swarm", "codex-accounts"))).toBe(
       false,
     );
   });
@@ -332,7 +328,7 @@ d("agent auth receiver (python3) against a temp HOME", () => {
     expect(read(".kube/config")).toBe("from-E");
     expect(read(".netrc")).toBe("new");
     // Kept files keep their owners in the stamp; the new one is this device's, and its next push replaces it.
-    expect(JSON.parse(read(".codecast/agent-auth-origin.json")).files).toEqual({
+    expect(JSON.parse(read(".swarm/agent-auth-origin.json")).files).toEqual({
       "~/.kube/config": "E",
       "~/.netrc": "D",
     });
@@ -352,7 +348,7 @@ d("agent auth receiver (python3) against a temp HOME", () => {
         last_refresh: "2026-09-07T10:00:00.500000Z",
       }),
     );
-    fs.mkdirSync(path.join(home, ".codecast", "codex-accounts"), {
+    fs.mkdirSync(path.join(home, ".swarm", "codex-accounts"), {
       recursive: true,
     });
     const older = run({
@@ -370,7 +366,7 @@ d("agent auth receiver (python3) against a temp HOME", () => {
       "host",
     );
     // A kept blob is untouched, so its snapshots are too.
-    expect(fs.existsSync(path.join(home, ".codecast", "codex-accounts"))).toBe(
+    expect(fs.existsSync(path.join(home, ".swarm", "codex-accounts"))).toBe(
       true,
     );
     const newer = run({
@@ -453,11 +449,11 @@ d("agent auth receiver (python3) against a temp HOME", () => {
       XAI_API_KEY: "xai",
     });
     expect(mode(".claude/settings.json")).toBe(0o600);
-    expect(JSON.parse(read(".codecast/mirrored-claude-env.json"))).toEqual([
+    expect(JSON.parse(read(".swarm/mirrored-claude-env.json"))).toEqual([
       "OPENROUTER_API_KEY",
       "XAI_API_KEY",
     ]);
-    expect(mode(".codecast/mirrored-claude-env.json")).toBe(0o600);
+    expect(mode(".swarm/mirrored-claude-env.json")).toBe(0o600);
     // Second run: XAI dropped on the laptop → removed here; the user's own key stays.
     const r2 = run({ claudeEnv: { OPENROUTER_API_KEY: "sk-or" } });
     expect(r2.outcome.env).toEqual(["OPENROUTER_API_KEY"]);
@@ -466,7 +462,7 @@ d("agent auth receiver (python3) against a temp HOME", () => {
       MY_OWN_API_KEY: "mine",
       OPENROUTER_API_KEY: "sk-or",
     });
-    expect(JSON.parse(read(".codecast/mirrored-claude-env.json"))).toEqual([
+    expect(JSON.parse(read(".swarm/mirrored-claude-env.json"))).toEqual([
       "OPENROUTER_API_KEY",
     ]);
     // Third run: nothing mirrored → the manifest empties, the user key remains.
@@ -476,7 +472,7 @@ d("agent auth receiver (python3) against a temp HOME", () => {
       CLAUDE_CODE_FORCE_SESSION_PERSISTENCE: "1",
       MY_OWN_API_KEY: "mine",
     });
-    expect(JSON.parse(read(".codecast/mirrored-claude-env.json"))).toEqual([]);
+    expect(JSON.parse(read(".swarm/mirrored-claude-env.json"))).toEqual([]);
   });
 
   test("a missing settings.json is created (4-space, like installStableHook); an unparseable one is left alone and reported", () => {
@@ -550,11 +546,11 @@ d("agent auth receiver (python3) against a temp HOME", () => {
     const r = run({ codexTrustPaths: ["/home/ubuntu/work/moved"] });
     expect(r.outcome.trust).toBe(1);
     expect(
-      fs.existsSync(path.join(home, ".codecast", "agent-auth-origin.json")),
+      fs.existsSync(path.join(home, ".swarm", "agent-auth-origin.json")),
     ).toBe(false);
     expect(read(".claude/settings.json")).toBe('{"env":{"A":"1"}}');
     expect(
-      fs.existsSync(path.join(home, ".codecast", "mirrored-claude-env.json")),
+      fs.existsSync(path.join(home, ".swarm", "mirrored-claude-env.json")),
     ).toBe(false);
   });
 
@@ -574,19 +570,17 @@ d("agent auth receiver (python3) against a temp HOME", () => {
     expect(fs.existsSync(path.join(home, ".codex"))).toBe(false);
     expect(fs.existsSync(path.join(home, ".claude"))).toBe(false);
     expect(
-      fs.existsSync(path.join(home, ".codecast", "agent-auth-origin.json")),
+      fs.existsSync(path.join(home, ".swarm", "agent-auth-origin.json")),
     ).toBe(false);
   });
 
   test("with no config.json user_id the stamp decides: the first pusher writes it, a different user is refused, the same user is not", () => {
     fs.writeFileSync(
-      path.join(home, ".codecast", "config.json"),
+      path.join(home, ".swarm", "config.json"),
       JSON.stringify({ auth_token: "t" }),
     );
     expect(run({ files: [file("~/.codex/auth.json", "x")] }).status).toBe(0);
-    expect(JSON.parse(read(".codecast/agent-auth-origin.json")).user_id).toBe(
-      "U",
-    );
+    expect(JSON.parse(read(".swarm/agent-auth-origin.json")).user_id).toBe("U");
     const other = run({
       origin: {
         user_id: "V",
@@ -600,7 +594,7 @@ d("agent auth receiver (python3) against a temp HOME", () => {
     expect(run({ files: [file("~/.codex/auth.json", "y")] }).status).toBe(0);
     expect(read(".codex/auth.json")).toBe("y");
     // No config.json at all: same rule.
-    fs.unlinkSync(path.join(home, ".codecast", "config.json"));
+    fs.unlinkSync(path.join(home, ".swarm", "config.json"));
     expect(
       run({
         origin: { user_id: "V", device_id: "D2", pushed_at: "z" },
@@ -611,7 +605,7 @@ d("agent auth receiver (python3) against a temp HOME", () => {
 
   test("the mirror lock: a live holder makes the receiver wait and fail closed; a dead holder's lock is broken", () => {
     config("U");
-    const lock = path.join(home, ".codecast", "mirror.lock");
+    const lock = path.join(home, ".swarm", "mirror.lock");
     fs.writeFileSync(
       lock,
       JSON.stringify({ pid: process.pid, token: "t", at: "now" }),
@@ -651,7 +645,7 @@ d("agent auth receiver (python3) against a temp HOME", () => {
     );
     expect(read(".grok/auth.json")).toBe("{}");
     expect(fs.readFileSync(path.join(dir, "real.json"), "utf-8")).toBe("{}");
-    expect(JSON.parse(read(".codecast/agent-auth-origin.json")).files).toEqual({
+    expect(JSON.parse(read(".swarm/agent-auth-origin.json")).files).toEqual({
       "~/.grok/auth.json": "D",
     });
   });
@@ -678,7 +672,7 @@ d("agent auth receiver (python3) against a temp HOME", () => {
       {
         input: JSON.stringify(full),
         encoding: "utf-8",
-        env: { ...process.env, HOME: home, CAST_MIRROR_LOCK_WAIT: "2" },
+        env: { ...process.env, HOME: home, SWARM_MIRROR_LOCK_WAIT: "2" },
         timeout: 30_000,
       },
     );
@@ -692,9 +686,7 @@ d("agent auth receiver (python3) against a temp HOME", () => {
       pushed: false,
       reason: "receiver exited 1: error:receiver:RuntimeError: boom",
     });
-    expect(fs.existsSync(path.join(home, ".codecast", "mirror.lock"))).toBe(
-      false,
-    );
+    expect(fs.existsSync(path.join(home, ".swarm", "mirror.lock"))).toBe(false);
   });
 
   test("the exact command line copyAgentAuthToRemote sends (`umask 077; python3 -c <shq(script)>`) runs the receiver", () => {
@@ -710,7 +702,7 @@ d("agent auth receiver (python3) against a temp HOME", () => {
           codexTrustPaths: [],
         }),
         encoding: "utf-8",
-        env: { ...process.env, HOME: home, CAST_MIRROR_LOCK_WAIT: "2" },
+        env: { ...process.env, HOME: home, SWARM_MIRROR_LOCK_WAIT: "2" },
         timeout: 30_000,
       },
     );

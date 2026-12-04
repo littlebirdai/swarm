@@ -87,7 +87,7 @@ describe("orgLine.sweep (L9)", () => {
 
   test("a role whose standing session was pulled to another person's machine runs there, in that session's folder", async () => {
     const { ctx, tables } = fixtures();
-    // cast pull / cast role move: the session runs under Mate now, and Mate's
+    // swarm pull / swarm role move: the session runs under Mate now, and Mate's
     // daemon recorded its own checkout. The role and anchor rows still name Host.
     Object.assign(
       tables.conversations.find((c) => c._id === STANDING)!,
@@ -318,7 +318,7 @@ describe("orgRoles.setLine (L2)", () => {
     });
     await performSetLine(ctx, HOST as any, {
       role_id: "or-1",
-      slug: "feature.cast",
+      slug: "feature.swarm",
       human_decision: "yes",
     });
     expect(tables.org_role_history).toHaveLength(0);
@@ -345,7 +345,7 @@ describe("orgRoles.setLine (L2)", () => {
       }),
     ).rejects.toThrow(/slug/);
     expect(() => normalizeLineSlug("")).toThrow();
-    expect(normalizeLineSlug(" Line.cast ")).toBe("line");
+    expect(normalizeLineSlug(" Line.swarm ")).toBe("line");
     expect(lineSlugOf({})).toBe("line");
     expect(lineSlugOf({ line_workflow_slug: "feature" })).toBe("feature");
   });

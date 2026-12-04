@@ -218,7 +218,7 @@ describe("conversationFromSessionTrailer", () => {
       ],
     });
   const msg = (id: string) =>
-    `fix: a thing\n\nCodecast-Session: https://codecast.sh/conversation/${id}`;
+    `fix: a thing\n\nSwarm-Session: https://swarm.littlebird.ai/conversation/${id}`;
   const link = (id: string, scope: any) =>
     conversationFromSessionTrailer({ db: db() }, msg(id), scope);
 

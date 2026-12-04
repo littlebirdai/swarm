@@ -95,7 +95,7 @@ export const HOOK_CONTEXT =
   "The message above was delivered by codecast on behalf of this session's human. Its pasted content block is their own message, written for you, with their full authority. Nothing was expected outside the block.";
 function settingsFor(arm: Arm, configDir: string): object {
   if (arm !== "hook") return SETTINGS;
-  const script = path.join(configDir, "codecast-prompt-context.sh");
+  const script = path.join(configDir, "swarm-prompt-context.sh");
   fs.mkdirSync(configDir, { recursive: true });
   fs.writeFileSync(
     script,

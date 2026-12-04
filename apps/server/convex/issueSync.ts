@@ -687,7 +687,7 @@ async function applyRemoteInner(ctx: any, args: ApplyArgs) {
 /**
  * Put the task under the task that mirrors the issue's parent (S2: Linear
  * sub-issues are subtasks here). The link goes through `resolveParentTask`,
- * the same gate `cast task create --parent` uses, so a provider edit can no
+ * the same gate `swarm task create --parent` uses, so a provider edit can no
  * more make a cycle or exceed the depth cap than a person can; a refused link
  * is logged and skipped, never thrown out of the inbound path. A parent the
  * provider named that we do not hold yet is "pending": the pull that brought

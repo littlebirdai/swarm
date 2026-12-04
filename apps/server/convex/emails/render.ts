@@ -19,9 +19,9 @@ export type { EmailBlock, EmailDef, RenderedEmail } from "@platform/email";
 
 export const BRAND = {
   name: "Codecast",
-  url: "https://codecast.sh",
+  url: "https://swarm.littlebird.ai",
   tagline: "Mission control for your coding agents",
-  supportEmail: "support@codecast.sh",
+  supportEmail: "support@swarm.littlebird.ai",
 } as const satisfies Brand;
 
 /** The renderer bound to codecast's brand. Templates call this, never the raw one. */

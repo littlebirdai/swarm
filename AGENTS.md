@@ -46,9 +46,9 @@ A new copy from the canonical repository will overwrite the changes that Swarm m
 
 ## Typechecking
 
-Typecheck with `cast check`; never run `tsc --noEmit` yourself. This tree's programs are listed in `.codecast/check.toml`: `cli`, `cli-tests`, `cli-e2e`, `web`, `web-mount`, `convex-schema`, `convex`, `convex-tests`, `mobile`, `sim`, `evals`, `playground`, `packages` and `relay`. `cast check` runs all 14, and `cast check web` runs one. To check one library, pass its directory: `cast check packages/edge-client` builds a small program of about 0.5 GB, while `cast check packages` builds all libraries at about 1.3 GB. A fresh `tsc` for each session builds the same program again every time: thirty of them across two repos on 2026-09-17 put this machine into swap and stalled everything on it, Chrome's extension included. Run test files directly (`bun test <file>`), and keep whole suite runs rare, because they are the other load the machine cannot absorb in parallel. `cast install check` adds the full command reference to your global instructions.
+Typecheck with `swarm check`; never run `tsc --noEmit` yourself. This tree's programs are listed in `.swarm/check.toml`: `cli`, `cli-tests`, `cli-e2e`, `web`, `web-mount`, `convex-schema`, `convex`, `convex-tests`, `mobile`, `sim`, `evals`, `playground`, `packages` and `relay`. `swarm check` runs all 14, and `swarm check web` runs one. To check one library, pass its directory: `swarm check packages/edge-client` builds a small program of about 0.5 GB, while `swarm check packages` builds all libraries at about 1.3 GB. A fresh `tsc` for each session builds the same program again every time: thirty of them across two repos on 2026-09-17 put this machine into swap and stalled everything on it, Chrome's extension included. Run test files directly (`bun test <file>`), and keep whole suite runs rare, because they are the other load the machine cannot absorb in parallel. `swarm install check` adds the full command reference to your global instructions.
 
-A watcher built while other sessions were editing several packages keeps checking the half-written tree it first saw: it reports "has no exported member 'X'" for exports present on disk (once 9 errors in `cli` and 25 in `mobile` while `convex` was clean on the same files). When a check is red with errors nobody wrote, confirm the code on disk, then run `cast check <project> --fresh` before changing anything.
+A watcher built while other sessions were editing several packages keeps checking the half-written tree it first saw: it reports "has no exported member 'X'" for exports present on disk (once 9 errors in `cli` and 25 in `mobile` while `convex` was clean on the same files). When a check is red with errors nobody wrote, confirm the code on disk, then run `swarm check <project> --fresh` before changing anything.
 
 ## Effect 4
 
@@ -333,7 +333,7 @@ Raw `setState` writes to `currentSessionId`/`pendingNavigateId` are reverted by 
 Typing in the composer stays as cheap as typing in a bare text field, with the
 cache a busy account holds (thousands of sessions). `apps/web/scripts/typing-guard.sh`
 holds the budget and runs before every ship that touches web, shared or platform
-code (`.codecast/workspace.toml`) and in CI: a keystroke into a box with text
+code (`.swarm/workspace.toml`) and in CI: a keystroke into a box with text
 commits React once, writes nothing to the store, changes nothing in the DOM
 tree and reads no layout. React rewrites a controlled textarea's text node on
 every change, and on a page of `:has()` rules that re-styles the page (60 ms a

@@ -33,7 +33,7 @@ export type ScratchTree = {
 
 const LOCK_POLL_MS = 2000;
 const SCRATCH_PREFIX = "merge-scratch-";
-/** Older than any Merge station may run (change.cast gives it 3600s, and a deploy it started may outlive it): a
+/** Older than any Merge station may run (change.swarm gives it 3600s, and a deploy it started may outlive it): a
  *  scratch tree this old has no step running in it, so the sweep may remove it. */
 export const SCRATCH_STALE_MS = 3 * 3_600_000;
 /** How long a step gets to stop after SIGTERM before its tree is left for the sweep instead. */
@@ -443,7 +443,7 @@ export async function shutDown(
   }
 }
 
-/** A worktree acquired the way a run's is (`cast ws`), marked as the station's own, without its setup until `setup`
+/** A worktree acquired the way a run's is (`swarm ws`), marked as the station's own, without its setup until `setup`
  *  asks for it. Released on SIGTERM or SIGINT once its step has stopped; a SIGKILL leaves it to the sweep. */
 export async function acquiredTree(
   repo: string,

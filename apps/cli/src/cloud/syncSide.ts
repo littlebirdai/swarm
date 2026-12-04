@@ -6,7 +6,7 @@
  * What travels is the whole working folder: tracked, untracked AND gitignored
  * files (a `.env`, a local config), because both machines are the person's
  * own. Only what is wrong to copy stays behind, each for a reason the person
- * can see in `cast sync status`:
+ * can see in `swarm sync status`:
  *
  *   rebuilt   dependency and build folders (node_modules, .venv, target, …),
  *             which the host's own install rebuilds for its own platform
@@ -33,7 +33,7 @@
  * function of `require`, the child process module and the request): in
  * process here, through `bun -e` on the host. In process its spawns go through
  * proc.ts like every other spawn in this process; the host has no proc.ts, so
- * its boot hands over the builtin. A host runs whatever cast version it has,
+ * its boot hands over the builtin. A host runs whatever swarm version it has,
  * so shipping the program with each request keeps the two sides in step
  * without an update.
  */
@@ -60,7 +60,7 @@ import {
 
 /**
  * What every command the laptop runs on a host starts with: a non-interactive
- * ssh shell reads no profile, so bun, cast and (on a Mac host) Homebrew's
+ * ssh shell reads no profile, so bun, swarm and (on a Mac host) Homebrew's
  * tools are on PATH only if the command puts them there. Spelled once here.
  */
 export const HOST_PATH_EXPORT =
@@ -105,9 +105,9 @@ export const SYNC_REBUILT_DIRS: readonly string[] = [
  * checkout of its own, and a local Convex backend's database.
  */
 export const SYNC_MACHINE_DIRS: readonly string[] = [
-  ".codecast/workspaces",
-  ".codecast/worktrees",
-  ".codecast/logs",
+  ".swarm/workspaces",
+  ".swarm/worktrees",
+  ".swarm/logs",
   ".claude/worktrees",
   ".conductor",
   ".convex/local",
@@ -259,8 +259,8 @@ async function snapshotOnce(commit, ref) {
       if (inRebuilt && !lifted && !alwaysInside(r)) { if (!indexed.has(r)) skipped.push({ path: e.isDirectory() ? r + "/" : r, reason: "rebuilt" }); continue; }
       if (!lifted && matches(never, r)) { if (!indexed.has(r)) skipped.push({ path: e.isDirectory() ? r + "/" : r, reason: "never" }); continue; }
       if (e.isDirectory() && !lifted && AGENT_ROOTS.has(e.name)) { silent.push(r); continue; }
-      // Left to the home mirror, except under .codecast/, which the mirror treats as codecast's own and never carries: those travel here.
-      if (!e.isDirectory() && !lifted && !indexed.has(r) && !r.startsWith(".codecast/") && (INSTRUCTION_RE.test(e.name) || e.name === ".mcp.json")) { silent.push(r); continue; }
+      // Left to the home mirror, except under .swarm/, which the mirror treats as codecast's own and never carries: those travel here.
+      if (!e.isDirectory() && !lifted && !indexed.has(r) && !r.startsWith(".swarm/") && (INSTRUCTION_RE.test(e.name) || e.name === ".mcp.json")) { silent.push(r); continue; }
       if (e.isDirectory()) {
         // A Python virtualenv under any name (env/, .env-py/) is rebuilt like .venv.
         const rebuilt = !lifted && (REBUILT.has(e.name) || /^dist-/.test(e.name) || fs.existsSync(path.join(cwd, r, "pyvenv.cfg")));
@@ -299,7 +299,7 @@ async function snapshotOnce(commit, ref) {
     const kept = untracked.filter((f) => !f.drop);
     return { tree: "", head, branch, skipped: skipped.slice(0, req.skippedLimit || 200), skippedCount: skipped.length, untrackedCount: kept.length, untrackedBytes: kept.reduce((n, f) => n + f.bytes, 0), ...(req.agentPaths ? { agentPaths: silent } : {}) };
   }
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "codecast-sync-"));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "swarm-sync-"));
   try {
     const idx = path.join(tmp, "index");
     // The real index carries the stat cache, so unchanged tracked files are not
@@ -330,7 +330,7 @@ async function snapshotOnce(commit, ref) {
     if (commit) {
       const date = (await out(["log", "-1", "--format=%cI", head])) || "1970-01-01T00:00:00Z";
       const id = { GIT_AUTHOR_NAME: "codecast", GIT_AUTHOR_EMAIL: "codecast@localhost", GIT_COMMITTER_NAME: "codecast", GIT_COMMITTER_EMAIL: "codecast@localhost", GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date };
-      res.sha = await out(["commit-tree", tree, "-p", head, "-m", "codecast wip snapshot", "-m", "codecast-branch: " + branch], { env: id });
+      res.sha = await out(["commit-tree", tree, "-p", head, "-m", "codecast wip snapshot", "-m", "swarm-branch: " + branch], { env: id });
       if (ref) await git(["update-ref", ref, res.sha]);
     }
     return res;

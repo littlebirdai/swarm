@@ -135,7 +135,7 @@ describe("describeProvenance", () => {
   });
 });
 
-// The reminder that rides along with `cast task done` / `start` / `plan
+// The reminder that rides along with `swarm task done` / `start` / `plan
 // comment`. It must stay silent unless there is a state AND the thread has run
 // past it — a nudge on a fresh state trains the agent to ignore the channel.
 describe("staleStateNotice", () => {
@@ -173,7 +173,7 @@ describe("staleStateNotice", () => {
       now,
     );
     expect(notice).toContain("300 messages old");
-    expect(notice).toContain("cast state");
+    expect(notice).toContain("swarm state");
   });
 
   test("a row with no write-time count falls back to age, never a made-up gap", () => {

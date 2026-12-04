@@ -536,7 +536,7 @@ export type InboxSession = {
   stable_exclude?: string[];
   message_count: number;
   idle_summary?: string;
-  // The agent's pinned "where this thread stands" line (`cast state`), with the
+  // The agent's pinned "where this thread stands" line (`swarm state`), with the
   // clock and message_count from when it was written. The card renders its
   // headline in place of idle_summary and dims it as the gap grows — see
   // packages/sessions/src/threadState.
@@ -641,7 +641,7 @@ export type InboxSession = {
   // isStashHidden. Every stash write sets it, true or null.
   inbox_stash_hidden?: boolean | null;
   // The RETIRED marker — the user tore this session down. Set by every kill
-  // surface (`cast kill`, the web killSession command, applyHideTransition's
+  // surface (`swarm kill`, the web killSession command, applyHideTransition's
   // kill branch) and outranks every other state signal: a killed row is never
   // "working" and never "waiting for input", however stale its has_pending /
   // agent_status still are. Cleared only by a sanctioned revival (an explicit
@@ -698,7 +698,7 @@ export type InboxSession = {
   // The project a person put this session in; workers derive theirs
   // (store/workProjects, packages/sessions/src/sessionProject).
   project_id?: string | null;
-  // The handoff pair (`cast handoff --to`, handoff.start): where a child came
+  // The handoff pair (`swarm handoff --to`, handoff.start): where a child came
   // from and where a source continued. Links only; neither marks the row a
   // subagent.
   handed_off_from_conversation_id?: string | null;
@@ -794,7 +794,7 @@ export type InboxSession = {
   subagent_slot_device?: string | null;
   subagent_caps?: SubagentCaps | null;
   merge_back?: MergeBackStatus | null;
-  // The page an agent offered as a pane (`cast browser pane <url>`). The card
+  // The page an agent offered as a pane (`swarm browser pane <url>`). The card
   // wears a small glyph while the offer is unhandled; opening or dismissing it
   // stamps opened_at. See lib/browserPaneOffer.
   browser_pane_offer?: BrowserPaneOffer | null;
@@ -2401,7 +2401,7 @@ function createInboxStore() {
 const hotSwapCapable =
   process.env.NODE_ENV !== "production" && typeof document !== "undefined";
 const survivingInboxStore: ReturnType<typeof createInboxStore> | undefined =
-  hotSwapCapable ? (globalThis as any).__codecastInboxStore : undefined;
+  hotSwapCapable ? (globalThis as any).__swarmInboxStore : undefined;
 
 export const useInboxStore = survivingInboxStore ?? createInboxStore();
 
@@ -2420,7 +2420,7 @@ bindUndoStore({
 if (survivingInboxStore) {
   (survivingInboxStore.getState() as any)._hotReplaceConfig?.(inboxStoreConfig);
 } else if (hotSwapCapable) {
-  (globalThis as any).__codecastInboxStore = useInboxStore;
+  (globalThis as any).__swarmInboxStore = useInboxStore;
 }
 
 function cloneInitialValue<T>(value: T): T {
@@ -2517,7 +2517,7 @@ export const store = new Proxy({} as StoreProxy, {
 // navigation via __inboxStore.getState().requestNavigate(id, { scrollToMessageId })
 // — raw setState writes to the view fields are reverted by the middleware's
 // view guard; see viewNav.ts and __navLog()). Prod is where agents verify
-// (`cast app` reads this handle on codecast.sh) and where live incidents get
+// (`swarm app` reads this handle on swarm.littlebird.ai) and where live incidents get
 // debugged; hiding it protected nothing, since devtools reach the store
 // through React internals anyway. The window check is the only gate: this
 // module is shared with the Expo app.

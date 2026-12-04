@@ -7,7 +7,7 @@ import { reapTargets, type ProcRow } from "./processTable.js";
 import type { ProcessInfo } from "./resourceMonitor.js";
 
 // One machine, two moments. While the agent (claude, 300) lived, its tool shell
-// (400) ran in a session of its own, and a `cast check` (500) it ran started a
+// (400) ran in a session of its own, and a `swarm check` (500) it ran started a
 // shared tsc watcher (600) the same way. Then claude restarted in its pane: the
 // shell and the watcher are both orphans now, and only the shell is its work.
 const T0 = Date.parse("Fri Oct  9 10:00:00 2026");
@@ -49,7 +49,7 @@ const before = new Map(
   [
     info(200, 1, 200, "??", at(0), "tmux"),
     info(250, 200, 250, "ttys066", at(1), "-bash"),
-    info(300, 250, 300, "ttys066", at(2), "/Users/x/.codecast/bin/claude"),
+    info(300, 250, 300, "ttys066", at(2), "/Users/x/.swarm/bin/claude"),
     info(400, 300, 400, "??", at(60), "/bin/bash"),
     info(450, 400, 400, "??", at(61), "tail"),
     info(500, 400, 400, "??", at(62), "bun"),
@@ -67,7 +67,7 @@ describe("ProcessLineage + reapTargets", () => {
   const after: ProcRow[] = [
     row(200, 1, 200, at(0), "tmux"),
     row(250, 200, 250, at(1), "-bash"),
-    row(310, 250, 310, at(3000), "/Users/x/.codecast/bin/claude"),
+    row(310, 250, 310, at(3000), "/Users/x/.swarm/bin/claude"),
     row(
       400,
       1,
@@ -76,7 +76,7 @@ describe("ProcessLineage + reapTargets", () => {
       "/bin/bash -c source ~/.claude/shell-snapshots/x.sh",
     ),
     row(450, 400, 400, at(61), "tail -f log"),
-    row(600, 1, 600, at(63), "bun cast check-watch"),
+    row(600, 1, 600, at(63), "bun swarm check-watch"),
   ];
   const kill = (procs: ProcRow[], roots: number[], selfPid = 99999) =>
     reapTargets(procs, roots, {
@@ -163,7 +163,7 @@ describe("a group outlives the members the lineage saw", () => {
     [
       info(200, 1, 200, "??", at(0), "tmux"),
       info(250, 200, 250, "ttys066", at(1), "-bash"),
-      info(300, 250, 300, "ttys066", at(2), "/Users/x/.codecast/bin/claude"),
+      info(300, 250, 300, "ttys066", at(2), "/Users/x/.swarm/bin/claude"),
       info(400, 300, 400, "??", at(60), "/bin/bash"),
       info(410, 400, 400, "??", at(61), "npm"),
     ].map((p) => [p.pid, p]),
@@ -240,7 +240,7 @@ describe("terminals", () => {
     ttyRow(200, 1, 200, "??", "tmux"),
     ttyRow(250, 200, 250, "16/66", "-bash"),
     ttyRow(260, 1, 255, "16/66", "next-server"), // leader 255 gone
-    ttyRow(270, 1, 270, "??", "bun cast check-watch"), // setsid: no terminal
+    ttyRow(270, 1, 270, "??", "bun swarm check-watch"), // setsid: no terminal
     ttyRow(280, 1, 280, "16/67", "another pane's job"),
   ];
 

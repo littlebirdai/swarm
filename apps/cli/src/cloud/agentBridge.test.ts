@@ -66,14 +66,14 @@ describe("agentBridgeArgs — one dedicated forwarding connection", () => {
       AGENT_BRIDGE_REMOTE.startsWith('[ -S "$SSH_AUTH_SOCK" ] || exit 3; '),
     ).toBe(true);
     expect(AGENT_BRIDGE_REMOTE).toContain(
-      'ln -sfn "$SSH_AUTH_SOCK" ~/.codecast/ssh-agent.sock',
+      'ln -sfn "$SSH_AUTH_SOCK" ~/.swarm/ssh-agent.sock',
     );
     expect(AGENT_BRIDGE_REMOTE).toContain(
       `(exec -a ${AGENT_BRIDGE_ARGV0} cat >/dev/null)`,
     );
-    expect(
-      AGENT_BRIDGE_REMOTE.endsWith("rm -f ~/.codecast/ssh-agent.sock"),
-    ).toBe(true);
+    expect(AGENT_BRIDGE_REMOTE.endsWith("rm -f ~/.swarm/ssh-agent.sock")).toBe(
+      true,
+    );
     expect(AGENT_BRIDGE_ARGV0).toBe("cast-agent-bridge");
     // No sleeper that survives a disconnect.
     expect(AGENT_BRIDGE_REMOTE).not.toContain("sleep");
@@ -160,11 +160,11 @@ describe("hostAgentSocketEnv — the launch-prefix token on the host", () => {
   beforeEach(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "cast-bridge-"));
     server = null;
-    saved = process.env.CODECAST_REMOTE_DEVICE;
+    saved = process.env.SWARM_REMOTE_DEVICE;
   });
   afterEach(async () => {
-    if (saved === undefined) delete process.env.CODECAST_REMOTE_DEVICE;
-    else process.env.CODECAST_REMOTE_DEVICE = saved;
+    if (saved === undefined) delete process.env.SWARM_REMOTE_DEVICE;
+    else process.env.SWARM_REMOTE_DEVICE = saved;
     if (server) await new Promise<void>((r) => server!.close(() => r()));
     fs.rmSync(dir, { recursive: true, force: true });
   });
@@ -174,15 +174,15 @@ describe("hostAgentSocketEnv — the launch-prefix token on the host", () => {
     return new Promise((r) => server!.listen(sockPath, () => r()));
   }
 
-  test("'' unless CODECAST_REMOTE_DEVICE=1 and the symlink resolves to a live socket; '' for a dangling symlink; the default path is ~/.codecast/ssh-agent.sock", async () => {
+  test("'' unless SWARM_REMOTE_DEVICE=1 and the symlink resolves to a live socket; '' for a dangling symlink; the default path is ~/.swarm/ssh-agent.sock", async () => {
     // The bridge leaves a SYMLINK to sshd's forwarded socket — stat must follow it.
     const real = path.join(dir, "agent.sock");
     const link = path.join(dir, "ssh-agent.sock");
     await listen(real);
     fs.symlinkSync(real, link);
-    delete process.env.CODECAST_REMOTE_DEVICE;
+    delete process.env.SWARM_REMOTE_DEVICE;
     expect(hostAgentSocketEnv(link)).toBe("");
-    process.env.CODECAST_REMOTE_DEVICE = "1";
+    process.env.SWARM_REMOTE_DEVICE = "1";
     expect(hostAgentSocketEnv(link)).toBe(`SSH_AUTH_SOCK='${link}'`);
     expect(hostAgentSocketEnv(real)).toBe(`SSH_AUTH_SOCK='${real}'`);
     // Dangling (the bridge closed and sshd removed its socket): nothing exported.
@@ -195,7 +195,7 @@ describe("hostAgentSocketEnv — the launch-prefix token on the host", () => {
     fs.writeFileSync(path.join(dir, "file"), "");
     expect(hostAgentSocketEnv(path.join(dir, "file"))).toBe("");
     expect(HOST_AGENT_SOCK).toBe(
-      path.join(os.homedir(), ".codecast", "ssh-agent.sock"),
+      path.join(os.homedir(), ".swarm", "ssh-agent.sock"),
     );
   });
 });

@@ -7,7 +7,7 @@
  *   - Watch the repo's lockfile, HEAD and the create-demand file. On any
  *     change, call maintainPool() immediately, so a stale slot is replaced
  *     without waiting out the timer AND a create in another process (a
- *     `cast ws acquire`, a `cast spawn --isolated` served by this daemon)
+ *     `swarm ws acquire`, a `swarm spawn --isolated` served by this daemon)
  *     re-arms the slot it just consumed.
  *
  * The target size is not fixed: unless the caller pins one, every tick asks

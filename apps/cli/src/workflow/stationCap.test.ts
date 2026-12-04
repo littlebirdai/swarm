@@ -9,7 +9,7 @@ import * as path from "path";
 import * as os from "os";
 import { parseWorkflowSource } from "./parser.js";
 import { runWorkflow, waitForStationPlace, type RunOptions } from "./runner.js";
-import { isolateCodecastDirEachTest } from "../test-helpers/codecastDir.js";
+import { isolateCodecastDirEachTest } from "../test-helpers/swarmDir.js";
 isolateCodecastDirEachTest("cast-wf-state-");
 
 const graph = parseWorkflowSource(`digraph line {
@@ -90,9 +90,9 @@ describe("workflow/runner (a station with a cap on runs at once)", () => {
   });
 
   test("the run asks for its place before the station reports it started, and only at the capped station", async () => {
-    fs.mkdirSync(path.join(tmpDir, ".codecast"), { recursive: true });
+    fs.mkdirSync(path.join(tmpDir, ".swarm"), { recursive: true });
     fs.writeFileSync(
-      path.join(tmpDir, ".codecast/line.toml"),
+      path.join(tmpDir, ".swarm/line.toml"),
       "[line.caps.stations]\neval = 2\n",
     );
     answers = [
@@ -115,11 +115,11 @@ describe("workflow/runner (a station with a cap on runs at once)", () => {
   });
 
   // At 07:08 UTC Nov 5 Eval held 6 runs and Prove 8 under caps of 4: every run over the cap had been resumed straight
-  // into its station (cast workflow resume, a queued resume) and held no place.
+  // into its station (swarm workflow resume, a queued resume) and held no place.
   test("a run resumed at a capped station asks for its place before the station starts", async () => {
-    fs.mkdirSync(path.join(tmpDir, ".codecast"), { recursive: true });
+    fs.mkdirSync(path.join(tmpDir, ".swarm"), { recursive: true });
     fs.writeFileSync(
-      path.join(tmpDir, ".codecast/line.toml"),
+      path.join(tmpDir, ".swarm/line.toml"),
       "[line.caps.stations]\neval = 2\n",
     );
     answers = [

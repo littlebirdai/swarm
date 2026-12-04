@@ -178,7 +178,7 @@ export async function libraryVersionOf(
 /**
  * The version a run starting now executes. A library flow's: its current
  * version (flowVersions.ts runFlowVersions). Otherwise the one its push named,
- * when it is a version of the run's own row (`cast workflow run` pushes, then
+ * when it is a version of the run's own row (`swarm workflow run` pushes, then
  * creates, and another checkout's push may land between), else the one the
  * row stands at (workflows.version_id), else, for a row from before that, its
  * newest.

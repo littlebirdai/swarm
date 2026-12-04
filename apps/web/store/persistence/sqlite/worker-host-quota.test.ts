@@ -61,7 +61,7 @@ test("a peer disk-full write retries once and announces the published epoch", as
   try {
     expect(await host.start()).toBe(true);
     full = true;
-    channels.get("codecast-sqlite-channel:v116:a1:g1:to:worker")?.({
+    channels.get("swarm-sqlite-channel:v116:a1:g1:to:worker")?.({
       type: "request",
       id: "request",
       replyTo: "peer",

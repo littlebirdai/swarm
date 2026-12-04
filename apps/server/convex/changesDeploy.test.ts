@@ -5,7 +5,7 @@ import { processPushEvent } from "./githubWebhooks";
 import { markDeploy } from "./changesDeploy";
 
 // Release and deploy signals for the Changes page (spec 7.3): a version tag
-// push becomes a `release` event and `cast ship mark` a `deploy` event, both
+// push becomes a `release` event and `swarm ship mark` a `deploy` event, both
 // on the repository's team.
 
 const TEAM = "team_1" as any;

@@ -64,7 +64,7 @@ describe("parseUnwrappedSessionReport", () => {
 describe("a role notice from before the session envelope", () => {
   test("a decision notice and a task hand-off are codecast's, not the host's words", () => {
     for (const body of [
-      "decision sd-316 from a session under you: Step 6 of the approved tool cuts?\nRead it with `cast decide show sd-316`.",
+      "decision sd-316 from a session under you: Step 6 of the approved tool cuts?\nRead it with `swarm decide show sd-316`.",
       'Ashot Petrosian assigned you ct-1204 "Rank call cards by value"',
     ]) {
       expect(parseUnwrappedSessionReport(body)).toEqual({

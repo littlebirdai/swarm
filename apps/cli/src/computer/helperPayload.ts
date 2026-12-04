@@ -5,7 +5,7 @@ import helperTar from "./helper.tar" with { type: "file" };
 import linuxHelperSource from "./linux/helper.py" with { type: "text" };
 
 /**
- * The `codecast computer.app` bundle, embedded in the CLI as a tar.
+ * The `swarm computer.app` bundle, embedded in the CLI as a tar.
  *
  * `apps/cli/scripts/build-with-native.ts` writes the signed bundle into
  * `helper.tar` for the length of a build, so bun embeds it here the same way

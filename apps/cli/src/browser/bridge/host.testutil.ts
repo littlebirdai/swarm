@@ -11,13 +11,13 @@
  * of that host, so a test can watch what reaches "Chrome" without a Chrome.
  *
  * The state file it writes is a real one, so the helper first points
- * CODECAST_DIR at a temp directory and restores it in `close()`. Without that
- * it overwrites the human's ~/.codecast/browser/bridge.json with the test
+ * SWARM_DIR at a temp directory and restores it in `close()`. Without that
+ * it overwrites the human's ~/.swarm/browser/bridge.json with the test
  * token, which unpairs their Chrome extension for good (ct-49576).
  */
 
 import { WebSocket } from "ws";
-import { isolateCodecastDir } from "../../test-helpers/codecastDir.js";
+import { isolateCodecastDir } from "../../test-helpers/swarmDir.js";
 import { freePort } from "../instance.js";
 import { startBridgeHost, writeBridgeState, type RunningHost } from "./host.js";
 import {

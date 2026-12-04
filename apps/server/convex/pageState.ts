@@ -11,9 +11,9 @@
 // comments use (artifacts.pageAdmission).
 //
 // Sessions take part too. Every write fires the trigger event page_state for
-// the page, so a session that ran `cast publish watch <page>` wakes with what
+// the page, so a session that ran `swarm publish watch <page>` wakes with what
 // changed (coalesced, lib/triggerMatch), and its own writes through
-// `cast publish state` are stamped with the session and never wake it back.
+// `swarm publish state` are stamped with the session and never wake it back.
 // A session reads and writes as its user would in the app (accountAdmission).
 
 import { v } from "convex/values";
@@ -646,7 +646,7 @@ export const write = mutation({
   },
 });
 
-// ── sessions: `cast publish state` and `cast publish watch` ──
+// ── sessions: `swarm publish state` and `swarm publish watch` ──
 
 /**
  * A page an account names from the CLI: by slug or page URL (any page the
@@ -678,7 +678,7 @@ async function pageFor(
       .first());
   if (!artifact)
     return {
-      error: `No page matches "${target}" (cast publish ls lists yours)`,
+      error: `No page matches "${target}" (swarm publish ls lists yours)`,
     };
   const admission = await accountAdmission(ctx, artifact, userId);
   if (admission.blocked)
@@ -724,7 +724,7 @@ export async function watchedPageFilter(
   if ("error" in page) throw new Error(page.error);
   if (!page.collections.length)
     throw new Error(
-      `${page.artifact.slug} declares no state to watch (cast guide publish, Pages as apps)`,
+      `${page.artifact.slug} declares no state to watch (swarm guide publish, Pages as apps)`,
     );
   const readable = page.collections
     .filter((c) => canRead(page.admission, c))
@@ -749,7 +749,7 @@ export async function watchedPageFilter(
   };
 }
 
-/** The calling session's conversation, when the CLI names one of the caller's own: by conversation id (CODECAST_CONVERSATION_ID) or session uuid. */
+/** The calling session's conversation, when the CLI names one of the caller's own: by conversation id (SWARM_CONVERSATION_ID) or session uuid. */
 async function ownSession(
   ctx: { db: QueryCtx["db"] },
   userId: Id<"users">,
@@ -810,7 +810,7 @@ export const accountRead = internalQuery({
       return {
         error: `${page.artifact.slug} declares no state collection "${args.collection}"`,
       };
-    // This account's own watches, by trigger, so `cast trigger cancel` can stop one.
+    // This account's own watches, by trigger, so `swarm trigger cancel` can stop one.
     const watches = [];
     for (const t of await pageWatchers(ctx, page.artifact._id)) {
       if (t.user_id !== args.user) continue;
@@ -883,7 +883,7 @@ export const accountWrite = internalMutation({
   },
 });
 
-/** `cast publish state <target> [collection]`, with --set/--insert/--patch/--delete/--clear for one write first. */
+/** `swarm publish state <target> [collection]`, with --set/--insert/--patch/--delete/--clear for one write first. */
 export const forCli = action({
   args: {
     api_token: v.string(),

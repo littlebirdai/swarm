@@ -437,7 +437,7 @@ export function ensureRemoteRepo(
     return;
   }
   // Bundle everything reachable; scp; clone on the remote.
-  const bundle = path.join(os.tmpdir(), `codecast-bundle-${Date.now()}.bundle`);
+  const bundle = path.join(os.tmpdir(), `swarm-bundle-${Date.now()}.bundle`);
   git(localCwd, ["bundle", "create", bundle, "--all"]);
   const remoteBundle = `/tmp/${path.basename(bundle)}`;
   execFileSync(
@@ -547,17 +547,14 @@ function repairRemoteOrigin(
  * (verifyRemoteSync unfolds it; the way home starts from it).
  *
  * Must never run against a main checkout a shared cloud session holds on a
- * branch of its own. The callers check (cast remote move's fetchRootOccupant
+ * branch of its own. The callers check (swarm remote move's fetchRootOccupant
  * pre-flight; devices.performMoveSessionToDevice authoritatively).
  */
 export const LANDED_REF = "refs/codecast/landed";
 /** Where a move parks this folder's snapshot, and then the merged commit, for the host to read. */
 const INCOMING_REF = "refs/codecast/incoming";
 /** The rules a host keeps in a checkout's exclude list: where its workspaces and worktrees live inside the checkout. */
-export const HOST_EXCLUDES = [
-  "/.codecast/workspaces/",
-  "/.codecast/worktrees/",
-];
+export const HOST_EXCLUDES = ["/.swarm/workspaces/", "/.swarm/worktrees/"];
 /** Where the host parks a snapshot of its own tree for the laptop to merge against. */
 const HOST_TREE_REF = "refs/codecast/host-tree";
 
@@ -950,7 +947,7 @@ function remoteBackRef(branch: string): string {
  *
  * The remote used to `git add -A && git commit` its uncommitted work onto its
  * branch, which we then fast-forwarded into — so bringing a session home left a
- * "codecast-remote: wip snapshot" commit on YOUR branch and turned the agent's
+ * "swarm-remote: wip snapshot" commit on YOUR branch and turned the agent's
  * uncommitted work into a commit you never made (ct-39063). Now the remote builds
  * a dangling snapshot instead (same recipe as createWipSnapshot, in shell, since
  * the remote runs its own codecast version and can't call ours), and we replay it
@@ -1208,7 +1205,7 @@ function providerKeysPushArgs(host: RemoteHost): string[] {
   return [
     ...sshBase(host),
     sshDestination(host),
-    `${SHARED_HOST_PUSH_GUARD}${replaceFromStdin("~/.codecast", "provider-keys.json")}`,
+    `${SHARED_HOST_PUSH_GUARD}${replaceFromStdin("~/.swarm", "provider-keys.json")}`,
   ];
 }
 
@@ -1233,7 +1230,7 @@ export async function copyProviderKeysToRemoteAsync(
       ? [
           ...sshBase(host),
           sshDestination(host),
-          "rm -f ~/.codecast/provider-keys.json",
+          "rm -f ~/.swarm/provider-keys.json",
         ]
       : providerKeysPushArgs(host);
   await new Promise<void>((resolve, reject) => {
@@ -1430,7 +1427,7 @@ export async function copyAgentAuthToRemoteAsync(
 
 /**
  * A trust-only bundle for a moved session's top-level dir on the host
- * (`cast remote move`): codex on 0.153.4 trusts a worktree under a trusted
+ * (`swarm remote move`): codex on 0.153.4 trusts a worktree under a trusted
  * checkout, but a moved session's remoteCwd is its own directory under
  * ~/work, so it needs its own `[projects."…"]` table. No files, no env, no
  * stamp. Needs this laptop's login for the receiver's identity check.
@@ -1449,7 +1446,7 @@ export function ensureRemoteCodexTrust(
     return {
       pushed: false,
       kept: [],
-      reason: "not logged in on this laptop — cast login",
+      reason: "not logged in on this laptop — swarm login",
     };
   return copyAgentAuthToRemote(host, trustOnlyBundle(who, [remoteCwd]));
 }
@@ -1480,7 +1477,7 @@ export interface SyncVerification {
  *
  * `expectedHead` is what the push actually sent. Pass it whenever a snapshot was
  * pushed: the remote then sits at the snapshot's parent with the snapshot's tree
- * uncommitted in its folder. Omitted (e.g. `cast remote back`), it falls back to
+ * uncommitted in its folder. Omitted (e.g. `swarm remote back`), it falls back to
  * the local tip and a clean remote tree.
  */
 export function verifyRemoteSync(
@@ -1972,7 +1969,7 @@ export async function pullSession(
 
 /**
  * Copy gitignored files git won't carry (.env family, credentials) into the
- * remote worktree. The file list is the same one `cast ws acquire` uses —
+ * remote worktree. The file list is the same one `swarm ws acquire` uses —
  * the resolved workspace manifest's setup.copy (detection + workspace.toml +
  * .wt-setup-files) — so a project that declares extra secrets for local
  * worktrees automatically gets them on the remote too. Falls back to the .env
@@ -2186,7 +2183,7 @@ export async function performMoveToRemote(
   host: RemoteHost,
   sessionId: string,
 ): Promise<MoveResult> {
-  // A host behind this laptop's cast refuses the move before anything moves
+  // A host behind this laptop's swarm refuses the move before anything moves
   // (cloud/prepare.ts readyHostCast); readyHostHome below checks again.
   const { readyHostCast } = await import("../cloud/prepare.js");
   await readyHostCast(host, host.address, (m) => console.error(`  ${m}`));
@@ -2227,6 +2224,6 @@ export function remotePrompt(
 ): string {
   return ssh(
     host,
-    `export PATH="$HOME/.local/bin:$PATH"; cd ${shq(remoteCwd)} && cast exec --agent claude --resume ${shq(sessionId)} --output-format json -- ${shq(prompt)} </dev/null`,
+    `export PATH="$HOME/.local/bin:$PATH"; cd ${shq(remoteCwd)} && swarm exec --agent claude --resume ${shq(sessionId)} --output-format json -- ${shq(prompt)} </dev/null`,
   );
 }

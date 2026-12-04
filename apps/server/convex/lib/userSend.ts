@@ -59,7 +59,7 @@ export function isUserMessageNoise(content: string): boolean {
   if (!content) return true;
   const t = content.trim();
   if (!t) return true;
-  // Machine-delivered user-role turns — cast send session messages, inter-agent
+  // Machine-delivered user-role turns — swarm send session messages, inter-agent
   // teammate broadcasts (with or without <teammate-message> tags), scheduled-task
   // injections, team-chat anchor wakes. Agent coordination, not something the
   // human typed into this session — drop them from "what I wrote".
@@ -141,7 +141,7 @@ export function dayStartUtc(ts: number): number {
 }
 
 // `queued` says who put the message in the session's queue, when it came
-// through one: a person (the composer, `cast send` from a terminal) or a
+// through one: a person (the composer, `swarm send` from a terminal) or a
 // program acting in their name (a spawn brief, an account-switch "continue").
 // Unset for a message that arrived only in the transcript: typed at the
 // terminal, or handed to the agent as its opening prompt.

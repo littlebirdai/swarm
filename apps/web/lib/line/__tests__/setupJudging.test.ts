@@ -9,7 +9,7 @@ describe("set up judging (learning-loop.md LL4)", () => {
   test("a whole project: names it by short id and points at the pass", () => {
     const p = judgingSetupPrompt({ title: "Agent Quality", short_id: "pr-7" });
     expect(p).toContain("Set up judging for Agent Quality (pr-7)");
-    expect(p).toContain("`cast line judging --project pr-7`");
+    expect(p).toContain("`swarm line judging --project pr-7`");
     expect(p).toContain("bring one card");
     expect(p).not.toContain("--judge");
   });

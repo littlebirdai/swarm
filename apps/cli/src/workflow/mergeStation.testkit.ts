@@ -317,8 +317,8 @@ export function setup(
   /** A line profile whose before-merge step `name` deploys api/**, sending the deploy target `backend`. */
   const profile = (run: string, name = "convex") =>
     onMain({
-      ".codecast/workspace.toml": `[[ship.deploy]]\nname = "${name}"\nwhen = ["api/**"]\nrun = ${JSON.stringify(run)}\nstage = "before_push"\n`,
-      ".codecast/deploy.toml": `[[target]]\nname = "backend"\nship = "${name}"\nlive = "marker"\npolicy = "release"\n`,
+      ".swarm/workspace.toml": `[[ship.deploy]]\nname = "${name}"\nwhen = ["api/**"]\nrun = ${JSON.stringify(run)}\nstage = "before_push"\n`,
+      ".swarm/deploy.toml": `[[target]]\nname = "backend"\nship = "${name}"\nlive = "marker"\npolicy = "release"\n`,
     });
   return {
     root,

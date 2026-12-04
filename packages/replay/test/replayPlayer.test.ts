@@ -44,7 +44,9 @@ describe("the player URL", () => {
       autoplay: true,
       remote_assets: false,
     });
-    expect(parseReplayPlayerUrl("https://replay.codecast.sh/frame")).toBeNull();
+    expect(
+      parseReplayPlayerUrl("https://replay.swarm.littlebird.ai/frame"),
+    ).toBeNull();
   });
 
   test("remote assets are a per-view opt-in, and never in frame mode", () => {
@@ -110,7 +112,7 @@ describe("messages", () => {
     ).toEqual({ source: REPLAY_HOST_SOURCE, type: "hello" });
     expect(
       isReplayPlayerMessage({
-        source: "codecast-replay-player",
+        source: "swarm-replay-player",
         type: "time",
         t_ms: 1,
         playing: true,

@@ -1,6 +1,6 @@
 {
   "asOf": "2026-10-06T12:00:00.000Z",
-  "notes": "Simulators come from the shared pool through cast sim.",
+  "notes": "Simulators come from the shared pool through swarm sim.",
   "label": {
     "want": ["cast\\s+sim\\b"],
     "avoid": ["xcrun simctl", "\\baxe\\b", "sim-acquire"]

@@ -35,7 +35,7 @@ export const castMachineTables = {
     .index("by_voucher_hash", ["voucher_hash"])
     .index("by_proxy_key_hash", ["proxy_key_hash"])
     .index("by_device", ["user_id", "device_id"]),
-  // `cast cloud` machines: a laptop's whole environment moved to a machine in
+  // `swarm cloud` machines: a laptop's whole environment moved to a machine in
   // codecast's account. The laptop reaches it over SSH with the key it sent
   // at launch, and wakes or stops it through this backend (castCloudEnv.ts),
   // since it holds no AWS keys for the account.

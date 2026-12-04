@@ -2,7 +2,7 @@
 
 // "Ask this session": side answers about the open conversation (`/btw` in the
 // composer, or this panel's own box), answered by the same read as
-// `cast read <id> --ask` and never sent to the agent. Every `msg N` citation is
+// `swarm read <id> --ask` and never sent to the agent. Every `msg N` citation is
 // a chip that jumps to that message in the transcript.
 //
 // The rows live in the store's sideAnswers collection (hooks/useSideAnswers),

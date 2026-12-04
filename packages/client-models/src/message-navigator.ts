@@ -288,11 +288,11 @@ export function formatTimeAgo(ts: number, now: number = Date.now()): string {
 }
 
 // Build the navigator rows from the complete user-message list. Machine-delivered
-// messages (cast send, teammate broadcasts, schedule triggers) list as compact
+// messages (swarm send, teammate broadcasts, schedule triggers) list as compact
 // subdued rows rather than being dropped; human rows keep their numbering
 // regardless. Bare "continue" nudges bucket with the machine rows: unnumbered,
 // hidden until the chip reveals them. The kind label carries the word, so the
-// body would be pure repetition — it is dropped. A `cast send` wire tag carries
+// body would be pure repetition — it is dropped. A `swarm send` wire tag carries
 // only the sender's short id; `resolveSessionTitle` maps it to a title when the
 // platform's store knows the session. A slash command's body (the batch that
 // follows its invocation) is not a prompt of its own: the invocation's row

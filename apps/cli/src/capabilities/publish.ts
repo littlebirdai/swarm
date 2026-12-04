@@ -1,4 +1,4 @@
-// `cast cap publish <name>` and `cast cap unpublish <name>`: put a local
+// `swarm cap publish <name>` and `swarm cap unpublish <name>`: put a local
 // skill, command, subagent or one CLAUDE.md section into a workspace's kit,
 // or take an item out of it. The publish work is kitPublish.ts's (the
 // daemon's cap_publish runs the same code); this file resolves the workspace
@@ -50,7 +50,7 @@ async function kitWorkspace(
       (await apiPost(deps, "/cli/whoami", {}, { read: true }).then(
         (me: any) => me?.user_id ?? me?._id,
       ));
-    if (!userId) fail("Could not tell who you are; run `cast auth status`.");
+    if (!userId) fail("Could not tell who you are; run `swarm auth status`.");
     return {
       workspace: { kind: "personal", userId },
       label: "your personal kit",
@@ -100,7 +100,7 @@ export function registerCapPublish(cap: Command, deps: PublishDeps): void {
             name,
             kind: opts.kind as any,
             instructions: opts.instructions,
-            projectPath: process.env.CODECAST_CWD || process.cwd(),
+            projectPath: process.env.SWARM_CWD || process.cwd(),
           },
           {
             home: process.env.HOME || require("os").homedir(),

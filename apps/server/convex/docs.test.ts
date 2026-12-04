@@ -349,7 +349,7 @@ describe("doc-by-id queries tolerate a cross-table id", () => {
   });
 });
 
-// A teammate reading a team doc through the CLI (`cast doc show` / `cast doc
+// A teammate reading a team doc through the CLI (`swarm doc show` / `swarm doc
 // search`) used to get "Doc not found" while the same doc opened fine in the
 // browser: the api_token endpoints were creator-only, and the title search was
 // pinned to the caller's own user_id via the index filter field.

@@ -46,7 +46,7 @@ export const deploymentTables = {
         role_id: v.optional(v.id("org_roles")),
       }),
     ),
-    // Who reported it: "cast ship mark", or the source's name.
+    // Who reported it: "swarm ship mark", or the source's name.
     source: v.string(),
     source_id: v.optional(v.id("event_sources")),
     event_ids: v.array(v.id("external_events")),
@@ -62,7 +62,7 @@ export const deploymentTables = {
     // The GitHub Actions run that carried it (actionsRunKey of url, `<id>` or `<id>/attempts/<n>`), stamped wherever
     // url is written: how a run's marker finds its deploy and a run link in a message resolves to it.
     workflow_run: v.optional(v.string()),
-    // What went out, with the session whose Codecast-Session trailer each commit carries.
+    // What went out, with the session whose Swarm-Session trailer each commit carries.
     commits: v.optional(
       v.array(
         v.object({
@@ -118,7 +118,7 @@ export const deploymentTables = {
     // When the push's diff read prod: a clean deploy that kept a name proves it committed only for pushes made before
     // this (deploys.adderOf).
     changes_read_at: v.optional(v.number()),
-    // The `cast ship checkout` pass that sent it (DP11).
+    // The `swarm ship checkout` pass that sent it (DP11).
     ship_pass_id: v.optional(v.id("ship_passes")),
     // The line-deploy run that carries it through its steps (DP8): each
     // step's state is that run's station, read from the run, never copied here.
@@ -193,9 +193,9 @@ export const deploymentTables = {
 };
 
 export const checkoutFlowTables = {
-  // A repository's own flows (`.codecast/flows`), as the viewer's checkouts of
+  // A repository's own flows (`.swarm/flows`), as the viewer's checkouts of
   // it report them (repoFlows.ts, packages/flows/src/repoFlows.ts): the flows
-  // `cast flow run` takes there ahead of the shipped and published ones. One
+  // `swarm flow run` takes there ahead of the shipped and published ones. One
   // row per person and checkout (`root`, its git top level): a repository's
   // worktrees hold different flows. The owner alone reads it. `flows` holds
   // each graph parsed, its nodes the parser's FlowNodeIn, which grows with

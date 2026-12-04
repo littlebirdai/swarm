@@ -34,11 +34,11 @@ describe("parsePublishedPageUrl", () => {
 
   test("recognizes the published page edge URL and existing share URLs", () => {
     for (const url of [
-      `https://a.codecast.sh/${slug}`,
-      `https://a.codecast.sh/${slug}/?v=2#section`,
-      `https://a.codecast.sh/a/${slug}`,
-      `https://codecast.sh/a/${slug}`,
-      `https://convex.codecast.sh/cli/a/${slug}`,
+      `https://a.swarm.littlebird.ai/${slug}`,
+      `https://a.swarm.littlebird.ai/${slug}/?v=2#section`,
+      `https://a.swarm.littlebird.ai/a/${slug}`,
+      `https://swarm.littlebird.ai/a/${slug}`,
+      `https://convex.swarm.littlebird.ai/cli/a/${slug}`,
       `http://localhost:3200/a/${slug}`,
       `/a/${slug}`,
     ])
@@ -47,11 +47,11 @@ describe("parsePublishedPageUrl", () => {
 
   test("rejects bundle assets, unrelated routes and foreign hosts", () => {
     for (const url of [
-      `https://a.codecast.sh/${slug}/image.png`,
-      `https://codecast.sh/${slug}`,
+      `https://a.swarm.littlebird.ai/${slug}/image.png`,
+      `https://swarm.littlebird.ai/${slug}`,
       `https://example.com/${slug}`,
-      `https://a.codecast.sh.example.com/${slug}`,
-      "https://a.codecast.sh/short",
+      `https://a.swarm.littlebird.ai.example.com/${slug}`,
+      "https://a.swarm.littlebird.ai/short",
       `/${slug}`,
     ])
       expect(parsePublishedPageUrl(url)).toBeNull();
@@ -99,7 +99,7 @@ describe("parseMessageRefUrl", () => {
     });
     expect(
       parseMessageRefUrl(
-        `https://local.codecast.sh/share/message/${SHARE_TOKEN}?x=1`,
+        `https://local.swarm.littlebird.ai/share/message/${SHARE_TOKEN}?x=1`,
       ),
     ).toEqual({ kind: "share", token: SHARE_TOKEN });
   });
@@ -107,7 +107,7 @@ describe("parseMessageRefUrl", () => {
   test("a conversation link with a #msg- fragment is an in-place reference", () => {
     expect(
       parseMessageRefUrl(
-        `https://codecast.sh/conversation/${CONV_CONVEX_ID}#msg-${MSG_CONVEX_ID}`,
+        `https://swarm.littlebird.ai/conversation/${CONV_CONVEX_ID}#msg-${MSG_CONVEX_ID}`,
       ),
     ).toEqual({ kind: "message", id: MSG_CONVEX_ID });
     expect(
@@ -119,17 +119,21 @@ describe("parseMessageRefUrl", () => {
 
   test("other share kinds, plain conversation links, and foreign hosts are not messages", () => {
     expect(
-      parseMessageRefUrl(`https://codecast.sh/share/${SHARE_TOKEN}`),
-    ).toBeNull();
-    expect(
-      parseMessageRefUrl(`https://codecast.sh/share/doc/${SHARE_TOKEN}`),
-    ).toBeNull();
-    expect(
-      parseMessageRefUrl(`https://codecast.sh/conversation/${CONV_CONVEX_ID}`),
+      parseMessageRefUrl(`https://swarm.littlebird.ai/share/${SHARE_TOKEN}`),
     ).toBeNull();
     expect(
       parseMessageRefUrl(
-        `https://codecast.sh/conversation/${CONV_CONVEX_ID}#msg-short`,
+        `https://swarm.littlebird.ai/share/doc/${SHARE_TOKEN}`,
+      ),
+    ).toBeNull();
+    expect(
+      parseMessageRefUrl(
+        `https://swarm.littlebird.ai/conversation/${CONV_CONVEX_ID}`,
+      ),
+    ).toBeNull();
+    expect(
+      parseMessageRefUrl(
+        `https://swarm.littlebird.ai/conversation/${CONV_CONVEX_ID}#msg-short`,
       ),
     ).toBeNull();
     expect(
@@ -189,34 +193,37 @@ describe("parseEntityUrl", () => {
   const CONVEX_ID = "mh73xedd7ep2nmr082mqnxts2x86kzfy";
 
   test("absolute production task URL (full Convex id) → task", () => {
-    expect(parseEntityUrl(`https://codecast.sh/tasks/${CONVEX_ID}`)).toEqual({
+    expect(
+      parseEntityUrl(`https://swarm.littlebird.ai/tasks/${CONVEX_ID}`),
+    ).toEqual({
       type: "task",
       id: CONVEX_ID,
     });
   });
 
   test("recognizes every entity route", () => {
-    expect(parseEntityUrl(`https://codecast.sh/plans/${CONVEX_ID}`)?.type).toBe(
-      "plan",
-    );
     expect(
-      parseEntityUrl(`https://codecast.sh/conversation/${CONVEX_ID}`)?.type,
+      parseEntityUrl(`https://swarm.littlebird.ai/plans/${CONVEX_ID}`)?.type,
+    ).toBe("plan");
+    expect(
+      parseEntityUrl(`https://swarm.littlebird.ai/conversation/${CONVEX_ID}`)
+        ?.type,
     ).toBe("session");
     expect(
-      parseEntityUrl(`https://codecast.sh/sessions/${CONVEX_ID}`)?.type,
+      parseEntityUrl(`https://swarm.littlebird.ai/sessions/${CONVEX_ID}`)?.type,
     ).toBe("session");
-    expect(parseEntityUrl(`https://codecast.sh/docs/${CONVEX_ID}`)?.type).toBe(
-      "doc",
-    );
     expect(
-      parseEntityUrl(`https://codecast.sh/projects/${CONVEX_ID}`)?.type,
+      parseEntityUrl(`https://swarm.littlebird.ai/docs/${CONVEX_ID}`)?.type,
+    ).toBe("doc");
+    expect(
+      parseEntityUrl(`https://swarm.littlebird.ai/projects/${CONVEX_ID}`)?.type,
     ).toBe("project");
   });
 
   test("a link carrying its share token stays a link: a pill would drop the token", () => {
     expect(
       parseEntityUrl(
-        `https://codecast.sh/conversation/${CONVEX_ID}?share=45539c23-e9a1-46f1-9d23-7261c49f11ec`,
+        `https://swarm.littlebird.ai/conversation/${CONVEX_ID}?share=45539c23-e9a1-46f1-9d23-7261c49f11ec`,
       ),
     ).toBeNull();
     expect(
@@ -227,7 +234,7 @@ describe("parseEntityUrl", () => {
   test("a shared link still names its object, and opens through the token", () => {
     expect(
       parseSharedEntityUrl(
-        `https://codecast.sh/conversation/${CONVEX_ID}?share=45539c23-e9a1-46f1-9d23-7261c49f11ec`,
+        `https://swarm.littlebird.ai/conversation/${CONVEX_ID}?share=45539c23-e9a1-46f1-9d23-7261c49f11ec`,
       ),
     ).toEqual({
       type: "session",
@@ -238,7 +245,9 @@ describe("parseEntityUrl", () => {
       parseSharedEntityUrl(`/conversation/${CONVEX_ID}?share=abc#msg-x`)?.to,
     ).toBe(`/conversation/${CONVEX_ID}?share=abc#msg-x`);
     expect(
-      parseSharedEntityUrl(`https://codecast.sh/conversation/${CONVEX_ID}`),
+      parseSharedEntityUrl(
+        `https://swarm.littlebird.ai/conversation/${CONVEX_ID}`,
+      ),
     ).toBeNull();
     expect(
       parseSharedEntityUrl(
@@ -248,11 +257,13 @@ describe("parseEntityUrl", () => {
   });
 
   test("short ids keep their original form", () => {
-    expect(parseEntityUrl("https://codecast.sh/tasks/ct-33527")).toEqual({
+    expect(
+      parseEntityUrl("https://swarm.littlebird.ai/tasks/ct-33527"),
+    ).toEqual({
       type: "task",
       id: "ct-33527",
     });
-    expect(parseEntityUrl("https://codecast.sh/plans/pl-77")).toEqual({
+    expect(parseEntityUrl("https://swarm.littlebird.ai/plans/pl-77")).toEqual({
       type: "plan",
       id: "pl-77",
     });
@@ -271,7 +282,8 @@ describe("parseEntityUrl", () => {
 
   test("dev and localhost origins are recognized", () => {
     expect(
-      parseEntityUrl(`https://local.codecast.sh/tasks/${CONVEX_ID}`)?.type,
+      parseEntityUrl(`https://local.swarm.littlebird.ai/tasks/${CONVEX_ID}`)
+        ?.type,
     ).toBe("task");
     expect(
       parseEntityUrl(`http://localhost:3000/tasks/${CONVEX_ID}`)?.type,
@@ -279,10 +291,14 @@ describe("parseEntityUrl", () => {
   });
 
   test("non-entity app paths are left alone", () => {
-    expect(parseEntityUrl("https://codecast.sh/settings/profile")).toBeNull();
-    expect(parseEntityUrl("https://codecast.sh/login")).toBeNull();
-    expect(parseEntityUrl("https://codecast.sh/share/abc123")).toBeNull();
-    expect(parseEntityUrl("https://codecast.sh/tasks")).toBeNull(); // list, no id
+    expect(
+      parseEntityUrl("https://swarm.littlebird.ai/settings/profile"),
+    ).toBeNull();
+    expect(parseEntityUrl("https://swarm.littlebird.ai/login")).toBeNull();
+    expect(
+      parseEntityUrl("https://swarm.littlebird.ai/share/abc123"),
+    ).toBeNull();
+    expect(parseEntityUrl("https://swarm.littlebird.ai/tasks")).toBeNull(); // list, no id
   });
 
   test("foreign hosts never become pills", () => {
@@ -290,7 +306,7 @@ describe("parseEntityUrl", () => {
     expect(parseEntityUrl("https://github.com/ashot/codecast")).toBeNull();
     // host that merely contains the string but isn't ours
     expect(
-      parseEntityUrl(`https://codecast.sh.evil.com/tasks/${CONVEX_ID}`),
+      parseEntityUrl(`https://swarm.littlebird.ai.evil.com/tasks/${CONVEX_ID}`),
     ).toBeNull();
   });
 
@@ -308,25 +324,25 @@ describe("buildEntityUrl", () => {
 
   test("each entity type maps to its public route", () => {
     expect(buildEntityUrl("task", "ct-37187")).toBe(
-      "https://codecast.sh/tasks/ct-37187",
+      "https://swarm.littlebird.ai/tasks/ct-37187",
     );
     expect(buildEntityUrl("plan", "pl-42")).toBe(
-      "https://codecast.sh/plans/pl-42",
+      "https://swarm.littlebird.ai/plans/pl-42",
     );
     expect(buildEntityUrl("session", CONVEX_ID)).toBe(
-      `https://codecast.sh/conversation/${CONVEX_ID}`,
+      `https://swarm.littlebird.ai/conversation/${CONVEX_ID}`,
     );
     expect(buildEntityUrl("doc", CONVEX_ID)).toBe(
-      `https://codecast.sh/docs/${CONVEX_ID}`,
+      `https://swarm.littlebird.ai/docs/${CONVEX_ID}`,
     );
     expect(buildEntityUrl("project", "pj-1")).toBe(
-      "https://codecast.sh/projects/pj-1",
+      "https://swarm.littlebird.ai/projects/pj-1",
     );
   });
 
   test("accepts url-segment aliases and a custom base (trailing slash trimmed)", () => {
     expect(buildEntityUrl("conversation", CONVEX_ID)).toBe(
-      `https://codecast.sh/conversation/${CONVEX_ID}`,
+      `https://swarm.littlebird.ai/conversation/${CONVEX_ID}`,
     );
     expect(buildEntityUrl("tasks", "ct-1", "http://localhost:3000/")).toBe(
       "http://localhost:3000/tasks/ct-1",
@@ -383,17 +399,21 @@ describe("triggers as first-class referenceable objects", () => {
   test("a trigger routes to its detail page", () => {
     expect(entityRoute("trigger", "tr-42")).toBe("/triggers/tr-42");
     expect(buildEntityUrl("trigger", "tr-42")).toBe(
-      "https://codecast.sh/triggers/tr-42",
+      "https://swarm.littlebird.ai/triggers/tr-42",
     );
   });
 
   test("a trigger url round-trips back to { type, id }", () => {
-    expect(parseEntityUrl("https://codecast.sh/triggers/tr-42")).toEqual({
+    expect(
+      parseEntityUrl("https://swarm.littlebird.ai/triggers/tr-42"),
+    ).toEqual({
       type: "trigger",
       id: "tr-42",
     });
     // Legacy ?task= links (pre-detail-page) still resolve, in both spellings.
-    expect(parseEntityUrl("https://codecast.sh/triggers?task=tr-42")).toEqual({
+    expect(
+      parseEntityUrl("https://swarm.littlebird.ai/triggers?task=tr-42"),
+    ).toEqual({
       type: "trigger",
       id: "tr-42",
     });
@@ -621,17 +641,19 @@ describe("initiatives (in-N)", () => {
   test("an initiative routes to its own goal page and its url parses back, old addresses included", () => {
     expect(entityRoute("initiative", "in-7")).toBe("/goals/in-7");
     expect(buildEntityUrl("initiative", "in-7")).toBe(
-      "https://codecast.sh/goals/in-7",
+      "https://swarm.littlebird.ai/goals/in-7",
     );
-    expect(parseEntityUrl("https://codecast.sh/org/in-7")).toEqual({
+    expect(parseEntityUrl("https://swarm.littlebird.ai/org/in-7")).toEqual({
       type: "initiative",
       id: "in-7",
     });
-    expect(parseEntityUrl("https://codecast.sh/goals/in-7")).toEqual({
+    expect(parseEntityUrl("https://swarm.littlebird.ai/goals/in-7")).toEqual({
       type: "initiative",
       id: "in-7",
     });
-    expect(parseEntityUrl("https://codecast.sh/initiatives/in-7")).toEqual({
+    expect(
+      parseEntityUrl("https://swarm.littlebird.ai/initiatives/in-7"),
+    ).toEqual({
       type: "initiative",
       id: "in-7",
     });
@@ -665,9 +687,11 @@ describe("proposals (op-N)", () => {
   test("a proposal routes to the org page by query and its url parses back", () => {
     expect(entityRoute("proposal", "op-3")).toBe("/org?proposal=op-3");
     expect(buildEntityUrl("proposal", "op-3")).toBe(
-      "https://codecast.sh/org?proposal=op-3",
+      "https://swarm.littlebird.ai/org?proposal=op-3",
     );
-    expect(parseEntityUrl("https://codecast.sh/org?proposal=op-3")).toEqual({
+    expect(
+      parseEntityUrl("https://swarm.littlebird.ai/org?proposal=op-3"),
+    ).toEqual({
       type: "proposal",
       id: "op-3",
     });
@@ -677,7 +701,7 @@ describe("proposals (op-N)", () => {
     });
     // The org page alone names no proposal, and a role's sheet under it names the role.
     expect(parseEntityUrl("/org")).toBeNull();
-    expect(parseEntityUrl("https://codecast.sh/org/or-7")).toEqual({
+    expect(parseEntityUrl("https://swarm.littlebird.ai/org/or-7")).toEqual({
       type: "role",
       id: "or-7",
     });
@@ -742,10 +766,10 @@ describe("proposals (op-N)", () => {
       "/org?proposal=op-55&focus=3",
     );
     expect(buildEntityUrl("proposal", "op-55#3")).toBe(
-      "https://codecast.sh/org?proposal=op-55&focus=3",
+      "https://swarm.littlebird.ai/org?proposal=op-55&focus=3",
     );
     expect(
-      parseEntityUrl("https://codecast.sh/org?proposal=op-55&focus=3"),
+      parseEntityUrl("https://swarm.littlebird.ai/org?proposal=op-55&focus=3"),
     ).toEqual({ type: "proposal", id: "op-55#3" });
     expect(parseEntityUrl("/org?proposal=op-55&focus=3")).toEqual({
       type: "proposal",
@@ -789,7 +813,9 @@ describe("decisions (sd-N)", () => {
 
   test("a decision routes to its page and its url parses back", () => {
     expect(entityRoute("decision", "sd-289")).toBe("/decisions/sd-289");
-    expect(parseEntityUrl("https://codecast.sh/decisions/sd-289")).toEqual({
+    expect(
+      parseEntityUrl("https://swarm.littlebird.ai/decisions/sd-289"),
+    ).toEqual({
       type: "decision",
       id: "sd-289",
     });
@@ -838,7 +864,9 @@ describe("calls (cl-N) and their lines (cl-N:a-b)", () => {
       `/calls/${CALL_ID}?turns=15-25`,
     );
     expect(
-      parseEntityUrl(`https://codecast.sh/calls/${CALL_ID}?turns=15-25`),
+      parseEntityUrl(
+        `https://swarm.littlebird.ai/calls/${CALL_ID}?turns=15-25`,
+      ),
     ).toEqual({ type: "call", id: `${CALL_ID}:15-25` });
     expect(parseEntityUrl(`/calls/${CALL_ID}`)).toEqual({
       type: "call",
@@ -856,13 +884,15 @@ describe("product sources (src-N)", () => {
     for (const word of ["src-tauri", "src-gen", "src-"])
       expect(isEntityId(word)).toBe(false);
     const prose =
-      "| src-11 codecast-web (SDK) |\nsrc-13 stays in error; packages/src-tauri is a path.";
+      "| src-11 swarm-web (SDK) |\nsrc-13 stays in error; packages/src-tauri is a path.";
     expect(prose.match(bareEntityIdRegex())).toEqual(["src-11", "src-13"]);
   });
 
   test("a source routes to the Ops timeline by query and its url parses back", () => {
     expect(entityRoute("source", "src-13")).toBe("/ops?source=src-13");
-    expect(parseEntityUrl("https://codecast.sh/ops?source=src-13")).toEqual({
+    expect(
+      parseEntityUrl("https://swarm.littlebird.ai/ops?source=src-13"),
+    ).toEqual({
       type: "source",
       id: "src-13",
     });
@@ -900,10 +930,10 @@ describe("replays (rp-N) and their moments (rp-N@m:ss)", () => {
       "/ops/replays/rp-12?t=60",
     );
     expect(
-      parseEntityUrl("https://codecast.sh/ops/replays/rp-12?t=83.5"),
+      parseEntityUrl("https://swarm.littlebird.ai/ops/replays/rp-12?t=83.5"),
     ).toEqual({ type: "replay", id: "rp-12@1:23" });
     expect(
-      parseEntityUrl("https://codecast.sh/ops/replays/rp-12?t=1m23s"),
+      parseEntityUrl("https://swarm.littlebird.ai/ops/replays/rp-12?t=1m23s"),
     ).toEqual({ type: "replay", id: "rp-12@1:23" });
     expect(parseEntityUrl("/ops/replays/rp-12")).toEqual({
       type: "replay",

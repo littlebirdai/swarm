@@ -79,7 +79,7 @@ export const projectTables = {
     // (org-staffing.md S10).
     horizon: v.optional(v.union(v.literal("ongoing"), v.literal("bounded"))),
     // The repo's resolved line profile (line-profile.md LP3), published by
-    // `cast line profile --publish` onto every project its finders file
+    // `swarm line profile --publish` onto every project its finders file
     // into: the finders for this project, every other value with where it
     // came from, the loader's notes and warnings, and the checkout and device
     // that published it. The repo holds the truth; this copy is what the app
@@ -89,7 +89,7 @@ export const projectTables = {
     // A trial project (lineTrial.ts): its line runs go through every station
     // up to the decision card and stop there. A gate asks nobody; it becomes a
     // trial_cards row answered on the trial review page, and nothing merges.
-    // graph and cwd: the trial graph `cast line trial run` starts, and the
+    // graph and cwd: the trial graph `swarm line trial run` starts, and the
     // checkout it runs from, on the machine that turned the trial on.
     // dispatch: when set, the trial starts its own runs (lineTrial.dispatch),
     // the problems most in need first, while its billed money stays under
@@ -131,7 +131,7 @@ export const projectTables = {
           }),
         ),
         // Money the trial was billed outside codecast's own accounting (shadow
-        // harnesses and evals on an API key), recorded by `cast line trial
+        // harnesses and evals on an API key), recorded by `swarm line trial
         // spend add`; `billed_by` names the key or account that billed it. It
         // counts toward the dispatcher's cap with the rest of billed money.
         outside: v.optional(
@@ -241,7 +241,7 @@ export const projectTables = {
     // How the goal is measured (@swarm/goals/initiative InitiativeMetric):
     // at most two numbers with a target each. The reported values live in
     // `scoreboard` by key, the template scoreboard's own shape, written by
-    // the same recordScores path `cast org template report` uses.
+    // the same recordScores path `swarm org template report` uses.
     metrics: v.optional(v.array(metricValidator)),
     // The environments that predict it, ordered by level (@swarm/goals/envs GoalEnv).
     envs: v.optional(v.array(goalEnvValidator)),

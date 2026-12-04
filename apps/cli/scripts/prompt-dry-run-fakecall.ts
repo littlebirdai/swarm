@@ -261,8 +261,8 @@ export async function loadFake(): Promise<void> {
         env: {
           PATH: process.env.PATH ?? "",
           HOME: harnessDir,
-          CODECAST_DIR: state,
-          CODECAST_NO_AUTO_UPDATE: "1",
+          SWARM_DIR: state,
+          SWARM_NO_AUTO_UPDATE: "1",
         },
         encoding: "utf8",
         maxBuffer: 256 << 20,
@@ -276,7 +276,7 @@ export async function loadFake(): Promise<void> {
   }
   if (!tree)
     refuse(
-      `--fake needs the CLI's command tree, and \`cast agent-context --json\` did not give one (${!r ? "no cast on PATH" : r.status !== 0 ? `exit ${r.status}` : "its output is not JSON"})`,
+      `--fake needs the CLI's command tree, and \`swarm agent-context --json\` did not give one (${!r ? "no swarm on PATH" : r.status !== 0 ? `exit ${r.status}` : "its output is not JSON"})`,
     );
   fs.writeFileSync(path.join(harnessDir, "cli-tree.json"), r!.stdout);
   fs.mkdirSync(path.join(fakeDir, "home"), { recursive: true });

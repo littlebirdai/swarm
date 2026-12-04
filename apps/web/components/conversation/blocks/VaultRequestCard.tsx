@@ -1,5 +1,5 @@
 "use client";
-// `cast vault request <name>`: an agent asked for a secret it does not have.
+// `swarm vault request <name>`: an agent asked for a secret it does not have.
 // The card is the request itself, live from the store's `secrets` row: while it
 // is open the person fills it right here (the value goes from the field to
 // secrets.fulfill and nowhere else, see ValueEditor) or declines it; once it is

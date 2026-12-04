@@ -684,7 +684,7 @@ describe("performLiveActivityRefresh", () => {
     const w = world({
       row: { activity_id: "act1", activity_token: "act-token" },
     });
-    // The daemon carries a `cast state --status done` as the settle status.
+    // The daemon carries a `swarm state --status done` as the settle status.
     await w.ctx.db.patch("ms1", {
       agent_status: "done",
       agent_status_updated_at: NOW - 60_000,

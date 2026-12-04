@@ -39,7 +39,7 @@ const QUIET_WORDS =
 
 const REASON_WORDS: Record<RoleFailoverReason, string> = {
   offline: `went offline for over ${QUIET_WORDS}`,
-  below_floor: "runs a cast version below the floor",
+  below_floor: "runs a swarm version below the floor",
   freezing: "kept freezing",
   pane_refused: "stopped taking input",
 };

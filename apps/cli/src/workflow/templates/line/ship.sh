@@ -10,9 +10,9 @@
 # task as a blocker and printed on stdout: the graph sends the run back to the
 # builder with that brief.
 # Either way an exit 0 is only a claim: the change must be on origin's default
-# branch (`cast flow landed`), whose commit goes to $run_dir/merge.json for
+# branch (`swarm flow landed`), whose commit goes to $run_dir/merge.json for
 # Deploy, or Land fails with nothing merged. Ship's session merges its pull
-# request after `cast ship run` returns, so that path waits for the merge, an
+# request after `swarm ship run` returns, so that path waits for the merge, an
 # hour at most, and a pull request still open then ends Land without a blocker.
 dir=$run_dir
 mkdir -p "$dir"
@@ -31,7 +31,7 @@ kind=blocker
 # After an exit 0: the commit on main that carries the change (recorded as the run's merge), or the line saying nothing was.
 landed() {
   local out c
-  out="$(cast flow landed --branch "$branch" --base "$default_branch" --files "$change_files" --since "$since" --out "$dir/merge.json" --run "$run_id" "$@" 2>&1)"
+  out="$(swarm flow landed --branch "$branch" --base "$default_branch" --files "$change_files" --since "$since" --out "$dir/merge.json" --run "$run_id" "$@" 2>&1)"
   c=$?
   [ "$c" -eq 0 ] && return 0
   said="$(printf '%s\n' "$out" | grep -v '^[[:space:]]*$' | tail -n 1)"
@@ -44,20 +44,20 @@ cmd=$line.commands.ship
 if [ -z "$cmd" ]; then
   # A change frozen from a session ships as the snapshot the run reviewed: its branch, never the session's live edits.
   frozen=$change_session
-  out="$(cast ship run --task $task_id ${frozen:+--branch $branch} 2>&1)"
+  out="$(swarm ship run --task $task_id ${frozen:+--branch $branch} 2>&1)"
   code=$?
   echo "$out"
   said="$(printf '%s\n' "$out" | grep -v '^[[:space:]]*$' | tail -n 1)"
-  [ -n "$said" ] || said="cast ship run exited $code and said nothing"
+  [ -n "$said" ] || said="swarm ship run exited $code and said nothing"
   [ "$code" -eq 0 ] && ! landed --wait 3600 --node "$station_id" && echo "$said"
   if [ "$code" -eq 0 ]; then
-    cast task comment $task_id "Shipped: $said" -t progress > /dev/null
+    swarm task comment $task_id "Shipped: $said" -t progress > /dev/null
   else
-    cast task comment $task_id "Not shipped: $said" -t "$kind" > /dev/null
+    swarm task comment $task_id "Not shipped: $said" -t "$kind" > /dev/null
   fi
   exit "$code"
 fi
-wt="$(cast ws path $worktree)"
+wt="$(swarm ws path $worktree)"
 [ -n "$wt" ] && cd "$wt" || exit 1
 bash -c "$cmd" > "$dir/ship.out" 2> "$dir/ship.log"
 code=$?
@@ -86,11 +86,11 @@ said="$(grep -v '^[[:space:]]*$' "$dir/ship.out" | tail -n 1)"
 [ "$code" -eq 0 ] && landed
 echo "$said"
 if [ "$code" -eq 0 ]; then
-  cast task comment $task_id "Shipped: $said" -t progress > /dev/null
+  swarm task comment $task_id "Shipped: $said" -t progress > /dev/null
 elif [ "$code" -eq 3 ]; then
   # Exit 3: the default branch moved since the rebase. The run rebases again.
-  cast task comment $task_id "Rebasing again: $said" -t progress > /dev/null
+  swarm task comment $task_id "Rebasing again: $said" -t progress > /dev/null
 else
-  cast task comment $task_id "Not shipped: $said" -t "$kind" > /dev/null
+  swarm task comment $task_id "Not shipped: $said" -t "$kind" > /dev/null
 fi
 exit "$code"

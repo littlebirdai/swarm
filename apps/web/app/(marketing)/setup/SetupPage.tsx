@@ -205,8 +205,8 @@ function useThisProfileExtension(): ThisProfileExtension | null {
         ),
       );
     read();
-    window.addEventListener("codecast-extension", read);
-    return () => window.removeEventListener("codecast-extension", read);
+    window.addEventListener("swarm-extension", read);
+    return () => window.removeEventListener("swarm-extension", read);
   });
   return ext;
 }

@@ -1,5 +1,5 @@
-// What `cast mod new <name>` writes: a mod that already works (a pane, a
-// command and a fence) so the first `cast mod dev` shows something real, and
+// What `swarm mod new <name>` writes: a mod that already works (a pane, a
+// command and a fence) so the first `swarm mod dev` shows something real, and
 // the author edits from there instead of from an empty file.
 
 import {
@@ -32,7 +32,7 @@ export function scaffoldFiles(name: string): Record<string, string> {
       { lang: `${name}-note`, description: "A callout an agent can emit" },
     ],
   };
-  const ui = `import { h, Fragment, Row, Column, Card, Grid, Stat, Table, Button, Text, Markdown, Empty, type Register } from "codecast-mod";
+  const ui = `import { h, Fragment, Row, Column, Card, Grid, Stat, Table, Button, Text, Markdown, Empty, type Register } from "swarm-mod";
 
 // The hooks module: codecast calls register(on) once when the mod loads.
 // Every hook is ($, e, next): $ is the codecast API, e the event, next() the
@@ -100,7 +100,7 @@ export const register: Register = (on) => {
     },
     include: ["*.ts", "*.tsx", TYPES_FILE],
   };
-  // Its own compiler, so `cast mod build` typechecks the mod on any machine
+  // Its own compiler, so `swarm mod build` typechecks the mod on any machine
   // rather than finding no tsc; @types/bun types a local half's node: imports.
   const pkg = {
     name,

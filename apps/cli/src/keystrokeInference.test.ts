@@ -341,7 +341,7 @@ describe("ask-input sidecar", () => {
   });
 
   function write(sessionId: string, body: unknown): string {
-    const dir = path.join(home, ".codecast", "ask-input");
+    const dir = path.join(home, ".swarm", "ask-input");
     fs.mkdirSync(dir, { recursive: true });
     const file = path.join(dir, `${sessionId}.json`);
     fs.writeFileSync(file, JSON.stringify(body));
@@ -374,7 +374,7 @@ describe("ask-input sidecar", () => {
   });
 
   it("returns null for a malformed sidecar", async () => {
-    const dir = path.join(home, ".codecast", "ask-input");
+    const dir = path.join(home, ".swarm", "ask-input");
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, `${SID}.json`), "{not json");
     expect(await readAskInputSidecar(dir, SID, Date.now())).toBeNull();

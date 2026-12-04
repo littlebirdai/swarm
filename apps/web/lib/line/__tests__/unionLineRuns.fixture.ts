@@ -1,5 +1,5 @@
 // Two AgentWatch line runs in the shape the store holds them, each station's
-// session carrying the pin it reported (`cast state`). The text is synthetic;
+// session carrying the pin it reported (`swarm state`). The text is synthetic;
 // the repo is public. ct-57382's prove pin is cut at the 1200-character cap
 // inside its json block, so only its first sentence says what it did;
 // ct-57467's refine pinned blocked.

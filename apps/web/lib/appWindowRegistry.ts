@@ -25,8 +25,8 @@
 import { isDesktopApp } from "@swarm/desktop-contract/app-windows";
 import type { DesktopApp } from "./desktopApps";
 
-const CHANNEL = "codecast-app-windows";
-const LOCK_PREFIX = "codecast-app-window:";
+const CHANNEL = "swarm-app-windows";
+const LOCK_PREFIX = "swarm-app-window:";
 
 type Message =
   | { type: "hello"; app: DesktopApp }

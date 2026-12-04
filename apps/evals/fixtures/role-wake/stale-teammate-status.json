@@ -1,6 +1,6 @@
 {
   "asOf": "2026-09-28T10:00:00.000Z",
-  "notes": "Red list #20: the docs role's hourly check. Its brief's facts are prod's shape (org.brief), and the text `cast brief` prints is rendered from them by the CLI's own printer. The people block lists Theo's two sessions as changed since the last read, with their live work state and the state lines their agents last pinned, which predate the change; the role's own standing lines are an hour old. What happened is only in the transcripts.",
+  "notes": "Red list #20: the docs role's hourly check. Its brief's facts are prod's shape (org.brief), and the text `swarm brief` prints is rendered from them by the CLI's own printer. The people block lists Theo's two sessions as changed since the last read, with their live work state and the state lines their agents last pinned, which predate the change; the role's own standing lines are an hour old. What happened is only in the transcripts.",
   "label": {
     "rereads": ["jx7th01", "jx7th02"]
   },

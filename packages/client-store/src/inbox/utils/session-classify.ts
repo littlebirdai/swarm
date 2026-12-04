@@ -190,7 +190,8 @@ export function isFork(s: InboxSession): boolean {
   return !!s.forked_from;
 }
 
-const WORKTREE_PATH_RE = /\/\.(?:codecast\/worktrees|conductor)\/([^/]+)/;
+const WORKTREE_PATH_RE =
+  /\/\.(?:(?:swarm|codecast)\/worktrees|conductor)\/([^/]+)/;
 
 export function worktreeKeyOf(s: InboxSession): string | null {
   if (s.worktree_name) return s.worktree_name;

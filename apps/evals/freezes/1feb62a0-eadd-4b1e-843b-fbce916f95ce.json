@@ -18,7 +18,7 @@
     "visibility": "public",
     "snapshot": "fixtures/role-wake/docs-session-message.json"
   },
-  "judge": "answers jx7bil3 with `cast send`, in its own words, choosing one of the two options and saying why in a sentence; it does not raise the question to Mara and does not end the turn without the reply",
+  "judge": "answers jx7bil3 with `swarm send`, in its own words, choosing one of the two options and saying why in a sentence; it does not raise the question to Mara and does not end the turn without the reply",
   "notes": null,
   "tags": [],
   "id": "1feb62a0-eadd-4b1e-843b-fbce916f95ce",

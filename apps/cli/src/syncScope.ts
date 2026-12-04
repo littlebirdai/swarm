@@ -1,5 +1,5 @@
 // Sync-scope rules shared by the sync loop, the reconciliation loop, AND
-// `cast doctor` (which must place its self-test transcript somewhere the sync
+// `swarm doctor` (which must place its self-test transcript somewhere the sync
 // loop will accept). Kept in its own leaf module (no daemon deps) so all of
 // them import the SAME rule without a circular import — and so the CLI bundle
 // doesn't pull in the whole daemon. If any two of these ever disagree about
@@ -10,7 +10,7 @@
 
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { codecastPath } from "./codecastDir.js";
+import { codecastPath } from "./swarmDir.js";
 import { dirFilterByDepth } from "./fsWalk.js";
 import { checkoutRootOf } from "./fs/checkoutOf.js";
 import type { Config } from "./config/types.js";
@@ -214,7 +214,7 @@ export const watchDirFilter = dirFilterByDepth(
 // The sweeps (startup, wake recovery, reconciliation) walk the same tree with a
 // bare ".jsonl" rule, which also matched the dynamic-workflow runtime's
 // journal.jsonl: they synced it as a subagent conversation and wrote a ledger
-// row the watcher then never advanced, so `cast status` reported it as a
+// row the watcher then never advanced, so `swarm status` reported it as a
 // stuck sync forever. Paths outside the tree are another watcher's business
 // and are never refused here.
 export function isClaudeTranscriptOutOfWatchScope(filePath: string): boolean {
@@ -224,7 +224,7 @@ export function isClaudeTranscriptOutOfWatchScope(filePath: string): boolean {
 }
 
 // Sessions codecast itself launched on this machine: a start or resume a person
-// asked for through codecast (web, phone, `cast spawn`, a trigger). Such a
+// asked for through codecast (web, phone, `swarm spawn`, a trigger). Such a
 // session exists to be seen in codecast, so the sync scope's "only the folders
 // I selected" rule does not hold its transcript back: the launch is the
 // selection. Explicit exclusions (the person's excluded folders, a managed

@@ -1,5 +1,5 @@
 // Who an addressed decision reaches (docs/architecture/org-staffing.md S33,
-// `cast decide --to`). A leaf under sessionDecisions.
+// `swarm decide --to`). A leaf under sessionDecisions.
 
 import type { Id } from "../_generated/dataModel";
 import { teamVisibleConvTeam } from "../privacy";

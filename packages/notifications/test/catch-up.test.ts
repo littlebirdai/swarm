@@ -14,7 +14,7 @@ import {
   watermarkStorageKey,
 } from "../src/catch-up";
 
-const HOST = "convex.codecast.sh";
+const HOST = "convex.swarm.littlebird.ai";
 const OTHER_HOST = "localhost:3210";
 const USER = "users_1";
 

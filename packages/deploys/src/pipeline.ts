@@ -2,7 +2,7 @@
 // flow a session's Ship runs in it, and the release flow every deploy of it
 // runs, each as the repository resolves it, with every station's own/inherited
 // mark, when it runs, who does it and what it runs; and the deploy targets a
-// release goes out to. The CLI builds it from a checkout (`cast flow pipeline`),
+// release goes out to. The CLI builds it from a checkout (`swarm flow pipeline`),
 // publishes it beside the repository's deploy targets (deploys.md DP10), and
 // the app draws it; all three read this one shape. Derived, never edited.
 

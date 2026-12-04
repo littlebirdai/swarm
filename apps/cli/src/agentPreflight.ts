@@ -1,4 +1,4 @@
-// `cast doctor --agents`: is each coding agent this machine would launch
+// `swarm doctor --agents`: is each coding agent this machine would launch
 // installed, new enough and signed in? Doctor's round trip uses a stand-in
 // agent, which proves codecast's loop but not the user's Claude Code or Codex,
 // and those are a new user's first failures. Each agent is found the way the

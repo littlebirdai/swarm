@@ -39,10 +39,10 @@ recordUndoOnlyWhereReachable();
 // module dynamically — see main.tsx for why (the desktop hand-off must be able
 // to skip the app entirely). Nothing else about the boot sequence changed.
 
-// Which build a driver is attached to (`cast app doctor`). Stamped by the
+// Which build a driver is attached to (`swarm app doctor`). Stamped by the
 // vite define in vite.config.ts; without it an agent cannot tell a stale
 // bundle from the tree it just edited.
-(window as any).__CODECAST_BUILD = __CODECAST_BUILD__;
+(window as any).__SWARM_BUILD = __SWARM_BUILD__;
 
 setupErrorToasts();
 // A stale hashed chunk (JS or CSS) whose preload fails outside a React

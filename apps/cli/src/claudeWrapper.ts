@@ -19,9 +19,10 @@ import { shellArg } from "./shellQuote.js";
 
 const CONFIG_DIR = defaultConfigDir();
 const INBOX_DIR = path.join(CONFIG_DIR, "inbox");
-const CONVEX_URL = process.env.CONVEX_URL || "https://convex.codecast.sh";
+const CONVEX_URL =
+  process.env.CONVEX_URL || "https://convex.swarm.littlebird.ai";
 
-// `Config` (the ~/.codecast/config.json shape) is unified in ./config/types.ts —
+// `Config` (the ~/.swarm/config.json shape) is unified in ./config/types.ts —
 // the faithful union of every field the daemon, the CLI, and this wrapper read/write
 // into the same file. Imported above. This wrapper only reads the auth fields.
 
@@ -30,7 +31,7 @@ function readConfig(): Config | null {
     return readAuthConfig(CONFIG_DIR, {
       onUnreadable: () =>
         log(
-          `auth token unreadable on this machine — run 'cast auth' to re-encrypt`,
+          `auth token unreadable on this machine — run 'swarm auth' to re-encrypt`,
         ),
     });
   } catch {
@@ -44,11 +45,11 @@ function ensureInboxDir(): void {
   }
 }
 
-const LOG_FILE = "/tmp/codecast-claude.log";
+const LOG_FILE = "/tmp/swarm-claude.log";
 
 function log(message: string): void {
   const timestamp = new Date().toISOString();
-  const line = `[codecast-claude ${timestamp}] ${message}\n`;
+  const line = `[swarm-claude ${timestamp}] ${message}\n`;
   fs.appendFileSync(LOG_FILE, line);
 }
 
@@ -140,7 +141,7 @@ async function injectIntoPane(target: string, content: string) {
 export async function runClaudeWrapper(args: string[]): Promise<void> {
   const config = readConfig();
   if (!config?.auth_token) {
-    console.error("Error: Not authenticated. Run 'cast auth' first.");
+    console.error("Error: Not authenticated. Run 'swarm auth' first.");
     process.exit(1);
   }
 
@@ -156,7 +157,7 @@ export async function runClaudeWrapper(args: string[]): Promise<void> {
   log(`Claude binary: ${claudePath}`);
   log(`Args: ${args.join(" ")}`);
 
-  assertApprovalLaunchFlags("claude", args, "cast claude arguments");
+  assertApprovalLaunchFlags("claude", args, "swarm claude arguments");
   const sessionArg = extractSessionIdFromArgs(args);
   const sessionId = sessionArg ?? crypto.randomUUID();
   log(`Session ID: ${sessionId}`);
@@ -188,8 +189,8 @@ export async function runClaudeWrapper(args: string[]): Promise<void> {
       ...args.slice(trailingArgs),
     ];
   const sessionEnv = {
-    CODECAST_MANAGED_SESSION: sessionId,
-    CODECAST_SESSION_ID: sessionId,
+    SWARM_MANAGED_SESSION: sessionId,
+    SWARM_SESSION_ID: sessionId,
     ...approval.env,
   };
 
@@ -226,7 +227,7 @@ export async function runClaudeWrapper(args: string[]): Promise<void> {
 
   // If not in tmux, create a tmux session for reliable message injection
   if (!existingTmuxPane && process.stdin.isTTY && hasTmux()) {
-    tmuxSessionName = `codecast-${sessionId.slice(0, 8)}`;
+    tmuxSessionName = `swarm-${sessionId.slice(0, 8)}`;
     log(`Not in tmux, creating session: ${tmuxSessionName}`);
 
     try {
@@ -336,7 +337,7 @@ export async function runClaudeWrapper(args: string[]): Promise<void> {
                 tmuxSessionName
               ) {
                 realSessionDiscovered = true;
-                const newTmuxName = `codecast-${claudeSessionId.slice(0, 8)}`;
+                const newTmuxName = `swarm-${claudeSessionId.slice(0, 8)}`;
                 try {
                   tmuxExecSync([
                     "rename-session",
@@ -627,7 +628,7 @@ function extractSessionIdFromArgs(args: string[]): string | undefined {
       name === "--fork-session"
     )
       throw new Error(
-        `${name} requires a managed launch through cast exec or cast resume.`,
+        `${name} requires a managed launch through swarm exec or swarm resume.`,
       );
     if (name === "--resume" || name === "-r" || name === "--session-id") {
       const id = value ?? args[index + 1];

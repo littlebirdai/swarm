@@ -125,7 +125,7 @@ describe("sanitizeCanvasHtml", () => {
   });
 
   // Trusted-origin carve-out: images on our own Convex storage origin (where
-  // `cast image` uploads and pasted transcript images live) are not egress —
+  // `swarm image` uploads and pasted transcript images live) are not egress —
   // the GET reaches only our infrastructure. Everything else stays stripped.
 
   test("keeps <img> on the Convex storage origin", async () => {

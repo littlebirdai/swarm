@@ -169,7 +169,7 @@ function attr(value: string): string {
 }
 
 export function huddleTranscriptCommand(transcriptId: string): string {
-  return `cast call ${transcriptId} --transcript`;
+  return `swarm call ${transcriptId} --transcript`;
 }
 
 // What the agent receives. The digest, then how to read the whole transcript —
@@ -203,10 +203,10 @@ export function formatHuddleSummaryTag(
     digest,
     "",
     `A task you file from this huddle takes \`--from-call ${ref}\`, which links it to the call so it shows on the call's page.`,
-    `Read the whole transcript with \`${huddleTranscriptCommand(transcriptId)}\` (\`cast call ${transcriptId}\` for the summary and action items alone).`,
+    `Read the whole transcript with \`${huddleTranscriptCommand(transcriptId)}\` (\`swarm call ${transcriptId}\` for the summary and action items alone).`,
     ...(video
       ? [
-          `It was recorded on video: \`cast call snap ${ref}:<line>\` shows the frame at a line said while it was filmed (\`${ref}@m:ss\` at a time).`,
+          `It was recorded on video: \`swarm call snap ${ref}:<line>\` shows the frame at a line said while it was filmed (\`${ref}@m:ss\` at a time).`,
         ]
       : []),
     "</huddle-summary>",

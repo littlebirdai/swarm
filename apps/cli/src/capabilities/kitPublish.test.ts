@@ -68,7 +68,7 @@ function fakeServer() {
   return { calls, post, fetchImpl, uploaded: () => uploaded };
 }
 
-describe("cast cap publish", () => {
+describe("swarm cap publish", () => {
   test("publishes a skill folder: slug, files, hash and archive agree", async () => {
     const home = tmpHome();
     const dir = skill(home, "deploy");
@@ -242,7 +242,7 @@ describe("cast cap publish", () => {
     );
     write(installed, "---\nname: deploy\n---\nThe team's copy.\n");
     write(
-      path.join(home, ".codecast", "capabilities", "kit-files.json"),
+      path.join(home, ".swarm", "capabilities", "kit-files.json"),
       JSON.stringify({ files: { "authored/t/skill/deploy": [installed] } }),
     );
     const pkg = locateKitItem(home, "deploy");

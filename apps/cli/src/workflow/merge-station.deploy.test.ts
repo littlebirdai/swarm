@@ -19,7 +19,7 @@ import { BRANCH, PR_URL, T, setup } from "./mergeStation.testkit";
 // a step run again from the landed commit, the deploy recorded at it, the
 // repository's merge lock, and the real scratch worktree.
 
-describe("cast flow merge: before-merge steps", () => {
+describe("swarm flow merge: before-merge steps", () => {
   test(
     "releases the lease and tree on TERM during a step and starts no later step",
     async () => {
@@ -38,7 +38,7 @@ describe("cast flow merge: before-merge steps", () => {
       const s = setup();
       writeFileSync(join(dir, "repo"), s.root);
       s.profile("first");
-      const profile = ".codecast/workspace.toml";
+      const profile = ".swarm/workspace.toml";
       s.onMain({ [profile]: readFileSync(join(s.work, profile), "utf-8") + '\\n[[ship.deploy]]\\nname = "later"\\nwhen = ["api/**"]\\nrun = "later"\\nstage = "before_push"\\n' });
       s.ci(s.branch("api/route.ts", "export {}\\n"));
       s.answers["/cli/repo-lease"] = async ({ op }) => {
@@ -359,7 +359,7 @@ describe("cast flow merge: before-merge steps", () => {
             : ++takes === 1
               ? {
                   held: false,
-                  holder: "cast ship checkout on host-2",
+                  holder: "swarm ship checkout on host-2",
                   since: Date.now() - 120_000,
                   expires_at: Date.now() + 480_000,
                 }
@@ -373,7 +373,7 @@ describe("cast flow merge: before-merge steps", () => {
         });
         expect(r.code).toBe(0);
         expect(s.logged).toContain(
-          "waiting for cast ship checkout on host-2 to finish its deploys and merge in o/r (holding it 2m)",
+          "waiting for swarm ship checkout on host-2 to finish its deploys and merge in o/r (holding it 2m)",
         );
         const leases = s.posts.filter((p) => p.path === "/cli/repo-lease");
         // Taken (after one wait), asked outright before the step and again before the merge, released at the end.
@@ -526,7 +526,7 @@ describe("cast flow merge: before-merge steps", () => {
         s.git(s.work, "checkout", "-q", "-b", BRANCH);
         s.write(
           s.work,
-          ".codecast/workspace.toml",
+          ".swarm/workspace.toml",
           `[[ship.deploy]]\nname = "convex"\nwhen = ["nothing/**"]\nrun = "skip-the-deploy"\nstage = "before_push"\n`,
         );
         const head = s.commit(
@@ -590,7 +590,7 @@ describe("cast flow merge: before-merge steps", () => {
   );
 });
 
-describe("cast flow merge: one at a time, in a tree of its own", () => {
+describe("swarm flow merge: one at a time, in a tree of its own", () => {
   test(
     "waits for the repository's merge lock while a live station holds it, then merges",
     async () => {
@@ -642,12 +642,7 @@ describe("cast flow merge: one at a time, in a tree of its own", () => {
         expect(r.code).toBe(0);
         expect(
           at[0].startsWith(
-            join(
-              realpathSync(s.work),
-              ".codecast",
-              "worktrees",
-              "merge-scratch-",
-            ),
+            join(realpathSync(s.work), ".swarm", "worktrees", "merge-scratch-"),
           ),
         ).toBe(true);
         expect(marked).toMatchObject({

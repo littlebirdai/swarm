@@ -33,7 +33,7 @@ describe("session handoff presentation", () => {
     expect(parsed.sourceAgent).toBe("Claude (fable)");
     expect(parsed.brief).toBe(brief);
     expect(parsed.direction).toBe("Ship after the browser check.");
-    expect(parsed.readMore).toContain("cast read jx7fchg 124:143");
+    expect(parsed.readMore).toContain("swarm read jx7fchg 124:143");
     expect(parsed.readMore).not.toContain("## Direction");
   });
 

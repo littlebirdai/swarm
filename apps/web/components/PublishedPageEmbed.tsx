@@ -253,7 +253,7 @@ function PagePill({
 }
 
 // ---------------------------------------------------------------------------
-// Published codecast pages (`cast publish` output)
+// Published codecast pages (`swarm publish` output)
 // ---------------------------------------------------------------------------
 
 /** The page's agent, as a quiet chip: the publishing session's name and its
@@ -628,7 +628,7 @@ const EMBED_MIN_HEIGHT = 120;
 const EMBED_MAX_PREFERRED = 2000;
 
 /** The height a framed published page reports its content needs, and the
- *  height it asks to open at (`<meta name="codecast:height">`; see
+ *  height it asks to open at (`<meta name="swarm:height">`; see
  *  packages/render/src/pageTheme.ts). Null until the page reports; a content height
  *  too small to be a real layout (a page whose content is all absolutely
  *  positioned measures its body at a few pixels) is ignored. */

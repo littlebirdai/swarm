@@ -43,7 +43,7 @@ export function onMeetingDetected(cb: (offer: MeetingOffer) => void): void {
 
 /** True only in the shell's dedicated /meeting-offer window. */
 export function isMeetingOfferWindow(): boolean {
-  return isElectron() && !!window.__CODECAST_ELECTRON__?.isMeetingOfferWindow;
+  return isElectron() && !!window.__SWARM_ELECTRON__?.isMeetingOfferWindow;
 }
 
 /** Report the offer window's content size; the shell reshapes the window and

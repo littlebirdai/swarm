@@ -42,7 +42,7 @@ export function useOsPermission(kind: AppPermissionKind) {
 
 const getServerComputerSnapshot = () => UNKNOWN_COMPUTER_PERMISSIONS;
 
-// The codecast computer grants. Mounting this is what asks for them, because
+// The swarm computer grants. Mounting this is what asks for them, because
 // the read launches the helper and takes seconds — so mount it only where the
 // rows are actually on screen. `checking` is true for the first read alone;
 // later reads (a return to the window) replace an answer that is already

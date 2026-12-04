@@ -13,8 +13,8 @@ import type {
   UserMessageKind,
 } from "../components/conversation/types";
 
-/** The session a `cast send` reached: the first bare word after the verb
- *  (flags such as --wake may come first). Null for any other cast command. */
+/** The session a `swarm send` reached: the first bare word after the verb
+ *  (flags such as --wake may come first). Null for any other swarm command. */
 export function sentToRef(
   cmd:
     | { category: string; subcommand: string; args: string }
@@ -79,7 +79,7 @@ export function buildTurnAggregates({
   // Where a turn's message went (sentToRef above, scopes-and-feed.md F4.2), keyed
   // by the boundary user message that opened the turn: when the next turn
   // began (so a wake card claims only the hands started inside its window),
-  // and the sessions the agent ran `cast send` to. A window that runs off
+  // and the sessions the agent ran `swarm send` to. A window that runs off
   // the loaded page closes at the page's last message, never at "forever".
   const routingOf = new Map<
     string,

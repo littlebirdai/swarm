@@ -1,4 +1,4 @@
-// `cast sharing`: read and change what syncs to codecast and what each team
+// `swarm sharing`: read and change what syncs to codecast and what each team
 // sees, without a prompt, so an agent can walk a person through it. Every
 // write goes through the function the Sync & Privacy settings page calls
 // (http.ts /cli/sharing/*), so the checks, the backfills and the words match.
@@ -22,7 +22,7 @@ import {
 import { apiPost, type PublishDeps } from "../castApi.js";
 import { commandGroup } from "../commandGroups.js";
 import { fmt, c } from "../colors.js";
-import { codecastPath, homeDir } from "../codecastDir.js";
+import { codecastPath, homeDir } from "../swarmDir.js";
 import { atomicWriteFile } from "../atomicWrite.js";
 import { readLocalConfig } from "../config/readLocalConfig.js";
 import { summarizeLocalSessions } from "../fs/localSessions.js";
@@ -210,9 +210,9 @@ function describeSharing(s: Sharing, home: string): string {
 function undoCommand(folder: string, prev: Sharing, home: string): string {
   const f = quoteArg(prettyPath(folder, home));
   if (prev.kind === "team")
-    return `cast sharing share ${f} --team ${quoteArg(prev.teamName)}${prev.since == null ? "" : ` --from ${shortDate(prev.since)}`}`;
-  if (prev.kind === "lock") return `cast sharing lock ${f}`;
-  return `cast sharing private ${f}`;
+    return `swarm sharing share ${f} --team ${quoteArg(prev.teamName)}${prev.since == null ? "" : ` --from ${shortDate(prev.since)}`}`;
+  if (prev.kind === "lock") return `swarm sharing lock ${f}`;
+  return `swarm sharing private ${f}`;
 }
 
 function teamLevel(team: TeamRow) {
@@ -343,7 +343,7 @@ function printOverview(state: State, opts: { all?: boolean }): void {
     );
   }
   console.log(
-    `\n${fmt.muted("Change with cast sharing sync, unsync, share, private, lock, team or session. cast sharing --help explains each.")}`,
+    `\n${fmt.muted("Change with swarm sharing sync, unsync, share, private, lock, team or session. swarm sharing --help explains each.")}`,
   );
 }
 
@@ -382,17 +382,17 @@ Each team also has a level for you: what teammates see of anything shared.
 
 A folder is a path (~/src/app), a repository (owner/app) or a folder name (app).
 
-  cast sharing                                 the whole picture: teams, folders, rules
-  cast sharing sessions ~/src/app [--shared]   what is in a folder, and who can open each session
-  cast sharing share app --team Acme --dry-run what a share would expose, before doing it
-  cast sharing share app --team Acme --from today   share new sessions only
-  cast sharing share app --team Acme --keep-private <id>,<id>   share, but not those sessions
-  cast sharing private app                     stop sharing, or lift a lock; only you can open it
-  cast sharing lock ~/src/client-work          never share it with anyone
-  cast sharing unsync ~/src/scratch --dry-run  stop uploading it (synced sessions stay but lose its own share rule; --delete removes them)
-  cast sharing sync ~/src/new-app | --all      upload a folder, or everything again
-  cast sharing team Acme --level full          what Acme sees of new sessions you share (--include-past for the rest)
-  cast sharing session <id> --private          one session, whatever its folder's rule says
+  swarm sharing                                 the whole picture: teams, folders, rules
+  swarm sharing sessions ~/src/app [--shared]   what is in a folder, and who can open each session
+  swarm sharing share app --team Acme --dry-run what a share would expose, before doing it
+  swarm sharing share app --team Acme --from today   share new sessions only
+  swarm sharing share app --team Acme --keep-private <id>,<id>   share, but not those sessions
+  swarm sharing private app                     stop sharing, or lift a lock; only you can open it
+  swarm sharing lock ~/src/client-work          never share it with anyone
+  swarm sharing unsync ~/src/scratch --dry-run  stop uploading it (synced sessions stay but lose its own share rule; --delete removes them)
+  swarm sharing sync ~/src/new-app | --all      upload a folder, or everything again
+  swarm sharing team Acme --level full          what Acme sees of new sessions you share (--include-past for the rest)
+  swarm sharing session <id> --private          one session, whatever its folder's rule says
 
 Every change prints the command that reverts it. Changes show on the Sync & Privacy
 settings page at once, and the daemon applies sync changes within a minute.`,
@@ -548,7 +548,7 @@ settings page at once, and the daemon applies sync changes within a minute.`,
     )
     .option(
       "--keep-private <ids>",
-      "Comma separated session ids to keep private (from cast sharing sessions)",
+      "Comma separated session ids to keep private (from swarm sharing sessions)",
     )
     .option("--dry-run", "Say what the share would expose, change nothing")
     .option("--json", "Machine-readable output")
@@ -654,7 +654,7 @@ settings page at once, and the daemon applies sync changes within a minute.`,
         if (level.value === "hidden")
           console.log(
             fmt.warning(
-              `Your level in ${team.name} is Hidden, so they see nothing yet. Raise it with: cast sharing team ${quoteArg(team.name)} --level summary`,
+              `Your level in ${team.name} is Hidden, so they see nothing yet. Raise it with: swarm sharing team ${quoteArg(team.name)} --level summary`,
             ),
           );
       },
@@ -666,7 +666,7 @@ settings page at once, and the daemon applies sync changes within a minute.`,
       .description(
         verb === "private"
           ? "Stop sharing folders, or lift a lock: only you can open their sessions"
-          : "Never share folders with any team, whatever other rules say (cast sharing private lifts it)",
+          : "Never share folders with any team, whatever other rules say (swarm sharing private lifts it)",
       )
       .argument("<folders...>", "Paths, repositories or folder names")
       .option("--json", "Machine-readable output")
@@ -687,7 +687,7 @@ settings page at once, and the daemon applies sync changes within a minute.`,
             folder.startsWith(prev.rulePath + "/")
           ) {
             fail(
-              `${prettyPath(folder, state.home)} is shared through the rule on ${prettyPath(prev.rulePath, state.home)}. Make that folder private, or lock this one: cast sharing lock ${quoteArg(prettyPath(folder, state.home))}`,
+              `${prettyPath(folder, state.home)} is shared through the rule on ${prettyPath(prev.rulePath, state.home)}. Make that folder private, or lock this one: swarm sharing lock ${quoteArg(prettyPath(folder, state.home))}`,
             );
           }
           await apiPost(
@@ -771,11 +771,11 @@ settings page at once, and the daemon applies sync changes within a minute.`,
           );
       } else if (asAll(opts))
         console.log(
-          `${fmt.success("syncing")}  every folder on this machine, new ones included. Undo: cast sharing unsync <folder> for any you want kept off.`,
+          `${fmt.success("syncing")}  every folder on this machine, new ones included. Undo: swarm sharing unsync <folder> for any you want kept off.`,
         );
       else
         console.log(
-          `${fmt.success("syncing")}  ${names(synced)}. Past sessions upload within a minute or two. Undo: cast sharing unsync ${synced.map((f) => quoteArg(prettyPath(f, state.home))).join(" ")}`,
+          `${fmt.success("syncing")}  ${names(synced)}. Past sessions upload within a minute or two. Undo: swarm sharing unsync ${synced.map((f) => quoteArg(prettyPath(f, state.home))).join(" ")}`,
         );
     });
 
@@ -887,7 +887,7 @@ settings page at once, and the daemon applies sync changes within a minute.`,
         if (!opts.dryRun && stopped.length > 0)
           console.log(
             fmt.muted(
-              `Undo: cast sharing sync ${stopped.map((f) => quoteArg(prettyPath(f, state.home))).join(" ")}`,
+              `Undo: swarm sharing sync ${stopped.map((f) => quoteArg(prettyPath(f, state.home))).join(" ")}`,
             ),
           );
       },
@@ -968,7 +968,7 @@ settings page at once, and the daemon applies sync changes within a minute.`,
         );
         console.log(
           fmt.muted(
-            `  Was: ${prev.label}. Undo: cast sharing team ${quoteArg(team.name)} --level ${prev.value}`,
+            `  Was: ${prev.label}. Undo: swarm sharing team ${quoteArg(team.name)} --level ${prev.value}`,
           ),
         );
       },
@@ -979,7 +979,7 @@ settings page at once, and the daemon applies sync changes within a minute.`,
     .description(
       "Make single sessions private or shared, whatever their folder's rule says",
     )
-    .argument("<ids...>", "Session ids from cast sharing sessions")
+    .argument("<ids...>", "Session ids from swarm sharing sessions")
     .option("--private", "Only you can open them")
     .option("--share", "Share them with the team their folder goes to")
     .option("--json", "Machine-readable output")
@@ -1004,8 +1004,8 @@ settings page at once, and the daemon applies sync changes within a minute.`,
         const plural = ids.length === 1 ? "" : "s";
         console.log(
           opts.private
-            ? `${fmt.success("kept private")}  ${ids.length} session${plural}: no folder rule can share ${ids.length === 1 ? "it" : "them"} now. To share again: cast sharing session ${ids.join(" ")} --share`
-            : `${fmt.success("shared")}  ${ids.length} session${plural} with the team ${ids.length === 1 ? "its" : "their"} folder goes to. To keep private: cast sharing session ${ids.join(" ")} --private`,
+            ? `${fmt.success("kept private")}  ${ids.length} session${plural}: no folder rule can share ${ids.length === 1 ? "it" : "them"} now. To share again: swarm sharing session ${ids.join(" ")} --share`
+            : `${fmt.success("shared")}  ${ids.length} session${plural} with the team ${ids.length === 1 ? "its" : "their"} folder goes to. To keep private: swarm sharing session ${ids.join(" ")} --private`,
         );
       },
     );

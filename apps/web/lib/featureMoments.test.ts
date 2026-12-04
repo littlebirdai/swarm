@@ -46,7 +46,7 @@ describe("hasLocalHtmlPath", () => {
   ])("%s", (text) => expect(hasLocalHtmlPath(text)).toBe(true));
 
   test.each([
-    "Live at https://codecast.sh/a/report.html",
+    "Live at https://swarm.littlebird.ai/a/report.html",
     "Edited components/Report.tsx",
     "The page renders fine.",
   ])("not: %s", (text) => expect(hasLocalHtmlPath(text)).toBe(false));
@@ -156,11 +156,15 @@ describe("output that shows a feature", () => {
     expect(hasCanvas("Here:\n```cast-canvas\n<div></div>\n```")).toBe(true));
   test("a published page on its own line", () =>
     expect(
-      hasPublishedPage("Done.\n\nhttps://codecast.sh/a/weekly-errors\n"),
+      hasPublishedPage(
+        "Done.\n\nhttps://swarm.littlebird.ai/a/weekly-errors\n",
+      ),
     ).toBe(true));
   test("a captioned published page", () =>
     expect(
-      hasPublishedPage("[Error trends](https://codecast.sh/a/weekly-errors)"),
+      hasPublishedPage(
+        "[Error trends](https://swarm.littlebird.ai/a/weekly-errors)",
+      ),
     ).toBe(true));
   test("a page mentioned mid-sentence still counts only on its own line", () =>
     expect(hasPublishedPage("see https://example.com/a/x")).toBe(false));

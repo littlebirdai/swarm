@@ -52,7 +52,7 @@ describe("fleet store (sandboxed $HOME)", () => {
 
   const save = (name: string, cred: unknown) =>
     fs.writeFileSync(
-      path.join(home, ".codecast", "cc-accounts", `${name}.json`),
+      path.join(home, ".swarm", "cc-accounts", `${name}.json`),
       JSON.stringify({ credentials: cred, oauthAccount: {}, saved_at: 1 }),
     );
 
@@ -62,18 +62,18 @@ describe("fleet store (sandboxed $HOME)", () => {
       "HOME",
       "PATH",
       "CC_ACCOUNTS_FORCE_FILE",
-      "CODECAST_DIR",
-      "CODECAST_CC_FLEET",
-      "CODECAST_REMOTE_DEVICE",
+      "SWARM_DIR",
+      "SWARM_CC_FLEET",
+      "SWARM_REMOTE_DEVICE",
     ])
       savedEnv[k] = process.env[k];
     process.env.HOME = home;
     process.env.PATH = path.join(home, "empty-path");
     process.env.CC_ACCOUNTS_FORCE_FILE = "1";
-    delete process.env.CODECAST_DIR;
-    delete process.env.CODECAST_CC_FLEET;
-    process.env.CODECAST_REMOTE_DEVICE = "0";
-    const cfg = path.join(home, ".codecast");
+    delete process.env.SWARM_DIR;
+    delete process.env.SWARM_CC_FLEET;
+    process.env.SWARM_REMOTE_DEVICE = "0";
+    const cfg = path.join(home, ".swarm");
     fs.mkdirSync(path.join(cfg, "cc-accounts"), { recursive: true });
     fs.writeFileSync(
       path.join(cfg, "cc-accounts.json"),
@@ -154,7 +154,7 @@ describe("fleet store (sandboxed $HOME)", () => {
     expect(fleet.account).toBe(FLEET_GATE_ACCOUNT);
     expect(fleet.prefix).toContain("cc-fleet.env");
     expect(
-      fs.readFileSync(path.join(home, ".codecast", "cc-fleet.env"), "utf-8"),
+      fs.readFileSync(path.join(home, ".swarm", "cc-fleet.env"), "utf-8"),
     ).toContain(fleetStoreDir());
 
     const shell = Bun.spawnSync(
@@ -227,13 +227,13 @@ describe("fleet store (sandboxed $HOME)", () => {
   });
 
   it("a cloud host drops a launch account of its own and launches on the pushed login", () => {
-    process.env.CODECAST_REMOTE_DEVICE = "1";
+    process.env.SWARM_REMOTE_DEVICE = "1";
     setLaunchProfile("tok", undefined, now);
-    expect(fs.existsSync(path.join(home, ".codecast", "cc-launch.json"))).toBe(
+    expect(fs.existsSync(path.join(home, ".swarm", "cc-launch.json"))).toBe(
       true,
     );
     expect(launchProfileName(now)).toBeUndefined();
-    expect(fs.existsSync(path.join(home, ".codecast", "cc-launch.json"))).toBe(
+    expect(fs.existsSync(path.join(home, ".swarm", "cc-launch.json"))).toBe(
       false,
     );
     expect(launchAccountPrefix(undefined)).toEqual({
@@ -247,21 +247,18 @@ describe("fleet store (sandboxed $HOME)", () => {
     const addCopy = (name: string, email: string, shareId: string) => {
       writeAccountToken(name, POOL);
       const index = JSON.parse(
-        fs.readFileSync(
-          path.join(home, ".codecast", "cc-accounts.json"),
-          "utf-8",
-        ),
+        fs.readFileSync(path.join(home, ".swarm", "cc-accounts.json"), "utf-8"),
       );
       index.profiles[name] = { email, saved_at: 1, pool_share_id: shareId };
       fs.writeFileSync(
-        path.join(home, ".codecast", "cc-accounts.json"),
+        path.join(home, ".swarm", "cc-accounts.json"),
         JSON.stringify(index),
       );
       invalidateAccountsCache();
     };
 
     it("without a copy keeps the pushed login: no fleet store, no launch account", async () => {
-      process.env.CODECAST_REMOTE_DEVICE = "1";
+      process.env.SWARM_REMOTE_DEVICE = "1";
       expect(drawsPool()).toBe(false);
       expect(fleetStoreEnabled()).toBe(false);
       expect(await maintainFleetStore(now)).toBeNull();
@@ -269,7 +266,7 @@ describe("fleet store (sandboxed $HOME)", () => {
     });
 
     it("launches its sessions on a pool copy through the fleet store, and the heartbeat reports it", async () => {
-      process.env.CODECAST_REMOTE_DEVICE = "1";
+      process.env.SWARM_REMOTE_DEVICE = "1";
       addCopy("pool-a", "a@x.com", "account_shares_a");
       expect(fleetStoreEnabled()).toBe(true);
       const did = await maintainFleetStore(now);
@@ -298,14 +295,14 @@ describe("fleet store (sandboxed $HOME)", () => {
     });
 
     it("never keeps one of its own profiles as the launch account", () => {
-      process.env.CODECAST_REMOTE_DEVICE = "1";
+      process.env.SWARM_REMOTE_DEVICE = "1";
       addCopy("pool-a", "a@x.com", "account_shares_a");
       setLaunchProfile("tok", undefined, now);
       expect(launchProfileName(now)).toBeUndefined();
     });
 
     it("its last copy going returns it to the pushed login", async () => {
-      process.env.CODECAST_REMOTE_DEVICE = "1";
+      process.env.SWARM_REMOTE_DEVICE = "1";
       addCopy("pool-a", "a@x.com", "account_shares_a");
       await maintainFleetStore(now);
       expect(await removePoolProfile("pool-a", now)).toContain(
@@ -320,7 +317,7 @@ describe("fleet store (sandboxed $HOME)", () => {
     });
 
     it("moves to the next copy when one is taken back", async () => {
-      process.env.CODECAST_REMOTE_DEVICE = "1";
+      process.env.SWARM_REMOTE_DEVICE = "1";
       addCopy("pool-a", "a@x.com", "account_shares_a");
       addCopy("pool-b", "b@x.com", "account_shares_b");
       await putFleetOn("pool-a", now);
@@ -333,16 +330,16 @@ describe("fleet store (sandboxed $HOME)", () => {
     // used to drop that launch and reseed onto whichever pool copy had a
     // measured meter. The same email's copy is the account the switch asked for.
     it("stays on the pool copy of the account it was switched to", async () => {
-      process.env.CODECAST_REMOTE_DEVICE = "1";
+      process.env.SWARM_REMOTE_DEVICE = "1";
       addCopy("pool-musgrave", "m@x.com", "account_shares_m");
       addCopy("pool-other", "o@x.com", "account_shares_o");
       writeAccountToken("hand", TOKEN);
-      const indexPath = path.join(home, ".codecast", "cc-accounts.json");
+      const indexPath = path.join(home, ".swarm", "cc-accounts.json");
       const index = JSON.parse(fs.readFileSync(indexPath, "utf-8"));
       index.profiles.hand = { email: "M@x.com", saved_at: 1 };
       fs.writeFileSync(indexPath, JSON.stringify(index));
       fs.writeFileSync(
-        path.join(home, ".codecast", "cc-usage.json"),
+        path.join(home, ".swarm", "cc-usage.json"),
         JSON.stringify({
           accounts: {
             "o@x.com": {
@@ -385,7 +382,7 @@ describe("fleet store (sandboxed $HOME)", () => {
   it("moves the fleet off a dead account onto one that can carry it", async () => {
     setLaunchProfile("dead", undefined, now);
     const did = await maintainFleetStore(now);
-    expect(did).toContain("cast accounts signin dead");
+    expect(did).toContain("swarm accounts signin dead");
     // "lapsing" ranks first on equal (unknown) headroom but cannot carry; the
     // next candidate takes the fleet.
     expect(readFleetState()?.profile).toBe("live");
@@ -470,7 +467,7 @@ describe("fleet store (sandboxed $HOME)", () => {
       },
     };
     fs.writeFileSync(
-      path.join(home, ".codecast", "cc-accounts", "lapsing.json"),
+      path.join(home, ".swarm", "cc-accounts", "lapsing.json"),
       JSON.stringify({
         credentials: lapsingLogin,
         oauthAccount: {},
@@ -499,7 +496,7 @@ describe("fleet store (sandboxed $HOME)", () => {
   // with "no live login" beside a card showing a healthy machine login.
   it("carries the machine's account from its saved login when the keychain is a logged-out stub", async () => {
     fs.writeFileSync(
-      path.join(home, ".codecast", "cc-active.json"),
+      path.join(home, ".swarm", "cc-active.json"),
       JSON.stringify({ key: "u-live", since: 1 }),
     );
     fs.mkdirSync(path.join(home, ".claude"), { recursive: true });
@@ -523,7 +520,7 @@ describe("fleet store (sandboxed $HOME)", () => {
   // which refreshes itself; a dormant profile the daemon refreshes stays on the store.
   it("launches on the keychain, not the store, when the store carries the machine's keychain login", async () => {
     fs.writeFileSync(
-      path.join(home, ".codecast", "cc-active.json"),
+      path.join(home, ".swarm", "cc-active.json"),
       JSON.stringify({ key: "u-live", since: 1 }),
     );
     fs.mkdirSync(path.join(home, ".claude"), { recursive: true });
@@ -557,7 +554,7 @@ describe("fleet store (sandboxed $HOME)", () => {
 
   it("is off on request: no pin launches as before", async () => {
     await putFleetOn("tok", now);
-    process.env.CODECAST_CC_FLEET = "0";
+    process.env.SWARM_CC_FLEET = "0";
     const launch = launchAccountPrefix(undefined);
     expect(launch.account).toBe("tok");
     expect(launch.prefix).toContain("cc-token-tok.env");

@@ -8,7 +8,7 @@ import type {
   BrokerConnection,
 } from "./broker-client.js";
 
-export const BROKER_PROXY_SERVER_NAME = "codecast-broker";
+export const BROKER_PROXY_SERVER_NAME = "swarm-broker";
 export const BROKER_PROXY_PROTOCOL_VERSION = "2025-06-18";
 const DEFAULT_POLL_MS = 1_000;
 const DEFAULT_MAX_WAIT_MS = 15 * 60 * 1000;

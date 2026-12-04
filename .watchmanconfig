@@ -1,7 +1,7 @@
 {
   "ignore_dirs": [
     ".claude/worktrees",
-    ".codecast",
+    ".swarm",
     ".conductor",
     ".git",
     "apps/web/dist",

@@ -42,7 +42,7 @@ describe("resolveStatusWrite — category only", () => {
     expect(r.statusId).toEqual({ set: true, value: undefined });
   });
 
-  test("a same-category write keeps the refinement (cast task start on a refined task)", async () => {
+  test("a same-category write keeps the refinement (swarm task start on a refined task)", async () => {
     const r = await resolveStatusWrite(ctx(CUSTOM), TEAM, "in_progress", {
       status: "in_progress",
     });
@@ -101,12 +101,12 @@ describe("resolveStatusWrite — near-miss words", () => {
   test("blocked points at task dependencies", async () => {
     await expect(
       resolveStatusWrite(ctx(CUSTOM), TEAM, "open", { status: "blocked" }),
-    ).rejects.toThrow(/cast task dep <id> --blocked-by/);
+    ).rejects.toThrow(/swarm task dep <id> --blocked-by/);
   });
 });
 
 // The CLI only has `-s <status>`, so a team status must be reachable by name
-// through `status` (cast task update ct-1 -s today).
+// through `status` (swarm task update ct-1 -s today).
 describe("resolveStatusWrite — team status named in status", () => {
   test("a name, in any case or separator, sets the category and the id", async () => {
     for (const ref of ["Working on", "working_on", "WORKING-ON", "st_wip"]) {

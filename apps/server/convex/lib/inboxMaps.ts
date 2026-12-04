@@ -152,7 +152,7 @@ export async function buildUserSessionMaps(
 }
 
 // Liveness maps for a NAMED set of conversations, for a caller that asked for
-// specific sessions (`cast sessions <id> -w`). Same facts buildUserSessionMaps
+// specific sessions (`swarm sessions <id> -w`). Same facts buildUserSessionMaps
 // derives, read per conversation instead of over every managed_sessions row the
 // user has: a watch on two sessions re-ran on every heartbeat of every session
 // the user ran and read ~2,000 documents a run, 3.5 of the backend's 32 cores

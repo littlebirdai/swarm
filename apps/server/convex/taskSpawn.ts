@@ -57,7 +57,7 @@ export async function canLaunchTaskSession(
 
 /**
  * Spawn a session that works one task. THE spawn: the board's assign-to-agent
- * action, the CLI's `cast task start --spawn`, and issue sync's automatic
+ * action, the CLI's `swarm task start --spawn`, and issue sync's automatic
  * delegation (issue-sync.md S7) all land here, so a task-backed session is
  * built one way no matter who asked for it.
  *
@@ -299,7 +299,7 @@ export const assignToAgent = mutation({
   },
 });
 
-/** The CLI's `cast task start <id> --spawn` (S7.2). Same access rule, same
+/** The CLI's `swarm task start <id> --spawn` (S7.2). Same access rule, same
  *  spawn; only the credential differs. */
 export const spawnForTask = mutation({
   args: {
@@ -360,7 +360,7 @@ export const spawnSessionForTaskInternal = internalMutation({
       args.definition &&
       !(await resolveDefinitionFor(ctx, args.user_id, args.definition))
     ) {
-      const text = `The automatic session was not started: no agent definition named "${args.definition}" exists. Create it, or change the source's definition with \`cast integrations set\` (--as <name|none>).`;
+      const text = `The automatic session was not started: no agent definition named "${args.definition}" exists. Create it, or change the source's definition with \`swarm integrations set\` (--as <name|none>).`;
       const comments = await ctx.db
         .query("task_comments")
         .withIndex("by_task_id", (q) => q.eq("task_id", task._id))

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The typing budget, run before every ship that touches web, shared or platform
-# code (.codecast/workspace.toml) and in CI with the rest of the web tests.
+# code (.swarm/workspace.toml) and in CI with the rest of the web tests.
 # Each test holds one cause of slow typing in the composer to its budget:
 #   composerTypingBudget  a keystroke commits once, writes nothing to the store,
 #                         changes nothing in the DOM tree (the textarea's text

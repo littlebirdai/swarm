@@ -1,9 +1,9 @@
 /**
- * Which build of cast a bridge host runs, so a CLI that is newer can replace
+ * Which build of swarm a bridge host runs, so a CLI that is newer can replace
  * a host that outlived an upgrade (host.ts ensureBridgeHost, /retire).
  *
  * A build is `<version>` for a compiled binary and `<version>+<sha12>.<commit
- * time>` when cast runs from a checkout, where the sha and the time are the
+ * time>` when swarm runs from a checkout, where the sha and the time are the
  * checkout's HEAD commit. The commit is for status only: "newer" is the CLI
  * version alone. A swap drops every connected client (engine sockets, watch
  * streams, cloud hosts) and an older extension detaches every agent tab when
@@ -11,7 +11,7 @@
  * (origin/main takes dozens a day), and two checkouts of the same version
  * never take the host from each other.
  *
- * CAST_BRIDGE_BUILD overrides the whole stamp for this process (tests and
+ * SWARM_BRIDGE_BUILD overrides the whole stamp for this process (tests and
  * the rig start a host that reads as old).
  */
 
@@ -115,7 +115,7 @@ let cachedFull: HostBuild | undefined;
 
 /** This process's whole build, commit time included (one `git log` for a checkout). */
 export function currentBuild(): HostBuild {
-  const env = parseBuild(process.env.CAST_BRIDGE_BUILD);
+  const env = parseBuild(process.env.SWARM_BRIDGE_BUILD);
   if (env) return env;
   if (cachedFull) return cachedFull;
   const version = getVersion();
@@ -142,7 +142,7 @@ export function shouldReplaceHost(stamp: string | undefined): boolean {
   const theirs = parseBuild(stamp);
   if (!theirs) return false;
   return isNewerBuild(
-    parseBuild(process.env.CAST_BRIDGE_BUILD) ?? { version: getVersion() },
+    parseBuild(process.env.SWARM_BRIDGE_BUILD) ?? { version: getVersion() },
     theirs,
   );
 }

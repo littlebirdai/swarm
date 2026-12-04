@@ -213,7 +213,7 @@ export const createConversation = mutation({
       if (movedTo) {
         const shortId = movedTo.short_id ?? movedTo._id.toString().slice(0, 7);
         throw new Error(
-          `Session moved to another account as ${shortId}; run \`cast pull ${shortId}\` to bring it back here`,
+          `Session moved to another account as ${shortId}; run \`swarm pull ${shortId}\` to bring it back here`,
         );
       }
     }
@@ -590,7 +590,7 @@ export const createQuickSession = mutation({
     isolated: v.optional(v.boolean()),
     worktree_name: v.optional(v.string()),
     // "Run in the cloud": the row is parked on this remote device until a local
-    // daemon prepares the host and places it (cloud_spawn → cast cloud start).
+    // daemon prepares the host and places it (cloud_spawn → swarm cloud start).
     cloud_device_id: v.optional(v.string()),
     // With cloud_device_id: its own worktree on the host (absent = isolated)
     // or the host's main checkout (shared; refused up front when another

@@ -19,7 +19,7 @@ const RUN_ENV_KEYS = [
   "SHELL",
   "LANG",
   "TMPDIR",
-  "CODECAST_DIR",
+  "SWARM_DIR",
 ];
 
 export function hostGrantOf(grant: LocalGrant): HostGrant {

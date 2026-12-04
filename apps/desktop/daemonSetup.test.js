@@ -27,7 +27,7 @@ test("a fresh Mac has neither the CLI nor a sign-in", () => {
 
 test("an installed, linked machine reports both", () => {
   const s = createDaemonSetup({
-    exists: on(`${HOME}/.local/bin/cast`, `${HOME}/.codecast/config.json`),
+    exists: on(`${HOME}/.local/bin/swarm`, `${HOME}/.swarm/config.json`),
     home: HOME,
     platform: "darwin",
     env: {},
@@ -38,13 +38,13 @@ test("an installed, linked machine reports both", () => {
 
 test("a linked machine whose daemon marked its sign-in expired reports authFailed", () => {
   const files = {
-    [`${HOME}/.codecast/daemon.state`]: JSON.stringify({ authExpired: true }),
+    [`${HOME}/.swarm/daemon.state`]: JSON.stringify({ authExpired: true }),
   };
   const readFile = (p) => {
     if (!(p in files)) throw new Error("ENOENT");
     return files[p];
   };
-  const linked = on(`${HOME}/.local/bin/cast`, `${HOME}/.codecast/config.json`);
+  const linked = on(`${HOME}/.local/bin/swarm`, `${HOME}/.swarm/config.json`);
   assert.equal(
     createDaemonSetup({
       exists: linked,
@@ -55,7 +55,7 @@ test("a linked machine whose daemon marked its sign-in expired reports authFaile
     }).state().authFailed,
     true,
   );
-  files[`${HOME}/.codecast/daemon.state`] = JSON.stringify({
+  files[`${HOME}/.swarm/daemon.state`] = JSON.stringify({
     authExpired: false,
   });
   assert.equal(
@@ -68,7 +68,7 @@ test("a linked machine whose daemon marked its sign-in expired reports authFaile
     }).state().authFailed,
     false,
   );
-  files[`${HOME}/.codecast/daemon.state`] = "{not json";
+  files[`${HOME}/.swarm/daemon.state`] = "{not json";
   assert.equal(
     createDaemonSetup({
       exists: linked,
@@ -83,7 +83,7 @@ test("a linked machine whose daemon marked its sign-in expired reports authFaile
 
 test("a machine its team removed names the team", () => {
   const files = {
-    [`${HOME}/.codecast/daemon.state`]: JSON.stringify({
+    [`${HOME}/.swarm/daemon.state`]: JSON.stringify({
       authExpired: true,
       removedBy: "Littlebird",
     }),
@@ -92,7 +92,7 @@ test("a machine its team removed names the team", () => {
     if (!(p in files)) throw new Error("ENOENT");
     return files[p];
   };
-  const linked = on(`${HOME}/.local/bin/cast`, `${HOME}/.codecast/config.json`);
+  const linked = on(`${HOME}/.local/bin/swarm`, `${HOME}/.swarm/config.json`);
   const s = createDaemonSetup({
     exists: linked,
     readFile,
@@ -102,7 +102,7 @@ test("a machine its team removed names the team", () => {
   }).state();
   assert.equal(s.authFailed, true);
   assert.equal(s.removedBy, "Littlebird");
-  files[`${HOME}/.codecast/daemon.state`] = JSON.stringify({
+  files[`${HOME}/.swarm/daemon.state`] = JSON.stringify({
     authExpired: false,
     removedBy: "Littlebird",
   });

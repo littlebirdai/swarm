@@ -76,7 +76,7 @@ Bun.serve({
       extra: { expoClient },
     };
     console.log(new Date().toISOString(), "manifest", platform);
-    const boundary = "codecast-startup";
+    const boundary = "swarm-startup";
     const body = `--${boundary}\r\ncontent-disposition: form-data; name="manifest"\r\ncontent-type: application/json\r\n\r\n${JSON.stringify(manifest)}\r\n--${boundary}--\r\n`;
     return new Response(body, {
       headers: {

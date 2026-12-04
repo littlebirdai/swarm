@@ -1,4 +1,4 @@
-// `cast integrations` — connect the services a workspace acts through, and run
+// `swarm integrations` — connect the services a workspace acts through, and run
 // the issue sync that turns Linear and GitHub issues into codecast tasks.
 //
 // Two layers live under one command because a person thinks of them as one
@@ -265,7 +265,7 @@ export function registerIntegrationsCommand(
           typeof options.team === "string" ? options.team.trim() : "";
         if (scope !== "personal" && !team) {
           fail(
-            `Name the team ${descriptor.name} connects for: cast integrations connect ${provider} --team <name>, or --personal for yourself.`,
+            `Name the team ${descriptor.name} connects for: swarm integrations connect ${provider} --team <name>, or --personal for yourself.`,
           );
         }
         const parsed = tokenConfigFromOptions(descriptor, options);
@@ -283,7 +283,7 @@ export function registerIntegrationsCommand(
             );
         if (!token && !options.signed) {
           fail(
-            `No token given. Pipe it in or paste it at the prompt: cast integrations connect ${provider}${descriptor.tokenOptional ? ` (or --signed for none: codecast signs every request)` : ""}`,
+            `No token given. Pipe it in or paste it at the prompt: swarm integrations connect ${provider}${descriptor.tokenOptional ? ` (or --signed for none: codecast signs every request)` : ""}`,
           );
         }
         const result = await postConnection("/cli/integrations/connect-token", {
@@ -325,7 +325,7 @@ export function registerIntegrationsCommand(
       }
       console.log(
         fmt.muted(
-          "Finish the flow in the browser, then run: cast integrations ls",
+          "Finish the flow in the browser, then run: swarm integrations ls",
         ),
       );
     },
@@ -379,7 +379,7 @@ export function registerIntegrationsCommand(
       if (sources.length === 0) {
         console.log(
           fmt.muted(
-            "No issue sync sources. Add one with: cast integrations import <provider> <ref>",
+            "No issue sync sources. Add one with: swarm integrations import <provider> <ref>",
           ),
         );
         return;
@@ -409,7 +409,7 @@ export function registerIntegrationsCommand(
       if (candidates.length === 0) {
         console.log(
           fmt.muted(
-            `Nothing importable from ${appName(provider)}. Connect it first: cast integrations connect ${provider}`,
+            `Nothing importable from ${appName(provider)}. Connect it first: swarm integrations connect ${provider}`,
           ),
         );
         return;
@@ -428,7 +428,7 @@ export function registerIntegrationsCommand(
         );
       }
       console.log(
-        `\n  ${fmt.muted(`Import one: cast integrations import ${provider} <key or name> --project "<project>"`)}\n`,
+        `\n  ${fmt.muted(`Import one: swarm integrations import ${provider} <key or name> --project "<project>"`)}\n`,
       );
     });
 
@@ -462,7 +462,7 @@ export function registerIntegrationsCommand(
       if (match.kind === "none") {
         console.error(`No ${appName(provider)} candidate matching "${ref}".`);
         fail(
-          `Run 'cast integrations candidates ${provider}' to see what is importable.`,
+          `Run 'swarm integrations candidates ${provider}' to see what is importable.`,
         );
       }
       if (match.kind === "many") {
@@ -472,7 +472,7 @@ export function registerIntegrationsCommand(
             `  ${cand.external_key || cand.external_id}  ${cand.name}`,
           );
         console.error(
-          `Pass the key from the first column: cast integrations import ${provider} <key>`,
+          `Pass the key from the first column: swarm integrations import ${provider} <key>`,
         );
         process.exit(1);
       }
@@ -493,7 +493,7 @@ export function registerIntegrationsCommand(
       );
       console.log(
         fmt.muted(
-          `Pull it now with: cast integrations sync ${source.id ?? source._id}`,
+          `Pull it now with: swarm integrations sync ${source.id ?? source._id}`,
         ),
       );
     });
@@ -503,7 +503,7 @@ export function registerIntegrationsCommand(
     .description(
       "Pull a source's issues now instead of waiting for the next webhook",
     )
-    .argument("<id>", "Source ID from cast integrations sources")
+    .argument("<id>", "Source ID from swarm integrations sources")
     .action(async (id: string) => {
       await post("/cli/integrations/sync", { id });
       console.log(
@@ -570,7 +570,7 @@ export function registerIntegrationsCommand(
     )
     .option(
       "--as <definition|none>",
-      "Run auto-spawned sessions as a named agent definition (cast agent ls); none clears it",
+      "Run auto-spawned sessions as a named agent definition (swarm agent ls); none clears it",
     )
     .action(async (id: string, options: any) => {
       const body: Record<string, unknown> = { id };

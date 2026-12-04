@@ -17,7 +17,7 @@ const {
 
 class FakeWebContents extends EventEmitter {
   static nextId = 1;
-  constructor(url = "https://codecast.sh/browser") {
+  constructor(url = "https://swarm.littlebird.ai/browser") {
     super();
     this.setMaxListeners(0);
     this.id = FakeWebContents.nextId++;
@@ -354,7 +354,7 @@ test("the renderer going away takes its views with it", () => {
   const r = rig();
   const view = r.open();
   assert.equal(r.panes.panes.size, 1);
-  r.host.emit("did-navigate", {}, "https://codecast.sh/inbox");
+  r.host.emit("did-navigate", {}, "https://swarm.littlebird.ai/inbox");
   assert.equal(
     r.panes.panes.size,
     0,
@@ -385,7 +385,7 @@ test("a page that reloads and opens panes again leaves one set of listeners, not
     destroyed: 1,
   });
   for (let i = 0; i < 5; i++) {
-    r.host.emit("did-navigate", {}, "https://codecast.sh/browser");
+    r.host.emit("did-navigate", {}, "https://swarm.littlebird.ai/browser");
     assert.equal(
       r.win.listenerCount("resize"),
       0,
@@ -611,7 +611,7 @@ test("the capabilities probe answers only a trusted caller, and names its comman
   }
 });
 
-// ── The pane registry (what `cast browser` reads) ───────────────────────────
+// ── The pane registry (what `swarm browser` reads) ───────────────────────────
 
 const fs = require("node:fs");
 const os = require("node:os");

@@ -161,7 +161,7 @@ export const namespaceProvider: HostProvider = {
   stop(host) {
     if (!host.address)
       throw new NamespaceCliFailed(
-        `${host.id} has no box name recorded: cast hosts add --provider namespace <name>`,
+        `${host.id} has no box name recorded: swarm hosts add --provider namespace <name>`,
       );
     devbox(["stop", "--force", host.address]);
   },

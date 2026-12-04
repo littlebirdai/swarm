@@ -1,4 +1,4 @@
-// Every `cast cap` verb's rendering, in one place.
+// Every `swarm cap` verb's rendering, in one place.
 //
 // Five commands across two phases print the same device and capability rows,
 // and all of them show publisher-controlled text to a reader that may be an
@@ -72,7 +72,7 @@ export function formatDeviceMatrix(
     return [
       "No machine has reported capabilities yet.",
       "The daemon reports on its heartbeat once it runs a build with the scanner —",
-      "check `cast doctor`, or update the CLI on the machine you expected here.",
+      "check `swarm doctor`, or update the CLI on the machine you expected here.",
     ].join("\n");
   }
   const lines: string[] = [];

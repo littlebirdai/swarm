@@ -529,7 +529,7 @@ export function isHumanTask(
 
 /** Who a task's comment stream reaches. Membership is earned by a HUMAN act,
  *  never by identity: agents work under their owner's token, so the owner's
- *  name on a task (creator, or assignee through an agent's `cast task start`)
+ *  name on a task (creator, or assignee through an agent's `swarm task start`)
  *  is not attention directed at the owner.
  *
  *  - the owner: when the task is a human task, or their creator subscription

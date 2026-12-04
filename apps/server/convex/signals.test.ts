@@ -2276,7 +2276,7 @@ describe("the judge's request and reply", () => {
   });
 });
 
-// `cast line profile --publish` (line-profile.md LP3): the whole resolved
+// `swarm line profile --publish` (line-profile.md LP3): the whole resolved
 // profile lands on each project its finders file into, and a publish that
 // changes nothing writes nothing.
 describe("signals.publishProfile", () => {
@@ -2302,7 +2302,7 @@ describe("signals.publishProfile", () => {
     },
     notes: ["no prove command: the prove station passes with a note"],
     warnings: [],
-    file: ".codecast/line.toml",
+    file: ".swarm/line.toml",
   };
   const finder = {
     id: "clusters",
@@ -2674,7 +2674,7 @@ describe("a problem's description in plain words (LL6)", () => {
   });
 });
 
-// A problem a line dissolved (`cast line dissolve`) keeps the evidence from before it closed
+// A problem a line dissolved (`swarm line dissolve`) keeps the evidence from before it closed
 // (findingGroups.absorbsFinding): the same messages read again join it, with
 // its reason in front of the attach judge, instead of opening a fresh problem
 // that starts a fresh run. Evidence from after the close goes its own way.
@@ -2799,7 +2799,7 @@ describe("a dissolved problem keeps absorbing its earlier evidence", () => {
     expect(refused.refused?.task).toBe("ct-9");
   });
 
-  test("cast line dissolve stamps when and why, which is what absorption reads", async () => {
+  test("swarm line dissolve stamps when and why, which is what absorption reads", async () => {
     const { t, task } = await setup();
     const opened: any = await t.mutation(internal.signals.commit, {
       user_id: await t.run(

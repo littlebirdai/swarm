@@ -90,7 +90,7 @@ describe("graphForDaemonRun", () => {
     fs.mkdirSync(path.join(root, "line"));
     fs.writeFileSync(path.join(root, "line/look.md"), "Edited since the push.");
     fs.writeFileSync(
-      path.join(root, "line/g.cast"),
+      path.join(root, "line/g.swarm"),
       `digraph g { start [shape=Mdiamond]; look [prompt="@look.md"]; exit [shape=Msquare]; start -> look -> exit }`,
     );
     const wf = {
@@ -101,7 +101,7 @@ describe("graphForDaemonRun", () => {
         { id: "exit", type: "exit" },
       ],
       edges: [],
-      origin: { device_id: "dev-a", root, file: "line/g.cast" },
+      origin: { device_id: "dev-a", root, file: "line/g.swarm" },
     };
     const run = { workflow_name: "g", project_path: root, fresh_branch: true };
     expect(
@@ -130,7 +130,7 @@ describe("graphForDaemonRun", () => {
     expect(resumed.nodes.get("look")!.prompt).toBe("Edited since the push.");
     // The files it read, so its runner can tell when they change under it.
     expect(resumed.sources).toEqual([
-      path.join(root, "line/g.cast"),
+      path.join(root, "line/g.swarm"),
       path.join(root, "line/look.md"),
     ]);
     expect(
@@ -157,7 +157,7 @@ describe("graphForDaemonRun", () => {
       "The checkout's uncommitted edit.",
     );
     fs.writeFileSync(
-      path.join(root, "line/g.cast"),
+      path.join(root, "line/g.swarm"),
       `digraph g { start [shape=Mdiamond]; look [prompt="@look.md"]; exit [shape=Msquare]; start -> look -> exit }`,
     );
     // The variant extends the base; the base's current version is written after it, so its stations read the base's text.
@@ -168,7 +168,7 @@ describe("graphForDaemonRun", () => {
         name: "g",
         source: `digraph g { start [shape=Mdiamond]; look [prompt="@look.md"]; exit [shape=Msquare]; start -> look -> exit }`,
         nodes: [{ id: "look", prompt: "Base, current." }],
-        file: "line/g.cast",
+        file: "line/g.swarm",
         files: [{ node: "look", prompt: "line/look.md" }],
       },
     };
@@ -177,12 +177,12 @@ describe("graphForDaemonRun", () => {
       version_id: "v2a",
       snapshot: {
         name: "g_sys",
-        source: `digraph g_sys { graph [extends="g.cast"]; fix [prompt="@sys/fix.md"]; look -> fix -> exit }`,
+        source: `digraph g_sys { graph [extends="g.swarm"]; fix [prompt="@sys/fix.md"]; look -> fix -> exit }`,
         nodes: [
           { id: "look", prompt: "Base, as the variant was saved." },
           { id: "fix", prompt: "System fix." },
         ],
-        file: "line/g-sys.cast",
+        file: "line/g-sys.swarm",
         files: [
           { node: "look", prompt: "line/look.md" },
           { node: "fix", prompt: "line/sys/fix.md" },
@@ -193,7 +193,7 @@ describe("graphForDaemonRun", () => {
       name: "g_sys",
       nodes: [],
       edges: [],
-      origin: { device_id: "dev-a", root, file: "line/g-sys.cast" },
+      origin: { device_id: "dev-a", root, file: "line/g-sys.swarm" },
       library: { versions: [variant, base] },
     };
     const run = {
@@ -236,8 +236,8 @@ describe("graphForDaemonRun", () => {
       );
       spawnSync("git", ["init", "-q", root]);
       if (flow) {
-        fs.mkdirSync(path.join(root, ".codecast/flows"), { recursive: true });
-        fs.writeFileSync(path.join(root, ".codecast/flows/change.cast"), flow);
+        fs.mkdirSync(path.join(root, ".swarm/flows"), { recursive: true });
+        fs.writeFileSync(path.join(root, ".swarm/flows/change.swarm"), flow);
       }
       return root;
     };
@@ -250,7 +250,7 @@ describe("graphForDaemonRun", () => {
       origin: {
         device_id: "dev-a",
         root: teamA,
-        file: ".codecast/flows/change.cast",
+        file: ".swarm/flows/change.swarm",
       },
     };
     const run = {
@@ -278,7 +278,7 @@ describe("graphForDaemonRun", () => {
       name: "change",
       slug: "change",
       source: fs.readFileSync(
-        path.join(teamA, ".codecast/flows/change.cast"),
+        path.join(teamA, ".swarm/flows/change.swarm"),
         "utf-8",
       ),
       nodes: [
@@ -297,9 +297,9 @@ describe("graphForDaemonRun", () => {
       "B's change",
     );
     // B's checkout names its own `change`: that one answers.
-    fs.mkdirSync(path.join(teamB, ".codecast/flows"), { recursive: true });
+    fs.mkdirSync(path.join(teamB, ".swarm/flows"), { recursive: true });
     fs.writeFileSync(
-      path.join(teamB, ".codecast/flows/change.cast"),
+      path.join(teamB, ".swarm/flows/change.swarm"),
       `digraph change { start [shape=Mdiamond]; b_only; exit [shape=Msquare]; start -> b_only -> exit }`,
     );
     expect(stations(aOverB)).toEqual(["start", "b_only", "exit"]);
@@ -348,13 +348,13 @@ describe("publishDaemonGraph", () => {
       "Present the fix as it stands now.",
     );
     const source = `digraph g { graph [goal="$task_title"]; start [shape=Mdiamond]; present [prompt="@present.md"]; exit [shape=Msquare]; start -> present -> exit }`;
-    fs.writeFileSync(path.join(root, "line/g.cast"), source);
+    fs.writeFileSync(path.join(root, "line/g.swarm"), source);
     const wf = {
       name: "Trial line",
       slug: "trial-line",
       nodes: [],
       edges: [],
-      origin: { device_id: "dev-a", root, file: "line/g.cast" },
+      origin: { device_id: "dev-a", root, file: "line/g.swarm" },
     };
 
     // Only a server-queued run or a resume on the machine that holds the file reads it, so only those publish.
@@ -364,7 +364,7 @@ describe("publishDaemonGraph", () => {
       current_node_id,
     });
     const file = daemonRunGraph(at("present"), wf, root, "dev-a", true).file!;
-    expect(file).toBe(path.join(root, "line/g.cast"));
+    expect(file).toBe(path.join(root, "line/g.swarm"));
     expect(
       daemonRunGraph(at("present"), wf, root, "dev-a", false).file,
     ).toBeNull();
@@ -374,7 +374,7 @@ describe("publishDaemonGraph", () => {
     expect(
       daemonRunGraph(
         at("present", true),
-        { ...wf, origin: { ...wf.origin, file: "line/gone.cast" } },
+        { ...wf, origin: { ...wf.origin, file: "line/gone.swarm" } },
         root,
         "dev-a",
         false,
@@ -397,7 +397,7 @@ describe("publishDaemonGraph", () => {
     expect(body.name).toBe("Trial line");
     expect(body.goal).toBe("$task_title");
     expect(body.source).toBe(source);
-    expect(body.origin.file).toBe("line/g.cast");
+    expect(body.origin.file).toBe("line/g.swarm");
     // The hashes a run records for this file are the hashes it publishes, so its waiting decision reads as current.
     const run = graphForDaemonRun(
       {

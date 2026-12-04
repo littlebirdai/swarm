@@ -165,7 +165,7 @@ export async function sendHeartbeat(): Promise<void> {
   if (!config?.auth_token || !config?.convex_url) {
     return;
   }
-  // `cast auth` rewrites config.json under a running daemon. Heartbeats
+  // `swarm auth` rewrites config.json under a running daemon. Heartbeats
   // already read that file, so the device shows up on the new account while
   // transcript sync keeps the token from startup and files sessions on the
   // old one. Exit and let the supervisor start a process that syncs as the

@@ -6,7 +6,7 @@ import * as path from "node:path";
  * Every prose-taking option or positional in the CLI must be described with
  * stdinText(), so '-' reads the heredoc through the one preAction hook
  * (sendBody.ts). A plain string description on such a flag is how
- * `cast task create -d -` once stored a literal "-" as a task body.
+ * `swarm task create -d -` once stored a literal "-" as a task body.
  *
  * Prose is recognised by its placeholder. Search filters (-q, --query) are the
  * one exception: a query is never a heredoc.

@@ -1,4 +1,4 @@
-// The content store: ~/.codecast/capabilities/store/<folder_hash>/.
+// The content store: ~/.swarm/capabilities/store/<folder_hash>/.
 //
 // Once a version's bytes are here, that machine never needs the network for it
 // again, and materializing is a copy out of the store. The directory NAME is
@@ -44,7 +44,7 @@ const SKIPPED_NAMES = new Set([
 ]);
 
 export function storeRoot(home: string): string {
-  return path.join(home, ".codecast", "capabilities", "store");
+  return path.join(home, ".swarm", "capabilities", "store");
 }
 
 export function storeDir(home: string, hash: string): string {

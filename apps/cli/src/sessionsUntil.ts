@@ -1,4 +1,4 @@
-// `cast sessions <ids> --until [states]`: block until every watched session
+// `swarm sessions <ids> --until [states]`: block until every watched session
 // rests in one of the states, instead of a hand-rolled sleep loop. With -w the
 // change stream runs as usual and exits at the same point. A plain -w never
 // exits, so an agent that waits on it in a background shell is never woken by

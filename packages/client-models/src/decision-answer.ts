@@ -34,7 +34,7 @@ export const ANSWER_WORDS = {
 type DecisionShape = Pick<SessionDecisionItem, "options" | "form" | "kind">;
 
 /** The draft read against the decision as it stands now: an edited decision
- *  (cast decide edit) can drop options under a draft, and a form field the
+ *  (swarm decide edit) can drop options under a draft, and a form field the
  *  reader has not touched reads as its type's empty value. */
 export function answerView(
   decision: DecisionShape,

@@ -498,7 +498,7 @@ export function formatAnswer(text: string | undefined): string {
 /** A test that lands as a plain named event: it arrives on the stream and opens no issue. */
 export function testEventCommand(
   convexUrl: string,
-  keyVar = "$CODECAST_INGEST_KEY",
+  keyVar = "$SWARM_INGEST_KEY",
 ): string {
   return [
     `curl -X POST ${ingestEndpoint(convexUrl)}/${keyVar} \\`,

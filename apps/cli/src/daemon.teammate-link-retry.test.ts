@@ -16,7 +16,7 @@ import { TEST_SCRATCH_DIRNAME } from "./daemon.js";
 import { processSessionFile } from "./claude-transcript-pass.js";
 import type { SyncService } from "./syncService.js";
 import type { RetryQueue } from "@swarm/transcript-ingest/retry-queue";
-import { isolateCodecastDir } from "./test-helpers/codecastDir.js";
+import { isolateCodecastDir } from "./test-helpers/swarmDir.js";
 
 const TEAM = "session-7406f3cf";
 const AGENT = "fm-sending-3";

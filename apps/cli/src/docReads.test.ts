@@ -9,7 +9,7 @@ let restoreEnv: (() => void) | undefined;
 let mod: typeof import("./docReads");
 beforeAll(async () => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "doc-reads-"));
-  restoreEnv = patchEnv({ CODECAST_DIR: dir });
+  restoreEnv = patchEnv({ SWARM_DIR: dir });
   mod = await import("./docReads");
 });
 afterAll(() => {

@@ -1,4 +1,4 @@
-// Asking a run's decision again (`cast workflow reask`, `cast line trial rerun
+// Asking a run's decision again (`swarm workflow reask`, `swarm line trial rerun
 // --reask`): the part this machine does before the server moves the run. The
 // runner waiting on the old question is stopped here, and the run's graph is
 // read as it is now, because the station that presents a decision (`asker=`

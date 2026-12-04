@@ -195,12 +195,12 @@ export function invalidTaskStatusMessage(
   choices: readonly string[],
 ): string {
   if (taskStatusKey(ref) === "blocked") {
-    return "A task has no blocked status: record what it waits on with cast task dep <id> --blocked-by <ct-N | #PR | sd-N | 2h>, which keeps it off the ready list until that clears";
+    return "A task has no blocked status: record what it waits on with swarm task dep <id> --blocked-by <ct-N | #PR | sd-N | 2h>, which keeps it off the ready list until that clears";
   }
   return `Invalid task status '${ref}'. Valid: ${choices.join(", ")}`;
 }
 
-/** A team status named by its id or by its name (`cast task update -s today`). */
+/** A team status named by its id or by its name (`swarm task update -s today`). */
 export function findTeamTaskStatus(
   statuses: TeamTaskStatus[],
   ref: string,

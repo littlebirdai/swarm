@@ -1,6 +1,6 @@
 // Segments compose (docs/architecture/flows.md FL3): a `flow="<slug>"` node
 // runs that segment's stations in place, read from the repo's
-// .codecast/flows/, a file beside the graph, or a flow the CLI ships.
+// .swarm/flows/, a file beside the graph, or a flow the CLI ships.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import * as fs from "fs";
 import * as os from "os";
@@ -20,7 +20,7 @@ const orig = { log: console.log, error: console.error };
 
 beforeEach(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), "cast-flows-"));
-  fs.mkdirSync(path.join(root, ".codecast", "flows"), { recursive: true });
+  fs.mkdirSync(path.join(root, ".swarm", "flows"), { recursive: true });
   logs = [];
   console.log = (...a: unknown[]) => logs.push(a.join(" "));
   console.error = (...a: unknown[]) => logs.push(a.join(" "));
@@ -54,9 +54,9 @@ const GATE = `digraph gate {
 
 describe("expanding a segment", () => {
   test("its stations join the graph under the node's name, with their references renamed", () => {
-    write(".codecast/flows/gate.cast", GATE);
+    write(".swarm/flows/gate.swarm", GATE);
     const file = write(
-      "flows/main.cast",
+      "flows/main.swarm",
       `digraph main {
       start [shape=Mdiamond]
       gate [flow="gate", label="Marker gate"]
@@ -102,13 +102,13 @@ describe("expanding a segment", () => {
       stop: "The marker was there.",
     });
     expect(g.sources).toContain(
-      path.join(root, ".codecast", "flows", "gate.cast"),
+      path.join(root, ".swarm", "flows", "gate.swarm"),
     );
   });
 
   test("prose naming a station is left alone; only $station. references move", () => {
     write(
-      ".codecast/flows/one.cast",
+      ".swarm/flows/one.swarm",
       `digraph one {
       start [shape=Mdiamond]
       review [prompt="Read the diff. End the review. Then read $review.output and $review_note."]
@@ -126,7 +126,7 @@ describe("expanding a segment", () => {
   });
 
   test("a node that routes failure takes the stop exit as a failing step, and .exit names the exit", () => {
-    write(".codecast/flows/gate.cast", GATE);
+    write(".swarm/flows/gate.swarm", GATE);
     const g = parseWorkflowSource(
       `digraph m {
       start [shape=Mdiamond]
@@ -161,9 +161,9 @@ describe("expanding a segment", () => {
   });
 
   test("segments nest, a segment that names itself is refused, and an unknown one says where it looked", () => {
-    write(".codecast/flows/gate.cast", GATE);
+    write(".swarm/flows/gate.swarm", GATE);
     write(
-      ".codecast/flows/twice.cast",
+      ".swarm/flows/twice.swarm",
       `digraph twice { start [shape=Mdiamond] a [flow="gate"] b [flow="gate"] done [shape=Msquare] start -> a -> b -> done }`,
     );
     const g = parseWorkflowSource(
@@ -175,7 +175,7 @@ describe("expanding a segment", () => {
     expect(validateWorkflow(g)).toEqual([]);
 
     write(
-      ".codecast/flows/loop.cast",
+      ".swarm/flows/loop.swarm",
       `digraph loop { start [shape=Mdiamond] l [flow="loop"] done [shape=Msquare] start -> l -> done }`,
     );
     expect(() =>
@@ -212,10 +212,10 @@ describe("expanding a segment", () => {
   });
 
   test("a change to a segment changes the stations of every flow that uses it", () => {
-    write(".codecast/flows/gate.cast", GATE);
+    write(".swarm/flows/gate.swarm", GATE);
     const main = `digraph m { start [shape=Mdiamond] gate [flow="gate"] exit [shape=Msquare] start -> gate -> exit }`;
     const before = graphNodeHashes(parseWorkflowSource(main, root));
-    write(".codecast/flows/gate.cast", GATE.replace("echo saw", "echo found"));
+    write(".swarm/flows/gate.swarm", GATE.replace("echo saw", "echo found"));
     const after = graphNodeHashes(parseWorkflowSource(main, root));
     const changed = before
       .filter((b) => after.find((a) => a.id === b.id)?.h !== b.h)
@@ -235,7 +235,7 @@ describe("running a segment", () => {
 
   test("a passing segment runs its stations, then the node's next station", async () => {
     write(
-      ".codecast/flows/gate.cast",
+      ".swarm/flows/gate.swarm",
       GATE.replace("${marker}", "none").replace(
         "$marker",
         path.join(root, "absent"),
@@ -250,7 +250,7 @@ describe("running a segment", () => {
   test("a segment's stop exit ends the run in the segment's words", async () => {
     write("marker", "");
     write(
-      ".codecast/flows/gate.cast",
+      ".swarm/flows/gate.swarm",
       GATE.replace("$marker", path.join(root, "marker")),
     );
     const g = parseWorkflowSource(MAIN, root);

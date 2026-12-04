@@ -1345,12 +1345,12 @@ export const webList = query({
  * merge to — it is the same rule `normalizeItem` states above, and the mirror's
  * whole job is to show what a machine has rather than what we modelled. Today
  * the inventory reader emits five kinds and both lists cover them, so the
- * disagreement is latent; the first daemon to report a `hook` makes `cast cap
+ * disagreement is latent; the first daemon to report a `hook` makes `swarm cap
  * diff` and the web page answer differently on the same data.
  *
  * The reason the server answers it at all, rather than shipping every machine's
  * inventory and letting the client fold: ten machines is megabytes of JSON to
- * render one summary, and a phone or `cast cap status` on a third machine has no
+ * render one summary, and a phone or `swarm cap status` on a third machine has no
  * business downloading a fleet to learn that one skill is missing.
  */
 

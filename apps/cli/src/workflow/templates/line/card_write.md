@@ -9,10 +9,10 @@ where they stood.
 
 Facts
 
-- The problem: `cast task context $task_id`, and each finding behind it with
-  `cast signal show <sg-N>`: what someone met, in their words or the judge's.
+- The problem: `swarm task context $task_id`, and each finding behind it with
+  `swarm signal show <sg-N>`: what someone met, in their words or the judge's.
 - The change: `git diff $diff_base...$branch` (if the base before the dots
-  is empty, use origin/$default_branch), checked out at `cast ws path
+  is empty, use origin/$default_branch), checked out at `swarm ws path
   $worktree`. When it rewrites a prompt, the words an agent now follows are
   what changed for people.
 - What the run measured, as data: the failing check before and after, the
@@ -25,7 +25,7 @@ $card_draft.json.card
 Run the product as it was and as changed on the cases behind the findings, and
 show what the user gets each time. When the change alters something people
 see, what they get is that screen: serve the product from the branch's base and
-from the worktree (`cast dev` in each checkout, or the repository's own way to
+from the worktree (`swarm dev` in each checkout, or the repository's own way to
 run it), open the screen on the same records in both, signed in as the reader
 already is, and put those captures on the page. Serving it writes nothing real:
 when a local setup reaches production data, run it on a read-only role with its
@@ -38,7 +38,7 @@ never in the worktree, and change nothing else.
 An answer that lands the change opens with the verb `Ship`; one that closes the
 problem without it opens with `Drop`; any other answer goes back to the builder
 as the reader's note. Post the decision for problem $task_id, then pin your
-report with `cast state --status done -`: one plain line, then a fenced json
+report with `swarm state --status done -`: one plain line, then a fenced json
 block with `question` (as posted), `recommend` (`ship`, `revise` or `drop`: the
 route your first answer takes), `why` (one plain sentence), `confidence` (a whole number from 0 to
 100: how likely you judge it that the person answering takes your recommended

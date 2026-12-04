@@ -1,6 +1,6 @@
 // What Land checks before it says a change shipped (flows.md FL4): the land
 // command's exit 0 is a claim, and the change on origin's default branch is the
-// fact. `cast flow landed` finds the commit there that carries the branch and
+// fact. `swarm flow landed` finds the commit there that carries the branch and
 // writes it to the run's merge.json, where the Deploy stage starts from; a land
 // command that exited 0 with nothing on main (one that applied the change to a
 // working tree and never committed) ends Land at Not shipped. Where Land only
@@ -139,7 +139,7 @@ export type LandedIO = {
 };
 
 /**
- * `cast flow landed`: the commit on origin's `base` that carries `branch`, written to `out` as merge.json
+ * `swarm flow landed`: the commit on origin's `base` that carries `branch`, written to `out` as merge.json
  * ({ sha, files }) and printed last. Exits 1 with the line that ends Land at Not shipped when nothing was merged, or,
  * with `wait`, 1 when the branch's pull request was closed unmerged and 2 when it has not merged in time.
  */
@@ -252,7 +252,7 @@ export async function runLanded(
 }
 
 /**
- * Put the landed commit on the run through the record `cast line merge` and the Merge station use
+ * Put the landed commit on the run through the record `swarm line merge` and the Merge station use
  * (`/cli/line/merge/record`), so run.merge.sha is the one landed truth whatever path landed it. It goes as an observed
  * landing: no merge allowance was checked for it, so it spends none and says nothing on the task, and the server
  * fills only an empty run.merge, never one the Merge station recorded. A run whose merge already names this commit is

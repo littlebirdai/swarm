@@ -3,12 +3,12 @@
 // The message arrives holding only the recording's tag and the person's own
 // words (packages/calls/src/screenRecording). The daemon delivering it calls
 // this: the call's transcript from the server, a keyframe cut on this machine
-// at each line that matters (the same `cast call snap` code, so the frame the
+// at each line that matters (the same `swarm call snap` code, so the frame the
 // agent reads is the frame `cl-N@m:ss` names), and the tag rewritten as timed
 // lines with their pictures. While the server is still reading the words the
 // delivery waits; a recording that is never transcribed still goes, with what
 // it has.
-import { CODECAST_BASE_URL } from "@swarm/entities";
+import { SWARM_BASE_URL } from "@swarm/entities";
 import {
   framedLines,
   lineMomentMs,
@@ -128,12 +128,12 @@ export async function expandScreenRecording(
 }
 
 /** The deps as the daemon has them: the server over the CLI routes with the
- *  machine's token, and frames cut by `cast call snap`'s own code into the
+ *  machine's token, and frames cut by `swarm call snap`'s own code into the
  *  owner-only scratch directory. */
 export function serverBriefDeps(
   siteUrl: string,
   apiToken: string,
-  baseUrl: string = CODECAST_BASE_URL,
+  baseUrl: string = SWARM_BASE_URL,
 ): BriefDeps {
   const post = async (route: string, body: Record<string, unknown>) => {
     const res = await fetch(`${siteUrl}${route}`, {

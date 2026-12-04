@@ -17,7 +17,7 @@ import { guardedFetch, ownHosts } from "./guardedFetch";
 import { readBodyCapped, TOKEN_HTTP_TIMEOUT_MS } from "./tokenHttp";
 import { readTokenCredential } from "../tokenConnectors";
 
-const OWN_HOSTS = ["codecast.sh", "convex.cloud", "convex.site"];
+const OWN_HOSTS = ["swarm.littlebird.ai", "convex.cloud", "convex.site"];
 const OAUTH_PROVIDERS = new Set(["linear", "notion"]);
 
 export function brokerOwnHosts(): string[] {

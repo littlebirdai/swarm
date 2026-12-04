@@ -112,7 +112,7 @@ export async function world(opts: { personal?: boolean } = {}) {
     t.run(async (ctx) => {
       await ctx.db.insert("commits", {
         sha: sha(n),
-        message: `change ${n}${session ? `\n\nCodecast-Session: ${session}` : ""}`,
+        message: `change ${n}${session ? `\n\nSwarm-Session: ${session}` : ""}`,
         author_name: author,
         author_email: `${author}@x`,
         author_login: author,

@@ -1,11 +1,11 @@
 // Shared by the prompt dry run's guard tests (prompt-dry-run*.guard.test.ts):
-// a guard world with a fake real `cast` (world), and a harness world with a
+// a guard world with a fake real `swarm` (world), and a harness world with a
 // fake `claude` that records how it was called (harnessWorld).
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-export const GUARD = path.join(import.meta.dir, "prompt-dry-run-bin", "cast");
+export const GUARD = path.join(import.meta.dir, "prompt-dry-run-bin", "swarm");
 export const HARNESS = path.join(import.meta.dir, "prompt-dry-run.ts");
 // One root for every test file in the process (bun runs them in one), removed when the process exits.
 export const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "dry-run-guard-"));
@@ -17,7 +17,7 @@ export function write(file: string, text: string, mode?: number) {
   if (mode) fs.chmodSync(file, mode);
 }
 
-/** A stand-in for `cast agent-context --json`: each entry is a path, whether it
+/** A stand-in for `swarm agent-context --json`: each entry is a path, whether it
  *  runs something bare, and its aliases. Subcommands are derived from the paths. */
 export type TreeEntry = [
   path: string,
@@ -77,7 +77,7 @@ export const TREE: TreeEntry[] = [
   ["call", true],
 ];
 
-/** A run dir, a serve dir and a fake real `cast` that answers `LIVE <argv>`,
+/** A run dir, a serve dir and a fake real `swarm` that answers `LIVE <argv>`,
  *  answers `agent-context --json` from `tree`, and records every argv it gets. */
 export function world(
   serve: {
@@ -96,12 +96,12 @@ export function world(
   fs.mkdirSync(serveDir, { recursive: true });
   write(tree, agentContext(serve.tree ?? TREE));
   write(
-    path.join(fakeBin, "cast"),
+    path.join(fakeBin, "swarm"),
     [
       "#!/usr/bin/env bash",
       `printf '%s\\n' "$*" >> "${realCalls}"`,
       `[ "$*" = "agent-context --json" ] && { cat "${tree}"; exit 0; }`,
-      'echo "LIVE $* dir=${CODECAST_DIR:-}"',
+      'echo "LIVE $* dir=${SWARM_DIR:-}"',
       "",
     ].join("\n"),
     0o755,
@@ -118,8 +118,8 @@ export function world(
         PATH: `${fakeBin}:/usr/bin:/bin`,
         RUN_DIR: runDir,
         DRY_RUN_SERVE_DIR: serveDir,
-        DRY_RUN_REAL_CODECAST_DIR: "/real/state",
-        CODECAST_DIR: path.join(runDir, ".nocast"),
+        DRY_RUN_REAL_SWARM_DIR: "/real/state",
+        SWARM_DIR: path.join(runDir, ".nocast"),
       },
     });
     return {
@@ -177,11 +177,11 @@ export function harnessWorld(stream: object[]) {
   );
   // The real CLI the guard finds: answers anything, and records each argv with the state dir it ran under.
   write(
-    path.join(bin, "cast"),
+    path.join(bin, "swarm"),
     [
       "#!/usr/bin/env bash",
-      'printf "%s dir=%s\\n" "$*" "${CODECAST_DIR:-}" >> "$FAKE_CLAUDE_REC/real-calls"',
-      'echo "LIVE $* dir=${CODECAST_DIR:-}"',
+      'printf "%s dir=%s\\n" "$*" "${SWARM_DIR:-}" >> "$FAKE_CLAUDE_REC/real-calls"',
+      'echo "LIVE $* dir=${SWARM_DIR:-}"',
       "",
     ].join("\n"),
     0o755,
@@ -201,7 +201,7 @@ export function harnessWorld(stream: object[]) {
   const envWith = (extra: Record<string, string>) => ({
     PATH: `${bin}:${path.dirname(process.execPath)}:/usr/bin:/bin`,
     HOME: dir,
-    CODECAST_DIR: state,
+    SWARM_DIR: state,
     FAKE_CLAUDE_REC: rec,
     FAKE_CLAUDE_STREAM: path.join(rec, "stream.jsonl"),
     DRY_RUN_PASS_ENV: "FAKE_CLAUDE_REC,FAKE_CLAUDE_STREAM,FAKE_CLAUDE_BASH",

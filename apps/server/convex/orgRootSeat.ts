@@ -11,7 +11,7 @@ import { performStaff } from "./orgRoles";
 // One agent at the root (docs/architecture/org-staffing.md S22). A workspace
 // that has a standing agent (an anchors row with no role pointer) and no root
 // role gets one: the anchor's session is seated as the Head of People through
-// the same seating `cast org staff` uses (S16), so nothing restarts and every
+// the same seating `swarm org staff` uses (S16), so nothing restarts and every
 // alias keeps working. Personal workspaces too. Idempotent: a seated anchor
 // carries `org_role_id` and is passed over on the next run.
 //

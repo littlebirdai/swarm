@@ -79,8 +79,8 @@ export function ownedElsewhereMessage(
   return [
     `${ref} is owned by session ${owner.short_id}${title}, which is still working (active ${ago(now - owner.updated_at)} ago).`,
     `A task has one owning session. Starting it here moves the binding, and ${owner.short_id} loses its task context.`,
-    `Coordinate first: \`cast read ${owner.short_id}\` shows where it is, \`cast send ${owner.short_id} "..."\` agrees who continues.`,
-    `To take it anyway: cast task start ${ref} --take`,
+    `Coordinate first: \`swarm read ${owner.short_id}\` shows where it is, \`swarm send ${owner.short_id} "..."\` agrees who continues.`,
+    `To take it anyway: swarm task start ${ref} --take`,
   ].join("\n");
 }
 

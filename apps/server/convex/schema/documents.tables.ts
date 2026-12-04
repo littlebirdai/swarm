@@ -68,7 +68,7 @@ export const documentTables = {
 
     // The Overflow: loose writing kept beside the doc rather than in it
     // (stashed cuts, notes, words to use later). Plain text, edited from the
-    // doc page's side panel and `cast doc overflow`.
+    // doc page's side panel and `swarm doc overflow`.
     overflow: v.optional(v.string()),
 
     // Public sharing
@@ -125,7 +125,7 @@ export const documentTables = {
 
 export const vaultMirrorTables = {
   // Remote mirror of a local markdown vault: one row per registered vault the
-  // user turned mirroring on for (`cast vault mirror <dir> --on`). The daemon on
+  // user turned mirroring on for (`swarm vault mirror <dir> --on`). The daemon on
   // the owning device is the only writer; the browser reads. Mirroring is opt-in
   // and off by default, so a row existing here IS the user's consent. See
   // convex/vaultMirror.ts and packages/vault/src/vaultMirror.ts.

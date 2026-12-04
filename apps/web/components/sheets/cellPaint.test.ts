@@ -176,9 +176,9 @@ describe("fitNumber", () => {
 import { linkOf } from "./cellPaint";
 describe("links", () => {
   test("HYPERLINK with an http(s) address paints as a link; other schemes don't", () => {
-    expect(linkOf('=HYPERLINK("https://codecast.sh/docs","Docs")')).toBe(
-      "https://codecast.sh/docs",
-    );
+    expect(
+      linkOf('=HYPERLINK("https://swarm.littlebird.ai/docs","Docs")'),
+    ).toBe("https://swarm.littlebird.ai/docs");
     expect(linkOf('=HYPERLINK("javascript:alert(1)","x")')).toBeNull();
     const p = paintCell(
       {

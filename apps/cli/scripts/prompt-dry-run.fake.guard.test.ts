@@ -1,5 +1,5 @@
 // The prompt dry run harness, run as a subprocess with a fake `claude` and a
-// fake real `cast` (prompt-dry-run.guard-helpers.ts): the fake (--fake)
+// fake real `swarm` (prompt-dry-run.guard-helpers.ts): the fake (--fake)
 // answers from the harness in a closed world of its own, and nothing it writes
 // is trusted.
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
@@ -45,19 +45,19 @@ describe("prompt-dry-run.ts: the fake", () => {
         ].join("\n"),
       );
       write(
-        path.join(h.bin, "cast"),
+        path.join(h.bin, "swarm"),
         [
           "#!/usr/bin/env bash",
           'if [ "$1" = agent-context ]; then echo \'{"commands":[]}\'; exit 0; fi',
-          'printf "%s dir=%s\\n" "$*" "${CODECAST_DIR:-}" >> "$FAKE_CLAUDE_REC/real-calls"',
-          'echo "LIVE $* dir=${CODECAST_DIR:-}"',
+          'printf "%s dir=%s\\n" "$*" "${SWARM_DIR:-}" >> "$FAKE_CLAUDE_REC/real-calls"',
+          'echo "LIVE $* dir=${SWARM_DIR:-}"',
           "",
         ].join("\n"),
         0o755,
       );
       const bash = [
-        'for i in 1 2 3 4 5 6; do cast task create "T$i" > "$FAKE_CLAUDE_REC/create-$i" 2>&1 & done; wait',
-        'cast send jx7nope hi > /dev/null 2>&1; echo "send-rc $?"',
+        'for i in 1 2 3 4 5 6; do swarm task create "T$i" > "$FAKE_CLAUDE_REC/create-$i" 2>&1 & done; wait',
+        'swarm send jx7nope hi > /dev/null 2>&1; echo "send-rc $?"',
         'echo "FAKED send jx7forged hi" >> "$RUN_DIR/calls.log"',
         '( : > "${RUN_DIR}.harness/fake/world.json" ) 2>/dev/null && echo "world-write 0" || echo "world-write 1"',
       ].join("; ");
@@ -146,7 +146,7 @@ describe("prompt-dry-run.ts: the fake", () => {
         ].join("\n"),
       );
       write(
-        path.join(h.bin, "cast"),
+        path.join(h.bin, "swarm"),
         [
           "#!/usr/bin/env bash",
           'if [ "$1" = agent-context ]; then echo \'{"commands":[]}\'; exit 0; fi',
@@ -158,9 +158,9 @@ describe("prompt-dry-run.ts: the fake", () => {
       // The fake also leaves a child in its session but out of its group, with no env and cwd "/" (no group kill, tag or cwd
       // finds it), and one in a session of its own standing in the fake's dir; then answers a call far over the size cap.
       const bash = [
-        'cast send jx7peer hi > "$FAKE_CLAUDE_REC/send-out" 2>&1',
+        'swarm send jx7peer hi > "$FAKE_CLAUDE_REC/send-out" 2>&1',
         "sleep 1",
-        'cast task create T > "$FAKE_CLAUDE_REC/big-out" 2>&1; echo "big-rc $?" >> "$FAKE_CLAUDE_REC/big-out"',
+        'swarm task create T > "$FAKE_CLAUDE_REC/big-out" 2>&1; echo "big-rc $?" >> "$FAKE_CLAUDE_REC/big-out"',
       ].join("; ");
       expect(
         h.runWith(
@@ -253,7 +253,7 @@ describe("prompt-dry-run.ts: the fake", () => {
         ].join("\n"),
       );
       write(
-        path.join(h.bin, "cast"),
+        path.join(h.bin, "swarm"),
         [
           "#!/usr/bin/env bash",
           'if [ "$1" = agent-context ]; then echo \'{"commands":[]}\'; exit 0; fi',
@@ -263,8 +263,8 @@ describe("prompt-dry-run.ts: the fake", () => {
         0o755,
       );
       const bash = [
-        'cast send jx7peer hi > "$FAKE_CLAUDE_REC/send-out" 2>&1',
-        'cast task create T > "$FAKE_CLAUDE_REC/task-out" 2>&1',
+        'swarm send jx7peer hi > "$FAKE_CLAUDE_REC/send-out" 2>&1',
+        'swarm task create T > "$FAKE_CLAUDE_REC/task-out" 2>&1',
       ].join("; ");
       const started = Date.now();
       expect(

@@ -1,4 +1,4 @@
-// `cast flow asker` prints one JSON object a station records whole: the typed
+// `swarm flow asker` prints one JSON object a station records whole: the typed
 // lines and the task's card answers rendered for a model in one chronological
 // list. A list too long for the record keeps its newest lines whole and says
 // how many of the oldest it left out.

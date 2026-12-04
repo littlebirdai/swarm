@@ -183,7 +183,7 @@ bun scripts/ci/changed-path-scope.ts --computer-only < "\${{ steps.diff.outputs.
       },
       {
         "env": {
-          "CODECAST_SKIP_SIGN": "1",
+          "SWARM_SKIP_SIGN": "1",
         },
         "if": "matrix.shard == 1 && needs.code_paths.outputs.run_test_computer == 'true'",
         "name": "Build and sign the computer helper",
@@ -192,11 +192,11 @@ bun scripts/ci/changed-path-scope.ts --computer-only < "\${{ steps.diff.outputs.
       },
       {
         "env": {
-          "CODECAST_COMPUTER_HELPER_APP": "\${{ runner.temp }}/unpacked/codecast computer.app",
-          "CODECAST_COMPUTER_HELPER_TAR": "\${{ runner.temp }}/helper.tar",
+          "SWARM_COMPUTER_HELPER_APP": "\${{ runner.temp }}/unpacked/swarm computer.app",
+          "SWARM_COMPUTER_HELPER_TAR": "\${{ runner.temp }}/helper.tar",
         },
         "if": "matrix.shard == 1 && needs.code_paths.outputs.run_test_computer == 'true'",
-        "name": "Unit and e2e tests (cast computer, ungranted half)",
+        "name": "Unit and e2e tests (swarm computer, ungranted half)",
         "run": "bun run test:computer",
         "working-directory": "apps/cli",
       },
@@ -751,7 +751,7 @@ export const LOCAL_ONLY_PROGRAMS = ["mobile"];
 
 export async function typecheckPrograms(): Promise<Record<string, string>> {
   const config = Bun.TOML.parse(
-    await Bun.file(join(ROOT, ".codecast/check.toml")).text(),
+    await Bun.file(join(ROOT, ".swarm/check.toml")).text(),
   ) as { projects: Record<string, string> };
   return Object.fromEntries(
     Object.entries(config.projects).filter(

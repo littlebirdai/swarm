@@ -52,7 +52,7 @@ export function toolPathFromInput(parsed: Record<string, unknown>): string {
 // One real tool invocation recovered from a wrapper tool call. Three wrappers
 // exist: Codex's `exec` program (`tools.<name>(...)` expressions), the Chrome
 // extension's `browser_batch` (`{actions:[{name,input}]}`), and — parsed by the
-// web's castCommand.ts into the same step shape — the CLI's `cast browser do`.
+// web's castCommand.ts into the same step shape — the CLI's `swarm browser do`.
 export interface NestedAction extends ToolCallLike {
   /** For Codex `exec`: the source expression passed to this inner tool. */
   source?: string;
@@ -1106,7 +1106,7 @@ const SHELL_NOISE_PROGRAMS = new Set([
 ]);
 
 // Programs whose first bare word is the real name of what ran ("git status",
-// "cast browser", "bun test"). Everything else is named by its program alone,
+// "swarm browser", "bun test"). Everything else is named by its program alone,
 // since the next word is usually a flag or a file ("ps", "cat", "grep").
 const SHELL_SUBCOMMAND_PROGRAMS = new Set([
   "git",
@@ -1117,6 +1117,7 @@ const SHELL_SUBCOMMAND_PROGRAMS = new Set([
   "yarn",
   "bun",
   "bunx",
+  "swarm",
   "cast",
   "cargo",
   "go",

@@ -42,7 +42,7 @@ export type SessionCardLiveness = {
   stopped?: NoticeKind | null;
   /** A hosted conversation waits on the person's OK (an approval card). */
   asksOk?: boolean;
-  /** A pending `cast decide` waits on the person (the Decisions section's
+  /** A pending `swarm decide` waits on the person (the Decisions section's
    *  ask). Only the Modern card reads it (lib/sessionStatus). */
   asking?: boolean;
   childPrompt?: ChildPromptInfo | null;
@@ -86,7 +86,7 @@ export type SessionCardViewProps = {
   // trigger, not of a parent session).
   // "role": one of a role's sessions under the role's card (org-roles-run-work
   // .md R1): a subagent row whose arrow names the role.
-  // "worker": a session an agent spawned (cast spawn, a workflow sub) drawn
+  // "worker": a session an agent spawned (swarm spawn, a workflow sub) drawn
   // under its spawner's card in Modern (inboxStore.nestsWorkers). On its own
   // row it stays a full card.
   subRow?: "trigger" | "role" | "worker";

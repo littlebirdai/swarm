@@ -922,7 +922,7 @@ export const issueTarget = internalQuery({
   },
 });
 
-/** A recording a Sentry event names, linked to its group so `cast replay show` can import it (X5). */
+/** A recording a Sentry event names, linked to its group so `swarm replay show` can import it (X5). */
 export const linkIssueReplay = internalMutation({
   args: {
     source_id: v.id("event_sources"),

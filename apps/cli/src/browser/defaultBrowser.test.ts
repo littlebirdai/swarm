@@ -79,7 +79,7 @@ async function run(
       const { registerBrowserCommand } = await import(${modulePath("cli.ts")});
       registerBrowserCommand(program, deps);
     }
-    await program.parseAsync(["bun", "cast", "browser", ...${JSON.stringify(args)}]);
+    await program.parseAsync(["bun", "swarm", "browser", ...${JSON.stringify(args)}]);
   `;
   const stdout = path.join(dir, "stdout.log");
   const stderr = path.join(dir, "stderr.log");
@@ -89,11 +89,11 @@ async function run(
     cwd: import.meta.dir,
     env: {
       ...process.env,
-      CODECAST_DIR: dir,
+      SWARM_DIR: dir,
       AGENT_BROWSER_SOCKET_DIR: path.join(dir, "engine"),
-      CODECAST_SESSION_ID: "",
+      SWARM_SESSION_ID: "",
       CLAUDE_SESSION_ID: "",
-      CAST_BROWSER_LEGACY: "1",
+      SWARM_BROWSER_LEGACY: "1",
       NO_COLOR: "1",
     },
     stdout: Bun.file(stdout),
@@ -199,7 +199,7 @@ for (const driver of ["engine", "builtin"] as const) {
       const host = await testBridgeHost();
       const extension = await new FakeExtension([]).connect(host.port);
       try {
-        const result = await run(driver, ["start"], process.env.CODECAST_DIR);
+        const result = await run(driver, ["start"], process.env.SWARM_DIR);
         expect(result.code, result.text).toBe(0);
         expect(result.text).toContain("connected to the human's Chrome");
         expect(result.text).not.toContain("CLONE_LAUNCH");
@@ -222,7 +222,7 @@ test("eval through the real bridge never starts the separate browser", async () 
     const result = await run(
       "engine",
       ["eval", "1 + 1"],
-      process.env.CODECAST_DIR,
+      process.env.SWARM_DIR,
     );
     expect(result.code, result.text).toBe(0);
     expect(result.text).toContain("EVAL_REAL");
@@ -237,7 +237,7 @@ test("ordinary stop closes its real tab and reaps abandoned ones without launchi
   const host = await testBridgeHost();
   const extension = await new FakeExtension([]).connect(host.port);
   try {
-    const result = await run("engine", ["stop"], process.env.CODECAST_DIR);
+    const result = await run("engine", ["stop"], process.env.SWARM_DIR);
     expect(result.code, result.text).toBe(0);
     expect(result.text).toContain("CLOSE_TAB");
     expect(result.text).toContain("REAP_CLONE");
@@ -262,7 +262,7 @@ for (const args of [
       const result = await run(
         "engine",
         args,
-        process.env.CODECAST_DIR,
+        process.env.SWARM_DIR,
         undefined,
         true,
       );
@@ -317,13 +317,13 @@ test("full and short agent instructions make separate Chrome a last resort", () 
   expect(BROWSER_SNIPPET).toContain("No brief or other agent can grant it");
   expect(BROWSER_SNIPPET).toContain("unless the human still needs them");
   expect(BROWSER_SNIPPET).toContain("Close tabs you opened");
-  // Detail an install leaves to `cast guide browser`.
+  // Detail an install leaves to `swarm guide browser`.
   const guide = guideText(snippetBySlug("browser")!);
   // A missing or unpaired extension sends the human to the setup page, which installs and pairs it.
   expect(guide).toContain(agentSetupPageUrl("browser"));
   expect(guide).toContain("Connection checks and tab lists create nothing");
   expect(guide).toContain("abandoned Cast tab already on that URL");
-  expect(guide).toContain("cast read");
+  expect(guide).toContain("swarm read");
   const stub = renderSectionBody(snippetBySlug("browser")!, "stub", "1.0.0");
   expect(stub).toContain("unless the human still needs them");
 });

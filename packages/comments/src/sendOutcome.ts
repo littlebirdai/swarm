@@ -1,6 +1,6 @@
 // What happened when review feedback was handed to an agent.
 //
-// Every path that sends notes to a session (`cast review send`, a pull
+// Every path that sends notes to a session (`swarm review send`, a pull
 // request's pending notes handed to its session, a submitted review delivered
 // to the shepherd, a published page's "Send all") reports one of these, so a
 // caller never has to infer the result from which fields happen to be set.

@@ -8,10 +8,10 @@
 //   1. this user's ~/.claude and ~/.codex subtrees;
 //   2. a small set of agent config basenames inside a project root this daemon
 //      tracks (config_list advertises project CLAUDE.md/.mcp.json for editing);
-//   3. a project's line profile, `.codecast/line.toml`, and its own line, the
-//      plain files in `.codecast/line/` (line-map.md LX5), inside a tracked
+//   3. a project's line profile, `.swarm/line.toml`, and its own line, the
+//      plain files in `.swarm/line/` (line-map.md LX5), inside a tracked
 //      root, for line_profile_edit and reading only;
-//   4. for line_graph_edit only, a published graph's files: a `.cast` and the
+//   4. for line_graph_edit only, a published graph's files: a `.swarm` and the
 //      prompt and script files it names, inside a tracked root and outside
 //      `.git` (line-workspace.md LW4); the edit itself writes only the files
 //      the .cast names;
@@ -89,7 +89,7 @@ function canonicalRoots(roots: readonly string[]): string[] {
   });
 }
 
-/** True when `realTarget` is a `.codecast/line.toml`, or a file of the repo's line in `.codecast/line/`, inside one of the tracked roots. */
+/** True when `realTarget` is a `.swarm/line.toml`, or a file of the repo's line in `.swarm/line/`, inside one of the tracked roots. */
 export function isTrackedLineProfile(
   realTarget: string,
   roots: readonly string[],
@@ -98,7 +98,7 @@ export function isTrackedLineProfile(
   return canonicalRoots(roots).some((root) => under(realTarget, root));
 }
 
-/** A file of the repo's own line: a plain name directly in `.codecast/line/`. */
+/** A file of the repo's own line: a plain name directly in `.swarm/line/`. */
 const isRepoLinePath = (resolved: string) =>
   REPO_LINE_FILE_RE.test(path.basename(resolved)) &&
   path
@@ -117,7 +117,7 @@ const isRepoLinePath = (resolved: string) =>
 export type FenceKind = "config" | "line_profile" | "line_graph" | "read";
 
 /** The files a published graph is made of: the .cast and the text files its steps name. */
-const GRAPH_FILE_RE = /\.(cast|md|txt|sh|prompt)$/;
+const GRAPH_FILE_RE = /\.(swarm|md|txt|sh|prompt)$/;
 
 /** True when `realTarget` is a graph file (GRAPH_FILE_RE) inside a tracked root and outside its `.git`. */
 export function isTrackedGraphFile(

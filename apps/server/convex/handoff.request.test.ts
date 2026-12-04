@@ -17,7 +17,7 @@ import {
   type GoldenCase,
 } from "./__golden__/golden.testkit";
 
-// The body `cast handoff` posts for its brief, recorded from the code before
+// The body `swarm handoff` posts for its brief, recorded from the code before
 // handoffBriefRequest existed, by running handoff.start (dry run) over
 // synthetic sessions under convex-test with fetch stubbed. The evals replay
 // that builder, so these bytes are what a handoff freeze measures.

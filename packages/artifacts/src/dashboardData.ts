@@ -1,6 +1,6 @@
 // Data dashboards: how a block's bound query becomes the number, chart or
 // table it shows, and whether that number is verified. Pure, so the web view,
-// the CLI (`cast data check`) and the server compute the same thing from the
+// the CLI (`swarm data check`) and the server compute the same thing from the
 // same rows.
 //
 // A block binds to a QUERY: a source (one of the page-data readers, or a

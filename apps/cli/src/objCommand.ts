@@ -1,6 +1,6 @@
-// `cast obj`: objects of the kinds mods declare (bug-14, inc-3), for agents.
+// `swarm obj`: objects of the kinds mods declare (bug-14, inc-3), for agents.
 // A kind is a mod's manifest entry, stored in ext_rows while the workspace
-// grants the mod that collection (`cast obj grant`).
+// grants the mod that collection (`swarm obj grant`).
 
 import { Option, type Command } from "commander";
 import { apiPost, type PublishDeps } from "./castApi.js";
@@ -148,7 +148,7 @@ export function registerObjCommand(program: Command, deps: PublishDeps): void {
       if (options.json) return console.log(JSON.stringify(all, null, 2));
       if (!all.length)
         return console.log(
-          `No object kinds yet. A mod declares one in codecast-mod.json under "objects".`,
+          `No object kinds yet. A mod declares one in swarm-mod.json under "objects".`,
         );
       for (const k of all) {
         console.log(
@@ -255,7 +255,7 @@ export function registerObjCommand(program: Command, deps: PublishDeps): void {
     .command("create <prefix> <title>")
     .alias("new")
     .description(
-      "File a new object; it starts in the kind's first status. A kind's fields and their allowed values: cast obj kinds",
+      "File a new object; it starts in the kind's first status. A kind's fields and their allowed values: swarm obj kinds",
     )
     .option("--status <name>", "Start in another status")
     .option(
@@ -271,7 +271,7 @@ export function registerObjCommand(program: Command, deps: PublishDeps): void {
     .option("--json", "The created object as JSON")
     .addHelpText(
       "after",
-      `\nExample:\n  cast obj create bug "Login button misaligned on Safari" --set severity=p1 --set area=web/auth --body - <<'EOF'\n  Open /login in Safari 18; the button overlaps the footer\n  EOF`,
+      `\nExample:\n  swarm obj create bug "Login button misaligned on Safari" --set severity=p1 --set area=web/auth --body - <<'EOF'\n  Open /login in Safari 18; the button overlaps the footer\n  EOF`,
     )
     .action(
       async (
@@ -323,7 +323,7 @@ export function registerObjCommand(program: Command, deps: PublishDeps): void {
       const o = res.object;
       const kind: ModObjectKind | undefined = res.kind;
       console.log(
-        `${o.short_id}  ${o.title}${o.archived ? "  (archived: cast obj restore " + o.short_id + ")" : ""}`,
+        `${o.short_id}  ${o.title}${o.archived ? "  (archived: swarm obj restore " + o.short_id + ")" : ""}`,
       );
       if (o.status)
         console.log(

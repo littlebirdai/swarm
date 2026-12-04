@@ -278,7 +278,7 @@ export function formatDocFeedback(
   const note = (extra || "").trim();
   const lines = [
     `Feedback on document "${title || "Untitled"}" (doc \`${docId}\`).`,
-    `To apply edits use \`cast doc edit ${docId} --old "text to find" --new "replacement"\` (or \`--title\` to rename): this document lives in the database, not the filesystem; do not use file Read/Write/Edit.`,
+    `To apply edits use \`swarm doc edit ${docId} --old "text to find" --new "replacement"\` (or \`--title\` to rename): this document lives in the database, not the filesystem; do not use file Read/Write/Edit.`,
     "",
     body || "Changes requested.",
   ];

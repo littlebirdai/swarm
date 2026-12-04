@@ -1,0 +1,265 @@
+// The line (docs/architecture/the-line.md L1, the-line-end-to-end.md LE1 to
+// LE12): a role's pipeline for one cause, from grounding it in a goal to a
+// shipped, watched change.
+//
+//   swarm workflow run line.swarm --task ct-x [--review-backend codex]
+//
+// Every agent node is a codecast session (backend=session) started
+// unattended (L4) and reads only what its prompt names (P7). Each prompt
+// lives in its own file under line/ (`prompt="@line/<node>.md"`); a builtin
+// run reads them inlined by templates.ts, a run of this file reads them from
+// disk. Longer station scripts live there too (`script="@line/<node>.sh"`).
+//
+// Routing reads the task as it is after every node: the ground fields
+// (goal_ref, category, risk, readiness), $handoff and $review_verdict, plus a
+// node's JSON output under $<node>.json.<path>. prove and implement share one
+// worktree and branch ($worktree, $branch: line-<task id>); $run_dir is the
+// run's files (proof, reps, the card), set by the runner before the first node.
+//
+// What differs per project is the repo's line profile (.swarm/line.toml,
+// docs/architecture/line-profile.md), loaded once per run: its commands
+// ($line.commands.check|prove|eval|ship), principles, prompting standard,
+// size budget and watch days. This file names no repository path and no tool
+// of any one project. A prove or eval command the profile leaves out makes its
+// station pass with a note on the task saying the project has none, and an
+// empty check command passes without one; without a ship command the ship
+// station runs Ship (`swarm ship run`, docs/architecture/ship.md).
+//
+// Stations, in order:
+//   ground      ties the cause to a goal and rates it; anything not ready, or
+//               serving no goal, parks with a comment (LE5)
+//   plan        only at risk = plan: the approach written down before code
+//               exists, for the builder to hold to and the reviewer to check
+//               (LE7). Nobody approves it; a planner the record cannot carry
+//               to an approach stops the run
+//   analyze     acceptance criteria for the reviewer
+//   prove, red  the miss shown failing first; one that does not reproduce
+//               dissolves the cause with its evidence (LE8). A change to the
+//               line itself (category line, line-map.md LX6) has its own
+//               prove_line, which names the recorded runs that show the miss
+//               in line-proof.json, and red checks them against the records.
+//               Either Prove that ends without its proof parks at
+//               unproven with what it tried
+//   implement, verify, green
+//               the change, the project's check command, the reproduction
+//               now passing; a prompt change goes from verify to eval. A
+//               line cause is built by implement_line, on the line's own files
+//   stopped     a planner or builder that cannot go on (a needs_context or
+//               blocked handoff, or a pin that says blocked) ends the run on
+//               purpose with its reason: the problem goes back to open with
+//               "Stopped: ..." on it and nobody is asked
+//   eval        the project's eval command (it picks what the branch owes),
+//               then `swarm line eval-result` for the verdict (LP4); an eval
+//               that could not judge the change (exit 2: no scored reps on a
+//               side) stops at unscored with a blocker, never back at the builder
+//   review      the independent reviewer (L3, LE9); a reject ends the run
+//               at rejected the same way, with the reviewer's note
+//   card_draft, card_write, card
+//               the facts code computes (proof, checks, diff, cost, reach),
+//               then the presenting station's own decision (base presenter +
+//               card_write.md), checked against those facts (LE10)
+//   decide      the one question a run puts to a person, and the last thing
+//               it does before landing: it adopts that session's decision. An
+//               answer opening with Ship lands it, Drop closes the problem,
+//               any other goes back to the builder as the note (LE11). Every
+//               other way a run ends (a stop, a failure) leaves the problem
+//               open with why and asks nobody (on_failure=stop). A Ship answer
+//               covers the fixes that follow it: a round back from a rebase
+//               conflict or red CI that review approves goes straight to
+//               rebase, with no second card
+//   rebase      the branch put on the default branch as the remote has it, and
+//               the project's check run on the result, since a card waits and
+//               the default branch moves; a conflict, a rebase git refused to
+//               start, or a failing check goes back to implement with what
+//               happened on the task, and a change
+//               already on the default branch goes on to watch
+//   ship        the project's ship command, when it has one: it lands the
+//               change its own way and says in one line what is true now;
+//               an exit 3 says the default branch moved past the branch since
+//               the rebase, and the run rebases again (three times at most
+//               after the Ship answer);
+//               an exit 7 says CI went red with its brief on the task, and the
+//               run goes back to the builder with that brief (three rounds a
+//               run; a fourth red ends it not shipped). The station parks, so
+//               a command waiting on CI holds no machine slot;
+//               without one, `swarm ship run --task`: a ship session opens the
+//               pull request and shepherds it, merging only when the profile
+//               sets [line.merge] auto or the line's role holds a merge grant
+//   watch       the cause watched for the profile's watch days after ship (LE12)
+digraph line {
+  graph [goal="$task_title", on_failure=stop]
+  rankdir=LR
+
+  start [shape=Mdiamond, label="Start"]
+  exit  [shape=Msquare,  label="Exit"]
+
+  // The run ends on purpose, in the words of the station that could not go
+  // on: the problem goes back to open with them, and nobody is asked.
+  stopped  [shape=Msquare, label="Stopped", stop="$handoff_note"]
+  rejected [shape=Msquare, label="Rejected", stop="The reviewer rejected the change. $review_note"]
+  ci_red   [shape=Msquare, label="Not shipped: CI stayed red", stop="Not shipped: CI stayed red after three rounds back to the builder. The last CI brief is the task's latest blocker comment."]
+
+  ground [label="Ground", backend=session, agent=claude, prompt="@line/ground.md"]
+
+  park [label="Park", shape=parallelogram, script="@line/park.sh"]
+
+  plan [label="Plan", backend=session, agent=claude, max_visits=3, prompt="@line/plan.md"]
+
+  analyze [label="Analyze", backend=session, agent=claude, prompt="@line/analyze.md"]
+
+  // The prove hand finds the moments, runs the project's proof (minutes per
+  // replayed moment) and usually has to pick again once: three hours.
+  prove [label="Prove", backend=session, agent=claude, isolated=true, max_visits=2, timeout=10800, prompt="@line/prove.md"]
+
+  // The check stations run a project's own commands, and a project whose proof
+  // replays real moments through an agent, or whose eval owes a gate suite,
+  // takes hours, not minutes (Union's gate alone averages fifty minutes). The
+  // timeouts are sized for that; a command that hangs is still cut off.
+  // A change to the line itself shows its miss on the line's recorded runs.
+  prove_line [label="Prove line", backend=session, agent=claude, isolated=true, max_visits=2, timeout=10800, prompt="@line/prove_line.md"]
+
+  red [label="Red", shape=parallelogram, timeout=5400, script="@line/red.sh"]
+
+  dissolve [label="Dissolve", shape=parallelogram, script="@line/dissolve.sh"]
+
+  unproven [label="Unproven", shape=parallelogram, script="@line/unproven.sh"]
+
+  // The builder runs the project's check and its failing check, which for a
+  // prompt is the proof's replays: the same hours as prove. A round back from
+  // red CI spends no visit (its three rounds are capped at ship), so after a
+  // Ship answer, which starts the counts again, a run has three red-CI rounds
+  // and three other rounds (a conflict, a failed check, review changes) in any
+  // order. Before it, three builds.
+  implement [label="Implement", backend=session, agent=claude, isolated=true, max_visits=3, max_free_visits=3, timeout=10800, prompt="@line/implement.md"]
+
+  implement_line [label="Build line", backend=session, agent=claude, isolated=true, max_visits=3, max_free_visits=3, timeout=10800, prompt="@line/implement_line.md"]
+
+  verify [label="Verify", shape=parallelogram,
+    timeout=3600,
+    script="wt=\"$(swarm ws path $worktree)\"; [ -n \"$wt\" ] && cd \"$wt\" && bash -c $line.commands.check"]
+
+  green [label="Green", shape=parallelogram, timeout=1800, script="@line/green.sh"]
+
+  eval [label="Eval", shape=parallelogram, timeout=10800, script="@line/eval.sh"]
+
+  unscored [label="Unscored", shape=parallelogram,
+    script="note=$eval.output; swarm task comment $task_id \"The eval station could not judge the change, so the builder was not sent back. Rerun the line once the eval can run.${note:+ $note}\" -t blocker"]
+
+  review [label="Review", backend=session, agent=claude, reviewer=true, prompt="@line/review.md"]
+
+  card_draft [label="Card draft", shape=parallelogram, timeout=300,
+    script="wt=\"$(swarm ws path $worktree)\"; [ -n \"$wt\" ] && cd \"$wt\" || exit 1; swarm card build --task $task_id --dir $run_dir --base $default_branch --json; exit 0"]
+
+  // The presenting station: the gate below names it as its asker, so it reads
+  // codecast's base presenter (workflow/presenter.md) with this prompt as the
+  // line's addendum, and posts the decision a person answers as its own.
+  card_write [label="Present", shape=tab, backend=session, agent=claude, max_visits=2, prompt="@line/card_write.md"]
+
+  card [label="Card", shape=parallelogram, timeout=300,
+    script="wt=\"$(swarm ws path $worktree)\"; [ -n \"$wt\" ] && cd \"$wt\" && swarm card build --task $task_id --dir $run_dir --base $default_branch --publish --words $card_write.json"]
+
+  decide [label="Decide", shape=hexagon, category=review, asker=card_write,
+    prompt="$card_write.json.question",
+    doc="$card_write.json.why",
+    card="$run_dir/card.json"]
+
+  reopen [label="Reopen", shape=parallelogram, script="swarm task update $task_id -s in_progress"]
+
+  drop [label="Drop", shape=parallelogram,
+    script="note=$human_message; swarm task drop $task_id -m \"Dropped at the gate.${note:+ $note}\""]
+
+  // The check runs again when the base moved: the same hour verify has.
+  // The default branch can move between the rebase and the ship: a ship that
+  // finds the branch behind comes back here. The Ship answer's own rebase is
+  // one visit and each such return is one more, so after the answer the run
+  // rebases again for the default branch moving three times at most, however
+  // many fix rounds there are: a fix round's rebase (at most six, three for
+  // red CI and three others) spends no visit.
+  rebase [label="Rebase", shape=parallelogram, max_visits=4, max_free_visits=6, timeout=3600, script="@line/rebase.sh"]
+
+  // A ship command that lands through a pull request waits on its CI (8 to 25 minutes), and Land then waits up to
+  // an hour for the merge: the station parks.
+  ship [label="Ship", shape=parallelogram, parks=true, timeout=4500, script="@line/ship.sh"]
+
+  watch [label="Watch", shape=parallelogram, script="swarm task update $task_id --watch-days $line.watch_days"]
+
+  start -> ground
+  ground -> park    [condition="readiness != ready or goal_ref = none or not goal_ref"]
+  ground -> plan    [condition="readiness = ready and goal_ref and goal_ref != none and risk = plan"]
+  ground -> analyze [condition="readiness = ready and goal_ref and goal_ref != none and risk != plan"]
+  park -> exit
+
+  // The plan goes straight on. A planner that pinned blocked ends the run.
+  plan -> analyze
+  plan -> stopped [condition="handoff = blocked and station_blocked = plan", label="cannot plan"]
+
+  // A line cause takes its own prove and build stations; every route back to
+  // the builder goes to the one its category names.
+  analyze -> prove      [condition="category != line"]
+  analyze -> prove_line [condition="category = line"]
+  prove -> red       [condition="prove.json.reproduced = true"]
+  prove -> dissolve  [condition="prove.json.reproduced = false"]
+  prove_line -> red      [condition="prove_line.json.reproduced = true"]
+  prove_line -> dissolve [condition="prove_line.json.reproduced = false"]
+  prove -> unproven      [condition="prove.json.reproduced != true and prove.json.reproduced != false", label="no proof"]
+  prove_line -> unproven [condition="prove_line.json.reproduced != true and prove_line.json.reproduced != false", label="no proof"]
+  red -> implement      [condition="red.json.red = true and category != line"]
+  red -> implement_line [condition="red.json.red = true and category = line"]
+  red -> prove          [condition="red.json.red != true and category != line", label="no miss shown"]
+  red -> prove_line     [condition="red.json.red != true and category = line", label="no miss shown"]
+  dissolve -> exit
+  unproven -> exit
+
+  implement -> verify      [condition="handoff = done"]
+  implement_line -> verify [condition="handoff = done"]
+  implement -> stopped      [condition="handoff = needs_context or handoff = blocked", label="cannot build"]
+  implement_line -> stopped [condition="handoff = needs_context or handoff = blocked", label="cannot build"]
+  verify -> green          [condition="outcome = success and category != prompt"]
+  verify -> eval           [condition="outcome = success and category = prompt"]
+  verify -> implement      [condition="outcome = failure and category != line", label="checks failed"]
+  verify -> implement_line [condition="outcome = failure and category = line", label="checks failed"]
+  green -> eval            [condition="outcome = success"]
+  green -> implement       [condition="outcome = failure and category != line", label="still red"]
+  green -> implement_line  [condition="outcome = failure and category = line", label="still red"]
+  eval -> review           [condition="outcome = success"]
+  eval -> implement        [condition="outcome = failure and eval.exit_code = 1 and category != line", label="eval failed"]
+  eval -> implement_line   [condition="outcome = failure and eval.exit_code = 1 and category = line", label="eval failed"]
+  eval -> unscored       [condition="outcome = failure and eval.exit_code != 1", label="eval could not score"]
+  unscored -> exit
+
+  // A person who answered Ship answered for the fix rounds after it: an approved fix lands without a second card.
+  // The answer survives `swarm workflow resume` on purpose: whoever resumes the run continues the change that was
+  // approved, and review still gates every fix.
+  review -> card_draft [condition="review_verdict = approve and human.gate.selected != S"]
+  review -> rebase     [condition="review_verdict = approve and human.gate.selected = S", label="Ship already answered", free_visit="rebase"]
+  review -> implement      [condition="review_verdict = changes and category != line", label="changes"]
+  review -> implement_line [condition="review_verdict = changes and category = line", label="changes"]
+  review -> rejected   [condition="review_verdict = reject"]
+
+  card_draft -> card_write
+  card_write -> card
+  card -> decide     [condition="outcome = success"]
+  card -> card_write [condition="outcome = failure", label="card refused"]
+
+  decide -> rebase [label="[S] Ship :: Land the change, then watch for the problem"]
+  decide -> reopen [label="[R] Revise :: Your note goes back to the builder"]
+  decide -> drop   [label="[D] Drop :: Close the problem with your reason"]
+  decide -> reopen [condition="outcome = success"]
+  reopen -> implement      [condition="category != line"]
+  reopen -> implement_line [condition="category = line"]
+  drop -> exit
+
+  rebase -> ship      [condition="outcome = success and rebase.json.landed != true"]
+  rebase -> watch     [condition="outcome = success and rebase.json.landed = true", label="already landed"]
+  rebase -> implement      [condition="outcome = failure and rebase.exit_code = 1 and category != line", label="conflict or check failed"]
+  rebase -> implement_line [condition="outcome = failure and rebase.exit_code = 1 and category = line", label="conflict or check failed"]
+  rebase -> ship      [condition="outcome = failure and rebase.exit_code != 1", label="could not rebase"]
+  ship -> watch  [condition="outcome = success"]
+  ship -> rebase [condition="outcome = failure and ship.exit_code = 3", label="default branch moved"]
+  // CI red goes back to the builder with its brief, three rounds a run (ship.sh counts them over the whole run).
+  ship -> implement      [condition="outcome = failure and ship.exit_code = 7 and ship.json.ci_red_rounds <= 3 and category != line", label="CI red", free_visit="implement"]
+  ship -> implement_line [condition="outcome = failure and ship.exit_code = 7 and ship.json.ci_red_rounds <= 3 and category = line", label="CI red", free_visit="implement_line"]
+  ship -> ci_red [condition="outcome = failure and ship.exit_code = 7 and ship.json.ci_red_rounds > 3", label="CI stayed red"]
+  ship -> exit   [condition="outcome = failure and ship.exit_code != 3 and ship.exit_code != 7", label="not shipped"]
+  watch -> exit
+}

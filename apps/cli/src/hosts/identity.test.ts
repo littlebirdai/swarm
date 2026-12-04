@@ -9,7 +9,7 @@ test("host identity works before an SSH login has the user's CLI on PATH", () =>
   try {
     fs.mkdirSync(path.join(home, ".local/bin"), { recursive: true });
     fs.writeFileSync(
-      path.join(home, ".local/bin/cast"),
+      path.join(home, ".local/bin/swarm"),
       '#!/bin/sh\necho "this device: macOS - Mac  (0123456789abcdef)"\n',
       { mode: 0o755 },
     );

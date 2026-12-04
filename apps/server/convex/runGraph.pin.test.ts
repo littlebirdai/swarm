@@ -82,7 +82,7 @@ const origin = (
   graph_hash: hash,
   nodes: nodes.map((n) => ({ id: n.id, h: `${hash}-${n.id}` })),
 });
-// `cast flow run apps/cli/src/workflow/templates/change.cast --team Codecast --task ...`: a file push from codecast's checkout.
+// `swarm flow run apps/cli/src/workflow/templates/change.cast --team Codecast --task ...`: a file push from codecast's checkout.
 const codecastAt = (
   nodes: Array<{ id: string } & Record<string, any>>,
   hash: string,
@@ -91,7 +91,7 @@ const codecastAt = (
   nodes,
   origin: origin(
     "/code/codecast",
-    "apps/cli/src/workflow/templates/change.cast",
+    "apps/cli/src/workflow/templates/change.swarm",
     hash,
     nodes,
   ),
@@ -100,8 +100,8 @@ const codecastPush = codecastAt(CODECAST.nodes, "hc");
 const unionPush = (n: number) => ({
   ...UNION,
   origin: origin(
-    `/code/union-mobile/.codecast/worktrees/s${n}`,
-    ".codecast/flows/change.cast",
+    `/code/union-mobile/.swarm/worktrees/s${n}`,
+    ".swarm/flows/change.swarm",
     "hu",
     UNION.nodes,
   ),
@@ -138,7 +138,7 @@ async function setup() {
     setSystemTime(Date.now() + 1);
     return t.mutation(api.workflows.upsert, { api_token: TOKEN, ...body });
   };
-  /** `cast workflow run`: its push, then the run it creates, naming the version the push left. */
+  /** `swarm workflow run`: its push, then the run it creates, naming the version the push left. */
   const start = async (
     body: Record<string, any>,
     between?: () => Promise<unknown>,
@@ -217,12 +217,12 @@ describe("two checkouts push the same slug, interleaved", () => {
     expect(resumed.workflow.source).toBe(CODECAST.source);
     expect(resumed.workflow.origin).toMatchObject({
       root: "/code/codecast",
-      file: "apps/cli/src/workflow/templates/change.cast",
+      file: "apps/cli/src/workflow/templates/change.swarm",
     });
     const other = await daemon(unionRun);
     expect(ids(other.workflow.nodes)).toEqual(ids(UNION.nodes));
     expect(other.workflow.origin.root).toBe(
-      "/code/union-mobile/.codecast/worktrees/s2",
+      "/code/union-mobile/.swarm/worktrees/s2",
     );
   });
 
@@ -294,18 +294,18 @@ describe("a version is its graph pushed from one place", () => {
       ...CODECAST,
       origin: origin(
         root,
-        "apps/cli/src/workflow/templates/change.cast",
+        "apps/cli/src/workflow/templates/change.swarm",
         "hc",
         CODECAST.nodes,
       ),
     });
-    const first = await start(at("/code/codecast/.codecast/worktrees/s1"));
-    const second = await start(at("/code/codecast/.codecast/worktrees/s2"));
+    const first = await start(at("/code/codecast/.swarm/worktrees/s1"));
+    const second = await start(at("/code/codecast/.swarm/worktrees/s2"));
     expect((await daemon(first)).workflow.origin.root).toBe(
-      "/code/codecast/.codecast/worktrees/s1",
+      "/code/codecast/.swarm/worktrees/s1",
     );
     expect((await daemon(second)).workflow.origin.root).toBe(
-      "/code/codecast/.codecast/worktrees/s2",
+      "/code/codecast/.swarm/worktrees/s2",
     );
     // The graph itself is kept once, and no version carries it inline.
     const kept = await t.run(async (ctx) => ({
@@ -358,8 +358,8 @@ describe("a pinned run's own line still supersedes it (line-versions.md LV1)", (
   });
 });
 
-// `cast flow run change` and `cast flow run change --library` in the Codecast team ran Union's outreach/line/change.cast
-// (row td7ezsej), while `--dry-run` and `cast flow show change` showed the library's graph. Both push the graph they
+// `swarm flow run change` and `swarm flow run change --library` in the Codecast team ran Union's outreach/line/change.cast
+// (row td7ezsej), while `--dry-run` and `swarm flow show change` showed the library's graph. Both push the graph they
 // resolved with no file (the shipped template, or the library's copy outside any checkout).
 describe("a run pins what it resolved, never what the shared row last held", () => {
   const LIBRARY = {
@@ -389,7 +389,7 @@ describe("a run pins what it resolved, never what the shared row last held", () 
   }
 });
 
-// Codecast's main path is a run from no file: `cast flow run change` resolves the built-in template. A card is stale
+// Codecast's main path is a run from no file: `swarm flow run change` resolves the built-in template. A card is stale
 // only when the graph its run would resume with no longer has its gate, and a run pinned from no file resumes with
 // its own pinned graph, which nothing replaces. One person, one active team pointer, every push to one row.
 describe("a run pinned from no file is never superseded", () => {
@@ -465,7 +465,7 @@ describe("a version's changes", () => {
       ...CODECAST,
       nodes,
       origin: {
-        ...origin(root, "change.cast", hash, nodes),
+        ...origin(root, "change.swarm", hash, nodes),
         nodes: nodes.map((n) => ({ id: n.id, h: h(n.id) })),
       },
     });
@@ -672,14 +672,14 @@ describe("the row stands at the version its runs would read", () => {
     const got = await daemon(await runNamingNoVersion(t, owner, id));
     expect(got.workflow.origin?.root).toBe("/code/codecast");
     expect(got.workflow.origin?.file).toBe(
-      "apps/cli/src/workflow/templates/change.cast",
+      "apps/cli/src/workflow/templates/change.swarm",
     );
   });
 
   test("Union pushes from its file, an older CLI pushes the shipped template: a run naming no version is the template's", async () => {
     const { t, push, daemon } = await setup();
     await push(unionPush(1));
-    // `cast flow run change` on a CLI from before runs named their version: the template from no file, then a run.
+    // `swarm flow run change` on a CLI from before runs named their version: the template from no file, then a run.
     const { origin: _o, ...template } = codecastPush;
     const { id } = await push(template);
     const { run_id } = await t.mutation(api.workflow_runs.createFromCli, {
@@ -691,13 +691,13 @@ describe("the row stands at the version its runs would read", () => {
     const got = await daemon(run_id);
     expect(ids(got.workflow.nodes)).toEqual(ids(CODECAST.nodes));
     expect(got.workflow.origin?.root).not.toBe(
-      "/code/union-mobile/.codecast/worktrees/s1",
+      "/code/union-mobile/.swarm/worktrees/s1",
     );
   });
 
   test("a flow saved to the library from its file, then pinned to its repo, runs from that file", async () => {
     const { t, owner, push, daemon } = await setup();
-    // `cast flow save` from the checkout: the flow starts in the library, with no version from a file.
+    // `swarm flow save` from the checkout: the flow starts in the library, with no version from a file.
     const { id } = await push({ ...codecastPush, library: true });
     await t.mutation(api.flowVersions.fromCli, {
       api_token: TOKEN,
@@ -734,7 +734,7 @@ describe("the row stands at the version its runs would read", () => {
           source,
           nodes,
           edges,
-          file: "change.cast",
+          file: "change.swarm",
           files: [],
         },
       } as any);

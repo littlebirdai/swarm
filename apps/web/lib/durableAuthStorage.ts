@@ -8,4 +8,4 @@ export const {
   readDurableAuthValue,
   purgeDurableAuthValues,
   subscribeWrites: subscribeAuthStorageWrites,
-} = createDurableAuthStorage({ dbName: "codecast-auth" });
+} = createDurableAuthStorage({ dbName: "swarm-auth" });

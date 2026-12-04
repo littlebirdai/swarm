@@ -4,7 +4,7 @@ import * as path from "path";
 import {
   isolateCodecastDir,
   type IsolatedCodecastDir,
-} from "./test-helpers/codecastDir.js";
+} from "./test-helpers/swarmDir.js";
 import {
   flushLiveClaudeGate,
   hasLiveClaudeOnActiveCredential,
@@ -167,7 +167,7 @@ describe("unstampedClaudeHolders", () => {
     row(
       201,
       200,
-      "/Users/d/.codecast/bin/claude --resume abc --permission-mode bypassPermissions",
+      "/Users/d/.swarm/bin/claude --resume abc --permission-mode bypassPermissions",
     ),
     row(300, 1, "node /opt/homebrew/bin/claude", 502),
     row(400, 1, "vim claude.md"),

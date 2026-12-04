@@ -1,19 +1,19 @@
-// `cast stack` — decision stacks (docs/architecture/decisions-as-documents.md
+// `swarm stack` — decision stacks (docs/architecture/decisions-as-documents.md
 // D5): an ordered set of decisions one person clears in one sitting, with a
 // policy. An agent creates one for a checklist of related asks, appends with
-// `cast decide --stack ds-N`, and sets a policy: `auto-default:<dur>` answers
+// `swarm decide --stack ds-N`, and sets a policy: `auto-default:<dur>` answers
 // advisory members with their default when the deadline passes (blocking
 // members never auto answer); `--delegate @handle` lets that role answer
 // every open category for the stack's members.
 //
-//   cast stack create "<title>" [--policy auto-default:24h] [--delegate @handle]
-//   cast stack ls [--all]
-//   cast stack show ds-N
-//   cast stack add ds-N sd-N
-//   cast stack remove ds-N sd-N
-//   cast stack reorder ds-N sd-a,sd-b,…
-//   cast stack policy ds-N [--auto-default 24h | --no-auto-default] [--delegate @handle] [--due <when> | --no-due]
-//   cast stack delegate ds-N @handle
+//   swarm stack create "<title>" [--policy auto-default:24h] [--delegate @handle]
+//   swarm stack ls [--all]
+//   swarm stack show ds-N
+//   swarm stack add ds-N sd-N
+//   swarm stack remove ds-N sd-N
+//   swarm stack reorder ds-N sd-a,sd-b,…
+//   swarm stack policy ds-N [--auto-default 24h | --no-auto-default] [--delegate @handle] [--due <when> | --no-due]
+//   swarm stack delegate ds-N @handle
 //
 // The due time (the-line.md L10) is when the person means to have cleared the
 // stack; the queue shows it on the group header and sorts overdue first.
@@ -139,7 +139,7 @@ export function describePolicy(
   return parts.length ? parts.join(", ") : "no policy";
 }
 
-// `cast stack reorder ds-N sd-a,sd-b`: the wire takes raw decision ids in
+// `swarm stack reorder ds-N sd-a,sd-b`: the wire takes raw decision ids in
 // the new order, so each short id is resolved against the stack's members.
 // Every member must appear exactly once.
 export function resolveReorderIds(
@@ -170,7 +170,7 @@ export function formatStackList(
   limit = Infinity,
 ): string {
   if (rows.length === 0)
-    return 'No decision stacks. Create one: cast stack create "<title>" [--policy auto-default:24h].';
+    return 'No decision stacks. Create one: swarm stack create "<title>" [--policy auto-default:24h].';
   const more =
     rows.length > limit
       ? `\n${rows.length - limit} more; show them with -n ${rows.length}.`
@@ -280,7 +280,7 @@ export function registerStackCommand(
     .option("--json", "Machine-readable output")
     .action(async (sub: string | undefined, rest: string[], options: any) => {
       const usage =
-        'Usage: cast stack create "<title>" | ls | show ds-N | add ds-N sd-N | remove ds-N sd-N | reorder ds-N sd-a,sd-b | policy ds-N … | delegate ds-N @handle';
+        'Usage: swarm stack create "<title>" | ls | show ds-N | add ds-N sd-N | remove ds-N sd-N | reorder ds-N sd-a,sd-b | policy ds-N … | delegate ds-N @handle';
       if (!sub) fail(usage);
       if (!STACK_VERBS.includes(sub)) {
         fail(
@@ -294,7 +294,7 @@ export function registerStackCommand(
         const title = rest.join(" ").trim();
         if (!title)
           fail(
-            'Usage: cast stack create "<title>" [--policy auto-default:24h] [--delegate @handle]',
+            'Usage: swarm stack create "<title>" [--policy auto-default:24h] [--delegate @handle]',
           );
         let policy: { auto_default_after_ms?: number } | undefined;
         if (options.policy) {
@@ -331,7 +331,7 @@ export function registerStackCommand(
             );
           console.log(
             fmt.muted(
-              `  append with: cast decide "<question>" -o … --stack ${result.short_id}`,
+              `  append with: swarm decide "<question>" -o … --stack ${result.short_id}`,
             ),
           );
         }
@@ -353,14 +353,14 @@ export function registerStackCommand(
       const target = rest[0];
       if (!target)
         fail(
-          `Usage: cast stack ${sub} ds-N${sub === "add" || sub === "remove" || sub === "rm" ? " sd-N" : sub === "reorder" ? " sd-a,sd-b" : sub === "delegate" ? " @handle" : ""}. Stack ids: cast stack ls`,
+          `Usage: swarm stack ${sub} ds-N${sub === "add" || sub === "remove" || sub === "rm" ? " sd-N" : sub === "reorder" ? " sd-a,sd-b" : sub === "delegate" ? " @handle" : ""}. Stack ids: swarm stack ls`,
         );
       if (!looksLikeStackId(target))
         fail(
           wrongKindIdError(target, {
             kind: "stack",
             example: "ds-12",
-            find: "cast stack ls lists them",
+            find: "swarm stack ls lists them",
           }),
         );
 
@@ -387,7 +387,7 @@ export function registerStackCommand(
 
       if (sub === "add") {
         const decision = rest[1];
-        if (!decision) fail("Usage: cast stack add ds-N sd-N");
+        if (!decision) fail("Usage: swarm stack add ds-N sd-N");
         const result = await stackApi(deps, "add", { stack: target, decision });
         if (options.json) console.log(JSON.stringify(result, null, 2));
         else
@@ -399,7 +399,7 @@ export function registerStackCommand(
 
       if (sub === "remove" || sub === "rm") {
         const decision = rest[1];
-        if (!decision) fail("Usage: cast stack remove ds-N sd-N");
+        if (!decision) fail("Usage: swarm stack remove ds-N sd-N");
         const result = await stackApi(deps, "remove", {
           stack: target,
           decision,
@@ -420,7 +420,7 @@ export function registerStackCommand(
           .filter(Boolean);
         if (refs.length === 0)
           fail(
-            "Usage: cast stack reorder ds-N sd-a,sd-b,… (every member, in the new order)",
+            "Usage: swarm stack reorder ds-N sd-a,sd-b,… (every member, in the new order)",
           );
         const shown = await stackApi(deps, "show", { stack: target });
         let decision_ids: string[];
@@ -444,7 +444,7 @@ export function registerStackCommand(
       if (sub === "policy" || sub === "delegate") {
         const body: Record<string, unknown> = { stack: target };
         if (sub === "delegate") {
-          if (!rest[1]) fail("Usage: cast stack delegate ds-N @handle");
+          if (!rest[1]) fail("Usage: swarm stack delegate ds-N @handle");
           body.delegate = rest[1];
         } else {
           if (options.delegate) body.delegate = options.delegate;

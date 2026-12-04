@@ -16,7 +16,7 @@ const images = paths.map((localPath) => ({
 const command = (aggregatedOutput: string, status = "completed") => ({
   type: "commandExecution" as const,
   id: "shot",
-  command: "cast browser shot",
+  command: "swarm browser shot",
   cwd: "/tmp",
   status,
   aggregatedOutput,

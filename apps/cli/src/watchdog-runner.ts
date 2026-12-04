@@ -325,7 +325,7 @@ export async function runWatchdog(): Promise<void> {
   const blockedReason = !daemonAlive ? noRestartReason(CONFIG_DIR) : null;
   if (blockedReason) {
     logLine(
-      `Daemon exited ${EXIT_DO_NOT_RESTART} (do not restart): ${blockedReason} — fix it and run 'cast start'`,
+      `Daemon exited ${EXIT_DO_NOT_RESTART} (do not restart): ${blockedReason} — fix it and run 'swarm start'`,
     );
     return;
   }
@@ -394,7 +394,7 @@ export async function runWatchdog(): Promise<void> {
       const child = spawn(executablePath, args, {
         detached: true,
         stdio: "ignore",
-        env: { ...process.env, CODECAST_RESTART: "1" },
+        env: { ...process.env, SWARM_RESTART: "1" },
       });
       child.unref();
       logLine("Daemon restarted");

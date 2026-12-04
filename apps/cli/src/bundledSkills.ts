@@ -12,12 +12,12 @@
 // of them is missing: a directory apps/cli/skills/<name>/SKILL.md whose
 // frontmatter `name` equals the directory name (the agentskills.io identity
 // rule the capability inventory enforces), one import here, and the name in
-// CODECAST_SKILL_NAMES (codecastOwned.ts) so the home mirror never prunes it.
+// SWARM_SKILL_NAMES (swarmOwned.ts) so the home mirror never prunes it.
 //
 // The set installs as ONE snippet, `skills`, so the Settings page, the wizard
-// and `cast install skills` all toggle it the way they toggle memory or tasks.
+// and `swarm install skills` all toggle it the way they toggle memory or tasks.
 
-import { CODECAST_SKILL_NAMES, ORCH_AGENT_FILES } from "./codecastOwned.js";
+import { SWARM_SKILL_NAMES, ORCH_AGENT_FILES } from "./swarmOwned.js";
 
 import orchestrateSkill from "../orchestration/skills/orchestrate/SKILL.md" with { type: "text" };
 import implementerAgent from "../orchestration/agents/implementer.md" with { type: "text" };
@@ -27,34 +27,34 @@ import agentCompleteScript from "../orchestration/scripts/agent-complete.sh" wit
 import regroundScript from "../orchestration/scripts/reground.sh" with { type: "text" };
 import orchestrationHooks from "../orchestration/hooks.json";
 
-import whySkill from "../skills/cast-why/SKILL.md" with { type: "text" };
-import conflictsSkill from "../skills/cast-conflicts/SKILL.md" with { type: "text" };
-import secondOpinionSkill from "../skills/cast-second-opinion/SKILL.md" with { type: "text" };
-import standupSkill from "../skills/cast-standup/SKILL.md" with { type: "text" };
-import pickupSkill from "../skills/cast-pickup/SKILL.md" with { type: "text" };
-import handoffSkill from "../skills/cast-handoff/SKILL.md" with { type: "text" };
-import planSkill from "../skills/cast-plan/SKILL.md" with { type: "text" };
-import researchSkill from "../skills/cast-research/SKILL.md" with { type: "text" };
-import shipSkill from "../skills/cast-ship/SKILL.md" with { type: "text" };
-import deploySkill from "../skills/cast-deploy/SKILL.md" with { type: "text" };
-import verifySkill from "../skills/cast-verify/SKILL.md" with { type: "text" };
-import reviewSkill from "../skills/cast-review/SKILL.md" with { type: "text" };
-import learnSkill from "../skills/cast-learn/SKILL.md" with { type: "text" };
-import morningSkill from "../skills/cast-morning/SKILL.md" with { type: "text" };
-import eodSkill from "../skills/cast-eod/SKILL.md" with { type: "text" };
-import bakeoffSkill from "../skills/cast-bakeoff/SKILL.md" with { type: "text" };
-import lessonsSkill from "../skills/cast-lessons/SKILL.md" with { type: "text" };
-import passSkill from "../skills/cast-pass/SKILL.md" with { type: "text" };
-import askteamSkill from "../skills/cast-ask-team/SKILL.md" with { type: "text" };
-import triageSkill from "../skills/cast-triage/SKILL.md" with { type: "text" };
-import fromcallSkill from "../skills/cast-from-call/SKILL.md" with { type: "text" };
-import loopSkill from "../skills/cast-loop/SKILL.md" with { type: "text" };
-import worktreeSkill from "../skills/cast-worktree/SKILL.md" with { type: "text" };
-import rethinkSkill from "../skills/cast-rethink/SKILL.md" with { type: "text" };
-import orgSkill from "../skills/cast-org/SKILL.md" with { type: "text" };
-import modSkill from "../skills/cast-mod/SKILL.md" with { type: "text" };
-import motionSkill from "../skills/cast-motion/SKILL.md" with { type: "text" };
-import dashboardSkill from "../skills/cast-dashboard/SKILL.md" with { type: "text" };
+import whySkill from "../skills/swarm-why/SKILL.md" with { type: "text" };
+import conflictsSkill from "../skills/swarm-conflicts/SKILL.md" with { type: "text" };
+import secondOpinionSkill from "../skills/swarm-second-opinion/SKILL.md" with { type: "text" };
+import standupSkill from "../skills/swarm-standup/SKILL.md" with { type: "text" };
+import pickupSkill from "../skills/swarm-pickup/SKILL.md" with { type: "text" };
+import handoffSkill from "../skills/swarm-handoff/SKILL.md" with { type: "text" };
+import planSkill from "../skills/swarm-plan/SKILL.md" with { type: "text" };
+import researchSkill from "../skills/swarm-research/SKILL.md" with { type: "text" };
+import shipSkill from "../skills/swarm-ship/SKILL.md" with { type: "text" };
+import deploySkill from "../skills/swarm-deploy/SKILL.md" with { type: "text" };
+import verifySkill from "../skills/swarm-verify/SKILL.md" with { type: "text" };
+import reviewSkill from "../skills/swarm-review/SKILL.md" with { type: "text" };
+import learnSkill from "../skills/swarm-learn/SKILL.md" with { type: "text" };
+import morningSkill from "../skills/swarm-morning/SKILL.md" with { type: "text" };
+import eodSkill from "../skills/swarm-eod/SKILL.md" with { type: "text" };
+import bakeoffSkill from "../skills/swarm-bakeoff/SKILL.md" with { type: "text" };
+import lessonsSkill from "../skills/swarm-lessons/SKILL.md" with { type: "text" };
+import passSkill from "../skills/swarm-pass/SKILL.md" with { type: "text" };
+import askteamSkill from "../skills/swarm-ask-team/SKILL.md" with { type: "text" };
+import triageSkill from "../skills/swarm-triage/SKILL.md" with { type: "text" };
+import fromcallSkill from "../skills/swarm-from-call/SKILL.md" with { type: "text" };
+import loopSkill from "../skills/swarm-loop/SKILL.md" with { type: "text" };
+import worktreeSkill from "../skills/swarm-worktree/SKILL.md" with { type: "text" };
+import rethinkSkill from "../skills/swarm-rethink/SKILL.md" with { type: "text" };
+import orgSkill from "../skills/swarm-org/SKILL.md" with { type: "text" };
+import modSkill from "../skills/swarm-mod/SKILL.md" with { type: "text" };
+import motionSkill from "../skills/swarm-motion/SKILL.md" with { type: "text" };
+import dashboardSkill from "../skills/swarm-dashboard/SKILL.md" with { type: "text" };
 
 export interface OrchestrationHookEntry {
   matcher?: string;
@@ -81,38 +81,38 @@ export const ORCHESTRATION_BUNDLE = {
 
 export interface BundledSkill {
   /** Directory name under ~/.claude/skills, equal to the frontmatter name. */
-  name: (typeof CODECAST_SKILL_NAMES)[number];
+  name: (typeof SWARM_SKILL_NAMES)[number];
   body: string;
 }
 
 /** The codecast skills: slash commands over the team's shared state. */
 export const BUNDLED_SKILLS: readonly BundledSkill[] = [
-  { name: "cast-why", body: whySkill },
-  { name: "cast-conflicts", body: conflictsSkill },
-  { name: "cast-second-opinion", body: secondOpinionSkill },
-  { name: "cast-standup", body: standupSkill },
-  { name: "cast-pickup", body: pickupSkill },
-  { name: "cast-handoff", body: handoffSkill },
-  { name: "cast-plan", body: planSkill },
-  { name: "cast-research", body: researchSkill },
-  { name: "cast-ship", body: shipSkill },
-  { name: "cast-deploy", body: deploySkill },
-  { name: "cast-verify", body: verifySkill },
-  { name: "cast-review", body: reviewSkill },
-  { name: "cast-learn", body: learnSkill },
-  { name: "cast-morning", body: morningSkill },
-  { name: "cast-eod", body: eodSkill },
-  { name: "cast-bakeoff", body: bakeoffSkill },
-  { name: "cast-lessons", body: lessonsSkill },
-  { name: "cast-pass", body: passSkill },
-  { name: "cast-ask-team", body: askteamSkill },
-  { name: "cast-triage", body: triageSkill },
-  { name: "cast-from-call", body: fromcallSkill },
-  { name: "cast-loop", body: loopSkill },
-  { name: "cast-worktree", body: worktreeSkill },
-  { name: "cast-rethink", body: rethinkSkill },
-  { name: "cast-org", body: orgSkill },
-  { name: "cast-mod", body: modSkill },
-  { name: "cast-motion", body: motionSkill },
-  { name: "cast-dashboard", body: dashboardSkill },
+  { name: "swarm-why", body: whySkill },
+  { name: "swarm-conflicts", body: conflictsSkill },
+  { name: "swarm-second-opinion", body: secondOpinionSkill },
+  { name: "swarm-standup", body: standupSkill },
+  { name: "swarm-pickup", body: pickupSkill },
+  { name: "swarm-handoff", body: handoffSkill },
+  { name: "swarm-plan", body: planSkill },
+  { name: "swarm-research", body: researchSkill },
+  { name: "swarm-ship", body: shipSkill },
+  { name: "swarm-deploy", body: deploySkill },
+  { name: "swarm-verify", body: verifySkill },
+  { name: "swarm-review", body: reviewSkill },
+  { name: "swarm-learn", body: learnSkill },
+  { name: "swarm-morning", body: morningSkill },
+  { name: "swarm-eod", body: eodSkill },
+  { name: "swarm-bakeoff", body: bakeoffSkill },
+  { name: "swarm-lessons", body: lessonsSkill },
+  { name: "swarm-pass", body: passSkill },
+  { name: "swarm-ask-team", body: askteamSkill },
+  { name: "swarm-triage", body: triageSkill },
+  { name: "swarm-from-call", body: fromcallSkill },
+  { name: "swarm-loop", body: loopSkill },
+  { name: "swarm-worktree", body: worktreeSkill },
+  { name: "swarm-rethink", body: rethinkSkill },
+  { name: "swarm-org", body: orgSkill },
+  { name: "swarm-mod", body: modSkill },
+  { name: "swarm-motion", body: motionSkill },
+  { name: "swarm-dashboard", body: dashboardSkill },
 ];

@@ -260,7 +260,7 @@ function assertPromptAbsent(
 }
 
 // The check every paste runs before it touches the pane, whoever wrote the
-// message: a person in the composer or a session's cast send. The pane does
+// message: a person in the composer or a session's swarm send. The pane does
 // not care who is typing, and keying this on the author is how a typed
 // message pasted into a dialog that had just refused a session message
 // (2026-09-15). Card answers (polls) never reach this: they answer the dialog.

@@ -105,7 +105,7 @@ test("the real worker ingests transcripts and SQLite databases", async () => {
       (await read("opencode", opFile, "ses_fixture")).messages[0].content,
     ).toBe("Opencode package");
     expect(fs.readdirSync(config)).toEqual([]);
-    expect(fs.existsSync(path.join(home, ".codecast"))).toBe(false);
+    expect(fs.existsSync(path.join(home, ".swarm"))).toBe(false);
   } finally {
     await pool.close();
     fs.rmSync(home, { recursive: true, force: true });

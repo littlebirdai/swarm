@@ -132,7 +132,7 @@ async function whoami(ctx: Ctx, userId: Id<"users">, auth: AuthKind) {
       { name: "personal" },
       ...teams.map((t) => ({ name: t.name, id: String(t.id) })),
     ],
-    connection: auth === "grant" ? "connected agent" : "cast token",
+    connection: auth === "grant" ? "connected agent" : "swarm token",
     scope: MCP_READ_SCOPE,
     can: "read docs, tasks, plans, published pages and session cards this account can read",
     cannot: "write anything, message sessions, read transcripts or the vault",
@@ -336,7 +336,7 @@ async function listPages(ctx: Ctx, userId: Id<"users">, args: any) {
   return { pages: out };
 }
 
-/** "https://codecast.sh/a/<slug>", "codecast.sh/a/<slug>?v=2", or the bare slug. */
+/** "https://swarm.littlebird.ai/a/<slug>", "swarm.littlebird.ai/a/<slug>?v=2", or the bare slug. */
 export function pageSlug(ref: unknown): string | null {
   const s = String(ref ?? "").trim();
   const m =

@@ -1,7 +1,7 @@
 /**
- * Secrets out of what `cast browser` writes to disk and prints.
+ * Secrets out of what `swarm browser` writes to disk and prints.
  *
- * A HAR from `cast browser network har stop` is a complete record of the
+ * A HAR from `swarm browser network har stop` is a complete record of the
  * session's traffic: bearer tokens, session cookies, CSRF tokens, the password
  * a login form posted, the one-time code from an SMS. Agents attach HARs to
  * bug reports, paste them into conversations and publish them, so the file the

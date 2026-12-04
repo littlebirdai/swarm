@@ -80,17 +80,17 @@ export async function editableGraph(
     own.origin.file !== drawn.origin.file
   ) {
     throw new ConvexError(
-      `Your ${own.name} is another graph (${own.origin.file}, where this one is ${drawn.origin.file}), so its owner edits this one. To edit it yourself, push ${drawn.origin.file} from your own checkout: cast workflow push ${drawn.origin.file}`,
+      `Your ${own.name} is another graph (${own.origin.file}, where this one is ${drawn.origin.file}), so its owner edits this one. To edit it yourself, push ${drawn.origin.file} from your own checkout: swarm workflow push ${drawn.origin.file}`,
     );
   }
   if (own?.origin) return own as any;
   if (drawn.user_id !== userId) {
     throw new ConvexError(
-      `${drawn.name} was pushed from a teammate's machine, so its owner edits it. To edit it yourself, push it from your own checkout: cast workflow push <its .cast file>`,
+      `${drawn.name} was pushed from a teammate's machine, so its owner edits it. To edit it yourself, push it from your own checkout: swarm workflow push <its .cast file>`,
     );
   }
   throw new ConvexError(
-    `codecast does not know which file ${drawn.name} lives in: push it once from its checkout (cast workflow push <its .cast file>), then edit it here`,
+    `codecast does not know which file ${drawn.name} lives in: push it once from its checkout (swarm workflow push <its .cast file>), then edit it here`,
   );
 }
 
@@ -607,7 +607,7 @@ async function machineName(
 
 /**
  * Where a graph lives, for a viewer who may read it (it is theirs, or they read a run of it): the .cast and each step's
- * file it was pushed from and the machine that pushed it, else (a graph pushed from no file, as cast ships its own lines)
+ * file it was pushed from and the machine that pushed it, else (a graph pushed from no file, as swarm ships its own lines)
  * the machine its newest run ran on. Said whether or not the viewer can save it, so a step's instructions always name
  * their file and machine.
  */
@@ -695,7 +695,7 @@ export async function askLineAgentCore(
  * line, or no session asked its card. Asking again stops the run's runner and
  * reads its graph on the machine that runs it, so the act is a command to that
  * machine (`line_trial_reask`), which runs the same re-ask the CLI does
- * (`cast line trial rerun <task> --reask`). One request waits at a time: a
+ * (`swarm line trial rerun <task> --reask`). One request waits at a time: a
  * second press while the first is still queued answers with it.
  */
 export async function reaskTrialRunCore(

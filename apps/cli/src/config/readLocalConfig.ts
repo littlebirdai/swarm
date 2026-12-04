@@ -1,4 +1,4 @@
-// Plain read of ~/.codecast/config.json (CODECAST_DIR-aware), no decryption:
+// Plain read of ~/.swarm/config.json (SWARM_DIR-aware), no decryption:
 // the reader for laptop-side code that needs user_id and the cloud_mirror_*
 // keys without pulling index.ts's config pair into its import graph.
 
@@ -19,7 +19,7 @@ export function readLocalConfig(): Config | null {
  * Add home-relative paths to `cloud_mirror_exclude`, written back as stored
  * (the auth token stays however it was encrypted). The one writer behind
  * "leave these out of the cloud context"; the value stays a comma list the
- * human can read and edit with `cast config cloud_mirror_exclude`.
+ * human can read and edit with `swarm config cloud_mirror_exclude`.
  */
 export function addCloudMirrorExcludes(paths: string[]): string {
   const file = sharedConfigFile(defaultConfigDir());
@@ -43,9 +43,9 @@ export function addCloudMirrorExcludes(paths: string[]): string {
   return next;
 }
 
-/** The web app's origin when config names none (CODE_CHAT_SYNC_WEB_URL points a dev CLI elsewhere). */
+/** The web app's origin when config names none (SWARM_WEB_URL points a dev CLI elsewhere). */
 export const DEFAULT_WEB_URL =
-  process.env.CODE_CHAT_SYNC_WEB_URL || "https://codecast.sh";
+  process.env.SWARM_WEB_URL || "https://swarm.littlebird.ai";
 
 /** The web app's origin for links this CLI prints or opens: config's web_url, else the default. */
 export function webBaseUrl(): string {

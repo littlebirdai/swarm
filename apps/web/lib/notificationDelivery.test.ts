@@ -190,7 +190,7 @@ describe("notification delivery", () => {
     for (let i = 0; i < 1_000; i++)
       claimStoredAlert(shared, `m:${i}`, 60_000, 2_000);
     expect(
-      Object.keys(JSON.parse(shared.getItem("codecast-notification-claims")!)),
+      Object.keys(JSON.parse(shared.getItem("swarm-notification-claims")!)),
     ).toHaveLength(500);
   });
 });

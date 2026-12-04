@@ -35,12 +35,12 @@ function exe(p: string, body: string): void {
   fs.writeFileSync(p, `#!/bin/sh\n${body}\n`, { mode: 0o755 });
 }
 
-/** A cast that records git's request and answers like the real helper. */
+/** A swarm that records git's request and answers like the real helper. */
 function fakeCast(
   body = `printf 'username=x-access-token\\npassword=ghs_fresh\\npassword_expiry_utc=1\\n'`,
 ): void {
   exe(
-    path.join(castBin, "cast"),
+    path.join(castBin, "swarm"),
     `echo "$*" > "${dir}/cast-argv"; cat > "${dir}/cast-stdin"\n${body}`,
   );
 }
@@ -131,7 +131,7 @@ describe("ghWrapperScript", () => {
   });
 
   test("a helper answer without a password sets no token", () => {
-    fakeCast(`echo "cast 1.2.3 is available"`);
+    fakeCast(`echo "swarm 1.2.3 is available"`);
     fakeRealGh();
     installWrapper();
     expect(runGh(["api", "user"]).stdout).toBe("token=\narg=api\narg=user\n");

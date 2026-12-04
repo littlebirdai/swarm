@@ -343,7 +343,7 @@ async function callProject(
 }
 
 /**
- * A graph's call node (`cast workflow run`, LL1): one call on the caller's
+ * A graph's call node (`swarm workflow run`, LL1): one call on the caller's
  * workspace budget. `/cli/model/call`.
  */
 export const callForCli = action({
@@ -477,7 +477,7 @@ async function requirePersonalCapAllowed(
   );
 }
 
-/** `cast line budget [--set <usd>]`: the caller's workspace budget, set by a team admin. */
+/** `swarm line budget [--set <usd>]`: the caller's workspace budget, set by a team admin. */
 export const budgetForCli = mutation({
   args: {
     api_token: v.string(),

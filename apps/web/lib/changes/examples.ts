@@ -54,7 +54,7 @@ export function changeExamples(now: number): ChangeExample[] {
         vehicle: {
           kind: "branch",
           name: "evals/budget-checks",
-          worktree: "~/code/codecast/.codecast/worktrees/budget-checks",
+          worktree: "~/code/codecast/.swarm/worktrees/budget-checks",
         },
         work: {
           uncommitted: 6,

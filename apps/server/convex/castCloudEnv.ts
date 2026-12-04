@@ -1,5 +1,5 @@
-// `cast cloud` on codecast's account: a laptop asks for a machine of its own,
-// and this backend launches it in codecast's AWS account (the cast machines
+// `swarm cloud` on codecast's account: a laptop asks for a machine of its own,
+// and this backend launches it in codecast's AWS account (the swarm machines
 // account, lib/castMachineAws.ts) from the `cast-cloud-env` launch template,
 // with the laptop's public key authorized for the ubuntu login. From then on
 // the laptop treats it as an ordinary registered host (provider "codecast")
@@ -10,8 +10,8 @@
 // caller's own machine only. Its describe answer has the shape of `aws ec2
 // describe-instances`, so the CLI's host code reads it unchanged.
 //
-// Guard rails, the same as cast machines: the person must be enabled
-// (CAST_MACHINES_USERS), a hard cap on these machines running at once is
+// Guard rails, the same as swarm machines: the person must be enabled
+// (SWARM_MACHINES_USERS), a hard cap on these machines running at once is
 // checked against AWS before every launch and start, and the AWS keys can only
 // touch instances carrying the role tag.
 import { v } from "convex/values";
@@ -20,17 +20,17 @@ import { internalMutation, internalQuery } from "./functions";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { verifyApiToken } from "./apiTokens";
-import { CAST_MACHINE_REGION, ec2, Ec2Error } from "./lib/castMachineAws";
+import { SWARM_MACHINE_REGION, ec2, Ec2Error } from "./lib/castMachineAws";
 import { castMachinesEnabledFor } from "./castMachines";
 
-export const CAST_ENV_LAUNCH_TEMPLATE = "cast-cloud-env";
-export const CAST_ENV_TAG = {
+export const SWARM_ENV_LAUNCH_TEMPLATE = "cast-cloud-env";
+export const SWARM_ENV_TAG = {
   Key: "codecast-role",
   Value: "cast-cloud-env",
 } as const;
 /** These machines running at once, across everyone. */
-export const CAST_ENV_MAX_RUNNING = 10;
-export const CAST_ENV_PATH = "/cli/cast/env-machine";
+export const SWARM_ENV_MAX_RUNNING = 10;
+export const SWARM_ENV_PATH = "/cli/cast/env-machine";
 
 const refs = () => (internal as any).castCloudEnv;
 
@@ -79,8 +79,8 @@ export function parseInstance(xml: string): {
 async function runningEnvMachines(): Promise<number> {
   const xml = await ec2({
     Action: "DescribeInstances",
-    "Filter.1.Name": `tag:${CAST_ENV_TAG.Key}`,
-    "Filter.1.Value.1": CAST_ENV_TAG.Value,
+    "Filter.1.Name": `tag:${SWARM_ENV_TAG.Key}`,
+    "Filter.1.Value.1": SWARM_ENV_TAG.Value,
     "Filter.2.Name": "instance-state-name",
     "Filter.2.Value.1": "pending",
     "Filter.2.Value.2": "running",
@@ -132,7 +132,7 @@ export const recordMachine = internalMutation({
     else
       await ctx.db.insert("cast_env_machines", {
         user_id: args.user_id,
-        region: CAST_MACHINE_REGION,
+        region: SWARM_MACHINE_REGION,
         created_at: now,
         ...fields,
       });
@@ -175,12 +175,12 @@ export const envMachineRoute = httpAction(async (ctx, request) => {
   const me = await ctx.runQuery(refs().callerMachine, {
     api_token: body.api_token,
   });
-  if (!me) return json({ error: "not signed in: cast login" }, 401);
+  if (!me) return json({ error: "not signed in: swarm login" }, 401);
   if (!me.enabled)
     return json(
       {
         error:
-          "cast cloud machines on codecast's account are not open to this account yet; pass --host <id> to use a machine of your own",
+          "swarm cloud machines on codecast's account are not open to this account yet; pass --host <id> to use a machine of your own",
       },
       403,
     );
@@ -200,10 +200,10 @@ export const envMachineRoute = httpAction(async (ctx, request) => {
           { error: "send the laptop's SSH public key (ssh_public_key)" },
           400,
         );
-      if ((await runningEnvMachines()) >= CAST_ENV_MAX_RUNNING)
+      if ((await runningEnvMachines()) >= SWARM_ENV_MAX_RUNNING)
         return json(
           {
-            error: `all ${CAST_ENV_MAX_RUNNING} cast cloud machines are in use right now; try again in a few minutes`,
+            error: `all ${SWARM_ENV_MAX_RUNNING} swarm cloud machines are in use right now; try again in a few minutes`,
           },
           503,
         );
@@ -211,13 +211,13 @@ export const envMachineRoute = httpAction(async (ctx, request) => {
         Action: "RunInstances",
         MinCount: "1",
         MaxCount: "1",
-        "LaunchTemplate.LaunchTemplateName": CAST_ENV_LAUNCH_TEMPLATE,
+        "LaunchTemplate.LaunchTemplateName": SWARM_ENV_LAUNCH_TEMPLATE,
         UserData: btoa(envMachineUserData(key)),
         // One machine per person: a retried request returns the same instance.
         ClientToken: `cast-env-${me.user_id}-${me.row?.created_at ?? "new"}`,
         "TagSpecification.1.ResourceType": "instance",
-        "TagSpecification.1.Tag.1.Key": CAST_ENV_TAG.Key,
-        "TagSpecification.1.Tag.1.Value": CAST_ENV_TAG.Value,
+        "TagSpecification.1.Tag.1.Key": SWARM_ENV_TAG.Key,
+        "TagSpecification.1.Tag.1.Value": SWARM_ENV_TAG.Value,
         "TagSpecification.1.Tag.2.Key": "codecast-user",
         "TagSpecification.1.Tag.2.Value": String(me.user_id),
         "TagSpecification.1.Tag.3.Key": "Name",
@@ -233,12 +233,15 @@ export const envMachineRoute = httpAction(async (ctx, request) => {
       return json({ instance_id: inst.InstanceId, ...described(inst) });
     }
     if (!id)
-      return json({ error: "no cast cloud machine yet: run cast cloud" }, 404);
+      return json(
+        { error: "no swarm cloud machine yet: run swarm cloud" },
+        404,
+      );
     if (body.op === "start") {
-      if ((await runningEnvMachines()) >= CAST_ENV_MAX_RUNNING)
+      if ((await runningEnvMachines()) >= SWARM_ENV_MAX_RUNNING)
         return json(
           {
-            error: `all ${CAST_ENV_MAX_RUNNING} cast cloud machines are in use right now; try again in a few minutes`,
+            error: `all ${SWARM_ENV_MAX_RUNNING} swarm cloud machines are in use right now; try again in a few minutes`,
           },
           503,
         );

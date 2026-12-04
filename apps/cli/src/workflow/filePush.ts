@@ -1,8 +1,8 @@
 // A graph file as the `/cli/workflows/upsert` body (the-line.md L8 node
-// fidelity): the serializer `cast workflow run` pushes with, so a daemon run
+// fidelity): the serializer `swarm workflow run` pushes with, so a daemon run
 // of the graph matches a local run, and where the graph lives, so the app can
-// edit and try its steps on this machine (line-workspace.md LW4). `cast
-// workflow push` and `cast flow save` (flowVersionsCommand.ts) send it.
+// edit and try its steps on this machine (line-workspace.md LW4). `swarm
+// workflow push` and `swarm flow save` (flowVersionsCommand.ts) send it.
 import * as fs from "node:fs";
 import { parseWorkflowFile } from "./parser.js";
 import type { WorkflowGraph } from "./types.js";

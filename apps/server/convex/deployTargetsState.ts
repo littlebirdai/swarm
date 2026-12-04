@@ -83,7 +83,7 @@ export async function mainAtOf(
 }
 
 /**
- * The session behind a commit: its Codecast-Session trailer, else the newest session that worked the task it names.
+ * The session behind a commit: its Swarm-Session trailer, else the newest session that worked the task it names.
  * A line run's commits and a plain `(ct-N)` subject carry no trailer, but name their task.
  */
 export async function commitSession(

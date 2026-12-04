@@ -12,7 +12,7 @@ import {
   taskWorkspaceScope,
 } from "./cardCommand.js";
 
-describe("cast card build inputs", () => {
+describe("swarm card build inputs", () => {
   test("parses git diff --shortstat in every plural form", () => {
     expect(
       parseShortstat(" 2 files changed, 18 insertions(+), 7 deletions(-)\n"),

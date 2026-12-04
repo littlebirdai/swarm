@@ -20,7 +20,7 @@ describe("grouping refused", () => {
       extractors: [
         {
           kind: "conversation",
-          path: ".codecast/moments/conversation.ts",
+          path: ".swarm/moments/conversation.ts",
           version: "b".repeat(40),
           quiet_ms: 0,
           timeout_ms: 30_000,
@@ -79,7 +79,7 @@ describe("grouping refused", () => {
       extractors: [
         {
           kind: "conversation",
-          path: ".codecast/moments/conversation.ts",
+          path: ".swarm/moments/conversation.ts",
           version: "b".repeat(40),
           quiet_ms: 0,
           timeout_ms: 30_000,

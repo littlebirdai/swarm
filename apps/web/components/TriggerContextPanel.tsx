@@ -279,7 +279,7 @@ export function TriggerContextPanel({
 
 // Where a trigger came from: the stamped creator session, else the session it
 // injects into (triggers that predate the created_by stamp, or whose creator
-// detection failed — e.g. `cast trigger add` run through tmux, where process
+// detection failed — e.g. `swarm trigger add` run through tmux, where process
 // ancestry ends at the tmux server). Never the page being viewed.
 function triggerProvenance(
   t: TaskRow,

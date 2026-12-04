@@ -148,7 +148,7 @@ export function isSeat(row: { prewarm?: boolean }): boolean {
 // `rec:<uuid>` is the one room kind with no room in it. A recording is one
 // person's microphone: no media server, no seat, no second participant. It
 // borrows a room key only because everything downstream of capture — the ASR
-// mint, segments, flush beats, the summary, the calls page, `cast calls` — is
+// mint, segments, flush beats, the summary, the calls page, `swarm calls` — is
 // keyed by one, and reusing that pipeline whole is the entire design.
 //
 // So the key grants nothing by itself: it names a uuid and no owner. The

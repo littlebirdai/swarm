@@ -647,14 +647,14 @@ describe("codeComments.create fan-out", () => {
       lineNumber: 42,
       lineEnd: 44,
       content: "does this leak?\nsee the catch",
-      url: "https://codecast.sh/commit/codecast-sh/codecast/" + HEAD,
+      url: "https://swarm.littlebird.ai/commit/codecast-sh/codecast/" + HEAD,
       isReply: false,
     });
     expect(prompt).toContain(
       "Ashot mentioned you in a code comment on codecast-sh/codecast@abcdef1, at src/foo.ts:42-44.",
     );
     expect(prompt).toContain("> does this leak?\n> see the catch");
-    expect(prompt).toContain("The thread: https://codecast.sh/commit/");
+    expect(prompt).toContain("The thread: https://swarm.littlebird.ai/commit/");
   });
 });
 

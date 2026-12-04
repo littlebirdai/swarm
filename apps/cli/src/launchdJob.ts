@@ -15,7 +15,7 @@ import { execFileAsync, spawn, spawnSync } from "./proc.js";
 
 /** The environment a launchd job keeps: where cast's state lives and how to find tools, no credentials. */
 const JOB_ENV =
-  /^(HOME|PATH|USER|LOGNAME|SHELL|TMPDIR|LANG|LC_[A-Z]+|CODECAST_[A-Z0-9_]+|CAST_[A-Z0-9_]+|BUN_[A-Z0-9_]+)$/;
+  /^(HOME|PATH|USER|LOGNAME|SHELL|TMPDIR|LANG|LC_[A-Z]+|SWARM_[A-Z0-9_]+|CAST_[A-Z0-9_]+|BUN_[A-Z0-9_]+)$/;
 const SECRET_ENV = /KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL/;
 
 /**
@@ -23,14 +23,14 @@ const SECRET_ENV = /KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL/;
  * LaunchDaemons folder under Login Items, and names it, in that list and in its
  * "can run in the background" banner, after the app this key points at, but only
  * when the job's executable carries our Team ID and the app is installed. Without
- * it a signed cast binary shows as "Software from <certificate holder>". A job
+ * it a signed swarm binary shows as "Software from <certificate holder>". A job
  * run through /bin/sh has no Team ID, so the key does nothing there (it shows as
  * "sh"). Jobs bootstrapped from a plist anywhere else never reach Login Items.
  */
-export const DESKTOP_APP_BUNDLE_ID = "sh.codecast.desktop";
+export const DESKTOP_APP_BUNDLE_ID = "ai.littlebird.swarm.desktop";
 
 /** The variable a job's process finds its own label in, so it can unload itself on the way out. */
-export const LAUNCHD_LABEL_ENV = "CAST_LAUNCHD_LABEL";
+export const LAUNCHD_LABEL_ENV = "SWARM_LAUNCHD_LABEL";
 
 const xmlText = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

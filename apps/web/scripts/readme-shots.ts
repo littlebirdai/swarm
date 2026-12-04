@@ -3,11 +3,11 @@
 // data only, so nothing from a real workspace reaches a public image. The
 // shot list and how to pick a film time are in docs/screenshots/CAPTURE.md.
 //
-// It drives this session's own cast browser tab through the bridge, at 2x:
-// `cast browser shot` captures at 1x. Open the tab first, then run from the
+// It drives this session's own swarm browser tab through the bridge, at 2x:
+// `swarm browser shot` captures at 1x. Open the tab first, then run from the
 // repo root:
 //
-//   cast browser open "https://codecast.sh/?hero-t=6.6"
+//   swarm browser open "https://swarm.littlebird.ai/?hero-t=6.6"
 //   bun apps/web/scripts/readme-shots.ts            # every shot
 //   bun apps/web/scripts/readme-shots.ts inbox pr   # just these
 //
@@ -65,16 +65,17 @@ for (const n of wanted)
       `unknown shot "${n}"; known: ${Object.keys(SHOTS).join(", ")}`,
     );
 
-const FILM = (url: string) => url.startsWith("https://codecast.sh/?hero-t=");
+const FILM = (url: string) =>
+  url.startsWith("https://swarm.littlebird.ai/?hero-t=");
 const { send, evaluate, close } = await attachCastTab(
   FILM,
-  'on the film: run cast browser open "https://codecast.sh/?hero-t=6.6" first',
+  'on the film: run swarm browser open "https://swarm.littlebird.ai/?hero-t=6.6" first',
 );
 try {
   const scratch = mkdtempSync(join(tmpdir(), "readme-shots-"));
   for (const name of wanted) {
     await send("Page.navigate", {
-      url: `https://codecast.sh/?hero-t=${SHOTS[name]}`,
+      url: `https://swarm.littlebird.ai/?hero-t=${SHOTS[name]}`,
     });
     await Bun.sleep(SETTLE_MS);
     await evaluate(DISMISS_HANDOFF);

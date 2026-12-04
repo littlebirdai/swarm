@@ -40,9 +40,9 @@ function run(
     }),
     env: {
       ...process.env,
-      CODECAST_SDK_SESSION: "",
+      SWARM_SDK_SESSION: "",
       HOME: home,
-      CODECAST_DIR: path.join(home, ".codecast"),
+      SWARM_DIR: path.join(home, ".swarm"),
       PATH: `${bin}:${process.env.PATH}`,
       ...extraEnv,
     },
@@ -52,18 +52,18 @@ function run(
 function status(sessionId: string): { status: string } {
   return JSON.parse(
     fs.readFileSync(
-      path.join(home, ".codecast", "agent-status", `${sessionId}.json`),
+      path.join(home, ".swarm", "agent-status", `${sessionId}.json`),
       "utf-8",
     ),
   );
 }
 
 beforeAll(() => {
-  home = fs.mkdtempSync(path.join(os.tmpdir(), "codecast-prompt-hook-"));
+  home = fs.mkdtempSync(path.join(os.tmpdir(), "swarm-prompt-hook-"));
   // The reminder jobs run only while their Agent Features entry is on.
-  fs.mkdirSync(path.join(home, ".codecast"), { recursive: true });
+  fs.mkdirSync(path.join(home, ".swarm"), { recursive: true });
   fs.writeFileSync(
-    path.join(home, ".codecast", "config.json"),
+    path.join(home, ".swarm", "config.json"),
     JSON.stringify({ state_enabled: true, work_enabled: true }, null, 2),
   );
   hookFile = path.join(home, USER_PROMPT_HOOK_FILE);
@@ -91,7 +91,7 @@ afterAll(() => {
   fs.rmSync(home, { recursive: true, force: true });
 });
 
-describe("codecast-prompt.sh folds the four UserPromptSubmit jobs", () => {
+describe("swarm-prompt.sh folds the four UserPromptSubmit jobs", () => {
   test("reports thinking without python3", () => {
     expect(run("ups-1").trim()).toBe("");
     expect(status("ups-1").status).toBe("thinking");
@@ -101,7 +101,7 @@ describe("codecast-prompt.sh folds the four UserPromptSubmit jobs", () => {
     run("ups-reg");
     const claim = JSON.parse(
       fs.readFileSync(
-        path.join(home, ".codecast", "session-registry", "ups-reg.json"),
+        path.join(home, ".swarm", "session-registry", "ups-reg.json"),
         "utf-8",
       ),
     );
@@ -113,36 +113,36 @@ describe("codecast-prompt.sh folds the four UserPromptSubmit jobs", () => {
     fs.writeFileSync(path.join(bin, "curl"), "#!/bin/sh\nexit 0\n", {
       mode: 0o755,
     });
-    fs.mkdirSync(path.join(home, ".codecast"), { recursive: true });
-    fs.writeFileSync(path.join(home, ".codecast", "hook-port"), "9");
+    fs.mkdirSync(path.join(home, ".swarm"), { recursive: true });
+    fs.writeFileSync(path.join(home, ".swarm", "hook-port"), "9");
     const id = "ups-curl";
-    fs.mkdirSync(path.join(home, ".codecast", "task-pulse"), {
+    fs.mkdirSync(path.join(home, ".swarm", "task-pulse"), {
       recursive: true,
     });
     fs.writeFileSync(
-      path.join(home, ".codecast", "task-pulse", `${id}.json`),
+      path.join(home, ".swarm", "task-pulse", `${id}.json`),
       JSON.stringify({ task: "ct-1" }),
     );
     run(id);
     expect(
       fs
         .readFileSync(
-          path.join(home, ".codecast", "task-pulse", "counters", id),
+          path.join(home, ".swarm", "task-pulse", "counters", id),
           "utf-8",
         )
         .trim(),
     ).toBe("1");
     fs.unlinkSync(path.join(bin, "curl"));
-    fs.unlinkSync(path.join(home, ".codecast", "hook-port"));
+    fs.unlinkSync(path.join(home, ".swarm", "hook-port"));
   });
 
   test("emits the task pulse on the 8th turn", () => {
     const id = "ups-pulse";
-    fs.mkdirSync(path.join(home, ".codecast", "task-pulse"), {
+    fs.mkdirSync(path.join(home, ".swarm", "task-pulse"), {
       recursive: true,
     });
     fs.writeFileSync(
-      path.join(home, ".codecast", "task-pulse", `${id}.json`),
+      path.join(home, ".swarm", "task-pulse", `${id}.json`),
       JSON.stringify({ task: "ct-9", plan: "pl-2" }),
     );
     for (let i = 0; i < 7; i++)
@@ -154,11 +154,11 @@ describe("codecast-prompt.sh folds the four UserPromptSubmit jobs", () => {
 
   test("injects a stale thread-state reminder, not a block", () => {
     const id = "ups-state";
-    fs.mkdirSync(path.join(home, ".codecast", "thread-state"), {
+    fs.mkdirSync(path.join(home, ".swarm", "thread-state"), {
       recursive: true,
     });
     fs.writeFileSync(
-      path.join(home, ".codecast", "thread-state", `${id}.json`),
+      path.join(home, ".swarm", "thread-state", `${id}.json`),
       JSON.stringify({ at: Date.now() }),
     );
     run(id, { messages: 0 });

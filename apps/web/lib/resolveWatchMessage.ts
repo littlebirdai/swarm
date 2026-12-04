@@ -60,7 +60,7 @@ export async function resolveWatchMessage(
 }
 
 // A workflow run is stamped (created_at) moments after the call that launched
-// it: the Workflow tool, or a shell `cast workflow run`. The launch is the
+// it: the Workflow tool, or a shell `swarm workflow run`. The launch is the
 // newest such call inside this window before the stamp; an older one belongs
 // to an earlier run.
 const LAUNCH_BEFORE_MS = 10 * 60_000;

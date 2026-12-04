@@ -4,7 +4,7 @@ import { runWakeRecovery } from "./daemon.js";
 // Regression test for the "stuck sync after idle" bug (root-caused 2026-06-27,
 // session jx761m4 / ct-37696). After a macOS sleep the file watcher's FSEvents
 // stream can go silent WITHOUT erroring: the daemon stays "running, connected"
-// yet stops seeing file changes, so `cast status` shows an empty queue while a
+// yet stops seeing file changes, so `swarm status` shows an empty queue while a
 // transcript sits unsynced for hours. The old fallback (60-min idle watcher
 // restart) never fired because the wake handler kept re-arming the idle clock.
 //

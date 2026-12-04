@@ -4,7 +4,7 @@
 // subtasks, its last progress note, and its plan with the next step that can
 // start. One lean read for the SessionStart hook
 // (apps/cli/src/taskContextHook.ts), which waits on it with a short
-// timeout; `cast task context` is the full one.
+// timeout; `swarm task context` is the full one.
 
 import { v } from "convex/values";
 import { query } from "./functions";
@@ -211,7 +211,7 @@ async function openSubtasks(
 }
 
 /** The task's plan (else the bound one), how far along it is (the progress
- *  the plan keeps, as `cast plan show` prints it), and the step `cast task
+ *  the plan keeps, as `swarm plan show` prints it), and the step `swarm task
  *  ready --plan` would hand this session first: the same members
  *  (plan.task_ids, so no subtasks) and the same readiness. */
 async function planOf(

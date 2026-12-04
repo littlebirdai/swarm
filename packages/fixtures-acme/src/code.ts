@@ -1,6 +1,6 @@
 // Acme's code as the Code view reads it: acme/acme-api's src/webhooks.ts with
 // git blame, the sessions behind its commits (session blame), and the commit
-// that added the retry cap, whose Codecast-Session trailer names Alex's lead
+// that added the retry cap, whose Swarm-Session trailer names Alex's lead
 // session. Answered through the repo browse queries, so the pages' own feeders
 // fill the repoBrowse and commits collections. Mobile's Metro reaches this
 // file, so imports stay relative.
@@ -79,21 +79,21 @@ const lead = { ...SESSIONS.lead, who: PEOPLE.me };
 const COMMITS: Commit[] = [
   {
     sha: CAP_SHA,
-    message: `Cap webhook retries at 5 attempts\n\nA delivery that fails its fifth attempt goes to the dead-letter queue\nwith its last status instead of retrying forever.\n\nCodecast-Session: https://codecast.sh/conversation/${SESSIONS.lead._id}`,
+    message: `Cap webhook retries at 5 attempts\n\nA delivery that fails its fifth attempt goes to the dead-letter queue\nwith its last status instead of retrying forever.\n\nSwarm-Session: https://swarm.littlebird.ai/conversation/${SESSIONS.lead._id}`,
     who: PEOPLE.me,
     ago: 2 * HOUR,
     session: lead,
   },
   {
     sha: "9a1e5c3f7b2d4e6081c3a5f7d9b1e3c5a7f9d1b3",
-    message: `Back off retries exponentially with jitter\n\nCodecast-Session: ${T.backoff._id}`,
+    message: `Back off retries exponentially with jitter\n\nSwarm-Session: ${T.backoff._id}`,
     who: PEOPLE.maya,
     ago: 2 * DAY,
     session: T.backoff,
   },
   {
     sha: "c7d3a9e5b1f2c4d6e8a0b2c4d6e8f0a1b3c5d7e9",
-    message: `Treat 410 Gone as final\n\nCodecast-Session: ${T.dlq._id}`,
+    message: `Treat 410 Gone as final\n\nSwarm-Session: ${T.dlq._id}`,
     who: PEOPLE.sarah,
     ago: 26 * HOUR,
     session: { ...T.dlq, who: PEOPLE.sarah, title: "Treat 410 Gone as final" },

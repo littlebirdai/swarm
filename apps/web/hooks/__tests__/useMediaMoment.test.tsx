@@ -6,7 +6,7 @@ import { closeDomWindow } from "../../test-helpers/domGlobals";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
-  url: "https://codecast.sh/calls",
+  url: "https://swarm.littlebird.ai/calls",
 });
 const restoreGlobals = replaceGlobals({
   window: dom.window,

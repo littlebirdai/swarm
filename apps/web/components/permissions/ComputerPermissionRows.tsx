@@ -33,7 +33,7 @@ export function ComputerPermissionRows() {
   if (checking && !answered) {
     return (
       <div className="px-4 py-3 text-xs text-sol-text-muted sm:px-5">
-        Checking what codecast computer is allowed to do…
+        Checking what swarm computer is allowed to do…
       </div>
     );
   }
@@ -49,8 +49,8 @@ export function ComputerPermissionRows() {
           Agent computer use
         </div>
         <p className="mt-0.5 max-w-prose text-xs leading-relaxed text-sol-text-muted">
-          These two belong to codecast computer, a small helper app installed
-          with Codecast, so Codecast itself never holds them.
+          These two belong to swarm computer, a small helper app installed with
+          Codecast, so Codecast itself never holds them.
         </p>
       </div>
       {COMPUTER_PERMISSION_KINDS.map((kind) => (

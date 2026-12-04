@@ -1,5 +1,5 @@
 // Board templates (ct-92151): ready layouts a person picks from an empty
-// board, or an agent starts from with `cast board template`. Each is plain
+// board, or an agent starts from with `swarm board template`. Each is plain
 // elements (frames, stickies, text, connectors) with fresh keys, so anything
 // in it can be moved, recolored, filled in or deleted afterwards.
 import type { ArtifactOp } from "./core";

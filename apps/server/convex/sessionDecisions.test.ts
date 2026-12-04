@@ -1506,7 +1506,7 @@ describe("review wave 1 regressions", () => {
     expect(own.decisions).toHaveLength(1);
   });
 
-  test("listForSession --task lists a task's decisions with no session, so cast task show works from a plain shell", async () => {
+  test("listForSession --task lists a task's decisions with no session, so swarm task show works from a plain shell", async () => {
     const { ctx } = seed({
       conversations: [
         {

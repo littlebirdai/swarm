@@ -11,8 +11,8 @@ import * as fs from "fs";
 export const WINDOWS_DAEMON_UNSUPPORTED_MESSAGE =
   "The codecast daemon does not run on native Windows.\n" +
   "On Windows, codecast runs inside WSL. In PowerShell, run:\n" +
-  "  irm codecast.sh/install.ps1 | iex\n" +
-  "If a previous install added an auto-start task, remove it with: cast setup --disable";
+  "  irm swarm.littlebird.ai/install.ps1 | iex\n" +
+  "If a previous install added an auto-start task, remove it with: swarm setup --disable";
 
 export function daemonSupportedOnPlatform(): boolean {
   return process.platform !== "win32";

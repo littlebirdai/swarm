@@ -82,7 +82,7 @@ function machine(
   clock: { t: number },
 ) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), `data-${name}-`));
-  const stateDir = path.join(home, ".codecast", "data-sync");
+  const stateDir = path.join(home, ".swarm", "data-sync");
   const file = (rel: string) => path.join(home, FOLDER, rel);
   return {
     home,

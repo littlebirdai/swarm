@@ -28,14 +28,14 @@ type FrameNote = {
 
 type FromFrame =
   | {
-      type: "codecast:note-add";
+      type: "swarm:note-add";
       point: { x: number; y: number };
       snippet?: string;
     }
-  | { type: "codecast:note-body"; id: string; body: string }
-  | { type: "codecast:note-edit"; id: string | null }
-  | { type: "codecast:note-remove"; id: string }
-  | { type: "codecast:pin-mode"; on: boolean };
+  | { type: "swarm:note-body"; id: string; body: string }
+  | { type: "swarm:note-edit"; id: string | null }
+  | { type: "swarm:note-remove"; id: string }
+  | { type: "swarm:pin-mode"; on: boolean };
 
 function notesOn(
   comments: readonly PendingComment[] | undefined,
@@ -99,7 +99,7 @@ export function usePageNotes(
       : null;
     try {
       frameRef.current?.contentWindow?.postMessage(
-        { type: "codecast:notes", notes, editing, pinMode },
+        { type: "swarm:notes", notes, editing, pinMode },
         "*",
       );
     } catch {
@@ -121,7 +121,7 @@ export function usePageNotes(
         const owns = (id: unknown) =>
           typeof id === "string" && mine.some((c) => c.id === id);
         switch (m.type) {
-          case "codecast:note-add": {
+          case "swarm:note-add": {
             // A click while a note here still has nothing written moves that
             // note: the first click missed, it was not a second remark.
             const unwritten = mine.find(
@@ -142,18 +142,18 @@ export function usePageNotes(
             });
             break;
           }
-          case "codecast:note-body":
+          case "swarm:note-body":
             if (owns(m.id) && typeof m.body === "string")
               s.commitReviewComment(conversationId, m.id, m.body.trim());
             break;
-          case "codecast:note-edit":
+          case "swarm:note-edit":
             if (m.id === null ? owns(s.reviewEditingId) : owns(m.id))
               s.setReviewEditingId(m.id);
             break;
-          case "codecast:note-remove":
+          case "swarm:note-remove":
             if (owns(m.id)) s.removeReviewComment(conversationId, m.id);
             break;
-          case "codecast:pin-mode":
+          case "swarm:pin-mode":
             setPinMode(!!m.on);
             break;
         }

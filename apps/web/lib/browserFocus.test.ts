@@ -54,7 +54,7 @@ describe("extractBrowserTabId", () => {
   test("reads the tab line the CLI prints after open", () => {
     expect(
       extractBrowserTabId(
-        "Example Domain\nhttps://example.com/\ntab 4A2CDC7E — next: cast browser snapshot",
+        "Example Domain\nhttps://example.com/\ntab 4A2CDC7E — next: swarm browser snapshot",
       ),
     ).toBe("4A2CDC7E");
   });
@@ -62,14 +62,14 @@ describe("extractBrowserTabId", () => {
   test("last mention wins when a wedged tab was replaced", () => {
     expect(
       extractBrowserTabId(
-        "tab 11111111 was wedged, replaced\ntab 22222222 — next: cast browser snapshot",
+        "tab 11111111 was wedged, replaced\ntab 22222222 — next: swarm browser snapshot",
       ),
     ).toBe("22222222");
   });
 
   test("ignores --tab flags in recovery hints", () => {
     expect(
-      extractBrowserTabId("try: cast browser close --tab 4A2CDC7E"),
+      extractBrowserTabId("try: swarm browser close --tab 4A2CDC7E"),
     ).toBeNull();
   });
 

@@ -1,14 +1,14 @@
-// `cast shortcuts`: read and change the person's codecast keyboard bindings from
+// `swarm shortcuts`: read and change the person's codecast keyboard bindings from
 // any session, so "make Ctrl+H go to the next session" is one command an agent
 // can run. The write lands in the same synced preference the app's keyboard
 // settings write (convex/keyBindings.ts), so every open window rebinds at once.
 //
-//   cast shortcuts [query] [--changed] [--json]
-//   cast shortcuts find <chord>
-//   cast shortcuts set <action> <chord...> [--steal | --keep-both]
-//   cast shortcuts add <action> <chord> [--steal | --keep-both]
-//   cast shortcuts unbind <action>
-//   cast shortcuts reset [<action> | --all]
+//   swarm shortcuts [query] [--changed] [--json]
+//   swarm shortcuts find <chord>
+//   swarm shortcuts set <action> <chord...> [--steal | --keep-both]
+//   swarm shortcuts add <action> <chord> [--steal | --keep-both]
+//   swarm shortcuts unbind <action>
+//   swarm shortcuts reset [<action> | --all]
 import type { Command } from "commander";
 import { SHORTCUTS } from "@swarm/keyboard/shortcutCatalog";
 import {
@@ -67,7 +67,7 @@ function actionOrExit(query: string): string {
     return r.action;
   }
   if (r.matches.length === 0)
-    fail(`No action matches "${query}". List them with: cast shortcuts`);
+    fail(`No action matches "${query}". List them with: swarm shortcuts`);
   fail(
     `"${query}" matches ${r.matches.length} actions; name one:\n${r.matches
       .slice(0, 15)
@@ -143,7 +143,7 @@ export function registerShortcutsCommand(
         options: { changed?: boolean; json?: boolean },
         cmd: Command,
       ) => {
-        // Unquoted words are one query (`cast shortcuts next session`).
+        // Unquoted words are one query (`swarm shortcuts next session`).
         const typed: string[] = cmd.args;
         const query = typed.length ? typed.join(" ") : undefined;
         const list = await readBindings(deps);
@@ -197,7 +197,7 @@ export function registerShortcutsCommand(
           console.log(
             options.changed
               ? "No rebound actions; everything is on its defaults."
-              : `No action matches "${query}". Every action: cast shortcuts`,
+              : `No action matches "${query}". Every action: swarm shortcuts`,
           );
           return;
         }

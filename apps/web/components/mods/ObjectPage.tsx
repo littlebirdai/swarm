@@ -268,7 +268,7 @@ export function ObjectPage({ id }: { id: string }) {
       <div className="mt-8 flex items-center gap-3 border-t border-sol-border pt-3 text-[12px] text-sol-text-dim">
         <CommandDisclosure
           label="For scripts"
-          text={`cast obj show ${row.short_id}`}
+          text={`swarm obj show ${row.short_id}`}
         />
         <button
           onClick={() => {

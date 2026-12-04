@@ -1,8 +1,8 @@
 #!/bin/bash
-# The cli deploy target's send (.codecast/deploy.toml): cut a CLI release in CI
+# The cli deploy target's send (.swarm/deploy.toml): cut a CLI release in CI
 # (CLAUDE.md "CLI releases"). It refuses while a cut or finalize run is already in
 # flight, since two releases at once race on the version bump. The release goes live
-# when dl.codecast.sh/latest.json names its commit; the deploy run waits for that.
+# when dl.swarm.littlebird.ai/latest.json names its commit; the deploy run waits for that.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 bash scripts/lib/fork-guard.sh

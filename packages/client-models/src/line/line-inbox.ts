@@ -791,7 +791,7 @@ export function buildLineInbox(input: LineInboxInput): InboxGroup[] {
   }
 
   // Runs: a problem whose newest run failed, while the problem is still open and still holds that run (a failed run
-  // keeps its problem; `cast line requeue` lets go of it, and the problem waits its turn in the queue); and live runs
+  // keeps its problem; `swarm line requeue` lets go of it, and the problem waits its turn in the queue); and live runs
   // silent for a day.
   for (const [taskId, r] of newestRunByTask(input.runs)) {
     const t = byId.get(taskId);

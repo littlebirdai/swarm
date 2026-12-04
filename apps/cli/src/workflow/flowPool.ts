@@ -1,5 +1,5 @@
 // The pool of flows a change can run through (docs/architecture/flows.md FL2):
-// the flows the CLI ships, the repo's `.codecast/flows/*.cast`, and the flows
+// the flows the CLI ships, the repo's `.swarm/flows/*.swarm`, and the flows
 // published to the workspace's pool (/cli/workflows/pool), each read through
 // the parser so its kind, its stations and its segments are what the runner
 // would run. Pure but for reading the repo's files and writing published
@@ -89,8 +89,8 @@ export function materializePushedFlow(
     }
   };
   const file =
-    write(row.origin?.file ?? `${row.slug}.cast`, row.source) ??
-    write(`${row.slug}.cast`, row.source)!;
+    write(row.origin?.file ?? `${row.slug}.swarm`, row.source) ??
+    write(`${row.slug}.swarm`, row.source)!;
   // A variant's base sits where its `extends` reads it, with its stations' files, so the variant parses here.
   const ext = graphExtendsOf(row.source);
   if (
@@ -106,10 +106,10 @@ export function materializePushedFlow(
   return file;
 }
 
-/** The nearest `.codecast/flows` directory at or above `cwd`. */
+/** The nearest `.swarm/flows` directory at or above `cwd`. */
 export function repoFlowsDir(cwd: string): string | null {
   for (let d = path.resolve(cwd); ; d = path.dirname(d)) {
-    const dir = path.join(d, ".codecast", "flows");
+    const dir = path.join(d, ".swarm", "flows");
     if (fs.existsSync(dir) && fs.statSync(dir).isDirectory()) return dir;
     if (path.dirname(d) === d) return null;
   }
@@ -132,8 +132,8 @@ export function poolFlows(
   // flow here (or another team flow) can use one as a segment (teamFlowIndex.ts).
   const repoSlugs = new Set(
     (dir ? fs.readdirSync(dir) : [])
-      .filter((f) => f.endsWith(".cast"))
-      .map((f) => f.replace(/\.cast$/, "")),
+      .filter((f) => f.endsWith(".swarm"))
+      .map((f) => f.replace(/\.swarm$/, "")),
   );
   const team = pushed.filter(
     (row) =>
@@ -156,9 +156,9 @@ export function poolFlows(
   if (dir) {
     for (const f of fs
       .readdirSync(dir)
-      .filter((f) => f.endsWith(".cast"))
+      .filter((f) => f.endsWith(".swarm"))
       .sort()) {
-      const slug = f.replace(/\.cast$/, "");
+      const slug = f.replace(/\.swarm$/, "");
       own.add(slug);
       const file = path.join(dir, f);
       const flow = describeFlow(
@@ -266,14 +266,14 @@ function graphExtendsOf(src: string): string | undefined {
   }
 }
 
-/** The flow an `extends` path names, by slug: `agentwatch.cast` and `../line/agentwatch.cast` are `agentwatch`. */
+/** The flow an `extends` path names, by slug: `agentwatch.swarm` and `../line/agentwatch.swarm` are `agentwatch`. */
 export const extendsSlug = (ext: string | null | undefined): string | null =>
-  ext ? path.basename(ext).replace(/\.cast$/, "") : null;
+  ext ? path.basename(ext).replace(/\.swarm$/, "") : null;
 
 const titleOf = (slug: string) =>
   slug.replace(/[-_]+/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 
-/** The flow a nameless `cast flow run` sends a change through: the workspace's default (`default_flow` on its pool read)
+/** The flow a nameless `swarm flow run` sends a change through: the workspace's default (`default_flow` on its pool read)
  *  by the web's rule (defaultFlowOf), among the flows here that parse. Null when no flow here takes a session's change. */
 export const workspaceDefaultFlow = (
   pool: ReadonlyArray<PoolFlow>,
@@ -284,7 +284,7 @@ export const workspaceDefaultFlow = (
     workspaceSlug,
   );
 
-/** One line for a flow: `check  segment  branch  Verify` style, for `cast flow ls`. */
+/** One line for a flow: `check  segment  branch  Verify` style, for `swarm flow ls`. */
 export function flowLine(f: PoolFlow): string {
   const { path: main, side } = flowPathWords(f);
   const path = main || "(no stations)";

@@ -1,5 +1,5 @@
 // The team's pool of flows (docs/architecture/flows.md FL2): a flow published
-// by `cast flow publish` is filed under the publisher's team workspace and every
+// by `swarm flow publish` is filed under the publisher's team workspace and every
 // member reads it; a draft, a graph that declares no kind=, a plain push, and
 // a row from before keys stay their owner's. A non-member reads nothing.
 import { describe, expect, setDefaultTimeout, test } from "bun:test";

@@ -1,9 +1,9 @@
 /**
- * Several steps in one invocation, shared by `cast browser do` and
- * `cast computer do`.
+ * Several steps in one invocation, shared by `swarm browser do` and
+ * `swarm computer do`.
  *
  * Both exist for the same reason: the work behind one step is tens of
- * milliseconds and starting the `cast` process is one to three seconds, so a
+ * milliseconds and starting the `swarm` process is one to three seconds, so a
  * six step flow spent almost all its time loading the CLI six times. The parts
  * that do not depend on what a step drives live here: reading the plan,
  * splitting a step into arguments, the stop at the first failure, and the
@@ -60,7 +60,7 @@ export function tokenize(line: string): string[] {
 }
 
 /** The steps as given, or one per line from stdin when the only step is `-`
- *  (the same convention as `cast send -`). */
+ *  (the same convention as `swarm send -`). */
 export async function readStepPlan(steps: string[]): Promise<string[]> {
   if (steps.length !== 1 || steps[0] !== "-") return steps;
   const stdin = await new Promise<string>((resolve) => {

@@ -2,7 +2,7 @@
  * Return focus stolen by any agent-driven Chrome, machine-wide.
  *
  * focusGuard.ts protects the human only from raises that happen inside a
- * `cast browser` command — it brackets the engine call. But agents also drive
+ * `swarm browser` command — it brackets the engine call. But agents also drive
  * Chromes AROUND cast: scratch rig scripts hitting raw CDP (`/json/activate`
  * before a screenshot), fresh headed Chrome launches, forks of the engine.
  * Each of those activates Chrome over whatever the human is typing in, and no
@@ -16,7 +16,7 @@
  * human's real Chrome is never touched.
  *
  * Two kinds of front-switch are legitimate and spared:
- *  - a deliberate raise: `cast browser login` and the web's "open tab" link
+ *  - a deliberate raise: `swarm browser login` and the web's "open tab" link
  *    both funnel through focusBrowserTab, which stamps noteDeliberateRaise()
  *    (same process, the daemon) — and login also stamps
  *    InstanceState.loginRaisedAt (a CLI process the daemon can't see).
@@ -231,8 +231,8 @@ export async function startFocusSentinel(
         lastHumanPid = pid;
         return;
       }
-      // One read, both CLI-written stamps: `cast browser login` and
-      // `cast computer --restore-window` are equally deliberate raises, and
+      // One read, both CLI-written stamps: `swarm browser login` and
+      // `swarm computer --restore-window` are equally deliberate raises, and
       // neither runs in this process, so neither can call noteDeliberateRaise.
       const st = readState();
       const cliRaisedAt = Math.max(

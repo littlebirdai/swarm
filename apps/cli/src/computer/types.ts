@@ -1,5 +1,5 @@
 /**
- * The `cast computer` wire shapes.
+ * The `swarm computer` wire shapes.
  *
  * These are the helper's JSON and also the CLI's `--json`: the client passes a
  * result through unchanged except for the screenshot rewrite A4 owns. Section 6

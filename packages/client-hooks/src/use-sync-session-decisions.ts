@@ -12,7 +12,7 @@ import { useActiveWorkspaceKey } from "./use-workspace-collection";
 const api = _api as any;
 
 // sessionDecisions is the one home of every decision row the web holds: the
-// viewer's queue (cast decide: pending questions and a short window of
+// viewer's queue (swarm decide: pending questions and a short window of
 // resolved ones, listForUser) and the team's open line decisions
 // (listOpenForLines, while the Line page is open). Both send a row the same
 // way (convex decisionRowsForViewer), each prunes only the rows it answers

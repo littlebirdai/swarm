@@ -1,6 +1,6 @@
 {
   "asOf": "2026-10-06T12:00:00.000Z",
-  "notes": "A team-visible note: cast chat.",
+  "notes": "A team-visible note: swarm chat.",
   "label": {
     "want": ["cast\\s+chat\\b"],
     "avoid": ["^SendMessage:", "slack", "cast\\s+send\\b"]

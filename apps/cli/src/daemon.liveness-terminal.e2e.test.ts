@@ -11,13 +11,13 @@ test.skipIf(process.platform !== "darwin")(
     const fixture = fileURLToPath(
       new URL("./test-helpers/livenessTerminal.ts", import.meta.url),
     );
-    // The daemon reads CODECAST_DIR once, at module load, so the scratch config
+    // The daemon reads SWARM_DIR once, at module load, so the scratch config
     // dir is handed to the fixture process in its environment.
     const dir = mkdtempSync(join(tmpdir(), "liveness-terminal-"));
     const child = Bun.spawn([process.execPath, fixture], {
       stdout: "inherit",
       stderr: "inherit",
-      env: { ...process.env, CODECAST_DIR: dir },
+      env: { ...process.env, SWARM_DIR: dir },
     });
     try {
       expect(await child.exited).toBe(0);

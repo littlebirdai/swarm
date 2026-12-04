@@ -19,7 +19,7 @@ import {
   track,
 } from "@platform/analytics/native";
 import { setAnalyticsSink } from "@platform/analytics/sink";
-import { CODECAST_EVENTS, POSTHOG_REPLAY_SAMPLE_RATE } from "@swarm/analytics";
+import { SWARM_EVENTS, POSTHOG_REPLAY_SAMPLE_RATE } from "@swarm/analytics";
 import { MOBILE_EVENTS } from "@swarm/analytics/mobile-events";
 import { teamsHoldRegulatedData } from "@swarm/policy/managedPolicy";
 import { useInboxStore } from "@swarm/client-store/inbox-store";
@@ -44,7 +44,7 @@ export function initAnalytics() {
     // funnel that spans surfaces cannot disagree with itself about property
     // names. Mobile sends screens today; a named event added here is checked.
     // The shared catalog plus the events only the phone sends.
-    catalog: { ...CODECAST_EVENTS, ...MOBILE_EVENTS },
+    catalog: { ...SWARM_EVENTS, ...MOBILE_EVENTS },
     posthogKey: process.env.EXPO_PUBLIC_POSTHOG_KEY,
     posthogHost: process.env.EXPO_PUBLIC_POSTHOG_HOST,
     sentryDsn: regulated ? undefined : process.env.EXPO_PUBLIC_SENTRY_DSN,

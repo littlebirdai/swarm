@@ -1,0 +1,7 @@
+{
+  "sources": {},
+  "replay": {
+    "dom": "onError",
+    "sampleRate": 0.05
+  }
+}

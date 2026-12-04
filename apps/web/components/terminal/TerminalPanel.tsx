@@ -65,7 +65,7 @@ function unreachableReason(failure: DiscoveryFailure): string {
     case "daemon-slow":
       return "The daemon is live but did not answer in time. If the browser is asking to allow local network access, allow it; otherwise retry in a moment.";
     default:
-      return "No local daemon reachable. The terminal needs `cast` running on this machine.";
+      return "No local daemon reachable. The terminal needs `swarm` running on this machine.";
   }
 }
 

@@ -1,4 +1,4 @@
-// The pure half of `cast initiative` (initiatives-projects-role-page.md I1):
+// The pure half of `swarm initiative` (initiatives-projects-role-page.md I1):
 // reading a status or a health the way a person types one, the lines `ls` and
 // `show` print, and the one sentence that says what happened to the owner
 // role's scope. The intent record (I5) is here too: every line `show` prints
@@ -134,7 +134,7 @@ export const liveSeries =
   (ref: string): MetricSeries | undefined =>
     row.series?.[ref];
 
-/** One row of `cast goal ls`. */
+/** One row of `swarm goal ls`. */
 export function initiativeLine(c: Palette, row: any): string {
   const facts = [
     INITIATIVE_STATUS_LABEL[row.status as InitiativeStatus] ?? row.status,
@@ -310,10 +310,11 @@ export function recordEntries(
 
 // The command that adds the first entry of each list, said when a goal has none.
 const RECORD_ADD: Record<InitiativeRecordList, (on: string) => string> = {
-  milestones: (on) => `cast goal milestone ${on} "<title>" --date <YYYY-MM-DD>`,
-  questions: (on) => `cast goal ask ${on} "<question>"`,
-  decisions: (on) => `cast goal decide ${on} "<decision>"`,
-  sources: (on) => `cast goal source ${on} <address or the words said>`,
+  milestones: (on) =>
+    `swarm goal milestone ${on} "<title>" --date <YYYY-MM-DD>`,
+  questions: (on) => `swarm goal ask ${on} "<question>"`,
+  decisions: (on) => `swarm goal decide ${on} "<decision>"`,
+  sources: (on) => `swarm goal source ${on} <address or the words said>`,
 };
 
 export type PickOpts = {
@@ -408,7 +409,7 @@ function readSaidSource(text: string | null): Read<IntentSource | null> {
     : (readSourceArg(text) ?? { error: SOURCE_NEEDED });
 }
 
-/** `cast goal milestone`: add one, reach one (--done, on the day --at names), change one (--edit) or take one off (--remove). */
+/** `swarm goal milestone`: add one, reach one (--done, on the day --at names), change one (--edit) or take one off (--remove). */
 export function milestoneWrite(
   ref: string,
   title: string | undefined,
@@ -431,7 +432,7 @@ export function milestoneWrite(
     };
   const named = (text: string, flag: string) => ({
     text,
-    retry: `cast goal milestone ${on} ${flag} <n>`,
+    retry: `swarm goal milestone ${on} ${flag} <n>`,
   });
 
   if (o.remove !== undefined) {
@@ -451,7 +452,7 @@ export function milestoneWrite(
       };
     if (o.at === null)
       return {
-        error: `A reached milestone is reopened with: cast goal milestone ${on} --edit <n> --at none`,
+        error: `A reached milestone is reopened with: swarm goal milestone ${on} --edit <n> --at none`,
       };
     const at =
       o.at === undefined ? undefined : readMomentArg(o.at, "--at", now);
@@ -518,7 +519,7 @@ export function milestoneWrite(
   };
 }
 
-/** `cast goal ask` and `decide`: put the words on the record, or change an entry that is there (--edit). */
+/** `swarm goal ask` and `decide`: put the words on the record, or change an entry that is there (--edit). */
 export function saidWrite(
   ref: string,
   list: "questions" | "decisions",
@@ -545,7 +546,7 @@ export function saidWrite(
       op: { list, action: "edit", entry },
       pick: {
         text: o.edit,
-        retry: `cast goal ${command} ${normalizeInitiativeRef(ref)} --edit <n> "<new words>"`,
+        retry: `swarm goal ${command} ${normalizeInitiativeRef(ref)} --edit <n> "<new words>"`,
       },
     };
   }
@@ -559,7 +560,7 @@ export function saidWrite(
   };
 }
 
-/** `cast goal answer`: close an open question. One that is answered keeps its answer unless --replace. */
+/** `swarm goal answer`: close an open question. One that is answered keeps its answer unless --replace. */
 export function answerWrite(
   ref: string,
   pick: string,
@@ -587,13 +588,13 @@ export function answerWrite(
     },
     pick: {
       text: pick,
-      retry: `cast goal answer ${normalizeInitiativeRef(ref)} <n> "<answer>"`,
+      retry: `swarm goal answer ${normalizeInitiativeRef(ref)} <n> "<answer>"`,
       ...(o.replace ? {} : { only }),
     },
   };
 }
 
-/** `cast goal source`: where the goal was stated, who said it, and when as a moment. */
+/** `swarm goal source`: where the goal was stated, who said it, and when as a moment. */
 export function sourceWrite(
   text: string,
   o: { quote?: string; by?: string; at?: string } = {},
@@ -610,7 +611,7 @@ export function sourceWrite(
     : { error: SOURCE_NEEDED };
 }
 
-/** `cast goal record --list <list> --remove <n|key>`: take one entry of any list off. */
+/** `swarm goal record --list <list> --remove <n|key>`: take one entry of any list off. */
 export function removeWrite(
   ref: string,
   listText: string,
@@ -626,7 +627,7 @@ export function removeWrite(
     op: { list, action: "remove" },
     pick: {
       text: pick,
-      retry: `cast goal record ${normalizeInitiativeRef(ref)} --list ${list} --remove <n>`,
+      retry: `swarm goal record ${normalizeInitiativeRef(ref)} --list ${list} --remove <n>`,
     },
   };
 }
@@ -836,7 +837,7 @@ const indented = (text: string, by = "  "): string[] =>
   text.split("\n").map((l) => `${by}${l}`);
 
 /**
- * `cast goal show`: the whole goal in the order a person asks about it
+ * `swarm goal show`: the whole goal in the order a person asks about it
  * (I5, the test). What it is, why it matters, what done looks like, who
  * drives it, the numbers against their targets and which way they move, the
  * next milestone and every milestone, what is undecided, what was decided,
@@ -916,7 +917,7 @@ export function initiativeShowLines(
     }
     out.push(
       hint(
-        `Report a value: cast goal report ${row.short_id} ${readings[0].key}=<value> --source <link or short id>`,
+        `Report a value: swarm goal report ${row.short_id} ${readings[0].key}=<value> --source <link or short id>`,
       ),
     );
   }
@@ -975,7 +976,7 @@ export function initiativeShowLines(
     out.push(
       "",
       hint(
-        `Not on the record yet: ${gaps.join(", ")}. cast goal --help lists the commands that write them.`,
+        `Not on the record yet: ${gaps.join(", ")}. swarm goal --help lists the commands that write them.`,
       ),
     );
 
@@ -984,7 +985,9 @@ export function initiativeShowLines(
     head(`Projects (${projects.length})`, progressText(row.task_counts)),
   );
   if (!projects.length)
-    out.push(hint(`None yet: cast goal add-project ${row.short_id} <project>`));
+    out.push(
+      hint(`None yet: swarm goal add-project ${row.short_id} <project>`),
+    );
   for (const p of projects) {
     out.push(
       `  ${opts.projectIcons?.[p.status] ?? "?"} ${c.bold}${p.title}${c.reset} ${c.dim}${p.status} | lead ${p.lead ?? `${c.yellow}none${c.reset}${c.dim}`} | ${progressText(p.task_counts)}${c.reset}`,
@@ -1003,7 +1006,7 @@ export function initiativeShowLines(
     }
     if (p.more_plans)
       out.push(
-        `      ${c.dim}+${p.more_plans} more open plans: cast plan ls --project ${p.short_id ?? p._id}${c.reset}`,
+        `      ${c.dim}+${p.more_plans} more open plans: swarm plan ls --project ${p.short_id ?? p._id}${c.reset}`,
       );
   }
 
@@ -1012,7 +1015,7 @@ export function initiativeShowLines(
   if (!updates.length)
     out.push(
       hint(
-        `None yet: cast goal update ${row.short_id} --health on_track "How it is going"`,
+        `None yet: swarm goal update ${row.short_id} --health on_track "How it is going"`,
       ),
     );
   for (const u of updates)

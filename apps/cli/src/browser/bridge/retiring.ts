@@ -30,7 +30,7 @@ export async function fetchBridge(
     }
     if (Date.now() >= deadline)
       throw new Error(
-        `the bridge host was restarting for a newer cast and no replacement answered within ${Math.round(budgetMs / 1000)}s`,
+        `the bridge host was restarting for a newer swarm and no replacement answered within ${Math.round(budgetMs / 1000)}s`,
       );
     await sleep(250);
   }

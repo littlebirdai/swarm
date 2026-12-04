@@ -1,9 +1,9 @@
 /**
  * What a repo says a machine needs for a session to do its real work there
- * (`.codecast/workspace.toml` `[host] memory_gb`: its typecheck, dev server
+ * (`.swarm/workspace.toml` `[host] memory_gb`: its typecheck, dev server
  * and a browser beside a few agents), and the words for a machine that falls
- * short. Placement reads it to size and choose cloud hosts; `cast check` and
- * `cast dev` read it to say up front, on whatever machine they run, that the
+ * short. Placement reads it to size and choose cloud hosts; `swarm check` and
+ * `swarm dev` read it to say up front, on whatever machine they run, that the
  * work will not fit, and to name a kernel OOM kill as one when it happens.
  */
 
@@ -25,9 +25,8 @@ export function readRepoNeed(
 ): RepoNeed | undefined {
   if (!repoRoot) return undefined;
   try {
-    const gbs = parseManifest(
-      path.join(repoRoot, ".codecast", "workspace.toml"),
-    )?.host?.memory_gb;
+    const gbs = parseManifest(path.join(repoRoot, ".swarm", "workspace.toml"))
+      ?.host?.memory_gb;
     return gbs ? { memoryBytes: gbs * GiB } : undefined;
   } catch {
     return undefined;
@@ -42,7 +41,7 @@ export function tooSmallFor(
   if (!need || room.memoryTotal === undefined) return undefined;
   // A "16 GB" instance reports a little under 16 GiB to the kernel.
   if (room.memoryTotal >= need.memoryBytes * 0.9) return undefined;
-  return `it has ${gb(room.memoryTotal)} GB of memory and this repo needs ${gb(need.memoryBytes)} GB to typecheck and run its dev server ([host] memory_gb in .codecast/workspace.toml)`;
+  return `it has ${gb(room.memoryTotal)} GB of memory and this repo needs ${gb(need.memoryBytes)} GB to typecheck and run its dev server ([host] memory_gb in .swarm/workspace.toml)`;
 }
 
 /** The note for a tool about to start on this machine when it is smaller than the repo needs. */
@@ -52,7 +51,7 @@ export function thisMachineTooSmall(
 ): string | undefined {
   const why = tooSmallFor({ memoryTotal: totalBytes }, readRepoNeed(repoRoot));
   return why
-    ? `this machine is too small for this repo: ${why}. Expect the whole program to run out of memory here; a worker on a bigger machine (cast spawn --subagent) can run it`
+    ? `this machine is too small for this repo: ${why}. Expect the whole program to run out of memory here; a worker on a bigger machine (swarm spawn --subagent) can run it`
     : undefined;
 }
 
@@ -95,5 +94,5 @@ export function memoryDeath(opts: {
   const small = opts.repoRoot
     ? tooSmallFor({ memoryTotal: total }, readRepoNeed(opts.repoRoot))
     : undefined;
-  return `${opts.what} was killed ${counted ? "by the kernel's out-of-memory killer" : "(SIGKILL), most likely for memory"}: this machine has ${gb(total)} GB of memory, ${gb(free)} GB free now${small ? `, and this repo needs more (${small})` : ""}. Free memory here (stop other sessions or servers), or run it on a bigger machine (a worker there: cast spawn --subagent)`;
+  return `${opts.what} was killed ${counted ? "by the kernel's out-of-memory killer" : "(SIGKILL), most likely for memory"}: this machine has ${gb(total)} GB of memory, ${gb(free)} GB free now${small ? `, and this repo needs more (${small})` : ""}. Free memory here (stop other sessions or servers), or run it on a bigger machine (a worker there: swarm spawn --subagent)`;
 }

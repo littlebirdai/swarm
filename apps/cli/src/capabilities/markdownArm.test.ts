@@ -12,7 +12,7 @@ import {
 } from "./driver.js";
 
 // The markdown_section arm: one owned region per prose capability in each
-// agent instruction file, on the same engine `cast install` writes builtin
+// agent instruction file, on the same engine `swarm install` writes builtin
 // sections with. Every test passes `home` explicitly; nothing here reads the
 // real home directory.
 

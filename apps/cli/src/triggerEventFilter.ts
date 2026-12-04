@@ -1,7 +1,7 @@
-// The event filter `cast trigger add --on` and `cast trigger update --on` arm,
+// The event filter `swarm trigger add --on` and `swarm trigger update --on` arm,
 // built from the flag and its narrowing flags (--repo, --pr, --source). The
 // `--on <event>` vocabulary lives in @swarm/triggers/triggerEvents so the CLI and
-// the web trigger pages cannot drift apart; `cast trigger add -h` generates its
+// the web trigger pages cannot drift apart; `swarm trigger add -h` generates its
 // list from it.
 //
 // --source is stored as typed here. The server resolves it when the trigger is
@@ -71,7 +71,7 @@ export async function buildEventFilter(
   if (isChatTriggerEvent(eventName)) {
     if (!opts.channel?.trim())
       refuse(
-        `${eventName} watches one channel: name it with --channel <#name|id> (cast chat channels lists them).`,
+        `${eventName} watches one channel: name it with --channel <#name|id> (swarm chat channels lists them).`,
       );
     filter.channel_id = opts.channel.trim();
   }
@@ -89,7 +89,7 @@ export async function buildEventFilter(
   if (isPageTriggerEvent(eventName)) {
     if (!opts.page?.trim())
       refuse(
-        `${eventName} watches one page: name it with --page <slug|url|path> (cast publish ls lists yours).`,
+        `${eventName} watches one page: name it with --page <slug|url|path> (swarm publish ls lists yours).`,
       );
     filter.page_id = opts.page.trim();
     const collections = (opts.collection ?? "")

@@ -7,7 +7,7 @@ import { BRANCH, PR, PR_URL, T, setup } from "./mergeStation.testkit";
 // it sends back to CI (mergeStation.testkit.ts builds the world). Deploy
 // steps, the lock and the real scratch tree are in merge-station.deploy.test.ts.
 
-describe("cast flow merge", () => {
+describe("swarm flow merge", () => {
   test(
     "a clean change: cleared by the graph, the head CI tested squash-merged with its session trailers, the sha on main printed and recorded",
     async () => {
@@ -16,7 +16,7 @@ describe("cast flow merge", () => {
         const head = s.branch(
           "b.txt",
           "bee\n",
-          "Add b\n\nCodecast-Session: https://codecast.sh/conversation/s1",
+          "Add b\n\nSwarm-Session: https://swarm.littlebird.ai/conversation/s1",
         );
         s.ci(head);
         const r = await s.run();
@@ -26,7 +26,7 @@ describe("cast flow merge", () => {
           "b.txt",
         );
         expect(s.git(s.work, "show", "-s", "--format=%B", r.line)).toContain(
-          "Codecast-Session: https://codecast.sh/conversation/s1",
+          "Swarm-Session: https://swarm.littlebird.ai/conversation/s1",
         );
         expect(
           JSON.parse(readFileSync(join(s.runDir, "merge.json"), "utf-8")),

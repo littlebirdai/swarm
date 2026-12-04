@@ -203,7 +203,7 @@ def with_fixtures(args, body):
     procs = []
     env = {"HOME": os.environ["HOME"], "PATH": "/usr/bin:/bin", "DISPLAY": display}
     if args.get("--phases") is not None:
-        env["CODECAST_COMPUTER_TIMING"] = "1"
+        env["SWARM_COMPUTER_TIMING"] = "1"
     if os.environ.get("XDG_RUNTIME_DIR"):
         env["XDG_RUNTIME_DIR"] = os.environ["XDG_RUNTIME_DIR"]
     num = display.lstrip(":")

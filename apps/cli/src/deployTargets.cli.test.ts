@@ -56,7 +56,7 @@ function declared() {
   return parseDeployTargetsText(TARGETS, ship.deploy).map((e) => e.target);
 }
 
-describe("targets in .codecast/deploy.toml", () => {
+describe("targets in .swarm/deploy.toml", () => {
   test("each [[target]] is one, a ship step's target takes the step's command and paths", () => {
     expect(
       targetsOf({ declared, line: () => null }).map((t) => [
@@ -75,9 +75,9 @@ describe("targets in .codecast/deploy.toml", () => {
 
   test("a ship runs its steps, and the step a target names carries that target", () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "deploy-targets-"));
-    fs.mkdirSync(path.join(root, ".codecast"));
-    fs.writeFileSync(path.join(root, ".codecast/workspace.toml"), MANIFEST);
-    fs.writeFileSync(path.join(root, ".codecast/deploy.toml"), TARGETS);
+    fs.mkdirSync(path.join(root, ".swarm"));
+    fs.writeFileSync(path.join(root, ".swarm/workspace.toml"), MANIFEST);
+    fs.writeFileSync(path.join(root, ".swarm/deploy.toml"), TARGETS);
     const spec = shipSpec(root);
     expect(
       deploysFor(spec.deploy, ["api/x.ts", "cli/y.ts", "web/z.tsx"]).map(
@@ -88,7 +88,7 @@ describe("targets in .codecast/deploy.toml", () => {
       ["convex", "backend"],
     ]);
     fs.writeFileSync(
-      path.join(root, ".codecast/deploy.toml"),
+      path.join(root, ".swarm/deploy.toml"),
       "[[target]]\nname = 1\n",
     );
     expect(shipSpec(root).deploy.map((s) => s.target ?? null)).toEqual([
@@ -122,7 +122,7 @@ describe("targets in .codecast/deploy.toml", () => {
   });
 
   test("this checkout's files declare its five targets, and a ship sends none of them", () => {
-    const m = parseManifest(path.join(REPO, ".codecast/workspace.toml"))!;
+    const m = parseManifest(path.join(REPO, ".swarm/workspace.toml"))!;
     const targets = readDeployTargets(REPO, m.ship!.deploy);
     expect(targets.map((t) => t.name)).toEqual([
       "backend",
@@ -151,7 +151,7 @@ describe("running a target's deploy", () => {
     });
     expect(targetDeployProfile(cli, "rollback")).toMatchObject({
       command: "release.sh --back $sha",
-      live: "cast line deploy await-live $deploy",
+      live: "swarm line deploy await-live $deploy",
     });
   });
 

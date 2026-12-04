@@ -1,7 +1,7 @@
 // The whole chain, driven by a real Claude Code turn: Claude Code runs the
 // installed statusLine command, the script filters and throttles, curl posts to
 // the daemon's loopback route, and the account's live usage lands in
-// ~/.codecast/cc-usage.json where the heartbeat and auto-switch read it.
+// ~/.swarm/cc-usage.json where the heartbeat and auto-switch read it.
 //
 // The unit tests feed the script a payload we wrote. This one proves the field
 // names against whatever Claude Code is installed on the machine — the reason
@@ -9,7 +9,7 @@
 // has moved before.
 //
 // Skipped unless the machine can actually run a subscriber turn: tmux, the
-// claude binary, and a `cast accounts token` env file to authenticate with (the
+// claude binary, and a `swarm accounts token` env file to authenticate with (the
 // windows only appear on a Claude.ai subscription, never on API billing).
 
 import { waitFor } from "@swarm/test-helpers/waitFor";
@@ -21,7 +21,7 @@ import * as http from "node:http";
 import * as os from "node:os";
 import * as path from "node:path";
 import {
-  CODECAST_STATUSLINE_HOOK,
+  SWARM_STATUSLINE_HOOK,
   STATUSLINE_HOOK_FILE,
 } from "./statuslineHook.js";
 import "./daemon.js";
@@ -43,7 +43,7 @@ const has = (bin: string) =>
 // from the copy would strand the machine's own.
 const storeCredential = (() => {
   try {
-    const dir = path.join(os.homedir(), ".codecast");
+    const dir = path.join(os.homedir(), ".swarm");
     for (const f of fs.readdirSync(dir)) {
       const m = /^cc-account-(.+)\.env$/.exec(f);
       if (!m) continue;
@@ -81,9 +81,9 @@ describe.skipIf(!CAN_RUN)("live usage from a real Claude turn", () => {
     // a sandbox so the cache write lands there and not in the real one.
     const restoreEnv = patchEnv({ HOME: home });
     try {
-      fs.mkdirSync(path.join(home, ".codecast"), { recursive: true });
+      fs.mkdirSync(path.join(home, ".swarm"), { recursive: true });
       fs.writeFileSync(
-        path.join(home, ".codecast", "cc-accounts.json"),
+        path.join(home, ".swarm", "cc-accounts.json"),
         JSON.stringify({
           profiles: {
             probe: { uuid: "uuid-probe", email: "probe@example.com" },
@@ -103,17 +103,17 @@ describe.skipIf(!CAN_RUN)("live usage from a real Claude turn", () => {
         "the usage endpoint gave this account no weekly window",
       ).toBeDefined();
       fs.writeFileSync(
-        path.join(home, ".codecast", "cc-usage.json"),
+        path.join(home, ".swarm", "cc-usage.json"),
         JSON.stringify({ accounts: { "uuid-probe": polled } }),
       );
 
       await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
       const port = (server.address() as { port: number }).port;
-      fs.writeFileSync(path.join(home, ".codecast", "hook-port"), String(port));
+      fs.writeFileSync(path.join(home, ".swarm", "hook-port"), String(port));
 
       const hook = path.join(home, ".claude", "hooks", STATUSLINE_HOOK_FILE);
       fs.mkdirSync(path.dirname(hook), { recursive: true });
-      fs.writeFileSync(hook, CODECAST_STATUSLINE_HOOK, { mode: 0o755 });
+      fs.writeFileSync(hook, SWARM_STATUSLINE_HOOK, { mode: 0o755 });
 
       fs.mkdirSync(configDir, { recursive: true });
       fs.writeFileSync(
@@ -155,13 +155,13 @@ describe.skipIf(!CAN_RUN)("live usage from a real Claude turn", () => {
         "-c",
         root,
       ]);
-      // CODECAST_CC_ACCOUNT is what accountSourcePrefix exports beside the
+      // SWARM_CC_ACCOUNT is what accountSourcePrefix exports beside the
       // store, and what the script forwards so the post is attributed.
       tmux([
         "send-keys",
         "-t",
         `${session}:0.0`,
-        `export CLAUDE_SECURESTORAGE_CONFIG_DIR=${storeDir}; export CODECAST_CC_ACCOUNT=probe; HOME=${home} CLAUDE_CONFIG_DIR=${configDir} claude`,
+        `export CLAUDE_SECURESTORAGE_CONFIG_DIR=${storeDir}; export SWARM_CC_ACCOUNT=probe; HOME=${home} CLAUDE_CONFIG_DIR=${configDir} claude`,
         "Enter",
       ]);
       const ready = await waitFor(

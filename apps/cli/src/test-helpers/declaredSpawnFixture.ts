@@ -4,7 +4,7 @@ import { startLaunch } from "../execCommand.js";
 import { resolveSpawnerConversation } from "../spawn-links.js";
 import "../daemon.js";
 
-// `cast exec` starts a child it has named "child-session" from inside
+// `swarm exec` starts a child it has named "child-session" from inside
 // "parent-session". The child leaves no process for the daemon to walk (here
 // it never existed), so only the declaration can name its parent.
 const dir = process.argv[2];

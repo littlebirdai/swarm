@@ -143,12 +143,12 @@ describe("merge back copy", () => {
       "conflict, 2 files",
     );
     const note = mergeBackNote(
-      { short_id: "jx7abcd", worktree_path: "/r/.codecast/worktrees/w" },
+      { short_id: "jx7abcd", worktree_path: "/r/.swarm/worktrees/w" },
       { state: "conflict", files: ["a.ts"] },
       "done",
     )!;
     expect(note).toContain("- a.ts");
-    expect(note).toContain("/r/.codecast/worktrees/w");
+    expect(note).toContain("/r/.swarm/worktrees/w");
     expect(
       mergeBackNote({ short_id: "jx7abcd" }, { state: "kept" }, "blocked"),
     ).toContain("ended blocked");

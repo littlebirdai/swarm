@@ -5,7 +5,7 @@
 // Run: bun test plugins/castTimeline.test.ts
 import { expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
-import { CAST_MOTION_JS } from "../../../apps/server/convex/lib/castMotion";
+import { SWARM_MOTION_JS } from "../../../apps/server/convex/lib/castMotion";
 import { castPlayerScript } from "../../../apps/server/convex/lib/castPlayer";
 
 const COMPOSITION = `<!doctype html><html><head><base href="https://pages.test/cli/a/slug/"><title>Hill docks</title></head><body>
@@ -95,7 +95,7 @@ async function motionPage(
   };
   let readyEvents = 0;
   win.addEventListener("cast:timeline-ready", () => readyEvents++);
-  win.eval(CAST_MOTION_JS);
+  win.eval(SWARM_MOTION_JS);
   await new Promise((r) => setTimeout(r, 30));
   return {
     win,

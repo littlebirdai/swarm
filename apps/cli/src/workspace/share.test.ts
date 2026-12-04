@@ -22,8 +22,8 @@ beforeEach(() => {
   worktree = fs.realpathSync(
     fs.mkdtempSync(path.join(os.tmpdir(), "ws-share-wt-")),
   );
-  codecastDir = process.env.CODECAST_DIR;
-  process.env.CODECAST_DIR = path.join(primary, "host-state");
+  codecastDir = process.env.SWARM_DIR;
+  process.env.SWARM_DIR = path.join(primary, "host-state");
   execSync("git init -q -b main", { cwd: primary });
   execSync("git config user.email t@t.t && git config user.name t", {
     cwd: primary,
@@ -35,8 +35,8 @@ beforeEach(() => {
 afterEach(() => {
   fs.rmSync(primary, { recursive: true, force: true });
   fs.rmSync(worktree, { recursive: true, force: true });
-  if (codecastDir === undefined) delete process.env.CODECAST_DIR;
-  else process.env.CODECAST_DIR = codecastDir;
+  if (codecastDir === undefined) delete process.env.SWARM_DIR;
+  else process.env.SWARM_DIR = codecastDir;
 });
 
 function mkdirIn(root: string, rel: string): string {

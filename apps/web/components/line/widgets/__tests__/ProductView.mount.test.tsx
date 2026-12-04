@@ -75,14 +75,14 @@ test("a refused mint falls back and links the grant page", async () => {
     view: "conversation",
     title: "Conversation",
     error: "views.token is not granted",
-    grant_url: "https://codecast.sh/ops/sources/so-3/grant",
+    grant_url: "https://swarm.littlebird.ai/ops/sources/so-3/grant",
   });
   const m = await mount(
     <ProductView viewRef={ref()} fallback={<p data-ours>our text</p>} />,
   );
   expect(m.host.querySelector("[data-ours]")).not.toBeNull();
   expect(m.host.querySelector(".pv-why a")?.getAttribute("href")).toBe(
-    "https://codecast.sh/ops/sources/so-3/grant",
+    "https://swarm.littlebird.ai/ops/sources/so-3/grant",
   );
   await m.unmount();
 });

@@ -21,7 +21,7 @@ import type { VoiceRun } from "../../lib/calls/callVideo";
 import { firstName, speakerColor } from "./speakers";
 
 // The call video's own controls, drawn over the picture in the page's type
-// and colors, in the look of the cast player on published pages (a shade at
+// and colors, in the look of the swarm player on published pages (a shade at
 // the foot, an accent scrubber, frosted menus, controls that step aside while
 // the film plays untouched).
 //
@@ -43,7 +43,7 @@ import { firstName, speakerColor } from "./speakers";
 // it not at all.
 
 const RATES = [0.75, 1, 1.25, 1.5, 1.75, 2] as const;
-const RATE_KEY = "codecast:call-video-rate";
+const RATE_KEY = "swarm:call-video-rate";
 const IDLE_MS = 2400;
 
 function storedRate(): number {

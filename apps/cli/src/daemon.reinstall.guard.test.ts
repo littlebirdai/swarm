@@ -22,6 +22,6 @@ test("the reinstall command fetches the installer over https only", () => {
   for (const curl of curls) {
     expect(curl).toContain("--proto '=https'");
     expect(curl).toContain("--proto-redir '=https'");
-    expect(curl).toMatch(/ https:\/\/codecast\.sh\/install\b/);
+    expect(curl).toMatch(/ https:\/\/swarm\.littlebird\.ai\/install\b/);
   }
 });

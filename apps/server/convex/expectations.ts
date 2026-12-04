@@ -8,7 +8,7 @@
 // - `propose`: store a proposal. One that only adds lines a person said, each
 //   with the quote the record holds and about what that quote says, applies
 //   on its own; anything else waits for the project's person. A session that
-//   proposed it asks them itself (`cast decide --proposal`, presenter.md),
+//   proposed it asks them itself (`swarm decide --proposal`, presenter.md),
 //   and the answer to that decision settles it (lib/expectationsApply).
 // - `resolve`: a person applies or drops a proposal (the CLI, the web). When
 //   the proposal has a decision the person holds, that decision is answered,
@@ -113,7 +113,7 @@ async function projectInScope(
   });
   if (!args.project?.trim())
     throw new Error(
-      "Name the project (--project), or run from a repo whose .codecast/line.toml names one",
+      "Name the project (--project), or run from a repo whose .swarm/line.toml names one",
     );
   const project = await resolveWorkspaceProject(
     ctx,
@@ -441,7 +441,7 @@ const EXPECTATIONS_ROUTINE = "expectations-daily";
 
 const isProposalRef = (ref: string) => /^xp-\d+$/.test(ref);
 
-/** The project an ex-<prefix>-<n> or xp-N id belongs to, so `cast expectations show <id>` needs no --project. */
+/** The project an ex-<prefix>-<n> or xp-N id belongs to, so `swarm expectations show <id>` needs no --project. */
 async function projectOfRef(
   ctx: Ctx,
   userId: Id<"users">,
@@ -482,7 +482,7 @@ async function projectOfRef(
   return project as Doc<"projects">;
 }
 
-/** `cast expectations show`: a version of the project's document with its history.
+/** `swarm expectations show`: a version of the project's document with its history.
  *  `id` narrows it to one line (`line`) or one proposal with its changes
  *  (`proposal`), and names the project when --project does not. */
 export const show = query({
@@ -701,7 +701,7 @@ export const lines = query({
  */
 export const brief = query({
   // `proposal`: the document as it would read with that open proposal applied,
-  // so a session judges the same moments under the proposed lines (`cast line
+  // so a session judges the same moments under the proposed lines (`swarm line
   // judges try --proposal`) before it asks a person to apply them.
   args: {
     api_token: v.string(),
@@ -729,7 +729,7 @@ export const brief = query({
       text: doc
         ? renderExpectations(doc, { brief: true })
         : `${project.title} has no expectations yet.\n`,
-      // The ids a finding may cite, so a judge tried off the server (cast line judges try) parses its reply the way a published one does.
+      // The ids a finding may cite, so a judge tried off the server (swarm line judges try) parses its reply the way a published one does.
       ids: doc
         ? doc.items.filter((e) => e.status === "active").map((e) => e.id)
         : [],
@@ -948,7 +948,7 @@ async function copiesAppliedLines(
 }
 
 /**
- * `cast expectations propose`: store a proposal against the current version.
+ * `swarm expectations propose`: store a proposal against the current version.
  * Every change is checked against the document now, so a proposal that cannot
  * apply is refused with the reason instead of waiting on a person. With no
  * changes it records the harvest window alone (the routine's cursor).
@@ -1058,7 +1058,7 @@ async function proposeCore(
         auto: how === "auto",
       };
   }
-  // The session that proposed it asks the person itself (`cast decide
+  // The session that proposed it asks the person itself (`swarm decide
   // --proposal`), in the reader's words and with the cases it settles.
   return {
     short_id,

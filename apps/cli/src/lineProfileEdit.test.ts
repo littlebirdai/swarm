@@ -14,10 +14,10 @@ import {
   type LineProfileEdit,
 } from "./lineProfileEdit";
 
-// The shape of codecast's own .codecast/line.toml: comments everywhere,
+// The shape of codecast's own .swarm/line.toml: comments everywhere,
 // aligned trailing notes, finders, and a comment block after the last finder.
-const REPO = `# .codecast/line.toml: the line profile.
-# \`cast line profile\` prints the resolved profile.
+const REPO = `# .swarm/line.toml: the line profile.
+# \`swarm line profile\` prints the resolved profile.
 
 [line]
 project = "Codecast: Product"        # default project for signals filed here
@@ -28,7 +28,7 @@ watch_days = 7
 
 # Run from the run's worktree; $vars expand in the command's own shell.
 [line.commands]
-check = "cast ws check"
+check = "swarm ws check"
 prove = "bun scripts/line.ts prove --dir $run_dir"
 eval  = "bun scripts/line.ts eval --base $default_branch --dir $run_dir"
 
@@ -250,7 +250,7 @@ describe("unknown keys are refused", () => {
         edits: [{ op: "set", key: "size_budget", value: "big" }],
       }),
     ).toThrow(
-      /\/r\/\.codecast\/line\.toml: \[line\] size_budget must be a positive integer/,
+      /\/r\/\.swarm\/line\.toml: \[line\] size_budget must be a positive integer/,
     );
   });
 });
@@ -375,7 +375,7 @@ describe("empty and absent files", () => {
 
 test("codecast's own profile survives a round of edits with every comment intact", () => {
   const own = fs.readFileSync(
-    path.join(import.meta.dir, "../../../.codecast/line.toml"),
+    path.join(import.meta.dir, "../../../.swarm/line.toml"),
     "utf8",
   );
   const out = edit(
@@ -425,7 +425,7 @@ describe("runLineProfileEdit", () => {
     expect(reply.sources.project).toBe("file");
     expect(reply.sources.team).toBe("default");
     expect(calls.writes.map(([f]) => f)).toEqual([
-      path.join(root, ".codecast/line.toml"),
+      path.join(root, ".swarm/line.toml"),
     ]);
     expect(calls.publishes).toEqual([path.resolve(root)]);
     expect(reply.published).toEqual({ ok: true });
@@ -448,8 +448,8 @@ describe("runLineProfileEdit", () => {
 
   test("an unchanged result neither writes nor publishes", async () => {
     const root = tmp();
-    fs.mkdirSync(path.join(root, ".codecast"));
-    fs.writeFileSync(path.join(root, ".codecast/line.toml"), REPO);
+    fs.mkdirSync(path.join(root, ".swarm"));
+    fs.writeFileSync(path.join(root, ".swarm/line.toml"), REPO);
     const { calls, deps: d } = deps();
     const reply = await runLineProfileEdit(
       { root, edits: [{ op: "remove", key: "team" }] },
@@ -470,8 +470,8 @@ describe("runLineProfileEdit", () => {
 
   test("a whole-text write against a stale base is refused", async () => {
     const root = tmp();
-    fs.mkdirSync(path.join(root, ".codecast"));
-    fs.writeFileSync(path.join(root, ".codecast/line.toml"), REPO);
+    fs.mkdirSync(path.join(root, ".swarm"));
+    fs.writeFileSync(path.join(root, ".swarm/line.toml"), REPO);
     const { calls, deps: d } = deps();
     await expect(
       runLineProfileEdit({ root, content: "[line]\n", base: "old text" }, d),

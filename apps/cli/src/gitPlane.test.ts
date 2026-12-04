@@ -65,7 +65,7 @@ describe("isRendezvousUrl", () => {
     expect(isRendezvousUrl("https://github.com/org/repo.git")).toBe(true);
     expect(isRendezvousUrl("ssh://git@host/repo.git")).toBe(true);
     // The m1 poison: a bundle file path, alive or dead, is never a rendezvous.
-    expect(isRendezvousUrl("/tmp/codecast-bundle-123.bundle")).toBe(false);
+    expect(isRendezvousUrl("/tmp/swarm-bundle-123.bundle")).toBe(false);
     expect(isRendezvousUrl("file:///tmp/x.bundle")).toBe(false);
     expect(isRendezvousUrl("../elsewhere/repo")).toBe(false);
     expect(isRendezvousUrl(undefined)).toBe(false);
@@ -76,7 +76,7 @@ describe("isRendezvousUrl", () => {
 describe("sweepGitPlane repair", () => {
   test("repairs a dead-bundle origin from the conversation's recorded URL", async () => {
     const repo = makeRepo("poisoned");
-    git(repo, "remote", "add", "origin", "/tmp/codecast-bundle-999.bundle");
+    git(repo, "remote", "add", "origin", "/tmp/swarm-bundle-999.bundle");
     const d = deps({
       resolveCanonical: async () => "https://example.com/org/repo.git",
     });
@@ -90,7 +90,7 @@ describe("sweepGitPlane repair", () => {
     expect(git(repo, "remote", "get-url", "origin")).toBe(
       "https://example.com/org/repo.git",
     );
-    expect(state.repaired_from).toBe("/tmp/codecast-bundle-999.bundle");
+    expect(state.repaired_from).toBe("/tmp/swarm-bundle-999.bundle");
     expect(state.origin_ok).toBe(true);
     // The resurrect signal fired so retired wip pushes come back.
     expect(d.usable).toEqual([repo]);

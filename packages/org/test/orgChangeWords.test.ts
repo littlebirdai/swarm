@@ -823,10 +823,10 @@ describe("passageDiff", () => {
 
   test("abbreviations, versions and domains never split a sentence", () => {
     const base =
-      "Use the CLI, e.g. the publish verb. Ship v2.1 to codecast.sh today. Ask Dr. Who first.";
+      "Use the CLI, e.g. the publish verb. Ship v2.1 to swarm.littlebird.ai today. Ask Dr. Who first.";
     const parts = passageDiff(base, base.replace("today", "tomorrow"));
     expect(kinds(parts)).toEqual(["same", "removed", "added", "same"]);
-    expect(parts[1].text).toBe("Ship v2.1 to codecast.sh today. ");
+    expect(parts[1].text).toBe("Ship v2.1 to swarm.littlebird.ai today. ");
     expect(parts[3].text).toBe("Ask Dr. Who first.");
     expect(
       kinds(

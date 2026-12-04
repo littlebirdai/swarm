@@ -597,7 +597,7 @@ function captionFromAlt(alt: string): string | undefined {
   return t && !/^(image|img)$/i.test(t) ? t : undefined;
 }
 
-/** One image or video from a trusted paragraph; a video plays in the cast player. */
+/** One image or video from a trusted paragraph; a video plays in the swarm player. */
 function MarkdownMedia({ img, tiled }: { img: Image; tiled?: boolean }) {
   const alt = img.alt ?? "";
   if (isTrustedVideoSrc(img.url))
@@ -665,7 +665,7 @@ function MarkdownImage({
 }
 
 // A paragraph of nothing but images, every one from a trusted source
-// (storage-origin `cast image` uploads, pasted transcript images, videos on
+// (storage-origin `swarm image` uploads, pasted transcript images, videos on
 // our media host): web draws these inline with the alt as a caption, side by
 // side when adjacent. A mixed
 // or untrusted paragraph keeps text semantics, where an image is a link.

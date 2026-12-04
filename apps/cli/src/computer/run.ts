@@ -1,9 +1,9 @@
 /**
- * Every `cast computer` verb: flags in, one helper request out, one answer
+ * Every `swarm computer` verb: flags in, one helper request out, one answer
  * printed.
  *
  * This module is loaded by the command's action, never by the registration, so
- * `cast --help` and every unrelated verb pay nothing for the client, the
+ * `swarm --help` and every unrelated verb pay nothing for the client, the
  * permission probe or the embedded helper bundle.
  *
  * Three rules shape what is here:
@@ -750,12 +750,12 @@ async function defaultClient(): Promise<ComputerClientLike> {
   });
 }
 
-/** Where a verb runs: `--on`, else CAST_COMPUTER_ON, else this machine (undefined). */
+/** Where a verb runs: `--on`, else SWARM_COMPUTER_ON, else this machine (undefined). */
 export function computerTarget(
   o: Pick<ComputerOptions, "on">,
   env: NodeJS.ProcessEnv = process.env,
 ): string | undefined {
-  return (o.on ?? env.CAST_COMPUTER_ON)?.trim() || undefined;
+  return (o.on ?? env.SWARM_COMPUTER_ON)?.trim() || undefined;
 }
 
 export async function createComputerClient(
@@ -926,7 +926,7 @@ export async function runComputerVerb(
     const on = computerTarget(o);
     if (on && (verb === "permissions" || verb === "setup"))
       throw invalid(
-        `${verb} is the laptop person's, on the laptop: from here, \`cast devices setup <laptop> computer --start\` puts it on their screen`,
+        `${verb} is the laptop person's, on the laptop: from here, \`swarm devices setup <laptop> computer --start\` puts it on their screen`,
       );
     if (verb === "permissions") return await runPermissions(o, deps);
     if (verb === "setup") return await runSetup(o, deps);

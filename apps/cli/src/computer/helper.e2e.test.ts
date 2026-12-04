@@ -42,15 +42,15 @@ describe.skipIf(process.platform !== "darwin")("computer helper", () => {
     const materialized = path.join(base, "materialized");
     fs.mkdirSync(materialized, { recursive: true, mode: 0o700 });
     checked("/usr/bin/tar", ["-xf", tar, "-C", materialized]);
-    app = path.join(materialized, "codecast computer.app");
-    expect(
-      fs.existsSync(path.join(app, "Contents/MacOS/codecast-computer")),
-    ).toBe(true);
+    app = path.join(materialized, "swarm computer.app");
+    expect(fs.existsSync(path.join(app, "Contents/MacOS/swarm-computer"))).toBe(
+      true,
+    );
     checked("/usr/bin/codesign", ["--verify", "--strict", app]);
 
     accessibilityGranted = readPermission("accessibility") === "granted";
 
-    const document = path.join(base, "codecast computer e2e.txt");
+    const document = path.join(base, "swarm computer e2e.txt");
     fs.writeFileSync(document, "before\n");
     startedTextEdit =
       spawnSync("/usr/bin/pgrep", ["-x", "TextEdit"]).status !== 0;
@@ -58,7 +58,7 @@ describe.skipIf(process.platform !== "darwin")("computer helper", () => {
     await settle(2000);
 
     const socketDir = fs.realpathSync(
-      fs.mkdtempSync(path.join(os.tmpdir(), "codecast-computer-")),
+      fs.mkdtempSync(path.join(os.tmpdir(), "swarm-computer-")),
     );
     fs.chmodSync(socketDir, 0o700);
     socketPath = path.join(socketDir, "helper.sock");
@@ -66,7 +66,7 @@ describe.skipIf(process.platform !== "darwin")("computer helper", () => {
     token = randomBytes(32).toString("hex");
     fs.writeFileSync(tokenPath, token, { mode: 0o600 });
     helper = spawn(
-      path.join(app, "Contents/MacOS/codecast-computer"),
+      path.join(app, "Contents/MacOS/swarm-computer"),
       ["--agent", socketPath, "--token-file", tokenPath],
       {
         stdio: ["ignore", "ignore", "pipe"],
@@ -92,7 +92,7 @@ describe.skipIf(process.platform !== "darwin")("computer helper", () => {
     expect(result.ok).toBe(true);
     expect(result.result.protocolVersion).toBe(1);
     expect(result.result.providerVersion).toBe(version);
-    expect(result.result.provider).toBe("codecast-computer-macos");
+    expect(result.result.provider).toBe("swarm-computer-macos");
     expect(result.result.supports.actions.drag).toBe(true);
     expect(result.result.supports.windows.focus).toBe(false);
   });
@@ -167,7 +167,7 @@ describe.skipIf(process.platform !== "darwin")("computer helper", () => {
       expect(denied.ok).toBe(false);
       expect(denied.error.code).toBe("permission_denied");
       expect(denied.error.message).toContain(
-        "cast computer permissions --id accessibility",
+        "swarm computer permissions --id accessibility",
       );
       console.warn(
         "Accessibility is not granted to this build of the helper, so the tree half of the loop did not run.",
@@ -194,7 +194,7 @@ describe.skipIf(process.platform !== "darwin")("computer helper", () => {
     const written = await client.call("setValue", {
       app: "com.apple.TextEdit",
       elementIndex: textArea,
-      value: "written by the codecast computer e2e",
+      value: "written by the swarm computer e2e",
       noScreenshot: true,
     });
     expect(written.ok).toBe(true);
@@ -202,7 +202,7 @@ describe.skipIf(process.platform !== "darwin")("computer helper", () => {
     expect(written.result.action.verification.state).toBe("verified");
     expect(written.result.action.verification.property).toBe("value");
     expect(written.result.snapshot.treeText).toContain(
-      "written by the codecast computer e2e",
+      "written by the swarm computer e2e",
     );
 
     const stale = await client.call("setValue", {
@@ -246,7 +246,7 @@ describe.skipIf(process.platform !== "darwin")("computer helper", () => {
   function readPermission(id: "accessibility" | "screenshots") {
     const statusFile = path.join(base, `${id}-status.json`);
     const probe = spawnSync(
-      path.join(app, "Contents/MacOS/codecast-computer"),
+      path.join(app, "Contents/MacOS/swarm-computer"),
       ["--permission-status-file", statusFile],
       { timeout: 30_000 },
     );

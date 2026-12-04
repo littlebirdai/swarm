@@ -24,7 +24,7 @@ export const externalEventTables = {
     // | pr_behind | pr_conflict | pr_ready | pr_review_requested
     // | pr_ready_for_review | pr_draft | pr_edited | code_comment
     // Ship kinds (Changes, spec 7.3): release (a version tag push) | deploy
-    // (cast ship mark); meta carries surface, version and tag.
+    // (swarm ship mark); meta carries surface, version and tag.
     // Issue kinds (issue sync): issue_opened | issue_assigned | issue_closed
     // | issue_reopened | issue_commented | issue_status | issue_edited
     kind: v.string(),

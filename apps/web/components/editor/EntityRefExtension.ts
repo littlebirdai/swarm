@@ -16,7 +16,7 @@ import { EntityRefNodeView } from "./EntityRefNodeView";
 /**
  * Edit-mode twin of the read-mode entity rendering (EntityAwareLink in
  * EntityIdPill.tsx): object references authored as markdown — a
- * `[label](https://codecast.sh/…)` link, a pasted app URL, or an
+ * `[label](https://swarm.littlebird.ai/…)` link, a pasted app URL, or an
  * `@[Title id]` mention — render as the SAME rich pills the read view shows,
  * instead of plain underlined links and literal text.
  *

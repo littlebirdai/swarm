@@ -1,6 +1,6 @@
-// Attaches to a cast browser tab over the bridge, for the capture scripts
+// Attaches to a swarm browser tab over the bridge, for the capture scripts
 // (docs-shots.ts, app-element-shot.ts, readme-shots.ts). Page.captureScreenshot
-// with a clip renders fresh at any scale, where `cast browser shot` reads the
+// with a clip renders fresh at any scale, where `swarm browser shot` reads the
 // compositor's last frame at 1x, which a background tab stops producing.
 
 import {
@@ -42,11 +42,11 @@ export async function attachCastTab(
     .filter((k) => !ownOnly || k.replace(/-real$/, "") === mine)
     .sort((a, b) => Number(b.startsWith(mine)) - Number(a.startsWith(mine)));
   const session = keys.find((k) => tabs[k].some((t) => test(t.url)));
-  if (!session) throw new Error(`no cast browser tab matching ${hint}`);
+  if (!session) throw new Error(`no swarm browser tab matching ${hint}`);
   const ep = await bridgeEndpointIfConfigured(session);
   if (!ep)
     throw new Error(
-      "the cast browser bridge is not running: check cast browser extension status",
+      "the swarm browser bridge is not running: check swarm browser extension status",
     );
   const conn = await CdpConnection.fromPort(ep);
   const target = (await listTargetsVia(conn)).find((t) => test(t.url));

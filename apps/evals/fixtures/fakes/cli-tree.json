@@ -6,7 +6,7 @@
       "command": "brief",
       "path": ["brief"],
       "aliases": [],
-      "usage": "cast brief [options] [command] [handle]",
+      "usage": "swarm brief [options] [command] [handle]",
       "flags": [
         {
           "flags": "--narrative",
@@ -43,7 +43,7 @@
       "command": "brief edit",
       "path": ["brief", "edit"],
       "aliases": [],
-      "usage": "cast brief edit [options] [text]",
+      "usage": "swarm brief edit [options] [text]",
       "flags": [
         {
           "flags": "--old <text>",
@@ -98,7 +98,7 @@
       "command": "decide",
       "path": ["decide"],
       "aliases": [],
-      "usage": "cast decide [options] [question] [args...]",
+      "usage": "swarm decide [options] [question] [args...]",
       "flags": [
         {
           "flags": "-o, --option <label>",
@@ -122,7 +122,7 @@
         },
         {
           "flags": "--report <file>",
-          "description": "HTML/markdown report published as the decision's body (reuses cast publish)",
+          "description": "HTML/markdown report published as the decision's body (reuses swarm publish)",
           "type": "value",
           "long": "--report"
         },
@@ -134,7 +134,7 @@
         },
         {
           "flags": "--run <command>",
-          "description": "Ask permission for any cast command only your person may run (a grant, a spend, a publish, a pairing, a setting on their laptop): the question says in plain words what will happen, the card asks Yes or Not now with the command only as a small terminal line at its foot, and Yes runs it as theirs; its output comes back as the answer. Never ask them to type a cast command instead",
+          "description": "Ask permission for any swarm command only your person may run (a grant, a spend, a publish, a pairing, a setting on their laptop): the question says in plain words what will happen, the card asks Yes or Not now with the command only as a small terminal line at its foot, and Yes runs it as theirs; its output comes back as the answer. Never ask them to type a swarm command instead",
           "type": "value",
           "long": "--run"
         },
@@ -146,7 +146,7 @@
         },
         {
           "flags": "--card <card.json>",
-          "description": "A change card (cast card build) the decision is about; the queue draws it natively. Without -o the options are Ship, Revise, Drop",
+          "description": "A change card (swarm card build) the decision is about; the queue draws it natively. Without -o the options are Ship, Revise, Drop",
           "type": "value",
           "long": "--card"
         },
@@ -195,7 +195,7 @@
         },
         {
           "flags": "--stack <ds-N>",
-          "description": "Append to a decision stack (cast stack create); ls: list that stack's members",
+          "description": "Append to a decision stack (swarm stack create); ls: list that stack's members",
           "type": "value",
           "long": "--stack"
         },
@@ -342,7 +342,7 @@
       "command": "role",
       "path": ["role"],
       "aliases": [],
-      "usage": "cast role [options] [command]",
+      "usage": "swarm role [options] [command]",
       "flags": [],
       "args": [],
       "hidden": false,
@@ -353,7 +353,7 @@
       "command": "role wake",
       "path": ["role", "wake"],
       "aliases": [],
-      "usage": "cast role wake [options] <handle> <message>",
+      "usage": "swarm role wake [options] <handle> <message>",
       "flags": [
         {
           "flags": "--team <name|id>",
@@ -390,7 +390,7 @@
       "command": "send",
       "path": ["send"],
       "aliases": [],
-      "usage": "cast send [options] <session_id> [text]",
+      "usage": "swarm send [options] <session_id> [text]",
       "flags": [
         {
           "flags": "--from <id>",
@@ -451,7 +451,7 @@
       "command": "spawn",
       "path": ["spawn"],
       "aliases": [],
-      "usage": "cast spawn [options] [prompts...]",
+      "usage": "swarm spawn [options] [prompts...]",
       "flags": [
         {
           "flags": "-C, --dir <path>",
@@ -468,7 +468,7 @@
         },
         {
           "flags": "--as <definition>",
-          "description": "Run as a named agent definition (cast agent ls): its client, model, effort, tools and prompt; explicit flags override it",
+          "description": "Run as a named agent definition (swarm agent ls): its client, model, effort, tools and prompt; explicit flags override it",
           "type": "value",
           "long": "--as"
         },
@@ -492,7 +492,7 @@
         },
         {
           "flags": "--account <name>",
-          "description": "Claude account profile to run on, without switching the machine's login (needs: cast accounts token <name>)",
+          "description": "Claude account profile to run on, without switching the machine's login (needs: swarm accounts token <name>)",
           "type": "value",
           "long": "--account"
         },
@@ -559,7 +559,7 @@
         },
         {
           "flags": "--unattended",
-          "description": "Run as an unattended principal: reversible actions proceed, protected decisions go through cast decide, no inline questions (the briefing every line hand gets)",
+          "description": "Run as an unattended principal: reversible actions proceed, protected decisions go through swarm decide, no inline questions (the briefing every line hand gets)",
           "type": "boolean",
           "long": "--unattended"
         },
@@ -586,7 +586,7 @@
       "command": "state",
       "path": ["state"],
       "aliases": [],
-      "usage": "cast state [options] [args...]",
+      "usage": "swarm state [options] [args...]",
       "flags": [
         {
           "flags": "--status <status>",
@@ -623,7 +623,7 @@
       "command": "task",
       "path": ["task"],
       "aliases": ["t"],
-      "usage": "cast task [options] [command]",
+      "usage": "swarm task [options] [command]",
       "flags": [],
       "args": [],
       "hidden": false,
@@ -634,7 +634,7 @@
       "command": "task comment",
       "path": ["task", "comment"],
       "aliases": [],
-      "usage": "cast task comment [options] <short_id> <text>",
+      "usage": "swarm task comment [options] <short_id> <text>",
       "flags": [
         {
           "flags": "-t, --type <type>",
@@ -674,7 +674,7 @@
       "command": "task create",
       "path": ["task", "create"],
       "aliases": [],
-      "usage": "cast task create [options] <title>",
+      "usage": "swarm task create [options] <title>",
       "flags": [
         {
           "flags": "--team <name|id|personal>",
@@ -768,7 +768,7 @@
         },
         {
           "flags": "--from-call <call>",
-          "description": "The call this task was pulled from (cl-42, from `cast calls`); implies --from-meeting, and the task shows on the call's page",
+          "description": "The call this task was pulled from (cl-42, from `swarm calls`); implies --from-meeting, and the task shows on the call's page",
           "type": "value",
           "long": "--from-call"
         },
@@ -786,7 +786,7 @@
         },
         {
           "flags": "--ephemeral",
-          "description": "Bookkeeping with no value once done (a checklist, a probe): kept off the board, the feed and notifications; cast task keep undoes it",
+          "description": "Bookkeeping with no value once done (a checklist, a probe): kept off the board, the feed and notifications; swarm task keep undoes it",
           "type": "boolean",
           "long": "--ephemeral"
         },
@@ -813,7 +813,7 @@
       "command": "task handoff",
       "path": ["task", "handoff"],
       "aliases": [],
-      "usage": "cast task handoff [options] <short_id>",
+      "usage": "swarm task handoff [options] <short_id>",
       "flags": [
         {
           "flags": "--status <status>",
@@ -877,7 +877,7 @@
       "command": "task show",
       "path": ["task", "show"],
       "aliases": [],
-      "usage": "cast task show [options] <short_ids...>",
+      "usage": "swarm task show [options] <short_ids...>",
       "flags": [
         {
           "flags": "-c, --comments",
@@ -927,7 +927,7 @@
       "command": "task start",
       "path": ["task", "start"],
       "aliases": [],
-      "usage": "cast task start [options] <short_id>",
+      "usage": "swarm task start [options] <short_id>",
       "flags": [
         {
           "flags": "--take",
@@ -970,7 +970,7 @@
       "command": "task verdict",
       "path": ["task", "verdict"],
       "aliases": [],
-      "usage": "cast task verdict [options] <short_id> <verdict>",
+      "usage": "swarm task verdict [options] <short_id> <verdict>",
       "flags": [
         {
           "flags": "--note <text>",
@@ -1001,7 +1001,7 @@
       "command": "trigger",
       "path": ["trigger"],
       "aliases": ["schedule", "sched"],
-      "usage": "cast trigger [options] [command]",
+      "usage": "swarm trigger [options] [command]",
       "flags": [],
       "args": [],
       "hidden": false,
@@ -1012,7 +1012,7 @@
       "command": "trigger add",
       "path": ["trigger", "add"],
       "aliases": [],
-      "usage": "cast trigger add [options] <prompt>",
+      "usage": "swarm trigger add [options] <prompt>",
       "flags": [
         {
           "flags": "--in <duration>",
@@ -1052,13 +1052,13 @@
         },
         {
           "flags": "--source <name|src-N>",
-          "description": "Only fire for this source (with --on and an event a source reports: error_new, job_failed, check_failed, ...; see cast sources ls). Checked when saved",
+          "description": "Only fire for this source (with --on and an event a source reports: error_new, job_failed, check_failed, ...; see swarm sources ls). Checked when saved",
           "type": "value",
           "long": "--source"
         },
         {
           "flags": "--channel <#name|id>",
-          "description": "The team channel a chat_message trigger watches (required with --on chat_message; cast chat channels lists them). Checked when saved",
+          "description": "The team channel a chat_message trigger watches (required with --on chat_message; swarm chat channels lists them). Checked when saved",
           "type": "value",
           "long": "--channel"
         },
@@ -1114,7 +1114,7 @@
         },
         {
           "flags": "--as <definition>",
-          "description": "Spawned runs launch as this agent definition (cast agent ls): model, effort, tools and prompt",
+          "description": "Spawned runs launch as this agent definition (swarm agent ls): model, effort, tools and prompt",
           "type": "value",
           "long": "--as"
         },
@@ -1138,7 +1138,7 @@
         },
         {
           "flags": "--precheck-mode <mode>",
-          "description": "How --precheck is read. exit (default): exit 0 runs. changes: runs when its output differs from the last firing's, and its new output goes into the run; the first firing records it and skips, so it needs --every. state: it gets the previous state as JSON in $CAST_PRECHECK_STATE (null at first) and prints {\"wake\": true|false, \"state\": ..., \"message\": \"...\"}; the state is kept for the next firing, the message goes into the run it wakes.",
+          "description": "How --precheck is read. exit (default): exit 0 runs. changes: runs when its output differs from the last firing's, and its new output goes into the run; the first firing records it and skips, so it needs --every. state: it gets the previous state as JSON in $SWARM_PRECHECK_STATE (null at first) and prints {\"wake\": true|false, \"state\": ..., \"message\": \"...\"}; the state is kept for the next firing, the message goes into the run it wakes.",
           "type": "value",
           "long": "--precheck-mode"
         },
@@ -1189,7 +1189,7 @@
       "command": "trigger complete",
       "path": ["trigger", "complete"],
       "aliases": [],
-      "usage": "cast trigger complete [options] <id>",
+      "usage": "swarm trigger complete [options] <id>",
       "flags": [
         {
           "flags": "--summary <text>",
@@ -1221,7 +1221,7 @@
           "name": "id",
           "required": true,
           "variadic": false,
-          "description": "Trigger id: tr-42 (cast trigger ls lists them)"
+          "description": "Trigger id: tr-42 (swarm trigger ls lists them)"
         }
       ],
       "hidden": false,
@@ -1232,7 +1232,7 @@
       "command": "chat",
       "path": ["chat"],
       "aliases": [],
-      "usage": "cast chat [options] [command]",
+      "usage": "swarm chat [options] [command]",
       "flags": [],
       "args": [],
       "hidden": false,
@@ -1243,7 +1243,7 @@
       "command": "chat dm",
       "path": ["chat", "dm"],
       "aliases": [],
-      "usage": "cast chat dm [options] <people> <text>",
+      "usage": "swarm chat dm [options] <people> <text>",
       "flags": [
         {
           "flags": "--thread <root_id>",
@@ -1269,7 +1269,7 @@
           "name": "people",
           "required": true,
           "variadic": false,
-          "description": "@handle, or several comma-separated (cast teams members lists them)"
+          "description": "@handle, or several comma-separated (swarm teams members lists them)"
         },
         {
           "name": "text",
@@ -1286,7 +1286,7 @@
       "command": "chat send",
       "path": ["chat", "send"],
       "aliases": [],
-      "usage": "cast chat send [options] <text>",
+      "usage": "swarm chat send [options] <text>",
       "flags": [
         {
           "flags": "--channel <ref>",

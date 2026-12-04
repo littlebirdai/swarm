@@ -65,7 +65,7 @@ async function start(ctx: any, scope_type = "team") {
     scope_type,
     team_id: "team",
     return_to: "/settings/integrations",
-    origin: "https://codecast.sh",
+    origin: "https://swarm.littlebird.ai",
   });
   expect(res.ok).toBe(true);
   return new URL(res.url).searchParams.get("state")!;
@@ -74,7 +74,7 @@ async function start(ctx: any, scope_type = "team") {
 beforeEach(() => {
   process.env.SLACK_CLIENT_ID = "test-client";
   process.env.SLACK_CLIENT_SECRET = "test-secret";
-  process.env.SITE_URL = "https://codecast.sh";
+  process.env.SITE_URL = "https://swarm.littlebird.ai";
   requests = [];
   fetchFailure = false;
   slackAnswer = {
@@ -120,7 +120,7 @@ describe("Slack OAuth installation integration", () => {
     expect(requests).toHaveLength(1);
     expect(requests[0].url).toBe("https://slack.com/api/oauth.v2.access");
     expect(requests[0].body.get("redirect_uri")).toBe(
-      "https://codecast.sh/slack/connect",
+      "https://swarm.littlebird.ai/slack/connect",
     );
     expect(requests[0].body.get("code")).toBe("slack-code");
     expect(ctx.db._tables.slack_installations).toHaveLength(1);

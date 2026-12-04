@@ -7,7 +7,7 @@
       "session": {
         "metadata": {
           "repo": "octocat/Hello-World",
-          "source": "codecast-probe"
+          "source": "swarm-probe"
         },
         "id": "sess_0db7b5af8adc9da3006abdeb61add48193a15b37aff2d5b6e5",
         "object": "agent.session",
@@ -117,7 +117,7 @@
       "session": {
         "metadata": {
           "repo": "octocat/Hello-World",
-          "source": "codecast-probe"
+          "source": "swarm-probe"
         },
         "id": "sess_0db7b5af8adc9da3006abdeb61add48193a15b37aff2d5b6e5",
         "object": "agent.session",

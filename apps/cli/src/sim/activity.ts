@@ -1,7 +1,7 @@
 /**
  * What the agent just did to its simulator, for the pane that shows it.
  *
- * `cast sim tap`, `swipe`, `scroll`, `type` and `button` run in the agent's
+ * `swarm sim tap`, `swipe`, `scroll`, `type` and `button` run in the agent's
  * own process, while the pane's stream runs in the daemon. The frames show the
  * result, never the touch, so each verb leaves its last action in a file
  * beside the device's lock and the stream (sim/watch.ts) turns it into the
@@ -14,7 +14,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { lockDir } from "./pool.js";
 
-/** Points are the simulator's own coordinates, the ones `cast sim tap` takes. */
+/** Points are the simulator's own coordinates, the ones `swarm sim tap` takes. */
 export type SimAction =
   | { kind: "tap"; x: number; y: number; at: number }
   | { kind: "swipe"; x: number; y: number; x2: number; y2: number; at: number }

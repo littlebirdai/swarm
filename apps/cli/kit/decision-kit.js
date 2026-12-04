@@ -1078,14 +1078,14 @@
   // ── The product's own view of the thing ──────────────────────────────────
   // Where codecast runs: the app framing this page, or the public one.
   function appOrigin() {
-    var meta = document.querySelector('meta[name="codecast-app"]');
+    var meta = document.querySelector('meta[name="swarm-app"]');
     if (meta && /^https?:\/\//i.test(meta.content))
       return meta.content.replace(/\/+$/, "");
     try {
       var up = location.ancestorOrigins && location.ancestorOrigins[0];
       if (
         up &&
-        /^https?:\/\/(localhost|127\.0\.0\.1|([a-z0-9-]+\.)?codecast\.sh)(:\d+)?$/i.test(
+        /^https?:\/\/(localhost|127\.0\.0\.1|([a-z0-9-]+\.)?swarm\.littlebird\.ai)(:\d+)?$/i.test(
           up,
         )
       )
@@ -1093,7 +1093,7 @@
     } catch (e) {
       /* not framed */
     }
-    return "https://codecast.sh";
+    return "https://swarm.littlebird.ai";
   }
 
   function drawView(v) {

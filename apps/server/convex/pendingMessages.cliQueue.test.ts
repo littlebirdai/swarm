@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { cliQueue } from "./pendingMessages";
 import { makeFakeDb } from "./testDb";
 
-// `cast read <session> --queued` (GitHub #88): a kill cancels the queue and the
+// `swarm read <session> --queued` (GitHub #88): a kill cancels the queue and the
 // daemon log keeps only a message's first line, so the queue is readable here
 // whole, cancelled rows included.
 
@@ -70,7 +70,7 @@ function ctxFor(user: string) {
   } as any;
 }
 
-describe("cast read --queued", () => {
+describe("swarm read --queued", () => {
   test("lists queued messages whole, in delivery order, then cancelled ones; never delivered ones", async () => {
     const out = await (cliQueue as any)._handler(ctxFor(USER), {
       session: CONVERSATION,

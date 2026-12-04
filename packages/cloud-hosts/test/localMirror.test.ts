@@ -19,7 +19,7 @@ const devices = [
     last_seen: now - 1000,
     local_project_roots: [
       "/Users/a/src/codecast",
-      "/Users/a/src/codecast/.codecast/worktrees/x",
+      "/Users/a/src/codecast/.swarm/worktrees/x",
       "/Users/a/src/other",
     ],
   },
@@ -40,14 +40,14 @@ test("the repo's name comes from the remote url, else the host checkout path", (
     "codecast",
   );
   expect(
-    repoNameOf(null, "/home/ubuntu/work/codecast/.codecast/worktrees/cloud-1"),
+    repoNameOf(null, "/home/ubuntu/work/codecast/.swarm/worktrees/cloud-1"),
   ).toBe("codecast");
 });
 
 test("laptops holding the repo, online first, the seeding laptop first among the online, never the host or a worktree root", () => {
   const conv = {
     git_remote_url: "https://github.com/codecast-sh/codecast",
-    project_path: "/home/ubuntu/work/codecast/.codecast/worktrees/cloud-1",
+    project_path: "/home/ubuntu/work/codecast/.swarm/worktrees/cloud-1",
     cloud_seed: { device_id: "seeder", laptop_root: "/Users/b/code/codecast" },
   };
   expect(mirrorLaptops(devices, conv, now, 120_000)).toEqual([

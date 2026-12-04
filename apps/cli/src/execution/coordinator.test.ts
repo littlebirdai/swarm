@@ -192,7 +192,7 @@ function bindingRequest(
       epoch: 1,
       requestedAgent: "codex",
       transport: "app-server",
-      projectPath: "/tmp/codecast-project",
+      projectPath: "/tmp/swarm-project",
       ...overrides,
     },
     configuration: { revision: 1, model: "gpt-5" },

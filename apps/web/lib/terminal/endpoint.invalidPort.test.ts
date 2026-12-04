@@ -47,14 +47,14 @@ function expectOpenable(ep: Awaited<ReturnType<typeof getTerminalEndpoint>>) {
 }
 
 test("a dev override with an unparseable port yields no endpoint", async () => {
-  localStorage.setItem("CAST_TERM_ENDPOINT", "notaport:dev-token");
+  localStorage.setItem("SWARM_TERM_ENDPOINT", "notaport:dev-token");
   const ep = await getTerminalEndpoint(convex);
   expectOpenable(ep);
   expect(ep).toBeNull();
 });
 
 test("a dev override with an out-of-range port yields no endpoint", async () => {
-  localStorage.setItem("CAST_TERM_ENDPOINT", "99999:dev-token");
+  localStorage.setItem("SWARM_TERM_ENDPOINT", "99999:dev-token");
   const ep = await getTerminalEndpoint(convex);
   expectOpenable(ep);
   expect(ep).toBeNull();
@@ -70,7 +70,7 @@ test("a malformed cached endpoint is not handed back", async () => {
 });
 
 test("guard: a well-formed dev override still resolves", async () => {
-  localStorage.setItem("CAST_TERM_ENDPOINT", "42871:dev-token");
+  localStorage.setItem("SWARM_TERM_ENDPOINT", "42871:dev-token");
   const ep = await getTerminalEndpoint(convex);
   expect(ep?.port).toBe(42871);
   expect(termWsUrl(ep!)).toBe("ws://127.0.0.1:42871/term/ws");

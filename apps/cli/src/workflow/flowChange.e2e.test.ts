@@ -2,7 +2,7 @@
 // partly with the Edit tool and partly through Bash (sed -i, a python
 // heredoc, a cat redirect), beside another session's work, frozen into a
 // commit of its own and run through a flow. Real git, fake transcripts in an
-// isolated CODECAST_DIR and HOME. The worst failure here is a run that
+// isolated SWARM_DIR and HOME. The worst failure here is a run that
 // silently leaves out some of the session's edits.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
@@ -40,7 +40,7 @@ beforeAll(() => {
   for (const [k, v] of Object.entries({
     ...ENV,
     HOME: sandbox,
-    CODECAST_DIR: path.join(sandbox, ".codecast"),
+    SWARM_DIR: path.join(sandbox, ".swarm"),
   })) {
     saved[k] = process.env[k];
     process.env[k] = v;
@@ -72,7 +72,7 @@ const write = (dir: string, file: string, text: string) => {
 // Each test its own state dir: the sync ledger store is cached per path.
 let worlds = 0;
 const freshState = () => {
-  process.env.CODECAST_DIR = path.join(sandbox, `.codecast-${++worlds}`);
+  process.env.SWARM_DIR = path.join(sandbox, `.codecast-${++worlds}`);
 };
 
 function transcript(
@@ -84,7 +84,7 @@ function transcript(
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, `${sessionId}.jsonl`);
   fs.writeFileSync(file, lines.map((l) => JSON.stringify(l)).join("\n") + "\n");
-  const ledgerFile = path.join(process.env.CODECAST_DIR!, "sync-ledger.json");
+  const ledgerFile = path.join(process.env.SWARM_DIR!, "sync-ledger.json");
   fs.mkdirSync(path.dirname(ledgerFile), { recursive: true });
   const ledger = fs.existsSync(ledgerFile)
     ? JSON.parse(fs.readFileSync(ledgerFile, "utf-8"))

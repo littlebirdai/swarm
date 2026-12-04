@@ -838,7 +838,7 @@ export async function computeOrgHealth(
   });
 
   // A role's tasks and plans, by the ONE scope rule the scope feed, the scope
-  // page and `cast task ls` read (org.resolveScope): the scope's projects, the
+  // page and `swarm task ls` read (org.resolveScope): the scope's projects, the
   // scope's plans plus every plan of a scope project, and the tasks filed
   // under either. Evaluated here over the workspace's complete open set
   // (readWorkTasks) rather than by a second index read per role, which is
@@ -1572,7 +1572,7 @@ export const health = query({
 // ── Fanned read (org-staffing.md S3): the CLI/action path that answers on a
 // large workspace by giving the decision ladder its own execution budget. The
 // web query above stays one process and serves cached rows if it ever times
-// out; the CLI reads the action so `cast org health` always returns.
+// out; the CLI reads the action so `swarm org health` always returns.
 export const healthDecisionsPart = query({
   args: {
     api_token: v.optional(v.string()),

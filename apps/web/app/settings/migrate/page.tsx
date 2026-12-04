@@ -7,7 +7,7 @@
  * Three steps on one panel — pick a destination, tick sessions, go — then the
  * batch narrates itself row by row from the server rows the runner updates
  * (convex/sessionMigrations.ts). Nothing here moves files: the batch wakes an
- * executor daemon, which runs `cast migrate run` and reports back.
+ * executor daemon, which runs `swarm migrate run` and reports back.
  */
 
 import { useCallback, useMemo, useState } from "react";
@@ -450,7 +450,7 @@ function BatchCard({
             ? executors.map(deviceDisplayName).join(", ")
             : "the executor machine"}{" "}
           — check that its codecast daemon is online and up to date (
-          <code className="font-mono">cast update</code>), then retry.
+          <code className="font-mono">swarm update</code>), then retry.
         </SettingsCallout>
       )}
       {expanded && (
@@ -757,7 +757,7 @@ export default function MigratePanel() {
         ) : devices.length === 0 ? (
           <SettingsCallout>
             No machines yet. Install the CLI and run{" "}
-            <code className="font-mono">cast start</code> on a laptop first.
+            <code className="font-mono">swarm start</code> on a laptop first.
           </SettingsCallout>
         ) : (
           <div className="grid gap-2 sm:grid-cols-2">
@@ -776,9 +776,9 @@ export default function MigratePanel() {
           <SettingsCallout className="mt-3">
             No cloud host is registered. Provision one with{" "}
             <code className="font-mono">
-              cast hosts add &lt;instance-id&gt; --key &lt;pem&gt;
+              swarm hosts add &lt;instance-id&gt; --key &lt;pem&gt;
             </code>{" "}
-            and <code className="font-mono">cast hosts provision</code>;
+            and <code className="font-mono">swarm hosts provision</code>;
             sessions on it can then be brought back here.
           </SettingsCallout>
         )}

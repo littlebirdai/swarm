@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "~/.codecast/orchestration/scripts/agent-complete.sh",
+            "command": "~/.swarm/orchestration/scripts/agent-complete.sh",
             "timeout": 10000
           }
         ]
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "~/.codecast/orchestration/scripts/reground.sh",
+            "command": "~/.swarm/orchestration/scripts/reground.sh",
             "timeout": 10000
           }
         ]

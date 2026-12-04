@@ -40,7 +40,7 @@ export interface SyncSkipped {
   side: "laptop" | "cloud";
 }
 
-/** Each reason in words, the same in `cast sync status` and the app. */
+/** Each reason in words, the same in `swarm sync status` and the app. */
 export const SYNC_SKIP_WORDS: Record<SyncSkipReason, string> = {
   rebuilt: "rebuilt on each machine",
   media: "audio or video, fetched when needed",
@@ -133,7 +133,7 @@ export function repoNameOf(
     .filter(Boolean)
     .pop();
   if (fromUrl) return fromUrl;
-  // A cloud worktree path: ~/work/<repo>/.codecast/worktrees/<name>, or the host checkout ~/work/<repo>.
+  // A cloud worktree path: ~/work/<repo>/.swarm/worktrees/<name>, or the host checkout ~/work/<repo>.
   const m = path?.match(/\/work\/([^/]+)(?:\/|$)/);
   return m?.[1] ?? path?.split("/").filter(Boolean).pop() ?? null;
 }
@@ -180,7 +180,7 @@ export function mirrorLaptops(
             .filter(
               (r) =>
                 r.split("/").filter(Boolean).pop() === name &&
-                !r.includes("/.codecast/"),
+                !r.includes("/.swarm/"),
             )
             .sort((a, b) => a.length - b.length)[0];
     if (!root) continue;

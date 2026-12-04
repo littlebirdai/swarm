@@ -12,7 +12,7 @@ import { parseFindings } from "../../../../../apps/cli/src/reviewFindings";
 import type { Parsed } from "./tree";
 import { mint, type FakeTask, type FakeWorld } from "./world";
 
-// What each `cast` verb does to the world and prints, written from the
+// What each `swarm` verb does to the world and prints, written from the
 // answers real calls got (EVALS_HOME/fakes/captures) and checked against
 // held-out ones (`./evals fakes fidelity`). A handler sees the argv parsed the
 // way the CLI parses it, and returns null to decline: the call then goes on
@@ -66,7 +66,7 @@ const STATE_TAG: Record<string, string> = {
   dormant: "dormant",
 };
 const PIN_HINT =
-  "(the human already sees the pin: do not mention this update in your reply. Rewrite it when this changes; `cast state clear` when it no longer holds)";
+  "(the human already sees the pin: do not mention this update in your reply. Rewrite it when this changes; `swarm state clear` when it no longer holds)";
 
 /** A target the world knows, or one a real workspace would hold: the fake answers sends to any well-formed session id. */
 function sendTo(
@@ -118,7 +118,7 @@ const state: Handler = (p, ctx) => {
   if (args[0] === "clear") {
     if (p.opts.status !== undefined)
       return fail(
-        `--status goes with a state to pin: cast state --status ${p.opts.status} "<text>"`,
+        `--status goes with a state to pin: swarm state --status ${p.opts.status} "<text>"`,
       );
     const had = !!w.pin;
     delete w.pin;
@@ -131,7 +131,7 @@ const state: Handler = (p, ctx) => {
   if (!args.length) {
     if (p.opts.status !== undefined)
       return fail(
-        `--status goes with a state to pin: cast state --status ${p.opts.status} "<text>"`,
+        `--status goes with a state to pin: swarm state --status ${p.opts.status} "<text>"`,
       );
     if (!w.pin) return ok(`${w.self} has no pinned state`);
     return ok(
@@ -147,7 +147,7 @@ const state: Handler = (p, ctx) => {
   const body = args.length === 1 ? text(args[0]) : args.join(" ");
   if (!body.trim())
     return fail(
-      "Empty state: pass text to pin, or `cast state clear` to remove it",
+      "Empty state: pass text to pin, or `swarm state clear` to remove it",
     );
   w.pin = { text: body.trim(), status };
   return ok(
@@ -356,7 +356,7 @@ const briefEdit: Handler = (p, ctx) => {
     );
   if (!patching && body === undefined)
     return fail(
-      'Pass the narrative (cast brief edit - < brief.md) or one change (--old "text" --new "replacement")',
+      'Pass the narrative (swarm brief edit - < brief.md) or one change (--old "text" --new "replacement")',
     );
   // Another role's brief, or a patch over a narrative this world never held: the record has no answer the fake could stand behind.
   if (p.opts.for) return null;
@@ -480,7 +480,7 @@ const decide: Handler = (p, ctx) => {
     const mine = ownRole(w);
     return ok(
       `Recommended: option ${n} on ${id}${mine ? ` as ${mine.title}` : ""}.`,
-      "  The card is in its people's queue now; they decide. If your role holds a grant for this category here, answer instead: cast decide answer.",
+      "  The card is in its people's queue now; they decide. If your role holds a grant for this category here, answer instead: swarm decide answer.",
     );
   }
   if (q === "cancel") {
@@ -507,7 +507,7 @@ const decide: Handler = (p, ctx) => {
     const mine = ownRole(w);
     return mine
       ? fail(
-          `${mine.title} does not hold this decision; recommend instead (cast decide recommend), or a person answers it`,
+          `${mine.title} does not hold this decision; recommend instead (swarm decide recommend), or a person answers it`,
         )
       : null;
   }
@@ -563,7 +563,7 @@ const decide: Handler = (p, ctx) => {
   lines.push(
     "",
     "This renders as a card in the conversation and in their queue. Do not repeat the question, options, or reasoning in prose.",
-    "If the facts change: cast decide edit, never a second decision. If it no longer applies: cast decide cancel.",
+    "If the facts change: swarm decide edit, never a second decision. If it no longer applies: swarm decide cancel.",
   );
   lines.push(
     p.opts.advisory
@@ -637,7 +637,7 @@ const chatSend: Handler = (p, ctx) => {
     const name = channel.replace(/^#/, "").trim().toLowerCase();
     if (!ctx.w.channels || !channel.startsWith("#")) return null;
     if (!ctx.w.channels.includes(name))
-      return fail(`No channel named #${name}. See: cast chat channels`);
+      return fail(`No channel named #${name}. See: swarm chat channels`);
   }
   return ok(...chatLine(ctx, "chat", channel, text(p.args[0]), dm));
 };
@@ -653,7 +653,7 @@ const chatDm: Handler = (p, ctx) => {
   return ok(
     `to ${handles.map((h) => own(ctx.w.people, h) ?? h).join(", ")}`,
     ...chatLine(ctx, "dm", ref, text(p.args[1]), handles),
-    `  their replies: cast chat read --channel ${ref}`,
+    `  their replies: swarm chat read --channel ${ref}`,
   );
 };
 

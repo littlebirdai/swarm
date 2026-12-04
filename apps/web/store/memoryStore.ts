@@ -84,7 +84,7 @@ interface MemoryState {
   remove: (file: string, opts: { unindex: boolean }) => Promise<string>;
 }
 
-const LAST_PROJECT_KEY = "codecast:memory:lastProject";
+const LAST_PROJECT_KEY = "swarm:memory:lastProject";
 
 function failure(
   e: unknown,

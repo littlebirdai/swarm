@@ -1,4 +1,4 @@
-// `cast flow run <name>` refuses a checkout cut before the repo's own flow of
+// `swarm flow run <name>` refuses a checkout cut before the repo's own flow of
 // that name landed (docs/architecture/flows.md FL2): the name would otherwise
 // resolve to the library's flow and run it in silence. A checkout with its own
 // copy, a repo with no remote or no such flow on main, a directory outside git,
@@ -59,7 +59,7 @@ function originAndClone(withFlow = true): {
   const first = commit(origin, "first");
   put(
     origin,
-    withFlow ? ".codecast/flows/change.cast" : "NOTES.md",
+    withFlow ? ".swarm/flows/change.swarm" : "NOTES.md",
     withFlow ? REPO_CHANGE : "notes\n",
   );
   commit(origin, "second");
@@ -71,7 +71,7 @@ function originAndClone(withFlow = true): {
   return { origin, clone, first };
 }
 
-/** What `cast flow run change` would resolve here, and the refusal it would print. */
+/** What `swarm flow run change` would resolve here, and the refusal it would print. */
 const resolve = (cwd: string) => {
   const f = poolFlows(cwd, null, [], mkdtemp()).find(
     (p) => p.slug === "change",
@@ -79,14 +79,14 @@ const resolve = (cwd: string) => {
   return { where: f.where, label: f.label, refusal: staleRepoFlow(f, cwd) };
 };
 
-describe("cast flow run <name> against the repo's default branch", () => {
+describe("swarm flow run <name> against the repo's default branch", () => {
   test("a checkout cut before the repo's flow landed is refused, naming the reason and the fix", () => {
     const { clone, first } = originAndClone();
     git(clone, "checkout", "-q", "-b", "stale", first);
     const r = resolve(clone);
     expect(r.where).toBe("shipped");
     expect(r.refusal).toBe(
-      "This checkout predates the repo's own change flow (origin/main has .codecast/flows/change.cast), so the library's would run instead. Rebase onto origin/main, or run from a checkout that has it (--library runs the library's anyway).",
+      "This checkout predates the repo's own change flow (origin/main has .swarm/flows/change.swarm), so the library's would run instead. Rebase onto origin/main, or run from a checkout that has it (--library runs the library's anyway).",
     );
   });
 
@@ -117,7 +117,7 @@ describe("cast flow run <name> against the repo's default branch", () => {
     const { origin, clone } = originAndClone();
     put(
       origin,
-      "pkg/.codecast/flows/other.cast",
+      "pkg/.swarm/flows/other.swarm",
       `digraph other {\n  start [shape=Mdiamond]\n  exit [shape=Msquare]\n  start -> exit\n}\n`,
     );
     commit(origin, "pkg flows");

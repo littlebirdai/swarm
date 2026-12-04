@@ -1,4 +1,4 @@
-// `cast sources` (external-data.md X1, X10): the add body, the key printed
+// `swarm sources` (external-data.md X1, X10): the add body, the key printed
 // once, and what each verb posts.
 import { describe, expect, test } from "bun:test";
 import { SCOPE, SITE, useCliHarness } from "./externalDataCli.testHarness.js";
@@ -130,7 +130,7 @@ describe("codecast.json", () => {
         cwd: app,
         write: undefined,
         ingestKey: "cc_ing_abc",
-        endpoint: "https://convex.codecast.sh/cli/ingest",
+        endpoint: "https://convex.swarm.littlebird.ai/cli/ingest",
       },
     );
     expect(out).toContain("wrote");
@@ -139,7 +139,7 @@ describe("codecast.json", () => {
       {
         cwd: app,
         write: undefined,
-        endpoint: "https://convex.codecast.sh/cli/ingest",
+        endpoint: "https://convex.swarm.littlebird.ai/cli/ingest",
       },
     );
     expect(
@@ -197,7 +197,7 @@ describe("formatSourceList", () => {
     expect(formatSourceList([row], 121_000)).toContain(
       "2 open · 40 today · last event 2m ago",
     );
-    expect(formatSourceList([])).toContain("cast sources add");
+    expect(formatSourceList([])).toContain("swarm sources add");
   });
 
   test("a source stopped on a lost connection says so in the list, under its line", () => {
@@ -241,7 +241,7 @@ describe("formatSourceList", () => {
   });
 });
 
-describe("cast sources on the wire", () => {
+describe("swarm sources on the wire", () => {
   const h = useCliHarness(
     "sources",
     async () => (await import("./sourcesCommand.js")).registerSourcesCommand,
@@ -284,7 +284,7 @@ describe("cast sources on the wire", () => {
       name: "sentry",
       config: { org: "acme" },
     });
-    expect(h.out()).toContain("cast integrations connect sentry");
+    expect(h.out()).toContain("swarm integrations connect sentry");
   });
 
   test("ls, pause, key rotate and rm post their routes; --json prints the answer whole", async () => {
@@ -341,7 +341,7 @@ describe("cast sources on the wire", () => {
 });
 
 // The group help and the snippet are written by hand, so they are checked
-// against the flags `cast sources add` really registers.
+// against the flags `swarm sources add` really registers.
 describe("help names only real flags", () => {
   test("every --flag the sources help advertises is one of add's options, and none sets a connection's host or url", async () => {
     const { Command } = await import("commander");
@@ -360,7 +360,7 @@ describe("help names only real flags", () => {
     // --base-url is the app source's one connection setting: it makes a signed connection, which holds no secret.
     expect(real.has("--host")).toBe(false);
     expect(real.has("--base-url")).toBe(true);
-    expect(add.description()).toContain("cast integrations connect");
+    expect(add.description()).toContain("swarm integrations connect");
     expect(add.description()).not.toContain("github");
   });
 
@@ -369,11 +369,11 @@ describe("help names only real flags", () => {
       await import("@swarm/snippets/snippets");
     const guide = guideText(snippetBySlug("triggers")!);
     const section = guide.slice(guide.indexOf("### External data"));
-    expect(section).toContain("cast connector");
-    expect(section).not.toMatch(/cast app\b/);
+    expect(section).toContain("swarm connector");
+    expect(section).not.toMatch(/swarm app\b/);
     expect(section).toContain("--team <name|personal>");
     expect(section).not.toContain("--personal");
-    expect(section).toContain("cast integrations connect");
+    expect(section).toContain("swarm integrations connect");
     expect(section).toMatch(
       /resolving a Sentry group\) runs only on a grant a person makes on the web/,
     );

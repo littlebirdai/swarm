@@ -84,7 +84,7 @@ export async function handleSessionLifecycleCommand(
       commandOutcome.error = killed.error;
       break;
     }
-    // `cast hibernate <session>`: park the pane now. Being asked by a person
+    // `swarm hibernate <session>`: park the pane now. Being asked by a person
     // excuses the fleet cap and the idle bar, never the safety rules: the
     // same refusals the pass applies, through the same function.
     case "hibernate_session": {

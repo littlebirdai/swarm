@@ -30,9 +30,9 @@ import {
 
 /** The profile the remote browser uses. Never a copy of ours. `$HOME`, not
  *  `~`: a tilde after `--user-data-dir=` is not expanded, so Chrome took it
- *  literally and kept every carried cookie in `$HOME/~/.codecast/...`, where
+ *  literally and kept every carried cookie in `$HOME/~/.swarm/...`, where
  *  no wipe (all expanding `~`) ever reached. */
-const REMOTE_PROFILE = `"$HOME/.codecast/browser-profile"`;
+const REMOTE_PROFILE = `"$HOME/.swarm/browser-profile"`;
 
 /**
  * Stop whatever Chrome holds the remote profile, and delete it, the literal
@@ -42,7 +42,7 @@ const REMOTE_PROFILE = `"$HOME/.codecast/browser-profile"`;
  * directories on disk (as a glob) but not the text of this command.
  */
 export function remoteProfileWipeCommand(): string {
-  return `pkill -f ".codecast/[b]rowser-profile" 2>/dev/null; sleep 1; rm -rf "$HOME"/.codecast/[b]rowser-profile "$HOME"/~/.codecast/[b]rowser-profile; true`;
+  return `pkill -f ".swarm/[b]rowser-profile" 2>/dev/null; sleep 1; rm -rf "$HOME"/.swarm/[b]rowser-profile "$HOME"/~/.swarm/[b]rowser-profile; true`;
 }
 
 /**
@@ -244,7 +244,7 @@ function launchDetached(host: RemoteHost, command: string): void {
 }
 
 /**
- * Copy one local file to a path on the remote (used for the cast bundles).
+ * Copy one local file to a path on the remote (used for the swarm bundles).
  * Rides the multiplexed connection: on a lossy uplink a fresh scp handshake
  * timed out at 5 minutes for an 8MB file, while the already-authenticated
  * master moved the bytes fine. Ten minutes because the bundles are the only

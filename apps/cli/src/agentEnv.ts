@@ -14,13 +14,13 @@ import { isRemoteDevice } from "./remote/device.js";
 // starts fine but treats itself as a subagent and turns transcript saving
 // OFF, so no JSONL is ever written, discovery times out, and the web thread
 // stays at 0 messages forever (2026-08-27: six panes at once).
-// CLAUDE_CODE_SESSION_ID makes `cast` inside the agent report the parent's
+// CLAUDE_CODE_SESSION_ID makes `swarm` inside the agent report the parent's
 // session instead of its own.
 //
 // One list, four consumers: the daemon (its own process.env at module load,
 // the tmux global env at boot, and the `env -u` prefix on every launch line),
-// `cast start` (the env it hands the daemon), the watchdog shell script, and
-// `cast doctor` (which reports and clears leaked markers).
+// `swarm start` (the env it hands the daemon), the watchdog shell script, and
+// `swarm doctor` (which reports and clears leaked markers).
 export const AGENT_SCRUBBED_ENV_VARS = [
   "CLAUDECODE",
   "CLAUDE_CODE_ENTRYPOINT",
@@ -30,13 +30,13 @@ export const AGENT_SCRUBBED_ENV_VARS = [
 
 // How the daemon is told to prefer the SDK backend for Claude sessions
 // (claudeSdk/select.ts). A person's setting for the daemon, never set inside a session.
-export const SDK_BACKEND_ENV = "CODECAST_CLAUDE_BACKEND";
+export const SDK_BACKEND_ENV = "SWARM_CLAUDE_BACKEND";
 
 // Set in a Claude SDK session's environment (claudeSdk/options.ts). The status
 // hook reads it and stands down there: the host reports status and answers
 // permission prompts itself. Distinct from the selector above, so nothing a
 // session runs can carry the selector to a daemon it starts.
-export const SDK_SESSION_ENV = "CODECAST_SDK_SESSION";
+export const SDK_SESSION_ENV = "SWARM_SDK_SESSION";
 
 // Variables an agent launch drops though they are no session marker (so they
 // stay off the list above, which doctor reports as leaks). MCP_TOOL_TIMEOUT
@@ -71,7 +71,7 @@ export const MIRROR_EXCLUDED_ENV_VARS: readonly string[] = [
 // Set to 1 in every agent a cloud host launches: the one test a hook, a skill
 // or a script needs to tell a cloud host from the laptop, the way Claude's own
 // cloud sessions carry CLAUDE_CODE_REMOTE.
-export const CLOUD_ENV_VAR = "CODECAST_CLOUD";
+export const CLOUD_ENV_VAR = "SWARM_CLOUD";
 
 // Launch prefix typed into every agent pane. Besides dropping the markers it
 // pins transcript persistence ON, so no marker that slips past the scrub can
@@ -100,7 +100,7 @@ export const AGENT_ENV_UNSET_SH = `unset ${AGENT_SCRUBBED_ENV_VARS.join(" ")}`;
 // daemon keeps the current token per pane (launchToken.ts) and drops posts that
 // carry an older one — an orphan left in a pane by a kill or a resume used to
 // keep reporting status for the session that replaced it (ct-49532).
-export const LAUNCH_TOKEN_VAR = "CODECAST_LAUNCH_TOKEN";
+export const LAUNCH_TOKEN_VAR = "SWARM_LAUNCH_TOKEN";
 
 const LAUNCH_TOKEN_RE = /^[a-f0-9]{24}$/;
 
@@ -145,7 +145,7 @@ export function leakedTmuxGlobalMarkers(
 // silent. Claude applies the `env` block of ~/.claude/settings.json to every
 // session on this machine, so pinning the override there disables the feature
 // globally and permanently. The daemon re-asserts it on every boot and
-// `cast doctor` reports it, so every machine with codecast installed converges
+// `swarm doctor` reports it, so every machine with codecast installed converges
 // without the user doing anything.
 
 export type PersistencePinResult =

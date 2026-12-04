@@ -15,11 +15,11 @@ export interface MainRedPayload {
   candidates: string[];
   culprit_subject: string | null;
   culprit_author: string | null;
-  /** The Codecast-Session trailer's session as its 7-character short id (`jx…`, what `cast read` and `cast send` take), or null. */
+  /** The Swarm-Session trailer's session as its 7-character short id (`jx…`, what `swarm read` and `swarm send` take), or null. */
   culprit_session: string | null;
   /**
    * The change run whose merge put the culprit on the branch, as its full run id, or null. Runs have no short id:
-   * the full id is the only form `cast workflow show` takes that names this exact run (a task's ct-N shows its current run).
+   * the full id is the only form `swarm workflow show` takes that names this exact run (a task's ct-N shows its current run).
    */
   culprit_run: string | null;
   /** The culprit's task as its short id (ct-N), or null. */

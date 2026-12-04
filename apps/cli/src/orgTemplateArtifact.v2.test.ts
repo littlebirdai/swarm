@@ -47,7 +47,7 @@ const v2 = (): OrgTemplate => ({
       label: "Apex domain",
       kind: "string",
       required: true,
-      help: "codecast.sh",
+      help: "swarm.littlebird.ai",
     },
     {
       key: "budget.monthly_envelope_usd",
@@ -106,7 +106,7 @@ const v2 = (): OrgTemplate => ({
   ledgers: [{ id: "cmo", title: "CMO ledger for {{project.name}}" }],
   scoreboard: [{ key: "primary_events", label: "Primary events, last 7 days" }],
   learn: { review: "codecast" },
-  instance_file: ".codecast/packs/growth.toml",
+  instance_file: ".swarm/packs/growth.toml",
   routines: [
     {
       id: "seo-weekly",
@@ -601,7 +601,7 @@ describe("role.line and caps.cards", () => {
     ).toThrow(/missing or unknown fields/);
   });
   test("a line is a workflow slug and a cards cap admits at least one card", () => {
-    for (const line of ["Line", "line.cast", "", "-line", 7])
+    for (const line of ["Line", "line.swarm", "", "-line", 7])
       expect(() =>
         validateTemplate(
           withoutKey(v2(), (row) => {

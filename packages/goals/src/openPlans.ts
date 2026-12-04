@@ -1,6 +1,6 @@
 // The open plans under a project, as a goal lists them (ct-95899): the unit
 // people and agents think in is the plan, so a goal names the plans that carry
-// it under each of its projects. One rule for the server (cast goal show, the
+// it under each of its projects. One rule for the server (swarm goal show, the
 // coverage block) and the web goal page: a plan is open until it is done,
 // dropped or abandoned; newest activity first; capped.
 

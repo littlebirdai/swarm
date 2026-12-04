@@ -9,7 +9,7 @@ import {
   type LocalE2eStack,
 } from "./local-stack.ts";
 
-const RUN_LOCAL_E2E = process.env.CODECAST_RUN_LOCAL_E2E === "1";
+const RUN_LOCAL_E2E = process.env.SWARM_RUN_LOCAL_E2E === "1";
 
 const listDevices = makeFunctionReference<
   "query",

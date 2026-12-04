@@ -1,6 +1,6 @@
 import Foundation
 
-/// The `handshake` result, and also the `cast computer capabilities` payload.
+/// The `handshake` result, and also the `swarm computer capabilities` payload.
 /// One definition, so the two can never drift.
 public struct ProviderCapabilities: Codable, Equatable, Sendable {
     public struct Apps: Codable, Equatable, Sendable {
@@ -77,10 +77,10 @@ public struct ProviderCapabilities: Codable, Equatable, Sendable {
 }
 
 public enum ProviderIdentity {
-    public static let name = "codecast-computer-macos"
-    public static let bundleId = "sh.codecast.computer"
+    public static let name = "swarm-computer-macos"
+    public static let bundleId = "ai.littlebird.swarm.computer"
     public static let encodingFailure = NSError(
-        domain: "sh.codecast.computer",
+        domain: "ai.littlebird.swarm.computer",
         code: 1,
         userInfo: [NSLocalizedDescriptionKey: "failed to encode capabilities"]
     )

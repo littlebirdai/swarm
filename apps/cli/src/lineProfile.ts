@@ -1,7 +1,7 @@
 // The line profile (docs/architecture/line-profile.md LP2): what a repo says
-// about its own line in `.codecast/line.toml`, validated and merged with the
-// defaults a repo without one gets. One loader, read by `cast line profile`,
-// by `cast signal add` and `cast goals` for their defaults (team, project),
+// about its own line in `.swarm/line.toml`, validated and merged with the
+// defaults a repo without one gets. One loader, read by `swarm line profile`,
+// by `swarm signal add` and `swarm goals` for their defaults (team, project),
 // and by the runner for the values the shipped template names.
 //
 // Unknown keys are refused with the path of the key, so a typo never turns
@@ -22,8 +22,8 @@ import {
 } from "@swarm/deploys/lineDeploy";
 import {
   CAPS_KEYS,
-  CODECAST_PRINCIPLES,
-  CODECAST_PROMPTING,
+  SWARM_PRINCIPLES,
+  SWARM_PROMPTING,
   COMMAND_KEYS,
   LINE_FINDER_GROUPS,
   LINE_PROFILE_DEFAULTS,
@@ -41,8 +41,8 @@ import {
 
 export {
   LINE_PROFILE_REL_PATH,
-  CODECAST_PROMPTING,
-  CODECAST_PRINCIPLES,
+  SWARM_PROMPTING,
+  SWARM_PRINCIPLES,
   LINE_PROFILE_DEFAULTS,
   COMMAND_KEYS,
   CAPS_KEYS,
@@ -50,7 +50,7 @@ export {
 
 /** The principles a line reads, as prose for a node prompt: the shared set, then the profile's own files. */
 export function principlesProse(paths: string[]): string {
-  const shared = `${CODECAST_PRINCIPLES} (the shared set)`;
+  const shared = `${SWARM_PRINCIPLES} (the shared set)`;
   return paths.length
     ? `${shared} and ${paths.join(", ")} (this project's own)`
     : shared;
@@ -61,7 +61,7 @@ export type { LineFinder, LineProfile };
 export type ValueSource = LineValueSource;
 
 export interface ResolvedLineProfile {
-  /** The directory holding `.codecast/line.toml`, else the repository root, else null. */
+  /** The directory holding `.swarm/line.toml`, else the repository root, else null. */
   root: string | null;
   /** The profile file read, or null when the repo has none. */
   file: string | null;
@@ -73,8 +73,8 @@ export interface ResolvedLineProfile {
   /** Shapes the loader accepted but the contract spells another way; the file should change. */
   warnings: string[];
   /**
-   * `[line] ci_paths`: paths beyond `.github/**` and `.codecast/**` that decide what CI runs (scripts CI calls to
-   * scope itself). A change touching one goes to a person, since CI cannot vouch for a change to itself. `cast flow
+   * `[line] ci_paths`: paths beyond `.github/**` and `.swarm/**` that decide what CI runs (scripts CI calls to
+   * scope itself). A change touching one goes to a person, since CI cannot vouch for a change to itself. `swarm flow
    * ci` reads the base's copy, never the change's; kept off `profile` so a publish carries nothing an older backend
    * refuses.
    */
@@ -188,7 +188,7 @@ export function parseFinderKind(
   return kinds;
 }
 
-/** Parse and validate `.codecast/line.toml` text: the values it sets, and the warnings. */
+/** Parse and validate `.swarm/line.toml` text: the values it sets, and the warnings. */
 export function parseLineProfileText(
   textIn: string,
   file?: string,
@@ -484,7 +484,7 @@ function optionalDeployFields(
   return out;
 }
 
-/** The nearest `.codecast/line.toml` from `cwd` up, stopping at the repository root (the first directory holding `.git`). */
+/** The nearest `.swarm/line.toml` from `cwd` up, stopping at the repository root (the first directory holding `.git`). */
 /** A repository's root: its `.git` is a worktree's pointer file or a git dir
  *  holding HEAD. A bare `.git` directory without one (a tool's leftover hooks,
  *  say) is no repository, and the search goes on past it. */
@@ -514,7 +514,7 @@ export function findLineProfile(cwd: string): {
 
 /** The resolved profile for a directory. Throws LineProfileError on a malformed file. */
 export function loadLineProfile(
-  cwd: string = process.env.CODECAST_CWD || process.cwd(),
+  cwd: string = process.env.SWARM_CWD || process.cwd(),
 ): ResolvedLineProfile {
   const { file, root } = findLineProfile(cwd);
   if (!file) return resolveLineProfile({}, { root });
@@ -574,7 +574,7 @@ export function lineProfileVars(profile: LineProfile): Record<string, string> {
   return vars;
 }
 
-/** `cast line profile`: every value with where it came from. */
+/** `swarm line profile`: every value with where it came from. */
 export function formatLineProfile(r: ResolvedLineProfile): string {
   const p = r.profile;
   const rows: Array<[string, string]> = [
@@ -633,7 +633,7 @@ export function formatLineProfile(r: ResolvedLineProfile): string {
 }
 
 /**
- * A starter `.codecast/line.toml` for a repo that has none (LP7): the defaults
+ * A starter `.swarm/line.toml` for a repo that has none (LP7): the defaults
  * written out so a person sees what is in force, with the project (and team,
  * when known) filled in. Optional commands and a finder stay as comments with
  * their contract, so the file parses to exactly the defaults plus those two.
@@ -647,7 +647,7 @@ export function starterLineProfile(opts: {
   return [
     `# The line for this repository (docs/architecture/line-profile.md).`,
     `# Every value is the default a repository without this file gets, except`,
-    `# the project. Change what differs; \`cast line profile\` shows what is in force.`,
+    `# the project. Change what differs; \`swarm line profile\` shows what is in force.`,
     `[line]`,
     opts.team
       ? `team = ${q(opts.team)}`

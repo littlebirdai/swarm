@@ -13,7 +13,7 @@ const FILE = "cast-player.js";
 export function castPlayerScriptPlugin(): Plugin {
   const source = () => castPlayerScript({ upgradeVideos: false });
   return {
-    name: "codecast-cast-player-script",
+    name: "swarm-cast-player-script",
     configureServer(server) {
       server.middlewares.use(`/${FILE}`, (_req, res) => {
         res.setHeader("Content-Type", "text/javascript; charset=utf-8");

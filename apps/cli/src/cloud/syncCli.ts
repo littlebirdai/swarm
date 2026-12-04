@@ -1,8 +1,8 @@
 /**
- * `cast sync status | pull | push | diff | start | stop | keep`: a cloud
+ * `swarm sync status | pull | push | diff | start | stop | keep`: a cloud
  * session's working folder and the laptop's, from either machine.
  *
- * On the cloud host the session is the one running (CODECAST_CONVERSATION_ID);
+ * On the cloud host the session is the one running (SWARM_CONVERSATION_ID);
  * on a laptop it is named, or read from the laptop copy the shell stands in.
  * Every verb is carried out by the laptop that holds the session's copy
  * (cloud/syncRequests.ts, cloud/liveSyncJobs.ts), asked through Convex
@@ -46,21 +46,23 @@ function gitOut(args: string[]): string | null {
 /** The session a verb is about: the server resolves a short id (cloud.requestSync). */
 function resolveTarget(ref: string | undefined): Target {
   if (!ref && isRemoteDevice()) {
-    const env = process.env.CODECAST_CONVERSATION_ID;
+    const env = process.env.SWARM_CONVERSATION_ID;
     if (!env)
       throw new Error(
-        "run this inside a cloud session, or name one: cast sync status <session>",
+        "run this inside a cloud session, or name one: swarm sync status <session>",
       );
     return { conversationId: env, label: "this session" };
   }
   if (!ref) {
     // Standing in a laptop copy: its folder names the session.
     const top = gitOut(["rev-parse", "--show-toplevel"]);
-    ref = top?.match(/\.codecast\/worktrees\/sync-([a-z0-9]{7})$/)?.[1];
+    ref = top?.match(
+      /\.(?:swarm|codecast)\/worktrees\/sync-([a-z0-9]{7})$/,
+    )?.[1];
   }
   if (!ref)
     throw new Error(
-      "name the cloud session: cast sync status <session> (its short id, from cast hosts ls)",
+      "name the cloud session: swarm sync status <session> (its short id, from swarm hosts ls)",
     );
   return { conversationId: ref, label: ref.slice(0, 7) };
 }
@@ -141,7 +143,7 @@ export async function runSyncVerb(
     const raw = (e as Error).message ?? String(e);
     if (/Could not find public function/i.test(raw))
       return bad(
-        "this cast and its server disagree about sync; update cast (cast update)",
+        "this swarm and its server disagree about sync; update cast (swarm update)",
       );
     return bad(serverErrorLine(raw));
   }

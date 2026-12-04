@@ -879,21 +879,19 @@ test("the daemon's statusline hook stays home: the settings keep the command, th
     JSON.stringify({
       statusLine: {
         type: "command",
-        command: `${home}/.claude/hooks/codecast-statusline.sh`,
+        command: `${home}/.claude/hooks/swarm-statusline.sh`,
         padding: 0,
       },
     }),
   );
-  write(".claude/hooks/codecast-statusline.sh", "#!/bin/sh\necho status\n");
+  write(".claude/hooks/swarm-statusline.sh", "#!/bin/sh\necho status\n");
   write(".claude/hooks/mine.sh", "#!/bin/sh\n");
   const inv = await collectMirrorFiles({ home, hostHome: "/home/u" });
   expect(inv.entries.map((e) => e.path)).toEqual([
     ".claude/hooks/mine.sh",
     ".claude/settings.json",
   ]);
-  expect(inv.warnings.some((w) => w.includes("codecast-statusline"))).toBe(
-    false,
-  );
+  expect(inv.warnings.some((w) => w.includes("swarm-statusline"))).toBe(false);
   const wire = transformForHost(
     ".claude/settings.json",
     inv.entries.find((e) => e.path === ".claude/settings.json")!.bytes,
@@ -905,7 +903,7 @@ test("the daemon's statusline hook stays home: the settings keep the command, th
         statusLine: { command: string };
       }
     ).statusLine.command,
-  ).toBe("/home/u/.claude/hooks/codecast-statusline.sh");
+  ).toBe("/home/u/.claude/hooks/swarm-statusline.sh");
 });
 
 test("host-owned hooks removed by the settings transform are not required source dependencies", async () => {
@@ -917,7 +915,7 @@ test("host-owned hooks removed by the settings transform are not required source
           {
             hooks: [
               {
-                command: `${home}/.codecast/orchestration/scripts/agent-complete.sh`,
+                command: `${home}/.swarm/orchestration/scripts/agent-complete.sh`,
               },
             ],
           },

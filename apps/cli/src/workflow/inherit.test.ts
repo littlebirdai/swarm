@@ -29,7 +29,7 @@ const BASE = `digraph live {
 }`;
 
 const SHARED = {
-  "/l/live.cast": BASE,
+  "/l/live.swarm": BASE,
   "/l/live/investigate.md": "Find the cause.",
   "/l/live/build.md": "Build the fix.\n@include ../parts/proof.md\nThen stop.",
   "/l/live/review.md": "Review the branch.",
@@ -38,11 +38,11 @@ const SHARED = {
 
 describe("a variant line", () => {
   test("names only its differences: attributes override one by one, base prompts stay the base's", () => {
-    const g = parseWorkflowFile("/l/trial.cast", {
+    const g = parseWorkflowFile("/l/trial.swarm", {
       read: files({
         ...SHARED,
-        "/l/trial.cast": `digraph trial {
-          graph [extends="live.cast", goal="Trial: $task_title"]
+        "/l/trial.swarm": `digraph trial {
+          graph [extends="live.swarm", goal="Trial: $task_title"]
           investigate [max_visits=3]
           review [prompt="@trial/review.md"]
           card [shape=hexagon]
@@ -73,7 +73,7 @@ describe("a variant line", () => {
       "investigate>build",
     );
     expect(
-      graphDiff(parseWorkflowFile("/l/live.cast", { read: files(SHARED) }), g),
+      graphDiff(parseWorkflowFile("/l/live.swarm", { read: files(SHARED) }), g),
     ).toEqual({
       changes: ["investigate", "review"],
       adds: ["card"],
@@ -81,8 +81,8 @@ describe("a variant line", () => {
       routes: ["review"],
     });
     expect(g.sources).toEqual([
-      "/l/trial.cast",
-      "/l/live.cast",
+      "/l/trial.swarm",
+      "/l/live.swarm",
       "/l/live/investigate.md",
       "/l/live/build.md",
       "/l/parts/proof.md",
@@ -91,17 +91,17 @@ describe("a variant line", () => {
   });
 
   test("a shared part comes in where @include stands, and an edit to it reaches every line", () => {
-    const trial = `digraph trial { graph [extends="live.cast"] }`;
-    const before = parseWorkflowFile("/l/trial.cast", {
-      read: files({ ...SHARED, "/l/trial.cast": trial }),
+    const trial = `digraph trial { graph [extends="live.swarm"] }`;
+    const before = parseWorkflowFile("/l/trial.swarm", {
+      read: files({ ...SHARED, "/l/trial.swarm": trial }),
     });
     expect(before.nodes.get("build")!.prompt).toBe(
       "Build the fix.\nProve it with the fewest draws.\nThen stop.",
     );
-    const after = parseWorkflowFile("/l/trial.cast", {
+    const after = parseWorkflowFile("/l/trial.swarm", {
       read: files({
         ...SHARED,
-        "/l/trial.cast": trial,
+        "/l/trial.swarm": trial,
         "/l/parts/proof.md": "Prove it twice.",
       }),
     });
@@ -114,19 +114,19 @@ describe("a variant line", () => {
   test("a variant that changes nothing is its base", () => {
     const read = files({
       ...SHARED,
-      "/l/same.cast": `digraph live { graph [extends="live.cast"] }`,
+      "/l/same.swarm": `digraph live { graph [extends="live.swarm"] }`,
     });
-    expect(graphHash(parseWorkflowFile("/l/same.cast", { read }))).toBe(
-      graphHash(parseWorkflowFile("/l/live.cast", { read })),
+    expect(graphHash(parseWorkflowFile("/l/same.swarm", { read }))).toBe(
+      graphHash(parseWorkflowFile("/l/live.swarm", { read })),
     );
   });
 
   test("bases chain: a variant of a variant", () => {
-    const g = parseWorkflowFile("/l/c.cast", {
+    const g = parseWorkflowFile("/l/c.swarm", {
       read: files({
         ...SHARED,
-        "/l/b.cast": `digraph b { graph [extends="live.cast"] build [max_visits=4] }`,
-        "/l/c.cast": `digraph c { graph [extends="b.cast"] build [timeout=60] }`,
+        "/l/b.swarm": `digraph b { graph [extends="live.swarm"] build [max_visits=4] }`,
+        "/l/c.swarm": `digraph c { graph [extends="b.swarm"] build [timeout=60] }`,
       }),
     });
     expect([
@@ -139,35 +139,35 @@ describe("a variant line", () => {
     const parse =
       (trial: string, more: Record<string, string> = {}) =>
       () =>
-        parseWorkflowFile("/l/trial.cast", {
-          read: files({ ...SHARED, ...more, "/l/trial.cast": trial }),
+        parseWorkflowFile("/l/trial.swarm", {
+          read: files({ ...SHARED, ...more, "/l/trial.swarm": trial }),
         });
     expect(
-      parse(`digraph t { graph [extends="live.cast"] push [removed] }`),
+      parse(`digraph t { graph [extends="live.swarm"] push [removed] }`),
     ).toThrow(
       "review goes to push, which this file removes: write review's edges here",
     );
     expect(
-      parse(`digraph t { graph [extends="live.cast"] watch [removed] }`),
-    ).toThrow("removes watch, which live.cast does not have");
+      parse(`digraph t { graph [extends="live.swarm"] watch [removed] }`),
+    ).toThrow("removes watch, which live.swarm does not have");
     expect(
       parse(
-        `digraph t { graph [extends="live.cast"] push [removed] review -> push }`,
+        `digraph t { graph [extends="live.swarm"] push [removed] review -> push }`,
       ),
     ).toThrow("the edge review -> push uses push, which this file removes");
-    expect(parse(`digraph t { graph [extends="gone.cast"] }`)).toThrow(
-      'extends="gone.cast": no graph at /l/gone.cast',
+    expect(parse(`digraph t { graph [extends="gone.swarm"] }`)).toThrow(
+      'extends="gone.swarm": no graph at /l/gone.swarm',
     );
-    expect(parse(`digraph t { graph [extends="trial.cast"] }`)).toThrow(
+    expect(parse(`digraph t { graph [extends="trial.swarm"] }`)).toThrow(
       "comes back to itself",
     );
     expect(
-      parse(`digraph t { graph [extends="live.cast"] }`, {
+      parse(`digraph t { graph [extends="live.swarm"] }`, {
         "/l/parts/proof.md": "@include proof.md",
       }),
     ).toThrow("@include proof.md comes back to itself");
     expect(
-      parse(`digraph t { graph [extends="live.cast"] }`, {
+      parse(`digraph t { graph [extends="live.swarm"] }`, {
         "/l/live/review.md": "@include ../parts/none.md",
       }),
     ).toThrow("@include ../parts/none.md: no file at /l/parts/none.md");
@@ -177,13 +177,13 @@ describe("a variant line", () => {
 describe("editing a variant's step from the app", () => {
   const disk = {
     ...SHARED,
-    "/l/trial.cast": `digraph trial { graph [extends="live.cast"] review [prompt="@trial/review.md"] }`,
+    "/l/trial.swarm": `digraph trial { graph [extends="live.swarm"] review [prompt="@trial/review.md"] }`,
     "/l/trial/review.md": "Review, then write the card.",
   };
 
   test("an inherited step's text is written in the variant's own file; the base and every flow on it stay", () => {
     const plan = planGraphEdit(
-      "/l/trial.cast",
+      "/l/trial.swarm",
       { node: "investigate", text: "Find the cause, then the producer." },
       { root: "/l", read: files(disk) },
     );
@@ -193,8 +193,8 @@ describe("editing a variant's step from the app", () => {
         content: "Find the cause, then the producer.",
       },
       {
-        file: "/l/trial.cast",
-        content: `digraph trial { graph [extends="live.cast"] review [prompt="@trial/review.md"]\n  investigate [prompt="@trial/investigate.md"]\n}`,
+        file: "/l/trial.swarm",
+        content: `digraph trial { graph [extends="live.swarm"] review [prompt="@trial/review.md"]\n  investigate [prompt="@trial/investigate.md"]\n}`,
       },
     ]);
     expect(plan.target).toBe("/l/trial/investigate.md");
@@ -202,7 +202,7 @@ describe("editing a variant's step from the app", () => {
 
   test("on the base itself, the step's text is written in the base's file", () => {
     const plan = planGraphEdit(
-      "/l/live.cast",
+      "/l/live.swarm",
       { node: "investigate", text: "Find the cause, then the producer." },
       { root: "/l", read: files(disk) },
     );
@@ -216,20 +216,20 @@ describe("editing a variant's step from the app", () => {
 
   test("a segment's station edited on a variant of the shipped quick-change is the variant's line", () => {
     const flows = {
-      "/r/.codecast/flows/quick-change.cast": `digraph quick_change {\n  graph [extends="quick-change"]\n}\n`,
+      "/r/.swarm/flows/quick-change.swarm": `digraph quick_change {\n  graph [extends="quick-change"]\n}\n`,
     };
     const plan = planGraphEdit(
-      "/r/.codecast/flows/quick-change.cast",
+      "/r/.swarm/flows/quick-change.swarm",
       { node: "review__review", text: "Review it hard." },
       { root: "/r", read: files(flows) },
     );
     expect(plan.writes).toEqual([
       {
-        file: "/r/.codecast/flows/quick-change/review__review.md",
+        file: "/r/.swarm/flows/quick-change/review__review.md",
         content: "Review it hard.",
       },
       {
-        file: "/r/.codecast/flows/quick-change.cast",
+        file: "/r/.swarm/flows/quick-change.swarm",
         content: `digraph quick_change {\n  graph [extends="quick-change"]\n  review__review [prompt="@quick-change/review__review.md"]\n}\n`,
       },
     ]);
@@ -238,11 +238,11 @@ describe("editing a variant's step from the app", () => {
   test("a guided step's text is not what it reads, so an edit of it is refused, naming the way", () => {
     const guided = {
       ...disk,
-      "/l/trial.cast": `digraph trial { graph [extends="live.cast"] build [guide="And test it."] }`,
+      "/l/trial.swarm": `digraph trial { graph [extends="live.swarm"] build [guide="And test it."] }`,
     };
     expect(() =>
       planGraphEdit(
-        "/l/trial.cast",
+        "/l/trial.swarm",
         { node: "build", text: "Build it." },
         { root: "/l", read: files(guided) },
       ),
@@ -253,7 +253,7 @@ describe("editing a variant's step from the app", () => {
 
   test("the variant's own step is written in the variant's file", () => {
     const plan = planGraphEdit(
-      "/l/trial.cast",
+      "/l/trial.swarm",
       { node: "review", text: "Review it." },
       { root: "/l", read: files(disk) },
     );
@@ -265,7 +265,7 @@ describe("editing a variant's step from the app", () => {
   test("a step built from shared parts is refused whole, naming the parts to edit", () => {
     expect(() =>
       planGraphEdit(
-        "/l/live.cast",
+        "/l/live.swarm",
         { node: "build", text: "Build it." },
         { root: "/l", read: files(disk) },
       ),
@@ -279,19 +279,19 @@ describe("editing a variant's step from the app", () => {
 // person would write by hand, so the graph it builds hashes the same.
 describe("variant edits: after=, before=, skip, when=, guide=", () => {
   const read = (variant: string, more: Record<string, string> = {}) =>
-    files({ ...SHARED, ...more, "/l/v.cast": variant });
+    files({ ...SHARED, ...more, "/l/v.swarm": variant });
   const parse = (variant: string, more: Record<string, string> = {}) =>
-    parseWorkflowFile("/l/v.cast", { read: read(variant, more) });
+    parseWorkflowFile("/l/v.swarm", { read: read(variant, more) });
   const hand = (src: string) =>
-    parseWorkflowFile("/l/hand.cast", {
-      read: files({ ...SHARED, "/l/hand.cast": src }),
+    parseWorkflowFile("/l/hand.swarm", {
+      read: files({ ...SHARED, "/l/hand.swarm": src }),
     });
   const liveAs = (name: string, edit: (s: string) => string) =>
     edit(BASE.replace("digraph live", `digraph ${name}`));
 
   test("after= takes the anchor's passing route and hashes as the same graph written out", () => {
     const g = parse(
-      `digraph v { graph [extends="live.cast"] lint [after="build", shape=parallelogram, script="bun lint"] }`,
+      `digraph v { graph [extends="live.swarm"] lint [after="build", shape=parallelogram, script="bun lint"] }`,
     );
     expect(validateWorkflow(g)).toEqual([]);
     const written = hand(
@@ -326,7 +326,7 @@ describe("variant edits: after=, before=, skip, when=, guide=", () => {
 
   test("a failed inserted station goes the way its anchor goes back; fix= overrides it", () => {
     const g = parse(
-      `digraph v { graph [extends="live.cast"] lint [after="review", shape=parallelogram, script="bun lint"] }`,
+      `digraph v { graph [extends="live.swarm"] lint [after="review", shape=parallelogram, script="bun lint"] }`,
     );
     // review passes to push (outcome = success) and goes back to build otherwise: lint fails back to build too.
     expect(g.edges.filter((e) => e.from === "lint")).toEqual([
@@ -339,7 +339,7 @@ describe("variant edits: after=, before=, skip, when=, guide=", () => {
       },
     ]);
     const f = parse(
-      `digraph v { graph [extends="live.cast"] lint [after="review", fix="investigate", shape=parallelogram, script="bun lint"] }`,
+      `digraph v { graph [extends="live.swarm"] lint [after="review", fix="investigate", shape=parallelogram, script="bun lint"] }`,
     );
     expect(f.edges.filter((e) => e.from === "lint")).toEqual([
       { from: "lint", to: "push", condition: "outcome = success" },
@@ -351,7 +351,7 @@ describe("variant edits: after=, before=, skip, when=, guide=", () => {
       },
     ]);
     const none = parse(
-      `digraph v { graph [extends="live.cast"] lint [after="investigate", shape=parallelogram, script="bun lint"] }`,
+      `digraph v { graph [extends="live.swarm"] lint [after="investigate", shape=parallelogram, script="bun lint"] }`,
     );
     expect(none.edges.filter((e) => e.from === "lint")).toEqual([
       { from: "lint", to: "build", condition: "outcome = success" },
@@ -367,7 +367,7 @@ describe("variant edits: after=, before=, skip, when=, guide=", () => {
   });
 
   test("two stations after the same one run in the order written; before= takes the edges into its anchor", () => {
-    const g = parse(`digraph v { graph [extends="live.cast"]
+    const g = parse(`digraph v { graph [extends="live.swarm"]
       a [after="build", shape=parallelogram, script="a"]
       b [after="build", shape=parallelogram, script="b"]
       c [before="push", shape=parallelogram, script="c"] }`);
@@ -388,7 +388,7 @@ describe("variant edits: after=, before=, skip, when=, guide=", () => {
 
   test("skip joins a station's neighbours and drops what nothing reaches after it", () => {
     const g = parse(
-      `digraph v { graph [extends="live.cast"] investigate [skip=true] }`,
+      `digraph v { graph [extends="live.swarm"] investigate [skip=true] }`,
     );
     expect(validateWorkflow(g)).toEqual([]);
     const written = hand(
@@ -404,7 +404,7 @@ describe("variant edits: after=, before=, skip, when=, guide=", () => {
 
   test("when= runs a station only when the change touches its paths, and goes past it otherwise", () => {
     const g = parse(
-      `digraph v { graph [extends="live.cast", takes="task,branch"] lint [after="build", when="web/**, docs/", shape=parallelogram, script="bun lint"] }`,
+      `digraph v { graph [extends="live.swarm", takes="task,branch"] lint [after="build", when="web/**, docs/", shape=parallelogram, script="bun lint"] }`,
     );
     expect(validateWorkflow(g)).toEqual([]);
     const t = 'change_files touches \\"web/**, docs/\\"';
@@ -436,16 +436,16 @@ describe("variant edits: after=, before=, skip, when=, guide=", () => {
 
   test("guide= adds to the inherited prompt, so the base keeps improving underneath", () => {
     const g = parse(
-      `digraph v { graph [extends="live.cast"] review [guide="@v/review.md"] }`,
+      `digraph v { graph [extends="live.swarm"] review [guide="@v/review.md"] }`,
       { "/l/v/review.md": "Also check the migrations.\n" },
     );
     expect(g.nodes.get("review")!.prompt).toBe(
       "Review the branch.\n\nAlso check the migrations.",
     );
     expect(g.sources).toContain("/l/v/review.md");
-    const better = parseWorkflowFile("/l/v.cast", {
+    const better = parseWorkflowFile("/l/v.swarm", {
       read: read(
-        `digraph v { graph [extends="live.cast"] review [guide="Also X."] }`,
+        `digraph v { graph [extends="live.swarm"] review [guide="Also X."] }`,
         { "/l/live/review.md": "Review the branch twice." },
       ),
     });
@@ -455,13 +455,13 @@ describe("variant edits: after=, before=, skip, when=, guide=", () => {
     expect(
       graphHash(
         parse(
-          `digraph v { graph [extends="live.cast"] review [guide="Also X."] }`,
+          `digraph v { graph [extends="live.swarm"] review [guide="Also X."] }`,
         ),
       ),
     ).toBe(
       graphHash(
         parse(
-          `digraph v { graph [extends="live.cast"] review [prompt="Review the branch.\\n\\nAlso X."] }`,
+          `digraph v { graph [extends="live.swarm"] review [prompt="Review the branch.\\n\\nAlso X."] }`,
         ),
       ),
     );
@@ -469,7 +469,7 @@ describe("variant edits: after=, before=, skip, when=, guide=", () => {
 
   test("a wrong edit is refused with the station, what is wrong and what to write", () => {
     const bad = (variant: string) => () =>
-      parse(`digraph v { graph [extends="live.cast"] ${variant} }`);
+      parse(`digraph v { graph [extends="live.swarm"] ${variant} }`);
     expect(bad(`lint [after="chek"]`)).toThrow(
       'lint [after="chek"]: live has no station chek; its stations: investigate, build, review, push',
     );
@@ -495,7 +495,7 @@ describe("variant edits: after=, before=, skip, when=, guide=", () => {
       "push [guide=...] adds to a prompt, and push has none; write prompt= instead",
     );
     expect(() =>
-      parseWorkflowFile("/l/v.cast", {
+      parseWorkflowFile("/l/v.swarm", {
         read: read(`digraph v { lint [after="build"] }`),
       }),
     ).toThrow(
@@ -505,13 +505,13 @@ describe("variant edits: after=, before=, skip, when=, guide=", () => {
 
   test("a skip that leaves a station naming a pruned one fails validation, naming both", () => {
     const g = parse(
-      `digraph v { graph [extends="live.cast"] investigate [skip=true] build [retry_target="investigate"] }`,
+      `digraph v { graph [extends="live.swarm"] investigate [skip=true] build [retry_target="investigate"] }`,
     );
     expect(validateWorkflow(g)).toEqual([
       'build [retry_target="investigate"] names investigate, and this flow skips investigate: point retry_target at a station that stays, or stop skipping investigate',
     ]);
     const r = parse(
-      `digraph v { graph [extends="live.cast"] investigate [skip=true] build [prompt="Fix what $investigate.output found"] }`,
+      `digraph v { graph [extends="live.swarm"] investigate [skip=true] build [prompt="Fix what $investigate.output found"] }`,
     );
     expect(validateWorkflow(r)).toEqual([
       "build's prompt reads $investigate, and this flow skips investigate: change build's prompt, or stop skipping investigate",
@@ -521,12 +521,12 @@ describe("variant edits: after=, before=, skip, when=, guide=", () => {
 
 // The shipped `change` (templates/change.cast) with the four edits a project makes most.
 describe("variant edits on the shipped change flow", () => {
-  const ROOT = "/r/.codecast/flows";
+  const ROOT = "/r/.swarm/flows";
   const variantOf = (body: string, more: Record<string, string> = {}) =>
-    parseWorkflowFile(`${ROOT}/change.cast`, {
+    parseWorkflowFile(`${ROOT}/change.swarm`, {
       read: files({
         ...more,
-        [`${ROOT}/change.cast`]: `digraph change {\n  graph [extends="change"]\n${body}\n}`,
+        [`${ROOT}/change.swarm`]: `digraph change {\n  graph [extends="change"]\n${body}\n}`,
       }),
     });
   const shipped = BUILTIN_WORKFLOW_TEMPLATES.change;
@@ -537,7 +537,7 @@ describe("variant edits on the shipped change flow", () => {
     return s.replace(from, to);
   };
 
-  test("a repo change.cast that extends change reads the shipped flow, and an empty one is it", () => {
+  test("a repo change.swarm that extends change reads the shipped flow, and an empty one is it", () => {
     expect(graphHash(variantOf(""))).toBe(
       graphHash(parseWorkflowSource(shipped)),
     );
@@ -643,11 +643,11 @@ describe("variant edits on the shipped change flow", () => {
 
 // A shipped flow that keeps its stations in segments (quick-change: check and review), for edits to a segment's station.
 describe("variant edits on the shipped quick-change flow", () => {
-  const ROOT = "/r/.codecast/flows";
+  const ROOT = "/r/.swarm/flows";
   const variantOf = (body: string) =>
-    parseWorkflowFile(`${ROOT}/quick-change.cast`, {
+    parseWorkflowFile(`${ROOT}/quick-change.swarm`, {
       read: files({
-        [`${ROOT}/quick-change.cast`]: `digraph quick_change {\n  graph [extends="quick-change"]\n${body}\n}`,
+        [`${ROOT}/quick-change.swarm`]: `digraph quick_change {\n  graph [extends="quick-change"]\n${body}\n}`,
       }),
     });
 
@@ -672,13 +672,13 @@ describe("variant edits on the shipped quick-change flow", () => {
 // A gate's answerer must still run: gating or skipping the station a person's question goes to is refused.
 describe("a gate's answerer", () => {
   const read = files({
-    "/l/gated.cast": `digraph gated {\n  graph [takes="task,branch"]\n  start [shape=Mdiamond]\n  review [prompt="Review it."]\n  decide [shape=hexagon, answerer="review", prompt="Ship?"]\n  exit [shape=Msquare]\n  start -> review -> decide\n  decide -> exit [label="[S] Ship"]\n}`,
+    "/l/gated.swarm": `digraph gated {\n  graph [takes="task,branch"]\n  start [shape=Mdiamond]\n  review [prompt="Review it."]\n  decide [shape=hexagon, answerer="review", prompt="Ship?"]\n  exit [shape=Msquare]\n  start -> review -> decide\n  decide -> exit [label="[S] Ship"]\n}`,
   });
   const variantOf = (body: string) =>
-    parseWorkflowFile("/l/v.cast", {
+    parseWorkflowFile("/l/v.swarm", {
       read: (p: string) =>
-        p === "/l/v.cast"
-          ? `digraph v {\n  graph [extends="gated.cast"]\n${body}\n}`
+        p === "/l/v.swarm"
+          ? `digraph v {\n  graph [extends="gated.swarm"]\n${body}\n}`
           : read(p),
     });
 
@@ -708,10 +708,10 @@ function withStationPrompt(
   return g;
 }
 
-test("a repo change.cast read from its text and directory alone still extends the shipped change, once", () => {
+test("a repo change.swarm read from its text and directory alone still extends the shipped change, once", () => {
   const src = `digraph change {\n  graph [extends="change"]\n  lint [after="pr", shape=parallelogram, script="true"]\n}`;
-  const g = parseWorkflowSource(src, "/r/.codecast/flows", {
-    read: files({ "/r/.codecast/flows/change.cast": src }),
+  const g = parseWorkflowSource(src, "/r/.swarm/flows", {
+    read: files({ "/r/.swarm/flows/change.swarm": src }),
   });
   expect(validateWorkflow(g)).toEqual([]);
   expect(g.nodes.has("lint")).toBe(true);
@@ -719,20 +719,20 @@ test("a repo change.cast read from its text and directory alone still extends th
 
 test("a variant that skips a station its base guided drops the guidance with it", () => {
   const read = files({
-    "/r/.codecast/flows/team.cast": `digraph team {\n  graph [extends="change"]\n  decide [guide="Ask about X."]\n}`,
-    "/r/.codecast/flows/mine.cast": `digraph mine {\n  graph [extends="team.cast"]\n  decide [skip=true]\n}`,
+    "/r/.swarm/flows/team.swarm": `digraph team {\n  graph [extends="change"]\n  decide [guide="Ask about X."]\n}`,
+    "/r/.swarm/flows/mine.swarm": `digraph mine {\n  graph [extends="team.swarm"]\n  decide [skip=true]\n}`,
   });
-  const g = parseWorkflowFile("/r/.codecast/flows/mine.cast", { read });
+  const g = parseWorkflowFile("/r/.swarm/flows/mine.swarm", { read });
   expect(validateWorkflow(g)).toEqual([]);
   expect(g.nodes.has("decide__decide")).toBe(false);
 });
 
 test("a variant of a variant keeps what the middle file gated and skipped; its edits are its own", () => {
   const read = files({
-    "/r/.codecast/flows/house.cast": `digraph house {\n  graph [extends="change"]\n  e2e [after="pr", label="E2E", when="docs/", shape=parallelogram, script="bun run e2e"]\n  decide [skip=true]\n}`,
-    "/r/.codecast/flows/outer.cast": `digraph outer {\n  graph [extends="house.cast"]\n  e2e [script="bun run e2e --ci"]\n}`,
+    "/r/.swarm/flows/house.swarm": `digraph house {\n  graph [extends="change"]\n  e2e [after="pr", label="E2E", when="docs/", shape=parallelogram, script="bun run e2e"]\n  decide [skip=true]\n}`,
+    "/r/.swarm/flows/outer.swarm": `digraph outer {\n  graph [extends="house.swarm"]\n  e2e [script="bun run e2e --ci"]\n}`,
   });
-  const g = parseWorkflowFile("/r/.codecast/flows/outer.cast", { read });
+  const g = parseWorkflowFile("/r/.swarm/flows/outer.swarm", { read });
   expect(validateWorkflow(g)).toEqual([]);
   expect(g.gated).toEqual({ e2e: ["docs/"] });
   expect(g.pruned).toEqual(["decide", "dropped"]);

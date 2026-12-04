@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * What one `cast computer` process costs around the helper's own work.
+ * What one `swarm computer` process costs around the helper's own work.
  *
  *   bun scripts/computer-startup-bench.ts run --cli base='bun /path/a/src/main.ts' --cli new='bun src/main.ts' \
  *       [--runs 15] [--app com.apple.finder] --out /tmp/cc-startup/x.json

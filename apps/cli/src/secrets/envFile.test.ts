@@ -104,8 +104,8 @@ describe("resolving", () => {
       meta("gcp-sa", "signin"),
     ]);
     expect(lines).toEqual([
-      "USER: github-bot (sec-10) is requested and has no value yet. Fill it on the Vault page or with cast vault fill github-bot",
-      "PASS: github-bot (sec-10) is requested and has no value yet. Fill it on the Vault page or with cast vault fill github-bot",
+      "USER: github-bot (sec-10) is requested and has no value yet. Fill it on the Vault page or with swarm vault fill github-bot",
+      "PASS: github-bot (sec-10) is requested and has no value yet. Fill it on the Vault page or with swarm vault fill github-bot",
       "SA: gcp-sa is a signin, which fills no env var",
       "SA_JSON: gcp-sa is a signin, which fills no env var",
     ]);
@@ -117,7 +117,7 @@ describe("resolving", () => {
       "K: stripe-test is a key, which has no password. Use vault://stripe-test/value",
     ]);
     expect(unresolvedRefs(entries, [])[0]).toBe(
-      'KEY: no secret stripe-test in your Vault. Ask for it: cast vault request stripe-test --env KEY --why "<task>"',
+      'KEY: no secret stripe-test in your Vault. Ask for it: swarm vault request stripe-test --env KEY --why "<task>"',
     );
   });
 
@@ -183,7 +183,7 @@ describe("resolving", () => {
       new Map([["sec-3", "/p"]]),
     );
     expect(noPassword.problems).toEqual([
-      "PASS: github-bot is a login with no password: store one with cast vault rotate github-bot",
+      "PASS: github-bot is a login with no password: store one with swarm vault rotate github-bot",
     ]);
   });
 });

@@ -3,7 +3,7 @@
  * mounted on the host at the same path and read and edited there in place.
  * Nothing is copied: every read on the host is a request to this laptop, every
  * write lands in the laptop's own file, so there is one copy and nothing to
- * reconcile (the opposite trade from `cast sync`, which keeps two). The cost is
+ * reconcile (the opposite trade from `swarm sync`, which keeps two). The cost is
  * that the folder is there only while the laptop is awake and connected.
  *
  * One reach is one held ssh connection (cloud/heldConnection.ts) carrying
@@ -34,7 +34,7 @@ import * as path from "node:path";
 import type { CloudHost } from "../browser/cloudHost.js";
 import { isMacHost } from "../hosts/providers/registry.js";
 import { shq, type RemoteHost } from "../remote/session-move.js";
-import { codecastPath } from "../codecastDir.js";
+import { codecastPath } from "../swarmDir.js";
 import { heldSshArgs } from "./agentBridge.js";
 import { credentialStoreFor } from "./mirror/discovery.js";
 
@@ -84,16 +84,16 @@ export function reachRefusal(
   mountpoint: string,
 ): string | null {
   if (code === REACH_NO_SSHFS_EXIT)
-    return `the host has no sshfs — run cast hosts provision ${hostId}`;
+    return `the host has no sshfs — run swarm hosts provision ${hostId}`;
   if (code === REACH_NO_MOUNTPOINT_EXIT)
     return `the host cannot create or write ${mountpoint} (no passwordless sudo?)`;
   if (code === REACH_OCCUPIED_EXIT)
-    return `${mountpoint} already holds files on the host; move them away there, then cast hosts reach ${hostId} ${mountpoint} again`;
+    return `${mountpoint} already holds files on the host; move them away there, then swarm hosts reach ${hostId} ${mountpoint} again`;
   return null;
 }
 
 /**
- * Why `cast hosts reach` must refuse this host, or null. A reach holds an ssh
+ * Why `swarm hosts reach` must refuse this host, or null. A reach holds an ssh
  * connection for as long as it is on, so a watchdog that counts it would keep
  * the box awake and billing forever.
  */
@@ -102,7 +102,7 @@ export function reachHostRefusal(host: CloudHost): string | null {
   // has FUSE-T and sshfs is answered by the host itself (REACH_NO_SSHFS_EXIT).
   if (isMacHost(host)) return null;
   if ((host.watchdogVersion ?? 0) < REACH_MIN_WATCHDOG)
-    return `run \`cast hosts provision ${host.id}\` first: it installs sshfs and an idle watchdog that ignores the reach's own connection (its watchdog is version ${host.watchdogVersion ?? 1}, reach needs ${REACH_MIN_WATCHDOG})`;
+    return `run \`swarm hosts provision ${host.id}\` first: it installs sshfs and an idle watchdog that ignores the reach's own connection (its watchdog is version ${host.watchdogVersion ?? 1}, reach needs ${REACH_MIN_WATCHDOG})`;
   return null;
 }
 
@@ -281,7 +281,7 @@ export function reachLaptopArgs(
 }
 
 // ---------------------------------------------------------------------------
-// Live state, written by the daemon and read by `cast hosts reach`.
+// Live state, written by the daemon and read by `swarm hosts reach`.
 // ---------------------------------------------------------------------------
 
 export type ReachState =
@@ -324,7 +324,7 @@ export function writeReachStatus(
   fs.renameSync(tmp, p);
 }
 
-/** One line per reached folder for `cast hosts reach` and `cast hosts ls`. */
+/** One line per reached folder for `swarm hosts reach` and `swarm hosts ls`. */
 export function reachLine(
   folder: ReachFolder,
   entry: ReachStatusEntry | undefined,

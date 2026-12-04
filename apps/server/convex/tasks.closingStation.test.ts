@@ -48,7 +48,7 @@ const nodes = [
     label: "Watch",
     shape: "parallelogram",
     type: "script",
-    script: "cast task update",
+    script: "swarm task update",
   },
   {
     id: "closed_at_build",

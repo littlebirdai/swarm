@@ -26,10 +26,10 @@ const profile = {
 };
 
 describe("resolveShipPlan", () => {
-  test("no profile: the cast-ship flow opens a PR and never merges from a task", () => {
+  test("no profile: the swarm-ship flow opens a PR and never merges from a task", () => {
     const plan = resolveShipPlan(base);
     expect(plan.procedure).toBe("cast_ship");
-    expect(plan.checks).toEqual(["cast ws check"]);
+    expect(plan.checks).toEqual(["swarm ws check"]);
     expect(plan.pr).toEqual({ action: "open" });
     expect(plan.merge.will).toBe(false);
     expect(plan.blocked).toBeNull();
@@ -178,11 +178,11 @@ describe("resolveShipPlan", () => {
     expect(plan.merge.why).toContain(
       "The role that owns this flow, @release, holds a merge grant (1 of 3 merges today)",
     );
-    expect(plan.steps.join(" ")).toContain("cast line merge");
+    expect(plan.steps.join(" ")).toContain("swarm line merge");
     expect(shipBrief(plan, base)).toContain(
-      "cast line merge --run r1 --branch fix-login --into main --task ct-42",
+      "swarm line merge --run r1 --branch fix-login --into main --task ct-42",
     );
-    // The station's own cast ship run, after the card is answered, merges the same way.
+    // The station's own swarm ship run, after the card is answered, merges the same way.
     expect(resolveShipPlan({ ...base, line: granted }).merge.via).toBe("role");
     // A switch that is on but out of allowance, or off, does not merge.
     const spent = resolveShipPlan({
@@ -236,7 +236,7 @@ describe("shipBrief", () => {
     expect(brief).toContain(
       "never take anything from the shared checkout's uncommitted edits",
     );
-    expect(brief).not.toContain("cast diff");
+    expect(brief).not.toContain("swarm diff");
   });
 
   test("names the branch, the task, the checks and whether to merge", () => {

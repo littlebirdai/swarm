@@ -15,7 +15,7 @@ import { explainPopOut, popOutWindow } from "./popOut";
 export async function popOutApp(app: DesktopApp, path?: string): Promise<void> {
   if (hasAppWindow(app) && raiseDesktopApp(app)) return;
   const route = path ?? DESKTOP_APPS[app].home;
-  const popup = { name: `codecast-${app}`, width: 1100, height: 760 };
+  const popup = { name: `swarm-${app}`, width: 1100, height: 760 };
   const shellOpen = bridge("openAppWindow")
     ? async () => {
         await openDesktopApp(app, route);

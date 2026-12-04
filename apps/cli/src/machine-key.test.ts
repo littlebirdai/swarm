@@ -15,10 +15,10 @@ const HW_B = () => "BBBBBBBB-5555-6666-7777-888888888888";
 const HW_NONE = () => "";
 
 function tmpDir(): string {
-  return fs.mkdtempSync(path.join(os.tmpdir(), "codecast-mk-"));
+  return fs.mkdtempSync(path.join(os.tmpdir(), "swarm-mk-"));
 }
 
-/** Simulate Migration Assistant: copy the whole ~/.codecast identity onto new hardware. */
+/** Simulate Migration Assistant: copy the whole ~/.swarm identity onto new hardware. */
 function cloneDir(src: string): string {
   const dst = tmpDir();
   for (const f of fs.readdirSync(src)) {

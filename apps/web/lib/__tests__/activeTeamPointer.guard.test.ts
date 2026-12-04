@@ -5,7 +5,7 @@ import { join, relative } from "node:path";
 
 // The active team lives in two places ON PURPOSE:
 //   • `users.active_team_id` — the CANONICAL pointer. The CLI and mobile read
-//     it, so it decides where `cast chat new` puts a channel.
+//     it, so it decides where `swarm chat new` puts a channel.
 //   • `clientState.ui.active_team_id` — a local MIRROR, so the web UI can
 //     re-scope in the same tick instead of awaiting a round trip.
 //

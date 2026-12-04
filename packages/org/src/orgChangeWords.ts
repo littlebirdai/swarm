@@ -1112,7 +1112,7 @@ type Unit = { text: string; key: string };
 
 /** A line as sentences, each keeping the whitespace that followed it. A stop
  *  splits only before a capital, a quote or a bracket, and never after a lone
- *  digit run or a known abbreviation, so "v2.1", "codecast.sh" and "e.g. the" stay whole. */
+ *  digit run or a known abbreviation, so "v2.1", "swarm.littlebird.ai" and "e.g. the" stay whole. */
 function sentences(line: string): string[] {
   const out: string[] = [];
   let start = 0;

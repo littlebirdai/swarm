@@ -19,7 +19,7 @@ export type ViewNavSource =
   | "adopt" // machine picking a view because there is none (boot-only)
   | "rekey" // same logical conversation under a new id (stub→server, ghost→twin)
   | "undo" // user-invoked undo restoring a snapshot
-  | "deeplink" // codecast:// arrival (manual link or policy-cleared handoff)
+  | "deeplink" // swarm:// arrival (manual link or policy-cleared handoff)
   | "follow" // mirroring a teammate's view: the person opted in (hooks/useFollowMode)
   | "sync"; // server-driven (must never move the view directly — toast instead)
 

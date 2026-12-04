@@ -39,7 +39,7 @@ SCRIPT="$MIRROR/vendor-platform.sh"
 
 # A vendor run also refreshes, in place, bun's copies of the mirrored packages:
 # bun materializes file: deps as COPIES under node_modules/.bun and keeps serving
-# the copy after the mirror changes, which every `cast` command and eval rep
+# the copy after the mirror changes, which every `swarm` command and eval rep
 # would otherwise import. --copies names them for the shared script.
 shared() {
   bash "$SCRIPT" --mirror "$MIRROR" --root "$ROOT" \

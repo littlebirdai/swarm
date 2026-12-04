@@ -50,7 +50,7 @@ export function hostResolver(
     }
     if (!cloud) {
       throw new Error(
-        `this machine has no registered cloud host for device ${deviceId.slice(0, 8)} (cast hosts ls); only the machine that provisioned the host can move sessions to or from it`,
+        `this machine has no registered cloud host for device ${deviceId.slice(0, 8)} (swarm hosts ls); only the machine that provisioned the host can move sessions to or from it`,
       );
     }
     const up = await ensureUp(cloud, (m) => log(`  ${cloud!.id}: ${m}`));
@@ -58,7 +58,7 @@ export function hostResolver(
     const learned = await learnHostDeviceId(up, host);
     if (learned && learned !== deviceId) {
       throw new Error(
-        `host ${up.id} reports device ${learned.slice(0, 8)}, not ${deviceId.slice(0, 8)} — the registry is stale (cast hosts ls)`,
+        `host ${up.id} reports device ${learned.slice(0, 8)}, not ${deviceId.slice(0, 8)} — the registry is stale (swarm hosts ls)`,
       );
     }
     const entry = { cloud: up, host };

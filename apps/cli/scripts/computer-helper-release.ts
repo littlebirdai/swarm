@@ -1,7 +1,7 @@
 /**
- * The release half of the `cast computer` helper (ct-49524).
+ * The release half of the `swarm computer` helper (ct-49524).
  *
- * The helper is a signed `codecast computer.app` bundle that rides inside the
+ * The helper is a signed `swarm computer.app` bundle that rides inside the
  * darwin CLI binaries as a tar, embedded by `build-with-native.ts` as a bundled
  * file asset. Two facts about it have to be true of a release and neither is
  * visible in the working tree:
@@ -50,11 +50,11 @@ const EMBEDDED_MARKER = `${COMPUTER_HELPER_BUNDLE_NAME}.app/Contents/MacOS/`;
 
 const HELPER_TAR_NAME = "computer-helper.tar";
 const HELPER_JSON_NAME = "computer-helper.json";
-const DARWIN_ARTIFACTS = ["codecast-darwin-arm64", "codecast-darwin-x64"];
+const DARWIN_ARTIFACTS = ["swarm-darwin-arm64", "swarm-darwin-x64"];
 const OTHER_ARTIFACTS = [
-  "codecast-linux-arm64",
-  "codecast-linux-x64",
-  "codecast-windows-x64.exe",
+  "swarm-linux-arm64",
+  "swarm-linux-x64",
+  "swarm-windows-x64.exe",
 ];
 
 export function sha256File(file: string): string {
@@ -86,7 +86,7 @@ export function buildHelperPayload(output: string): {
     const size = buildComputerHelper({ stage, output });
     if (size === 0)
       throw new Error(
-        "swift is not on PATH, so this build would ship a macOS CLI with no cast computer helper. Install the Xcode command line tools, or set CODECAST_SKIP_COMPUTER_HELPER=1 to ship without it.",
+        "swift is not on PATH, so this build would ship a macOS CLI with no swarm computer helper. Install the Xcode command line tools, or set SWARM_SKIP_COMPUTER_HELPER=1 to ship without it.",
       );
     return { sha256: sha256File(output), size };
   } finally {
@@ -102,7 +102,7 @@ export interface HelperIdentityExpectations {
   /** `CFBundleShortVersionString`, which tracks the CLI version. */
   version?: string;
   /**
-   * Accept an ad-hoc signature. Only for a CODECAST_SKIP_SIGN=1 build, which
+   * Accept an ad-hoc signature. Only for a SWARM_SKIP_SIGN=1 build, which
    * ships a helper whose TCC grant resets on every rebuild — fine for a local
    * build, never for a release, so the flag has to be asked for.
    */
@@ -206,7 +206,7 @@ export function embeddedHelperSha256(binary: string): string | null {
   const result = spawnSync(binary, ["_computer-helper-tar"], {
     encoding: "utf8",
     timeout: 120_000,
-    env: { ...process.env, CODECAST_NO_AUTO_UPDATE: "1" },
+    env: { ...process.env, SWARM_NO_AUTO_UPDATE: "1" },
   });
   if (result.error) throw result.error;
   if (result.status !== 0)
@@ -227,16 +227,16 @@ export function embeddedHelperSha256(binary: string): string | null {
  *
  * `bun build --compile --splitting` keeps every `await import()` in its own
  * chunk; without `--splitting` bun concatenates them all into the entry module
- * and the binary parses the whole CLI to print `cast --help`. Measured on bun
+ * and the binary parses the whole CLI to print `swarm --help`. Measured on bun
  * 1.4.4, darwin-arm64, on the release shape at 4f2367cc5: 3,211 bytes split
- * against 5,679,974 unsplit, and `cast --help` 151 -> 76 ms CPU (median of 11,
+ * against 5,679,974 unsplit, and `swarm --help` 151 -> 76 ms CPU (median of 11,
  * user+sys, on identically ad-hoc signed artifacts).
  */
 export function bootBytes(binary: string): number {
   const result = spawnSync(binary, ["_boot-bytes"], {
     encoding: "utf8",
     timeout: 120_000,
-    env: { ...process.env, CODECAST_NO_AUTO_UPDATE: "1" },
+    env: { ...process.env, SWARM_NO_AUTO_UPDATE: "1" },
   });
   if (result.error) throw result.error;
   if (result.status !== 0)
@@ -291,14 +291,14 @@ export function verifyRelease(
   for (const artifact of DARWIN_ARTIFACTS) {
     const binary = path.join(binariesDir, artifact);
     if (!carriesHelper(binary))
-      throw new Error(`${artifact} does not carry the cast computer helper`);
+      throw new Error(`${artifact} does not carry the swarm computer helper`);
     artifacts[artifact] = sha256;
   }
   for (const artifact of OTHER_ARTIFACTS) {
     const binary = path.join(binariesDir, artifact);
     if (carriesHelper(binary))
       throw new Error(
-        `${artifact} carries the macOS cast computer helper; only darwin builds may embed it`,
+        `${artifact} carries the macOS swarm computer helper; only darwin builds may embed it`,
       );
     artifacts[artifact] = null;
   }
@@ -307,7 +307,7 @@ export function verifyRelease(
   // the CLI can still READ them after `bun build --compile`. Just the artifact
   // whose architecture this runner can execute — the other darwin binary is the
   // same bun build of the same payload.
-  const native = `codecast-darwin-${process.arch === "x64" ? "x64" : "arm64"}`;
+  const native = `swarm-darwin-${process.arch === "x64" ? "x64" : "arm64"}`;
   const reported = embeddedHelperSha256(path.join(binariesDir, native));
   if (reported !== sha256)
     throw new Error(
@@ -346,14 +346,14 @@ if (import.meta.main) {
     if (!target)
       throw new Error("usage: computer-helper-release.ts build <output.tar>");
     const { sha256, size } = buildHelperPayload(target);
-    console.log(`cast computer helper: ${size} bytes, sha256 ${sha256}`);
+    console.log(`swarm computer helper: ${size} bytes, sha256 ${sha256}`);
   } else if (command === "boot") {
     // The split half of `verify`, on its own, for a build that ships no helper
-    // (CODECAST_SKIP_COMPUTER_HELPER=1, or a Mac without swift). The ceiling is
+    // (SWARM_SKIP_COMPUTER_HELPER=1, or a Mac without swift). The ceiling is
     // the point of the check, so it must not depend on the helper being there.
     if (!target)
       throw new Error("usage: computer-helper-release.ts boot <binaries-dir>");
-    const native = `codecast-darwin-${process.arch === "x64" ? "x64" : "arm64"}`;
+    const native = `swarm-darwin-${process.arch === "x64" ? "x64" : "arm64"}`;
     const parsed = bootBytes(path.join(target, native));
     if (parsed > BOOT_BYTES_CEILING)
       throw new Error(
@@ -374,7 +374,7 @@ if (import.meta.main) {
       allowAdhoc: rest.includes("--allow-adhoc"),
     });
     console.log(
-      `cast computer helper ${record.version}: sha256 ${record.sha256}, ${record.authority}`,
+      `swarm computer helper ${record.version}: sha256 ${record.sha256}, ${record.authority}`,
     );
     console.log(
       `compiled boot: ${record.bootBytes} bytes parsed before the verb is picked`,

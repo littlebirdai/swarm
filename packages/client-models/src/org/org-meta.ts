@@ -291,7 +291,7 @@ export function kindDescription(kind: string | undefined): string {
 
 /** The one line a change reads as to a person (org-staffing.md S17). The
  *  writer is the shared contract's, so the pane, the chart's chips, the org
- *  log and `cast org log` say a change the same way (S21). */
+ *  log and `swarm org log` say a change the same way (S21). */
 export { changeLine } from "@swarm/org/orgProposal";
 /** The words for limits and cadences are the shared contract's, so a derived
  *  ask (server or page) and a row line say them the same way. */

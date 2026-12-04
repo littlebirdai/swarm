@@ -7,9 +7,9 @@ import { refreshUsageSnapshots } from "./ccUsagePoll.js";
 import {
   isolateCodecastDir,
   type IsolatedCodecastDir,
-} from "./test-helpers/codecastDir.js";
+} from "./test-helpers/swarmDir.js";
 
-describe("refreshUsageSnapshots backoff (isolated CODECAST_DIR, injected fetch)", () => {
+describe("refreshUsageSnapshots backoff (isolated SWARM_DIR, injected fetch)", () => {
   const NOW = 1_781_000_000_000;
   const DAY = 24 * 60 * 60 * 1000;
   let home: string;

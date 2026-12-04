@@ -23,7 +23,7 @@ import {
 import { readSessionMoment, SESSION_LINE_FORMS } from "../../adapters/moment";
 import { gate, type SurfaceImpl } from "../../surface";
 
-// The `cast handoff` brief replayed from what handoff.briefInput reads: the
+// The `swarm handoff` brief replayed from what handoff.briefInput reads: the
 // source's newest rows (up to HANDOFF_SCAN_LIMIT) and its facts. prod's own
 // shapeHandoffTranscript, handoffBriefInput and handoffBriefRequest build the
 // request, so the replay sends what prod would have sent at that moment.
@@ -83,8 +83,8 @@ export function parseHandoffPrompt(text: string): {
     title: header[2]!.trim(),
     model: ranOn?.[1]?.trim() || null,
     brief: (brief?.[1] ?? text).trim(),
-    task: /cast task context (ct-\d+)/.exec(text)?.[1] ?? null,
-    plan: /cast plan context (pl-\d+)/.exec(text)?.[1] ?? null,
+    task: /swarm task context (ct-\d+)/.exec(text)?.[1] ?? null,
+    plan: /swarm plan context (pl-\d+)/.exec(text)?.[1] ?? null,
   };
 }
 

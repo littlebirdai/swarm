@@ -26,7 +26,7 @@ import {
   type DecisionRow,
 } from "./decideCommand.js";
 
-describe("cast decide option parsing", () => {
+describe("swarm decide option parsing", () => {
   it("keeps a bare label as a label", () => {
     expect(parseDecideOption("Approve")).toEqual({ label: "Approve" });
   });
@@ -70,7 +70,7 @@ const row = (over: Partial<DecisionRow>): DecisionRow => ({
   ...over,
 });
 
-describe("cast decide --impact", () => {
+describe("swarm decide --impact", () => {
   it('reads the score and its why, the same "a :: b" shape as an option', () => {
     expect(parseImpact("4 :: the release waits on it")).toEqual({
       impact: 4,
@@ -84,7 +84,7 @@ describe("cast decide --impact", () => {
   });
 });
 
-describe("cast decide edit/cancel target", () => {
+describe("swarm decide edit/cancel target", () => {
   it("an explicit id always wins", () => {
     expect(pickDecisionTarget([], "k57abcdefghijklmnopqrstuv")).toEqual({
       id: "k57abcdefghijklmnopqrstuv",
@@ -126,7 +126,7 @@ describe("cast decide edit/cancel target", () => {
   });
 });
 
-describe("cast decide id shape", () => {
+describe("swarm decide id shape", () => {
   it("accepts a Convex id and rejects prose or a subcommand word", () => {
     expect(looksLikeDecisionId("k57abcdefghijklmnopqrstuv")).toBe(true);
     expect(looksLikeDecisionId("edit")).toBe(false);
@@ -135,7 +135,7 @@ describe("cast decide id shape", () => {
   });
 });
 
-describe("cast decide ls formatting", () => {
+describe("swarm decide ls formatting", () => {
   it("names the answer label, marks the chosen option, and flags advisory", () => {
     const text = formatDecisionList([
       row({
@@ -179,14 +179,14 @@ describe("cast decide ls formatting", () => {
   it("nudges cleanup when an open ask has gone stale, and only then", () => {
     const now = 1 + 3 * 60 * 60_000;
     const stale = formatDecisionList([row({})], now);
-    expect(stale).toContain("cast decide cancel <id>");
+    expect(stale).toContain("swarm decide cancel <id>");
 
     const fresh = formatDecisionList([row({})], 1 + 10 * 60_000);
-    expect(fresh).not.toContain("cast decide cancel <id>");
+    expect(fresh).not.toContain("swarm decide cancel <id>");
 
     // A resolved row never counts as stale, however old.
     const resolved = formatDecisionList([row({ status: "withdrawn" })], now);
-    expect(resolved).not.toContain("cast decide cancel <id>");
+    expect(resolved).not.toContain("swarm decide cancel <id>");
   });
 });
 
@@ -216,7 +216,7 @@ describe("decision staleness", () => {
   });
 });
 
-describe("cast decide answer parsing (W2)", () => {
+describe("swarm decide answer parsing (W2)", () => {
   const isId = looksLikeDecisionId;
   it("single takes one 1-based number and rejects lists", () => {
     expect(parseAnswerSpec("single", "2", [], 3)).toEqual({ answer_index: 1 });
@@ -301,7 +301,7 @@ describe("cast decide answer parsing (W2)", () => {
 // Option pages (the-line.md L6): `--option-page n=file|slug|url` and `page`
 // on a spec option. A file publishes through the report path, once per
 // option; an existing slug or url attaches as its slug.
-describe("cast decide option pages (the-line.md L6)", () => {
+describe("swarm decide option pages (the-line.md L6)", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "decide-pages-"));
   const fileA = path.join(dir, "mockup-a.html");
   fs.writeFileSync(fileA, "<h1>A</h1>");
@@ -317,8 +317,10 @@ describe("cast decide option pages (the-line.md L6)", () => {
   });
 
   it("a codecast page url or a bare slug is an existing page; a file on disk is not", () => {
-    expect(pageRefToSlug("https://codecast.sh/a/abc123xyz")).toBe("abc123xyz");
-    expect(pageRefToSlug("https://codecast.sh/a/abc123xyz?v=2")).toBe(
+    expect(pageRefToSlug("https://swarm.littlebird.ai/a/abc123xyz")).toBe(
+      "abc123xyz",
+    );
+    expect(pageRefToSlug("https://swarm.littlebird.ai/a/abc123xyz?v=2")).toBe(
       "abc123xyz",
     );
     expect(pageRefToSlug("abc123xyz")).toBe("abc123xyz");
@@ -332,12 +334,12 @@ describe("cast decide option pages (the-line.md L6)", () => {
       published.push(file);
       return {
         slug: `slug-${published.length}`,
-        url: `https://codecast.sh/a/slug-${published.length}`,
+        url: `https://swarm.littlebird.ai/a/slug-${published.length}`,
       };
     };
     const optionList: DecideOption[] = [
       { label: "A" },
-      { label: "B", page: "https://codecast.sh/a/existing1" },
+      { label: "B", page: "https://swarm.littlebird.ai/a/existing1" },
       { label: "C" },
     ];
     const urls = await attachOptionPages(optionList, [`1=${fileA}`], publish);
@@ -345,7 +347,7 @@ describe("cast decide option pages (the-line.md L6)", () => {
     expect(optionList[0]).toEqual({ label: "A", page_slug: "slug-1" });
     expect(optionList[1]).toEqual({ label: "B", page_slug: "existing1" });
     expect(optionList[2]).toEqual({ label: "C" });
-    expect(urls).toEqual({ 0: "https://codecast.sh/a/slug-1" });
+    expect(urls).toEqual({ 0: "https://swarm.littlebird.ai/a/slug-1" });
     // The wire shape carries page_slug only: no `page`, no `page_url`.
     for (const o of optionList)
       expect(
@@ -392,7 +394,7 @@ describe("cast decide option pages (the-line.md L6)", () => {
             {
               label: "A",
               page_slug: "s1",
-              page_url: "https://codecast.sh/a/s1",
+              page_url: "https://swarm.littlebird.ai/a/s1",
             },
             { label: "B" },
           ],
@@ -401,7 +403,7 @@ describe("cast decide option pages (the-line.md L6)", () => {
       1,
     );
     expect(out).toContain("1. A");
-    expect(out).toContain("page: https://codecast.sh/a/s1");
+    expect(out).toContain("page: https://swarm.littlebird.ai/a/s1");
     expect(out.split("page:").length).toBe(2);
     expect(formatDecisionList([], 1, "No pending decisions held by you.")).toBe(
       "No pending decisions held by you.",
@@ -416,10 +418,10 @@ describe("cast decide option pages (the-line.md L6)", () => {
   });
 });
 
-// The wire for `cast decide ls --mine` (the-line.md L10): the flag rides to
+// The wire for `swarm decide ls --mine` (the-line.md L10): the flag rides to
 // /cli/decide as `mine: true`. The transport is faked (globalThis.fetch), so
 // the real decideApi shapes the request.
-describe("cast decide ls --mine on the wire", () => {
+describe("swarm decide ls --mine on the wire", () => {
   const SITE = "https://x.test";
   const calls: Array<{ path: string; body: Record<string, unknown> }> = [];
   const realFetch = globalThis.fetch;
@@ -457,7 +459,7 @@ describe("cast decide ls --mine on the wire", () => {
     const program = new Command();
     program.exitOverride();
     registerDecideCommand(program, deps);
-    await program.parseAsync(["node", "cast", "decide", ...argv]);
+    await program.parseAsync(["node", "swarm", "decide", ...argv]);
   }
 
   it("posts mine: true and prints the empty line for decisions held by you", async () => {
@@ -478,7 +480,7 @@ describe("cast decide ls --mine on the wire", () => {
 // A person at a plain shell answers with no session (decisions-as-documents.md
 // D2). The request must omit session_id rather than send null: the route's
 // validator takes a string or nothing, and null parked every terminal answer.
-describe("cast decide answer from a plain shell on the wire", () => {
+describe("swarm decide answer from a plain shell on the wire", () => {
   const SITE = "https://x.test";
   const calls: Array<{ path: string; body: Record<string, unknown> }> = [];
   const realFetch = globalThis.fetch;
@@ -533,7 +535,14 @@ describe("cast decide answer from a plain shell on the wire", () => {
     const program = new Command();
     program.exitOverride();
     registerDecideCommand(program, deps);
-    await program.parseAsync(["node", "cast", "decide", "answer", "sd-1", "1"]);
+    await program.parseAsync([
+      "node",
+      "swarm",
+      "decide",
+      "answer",
+      "sd-1",
+      "1",
+    ]);
     const answer = calls.find((c) => c.path === "/cli/decide/answer");
     expect(answer).toBeDefined();
     expect("session_id" in answer!.body).toBe(false);
@@ -541,7 +550,7 @@ describe("cast decide answer from a plain shell on the wire", () => {
   });
 });
 
-describe("cast decide ls --answered-since", () => {
+describe("swarm decide ls --answered-since", () => {
   const now = Date.parse("2026-10-24T12:00:00Z");
   it("takes epoch ms, a span back from now, or an ISO time", () => {
     expect(parseAnsweredSince("1792800000000", now)).toBe(1792800000000);
@@ -583,7 +592,7 @@ describe("cast decide ls --answered-since", () => {
 // A person hands a decision on (convex decisionHandoff.ts): pass --to a
 // teammate with a note, escalate to the owner's manager with a required note.
 // Both work from a plain shell, with no session.
-describe("cast decide pass --to and escalate on the wire", () => {
+describe("swarm decide pass --to and escalate on the wire", () => {
   const SITE = "https://x.test";
   const calls: Array<{ path: string; body: Record<string, unknown> }> = [];
   const realFetch = globalThis.fetch;
@@ -635,7 +644,7 @@ describe("cast decide pass --to and escalate on the wire", () => {
     const program = new Command();
     program.exitOverride();
     registerDecideCommand(program, deps);
-    await program.parseAsync(["node", "cast", "decide", ...argv]);
+    await program.parseAsync(["node", "swarm", "decide", ...argv]);
   }
 
   it("pass --to posts the person and the note, and names who has it", async () => {
@@ -674,7 +683,7 @@ describe("cast decide pass --to and escalate on the wire", () => {
 
 // A category word outside the vocabulary is refused before any request (decisions-as-documents.md D1): the server
 // would hold it for a person, but the asker meant something it never says.
-describe("cast decide --category outside the vocabulary", () => {
+describe("swarm decide --category outside the vocabulary", () => {
   const SITE = "https://x.test";
   const calls: string[] = [];
   const realFetch = globalThis.fetch;
@@ -712,7 +721,7 @@ describe("cast decide --category outside the vocabulary", () => {
     const program = new Command();
     program.exitOverride();
     registerDecideCommand(program, deps);
-    await program.parseAsync(["node", "cast", "decide", ...argv]);
+    await program.parseAsync(["node", "swarm", "decide", ...argv]);
   }
 
   it("an ask with --category deploy is refused, naming the categories", async () => {

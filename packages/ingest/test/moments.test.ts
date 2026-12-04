@@ -150,7 +150,7 @@ describe("an extractor's output", () => {
       event_at: T,
       extracted_at: T + 300_000,
       gap_ms: 300_000,
-      extractor: { path: ".codecast/moments/conversation.ts", version: "abc" },
+      extractor: { path: ".swarm/moments/conversation.ts", version: "abc" },
     };
     expect(renderMoment(record)).toBe(
       [

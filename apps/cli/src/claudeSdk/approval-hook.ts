@@ -12,7 +12,7 @@ async function callHook(
   body: object,
   signal: AbortSignal,
 ) {
-  const key = spec.env.CODECAST_APPROVAL_SDK_KEY;
+  const key = spec.env.SWARM_APPROVAL_SDK_KEY;
   if (!key) return null;
   while (!signal.aborted) {
     try {

@@ -10,7 +10,7 @@
 //      which action caused it. That question is otherwise unanswerable
 //      (David's report, 2026-09-24).
 //
-// The record is an append-only JSONL file beside config.json. Any cast process
+// The record is an append-only JSONL file beside config.json. Any swarm process
 // may append; the daemon tails it, logs each change, and reports it to the
 // server for the device page's change history (see harnessReport.ts).
 
@@ -46,11 +46,11 @@ export interface HarnessCause {
 const LEDGER_FILE = "harness-changes.jsonl";
 const LEDGER_KEEP = 500;
 
-// CODECAST_HARNESS_LEDGER moves the file; the test preload points it at a
+// SWARM_HARNESS_LEDGER moves the file; the test preload points it at a
 // temp file so no test run can write into a real user's change history.
 export function harnessLedgerPath(): string {
   return (
-    process.env.CODECAST_HARNESS_LEDGER ||
+    process.env.SWARM_HARNESS_LEDGER ||
     path.join(defaultConfigDir(), LEDGER_FILE)
   );
 }
@@ -63,18 +63,18 @@ function homeRelative(file: string): string {
 }
 
 // The cause of every write in this process, unless a caller scopes its own.
-// A child `cast` started by the daemon inherits it through the environment, so
-// `cast install chat` run because a team turned chat on reads as that, not as
+// A child `swarm` started by the daemon inherits it through the environment, so
+// `swarm install chat` run because a team turned chat on reads as that, not as
 // a command someone typed.
 let scoped: HarnessCause | null = null;
 
 function processCause(): HarnessCause {
-  const why = process.env.CODECAST_HARNESS_WHY;
+  const why = process.env.SWARM_HARNESS_WHY;
   if (why)
-    return { why, automatic: process.env.CODECAST_HARNESS_AUTOMATIC === "1" };
+    return { why, automatic: process.env.SWARM_HARNESS_AUTOMATIC === "1" };
   const args = process.argv.slice(2).filter((a) => !a.startsWith("_"));
   return {
-    why: args.length ? `cast ${args.join(" ")}` : "cast",
+    why: args.length ? `swarm ${args.join(" ")}` : "swarm",
     automatic: false,
   };
 }
@@ -102,11 +102,11 @@ export function withHarnessCause<T>(cause: HarnessCause, fn: () => T): T {
   }
 }
 
-/** Environment for a child `cast` whose writes belong to `cause`. */
+/** Environment for a child `swarm` whose writes belong to `cause`. */
 export function harnessCauseEnv(cause: HarnessCause): Record<string, string> {
   return {
-    CODECAST_HARNESS_WHY: cause.why,
-    CODECAST_HARNESS_AUTOMATIC: cause.automatic ? "1" : "0",
+    SWARM_HARNESS_WHY: cause.why,
+    SWARM_HARNESS_AUTOMATIC: cause.automatic ? "1" : "0",
   };
 }
 
@@ -288,7 +288,7 @@ export function readHarnessChanges(limit = 50): HarnessChange[] {
   return out;
 }
 
-/** One line for a log or `cast doctor`. */
+/** One line for a log or `swarm doctor`. */
 export function formatHarnessChange(c: HarnessChange): string {
   const who = c.automatic ? "automatic" : "requested";
   return `${c.action} ${c.file} (${c.what}): ${c.why} [${who}, v${c.version}]`;

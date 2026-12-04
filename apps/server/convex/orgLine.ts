@@ -470,7 +470,7 @@ export async function admitRoleRun(
 /**
  * A problem back in the line's queue: open, with no run, and no longer blocked
  * by the run that failed, so the sweep starts it in rank order. A lead puts a
- * failed problem back this way (`cast line requeue`), and a problem started by
+ * failed problem back this way (`swarm line requeue`), and a problem started by
  * hand while its role's machines are full lands here rather than on a machine
  * (`why` says that). The ended run stays on the task's run list.
  */
@@ -502,9 +502,9 @@ export async function requeueForSweep(
 }
 
 /**
- * `cast line requeue <task>`: a lead puts a problem whose run failed or was
+ * `swarm line requeue <task>`: a lead puts a problem whose run failed or was
  * cancelled back on the line. Refused for a closed problem, a trial problem
- * (cast line trial rerun), one in no led project, and one whose run is live.
+ * (swarm line trial rerun), one in no led project, and one whose run is live.
  */
 export async function requeueCore(
   ctx: Ctx,
@@ -524,7 +524,7 @@ export async function requeueCore(
     );
   if (await trialProjectOf(ctx, task))
     throw new ConvexError(
-      `${ref} is a trial problem: cast line trial rerun ${ref} runs it again under the trial's budget`,
+      `${ref} is a trial problem: swarm line trial rerun ${ref} runs it again under the trial's budget`,
     );
   const role = await projectLeadRole(ctx, task);
   if (!role)
@@ -596,7 +596,7 @@ export function admissionWaitWords(
 // role, L1), its cwd is that session's folder (seatPlace), and its workflow
 // is that person's row with the line's slug. When they have no such row (the slug names a shipped
 // template that was never pushed) the run carries `workflow_name` = the
-// slug and no `workflow_id`; `cast workflow run-daemon` resolves the shipped
+// slug and no `workflow_id`; `swarm workflow run-daemon` resolves the shipped
 // template by that name (workflow/daemonGraph.ts).
 export async function startLineRun(
   ctx: Ctx,
@@ -711,7 +711,7 @@ export type SweepResult = {
   skipped_capped: string[];
   // Roles whose next cause waits for a run on their machine to finish (LE6).
   skipped_busy: string[];
-  // Failed runs queued to resume (cast workflow resume --queue), each back on its own machine.
+  // Failed runs queued to resume (swarm workflow resume --queue), each back on its own machine.
   resumed?: Array<{ run_id: string; device: string }>;
   // A dry pass (orgLine.explain) also says each load it read.
   loads?: Array<{
@@ -867,7 +867,7 @@ export async function planSweep(
 const QUEUED_RESUMES_READ = 200;
 
 /**
- * Failed runs queued to resume (cast workflow resume --queue), oldest first, each on its own machine while that
+ * Failed runs queued to resume (swarm workflow resume --queue), oldest first, each on its own machine while that
  * machine has a free slot. They plan before any new start in the pass and take its slots: finishing work comes before
  * starting it. A team whose live flow is off resumes nothing, as it starts nothing; a hold is for the flow's new runs, so
  * work queued to resume goes on through one. Only a machine that offers the line's checkout (a pool slot) takes a

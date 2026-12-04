@@ -1223,7 +1223,7 @@ function SessionGroup({
         ) : (
           <span
             className="dpp-session dpp-dim"
-            title="Commits with no Codecast-Session trailer"
+            title="Commits with no Swarm-Session trailer"
           >
             Not from a session
             {authors.length ? (

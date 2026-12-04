@@ -35,11 +35,11 @@ function isolatedHome(): void {
   const dir = fs.mkdtempSync(
     path.join(os.tmpdir(), "cast-computer-perm-test-"),
   );
-  const prev = process.env.CODECAST_DIR;
-  process.env.CODECAST_DIR = dir;
+  const prev = process.env.SWARM_DIR;
+  process.env.SWARM_DIR = dir;
   cleanups.push(() => {
-    if (prev === undefined) delete process.env.CODECAST_DIR;
-    else process.env.CODECAST_DIR = prev;
+    if (prev === undefined) delete process.env.SWARM_DIR;
+    else process.env.SWARM_DIR = prev;
     fs.rmSync(dir, { recursive: true, force: true });
   });
   fs.mkdirSync(computerHome(), { recursive: true, mode: 0o700 });
@@ -124,7 +124,7 @@ describe("getPermissionStatus", () => {
         launch: (_app, _statusPath, logFile) =>
           spawnObserved(
             "/bin/sh",
-            ["-c", 'echo "codecast-computer: bad CPU type" >&2; exit 86'],
+            ["-c", 'echo "swarm-computer: bad CPU type" >&2; exit 86'],
             logFile,
           ),
       }).catch((e) => e)) as ComputerError;
@@ -209,7 +209,7 @@ describe("getPermissionStatus", () => {
       materializeFakeHelper();
       const before = fs
         .readdirSync(os.tmpdir())
-        .filter((n) => n.startsWith("codecast-computer-permissions-")).length;
+        .filter((n) => n.startsWith("swarm-computer-permissions-")).length;
       const err = (await getPermissionStatus({
         launch: () => {},
         timeoutMs: 400,
@@ -218,7 +218,7 @@ describe("getPermissionStatus", () => {
       expect(err.message).toBe("timed out checking permissions");
       const after = fs
         .readdirSync(os.tmpdir())
-        .filter((n) => n.startsWith("codecast-computer-permissions-")).length;
+        .filter((n) => n.startsWith("swarm-computer-permissions-")).length;
       expect(after).toBe(before);
     },
     20_000,
@@ -293,7 +293,7 @@ describe("formatPermissionsReport", () => {
   test("names the helper, both grants and the one next step", () => {
     const lines = formatPermissionsReport({
       platform: "darwin",
-      helperAppPath: "/Users/x/.codecast/computer/codecast computer.app",
+      helperAppPath: "/Users/x/.swarm/computer/swarm computer.app",
       helperUnavailableReason: null,
       permissions: [
         { id: "accessibility", status: "granted" },
@@ -304,15 +304,13 @@ describe("formatPermissionsReport", () => {
     expect(lines.join("\n")).toContain(
       "accessibility=granted, screenshots=not-granted",
     );
-    expect(lines.at(-1)).toContain(
-      "Grant Screen Recording to codecast computer",
-    );
+    expect(lines.at(-1)).toContain("Grant Screen Recording to swarm computer");
   });
 
   test("says nothing about a next step when both grants are in place", () => {
     const lines = formatPermissionsReport({
       platform: "darwin",
-      helperAppPath: "/x/codecast computer.app",
+      helperAppPath: "/x/swarm computer.app",
       helperUnavailableReason: null,
       permissions: [
         { id: "accessibility", status: "granted" },

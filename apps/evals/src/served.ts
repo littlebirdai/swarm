@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 /**
  * The key a served read is filed under: sha256 over each argument followed
- * by \x1f. The guard (apps/cli/scripts/prompt-dry-run-bin/cast) computes
+ * by \x1f. The guard (apps/cli/scripts/prompt-dry-run-bin/swarm) computes
  * the same with `printf '%s\x1f' "$@" | shasum -a 256`, so a read `snapshot`
  * captured is the read a replay is answered with.
  */
@@ -83,9 +83,9 @@ export function recordSentence(frozen: string[], fakes = false): string {
     ? "commands that write are answered as below."
     : "every command that writes, posts or sends is refused.";
   if (frozen.includes(EVERY_READ))
-    return `Every \`cast\` read answers from a record of the workspace saved for this turn, and a read the record does not hold fails rather than reaching the live workspace; ${writes}`;
-  if (!frozen.length) return `\`cast\` reads are live, and ${writes}`;
-  const verbs = frozen.map((v) => `\`cast ${v}\``);
+    return `Every \`swarm\` read answers from a record of the workspace saved for this turn, and a read the record does not hold fails rather than reaching the live workspace; ${writes}`;
+  if (!frozen.length) return `\`swarm\` reads are live, and ${writes}`;
+  const verbs = frozen.map((v) => `\`swarm ${v}\``);
   const list =
     verbs.length > 1
       ? `${verbs.slice(0, -1).join(", ")} and ${verbs.at(-1)}`
@@ -143,7 +143,7 @@ export function readFrozenVerbs(dir: string): string[] {
  * A surface's served aliases with their placeholders filled: each `serve`
  * argv answers with what its `from` argv captured. A capture needs every
  * value (fillArgv throws); a fixture seat skips the aliases it has no value
- * for (a workspace agent has no role, so its bare `cast brief` is its own).
+ * for (a workspace agent has no role, so its bare `swarm brief` is its own).
  */
 export function fillAliases(
   aliases: Array<{ serve: string[]; from: string[] }> | undefined,

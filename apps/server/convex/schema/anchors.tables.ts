@@ -6,7 +6,7 @@ export const anchorTables = {
   // A standing agent member: one per team (shared) and one per user (personal).
   // The anchor owns a long-lived `conversation_id` (persistent, pinned, rendered
   // under `bot_user_id`'s identity) that is woken by events and delegates code
-  // work to ephemeral `cast spawn` hands. `host_user_id` is the human whose
+  // work to ephemeral `swarm spawn` hands. `host_user_id` is the human whose
   // daemon actually runs and bills the session; `bot_user_id` is identity only.
   anchors: defineTable({
     scope_type: v.union(v.literal("team"), v.literal("user")),
@@ -33,7 +33,7 @@ export const anchorTables = {
     // T1); absent on the workspace anchor. Reserved for the provisioning wave.
     org_role_id: v.optional(v.id("org_roles")),
     // Its thread reads as a clean chat: the person's messages and what the
-    // agent said with `cast say`, and its opening tells it to talk that way.
+    // agent said with `swarm say`, and its opening tells it to talk that way.
     // Set on every anchor provisioned since; absent reads as off.
     clean_chat: v.optional(v.boolean()),
     created_at: v.number(),

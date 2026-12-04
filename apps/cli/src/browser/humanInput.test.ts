@@ -173,7 +173,7 @@ describe("humanInputEnabled", () => {
     expect(
       humanInputEnabled(
         7,
-        { CAST_BROWSER_HUMAN_INPUT: "0" },
+        { SWARM_BROWSER_HUMAN_INPUT: "0" },
         () => true,
         () => true,
       ),
@@ -181,7 +181,7 @@ describe("humanInputEnabled", () => {
     expect(
       humanInputEnabled(
         7,
-        { CAST_BROWSER_HUMAN_INPUT: "on" },
+        { SWARM_BROWSER_HUMAN_INPUT: "on" },
         () => false,
         never,
       ),

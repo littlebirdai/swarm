@@ -1,4 +1,4 @@
-// `cast line fixloop --record` (docs/architecture/regret.md R2): the nightly
+// `swarm line fixloop --record` (docs/architecture/regret.md R2): the nightly
 // trace that stores what landed on a repository's main and which earlier
 // changes each fix repaired, on the server (convex landedChanges.record).
 //
@@ -53,7 +53,7 @@ export async function freshMirror(
 ): Promise<{ dir: string; branch: string }> {
   const dir = path.join(
     home,
-    ".codecast",
+    ".swarm",
     "mirrors",
     `${repository.replace("/", "__")}.git`,
   );

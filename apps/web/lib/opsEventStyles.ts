@@ -7,7 +7,7 @@ import {
 // X3, X10). The kinds are the trigger names a transition fires
 // (packages/ingest/src/ingest transitionTriggerEvent), or the bare transition when it
 // fires none. Red is reserved for what needs a person; a recovery is green.
-// `deploy` keeps the git table's style, so a product's deploy and `cast ship
+// `deploy` keeps the git table's style, so a product's deploy and `swarm ship
 // mark` read as the same moment. Imported once from App.tsx.
 export const OPS_EVENT_STYLES: Record<string, ExternalEventStyle> = {
   error_new: { icon: "bug", accent: "red", verb: "new error" },

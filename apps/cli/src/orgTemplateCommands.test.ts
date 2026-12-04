@@ -1,4 +1,4 @@
-// `cast org template`'s command tree, and the quoting its loader and follow-ups use.
+// `swarm org template`'s command tree, and the quoting its loader and follow-ups use.
 import { expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { Command } from "commander";

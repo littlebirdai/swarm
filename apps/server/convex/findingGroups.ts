@@ -114,7 +114,7 @@ export async function sampleFindings(
 }
 
 /**
- * Why a line closed this problem without a change (`cast line dissolve`:
+ * Why a line closed this problem without a change (`swarm line dissolve`:
  * already fixed, the judge misread, another task owns the fix), or null for
  * any other problem.
  */
@@ -139,7 +139,7 @@ export const evidenceAt = (s: {
 
 /**
  * What a judge's finding on a moment says of when it happened. A bulk start
- * (`cast line reviews start --batch`) opens its moment at the start, for a
+ * (`swarm line reviews start --batch`) opens its moment at the start, for a
  * whole history, so its findings cannot date what they name.
  */
 export const momentEvidence = (

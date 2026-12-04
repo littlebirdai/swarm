@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import vectors from "../src/__fixtures__/codecastSignature.vectors.json";
 import {
-  CODECAST_KEYS_PATH,
+  SWARM_KEYS_PATH,
   SIGNATURE_HEADERS,
   bodySha256Hex,
   canonicalSignatureString,
@@ -313,7 +313,7 @@ describe("codecast request signatures", () => {
         "n",
       ].join("\n"),
     );
-    expect(CODECAST_KEYS_PATH).toBe("/.well-known/codecast-keys.json");
+    expect(SWARM_KEYS_PATH).toBe("/.well-known/codecast-keys.json");
   });
 
   test("the committed vectors still sign and verify the same (verifier copies are drift tested against them)", async () => {
@@ -363,7 +363,7 @@ describe("codecast.json", () => {
       name: "union-errors",
       source: { id: "src-5", workspace: "team:k57" },
       ingestKey: "cc_ing_one",
-      endpoint: "https://convex.codecast.sh/cli/ingest",
+      endpoint: "https://convex.swarm.littlebird.ai/cli/ingest",
     });
     expect(first.config).toEqual({
       ingestKey: "cc_ing_one",
@@ -422,7 +422,7 @@ describe("codecast.json", () => {
 
   test("the keys URL is the endpoint's origin", () => {
     expect(codecastKeysUrlOf(null)).toBe(
-      "https://convex.codecast.sh/.well-known/codecast-keys.json",
+      "https://convex.swarm.littlebird.ai/.well-known/codecast-keys.json",
     );
     expect(
       codecastKeysUrlOf({ endpoint: "https://x.convex.site/cli/ingest" }),

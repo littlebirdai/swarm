@@ -6,14 +6,14 @@ import { unstampedHostLine } from "./commands";
 // new host's guardrails. Status has to say so and name the one step.
 test("a host with no build stamp is reported with the step that replaces it", () => {
   const line = unstampedHostLine({}, 74967);
-  expect(line).toContain("older cast");
+  expect(line).toContain("older swarm");
   expect(line).toContain("`kill 74967`");
   expect(line).toContain("no re-pairing");
 });
 
 test("without a pid it still names the process to stop", () => {
   expect(unstampedHostLine({ build: undefined }, undefined)).toContain(
-    "cast browser bridge-host",
+    "swarm browser bridge-host",
   );
 });
 

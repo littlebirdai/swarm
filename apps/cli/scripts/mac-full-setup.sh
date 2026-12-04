@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Full one-time setup of a Scaleway Mac for cast remote.
+# Full one-time setup of a Scaleway Mac for swarm remote.
 # Run from the local machine; everything happens over SSH.
-# Prereqs: host registered in ~/.codecast/scaleway/hosts.json + SSH key.
+# Prereqs: host registered in ~/.swarm/scaleway/hosts.json + SSH key.
 set -uo pipefail
 source "$(dirname "$0")/../.env.cloud-test"
 IP=${MAC_IP:-51.159.120.28}; MUSER=${MAC_USER:-m1}
-KEY=~/.codecast/scaleway/d7_id_ed25519
+KEY=~/.swarm/scaleway/d7_id_ed25519
 REPO_ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 SSH="ssh -i $KEY -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 $MUSER@$IP"
 
@@ -33,7 +33,7 @@ $SSH "export PATH=\"\$HOME/.bun/bin:\$PATH\"; cd /Users/$MUSER/work/codecast && 
 echo "[6/7] auth + onboarding"
 # CC credential (from local keychain)
 security find-generic-password -s "Claude Code-credentials" -w 2>/dev/null | $SSH 'umask 077; mkdir -p ~/.claude; cat > ~/.claude/.credentials.json'
-# codecast token, through the path `cast hosts provision` uses: an unbound
+# codecast token, through the path `swarm hosts provision` uses: an unbound
 # token is copied, a device bound one never is (the Mac gets its own, minted
 # for its device id, which bun computes on the Mac from its own machine key).
 MAC_DEVICE=$($SSH "export PATH=\"\$HOME/.bun/bin:\$PATH\"; cd /Users/$MUSER/work/codecast/apps/cli && bun -e 'import { deviceId } from \"./src/remote/device.ts\"; console.log(deviceId())'" | tail -1)
@@ -49,5 +49,5 @@ await pushCodecastConfig(
 $SSH 'python3 -c "import json,os; d={\"hasCompletedOnboarding\":True,\"theme\":\"dark\",\"projects\":{}}; json.dump(d,open(os.path.expanduser(\"~/.claude.json\"),\"w\"),indent=1)"'
 echo "[7/7] start daemon"
 bash "$(dirname "$0")/mac-daemon-bootstrap.sh"
-echo "=== done: cast remote hosts ==="
+echo "=== done: swarm remote hosts ==="
 cd "$REPO_ROOT/apps/cli" && bun run src/index.ts remote hosts

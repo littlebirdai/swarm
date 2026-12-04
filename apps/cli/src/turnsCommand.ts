@@ -1,5 +1,5 @@
 /**
- * `cast diff <session> --turns` and `--turn N`: the file history of a session
+ * `swarm diff <session> --turns` and `--turn N`: the file history of a session
  * by turn, from the daemon's turn snapshots (treeSnapshot.ts, recorded in
  * treeSnapshots.listForConversation). The listing is server data; a turn's
  * diff is read from git in the current checkout, fetching the session's wip
@@ -78,7 +78,7 @@ export async function printTurnSnapshots(opts: {
     );
     for (const t of turns) console.log(describe(t));
     console.log(
-      `\n${fmt.muted("cast diff <session> --turn N   shows what turn N changed; --turn last for the newest")}`,
+      `\n${fmt.muted("swarm diff <session> --turn N   shows what turn N changed; --turn last for the newest")}`,
     );
     return;
   }

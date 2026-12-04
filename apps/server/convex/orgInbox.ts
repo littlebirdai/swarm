@@ -1,6 +1,6 @@
 // The person's inbox as the Head of People looks at it (org-staffing.md S43):
 // its daily look, armed beside the role's routine, and the loose sessions the
-// look and its precheck read (`cast org loose`).
+// look and its precheck read (`swarm org loose`).
 
 import { v } from "convex/values";
 import { query } from "./functions";

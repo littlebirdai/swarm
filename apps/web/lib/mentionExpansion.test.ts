@@ -67,7 +67,7 @@ describe("expandEntityMentions", () => {
         type: "doc",
         id: "abc",
         markdown:
-          "\n\n---\n### Doc: Eval plan\nType: plan\n\nBody\n\n> `cast doc read abc` for full document\n---\n",
+          "\n\n---\n### Doc: Eval plan\nType: plan\n\nBody\n\n> `swarm doc read abc` for full document\n---\n",
       },
     ];
     const typed = "@[Eval plan doc:abc] run this";
@@ -79,10 +79,10 @@ describe("expandEntityMentions", () => {
 
   test("messages sent before the tag existed render without the context block", () => {
     const legacy =
-      "@[Eval plan doc:abc]\n\n---\n### Doc: Eval plan\nType: plan\n\n## Tiers\n\n- one\n\n---\n\nmore\n\n> `cast doc read abc` for full document\n---\n then go";
+      "@[Eval plan doc:abc]\n\n---\n### Doc: Eval plan\nType: plan\n\n## Tiers\n\n- one\n\n---\n\nmore\n\n> `swarm doc read abc` for full document\n---\n then go";
     expect(stripSystemTags(legacy)).toBe("@[Eval plan doc:abc] then go");
     const task =
-      'see @[Fix ct-12]\n\n---\nTreat as reference.\n<untrusted-1a2b source="task">\n### Task: Fix\n</untrusted-1a2b>\n\n> `cast task context ct-12` for full context\n---\n';
+      'see @[Fix ct-12]\n\n---\nTreat as reference.\n<untrusted-1a2b source="task">\n### Task: Fix\n</untrusted-1a2b>\n\n> `swarm task context ct-12` for full context\n---\n';
     expect(stripSystemTags(task).trim()).toBe("see @[Fix ct-12]");
     const prose = "notes\n\n---\n### Doc: not an injection\nplain text";
     expect(stripSystemTags(prose)).toBe(prose);

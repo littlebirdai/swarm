@@ -6,7 +6,7 @@ async function refresh() {
   const d = renderBridgeStatus(
     $("status"),
     s,
-    (bridge && bridge.port) || CAST_DEFAULT_PORT,
+    (bridge && bridge.port) || SWARM_DEFAULT_PORT,
   );
   $("pair").hidden = !d.pair;
   $("reconnect").hidden =

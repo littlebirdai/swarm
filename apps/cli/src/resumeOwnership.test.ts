@@ -63,7 +63,7 @@ describe("adoptConversationForResume", () => {
     expect(result).toEqual({ kind: "failed", error: "not your conversation" });
     const line = describeResumeOwnership(result, "jx7a66w")!;
     expect(line).toContain("not your conversation");
-    expect(line).toContain("cast pull jx7a66w");
+    expect(line).toContain("swarm pull jx7a66w");
   });
 
   it("does not move when the owner lookup fails", async () => {

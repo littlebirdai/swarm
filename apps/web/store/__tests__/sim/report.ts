@@ -107,7 +107,7 @@ type Env = Record<string, string | undefined>;
 // set by scripts/sim.ts), else a fixed folder under the temp dir. Failures
 // always write; passes only with SIM_OUT or SIM_KEEP, which the DSL decides.
 export function artifactRoot(env: Env = process.env): string {
-  return env.SIM_OUT || env.SIM_SESSION || join(tmpdir(), "codecast-sim");
+  return env.SIM_OUT || env.SIM_SESSION || join(tmpdir(), "swarm-sim");
 }
 
 /**

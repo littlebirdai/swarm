@@ -315,12 +315,12 @@ describe("conversationDeepLink", () => {
         title: "x",
         message_id: "k17abc",
       }),
-    ).toBe("https://codecast.sh/conversation/jx7azjfFULLID#msg-k17abc");
+    ).toBe("https://swarm.littlebird.ai/conversation/jx7azjfFULLID#msg-k17abc");
   });
   test("falls back to the bare conversation url without a message id", () => {
     expect(
       conversationDeepLink({ conversation_id: "jx7azjfFULLID", title: "x" }),
-    ).toBe("https://codecast.sh/conversation/jx7azjfFULLID");
+    ).toBe("https://swarm.littlebird.ai/conversation/jx7azjfFULLID");
   });
 });
 
@@ -408,15 +408,15 @@ describe("augmentPorcelain", () => {
     const out = augmentPorcelain(PORCELAIN, resolution);
     const lines = out.split("\n");
     const summaryIdx = lines.indexOf("summary two");
-    expect(lines[summaryIdx + 1]).toBe("codecast-session jx7bcds");
+    expect(lines[summaryIdx + 1]).toBe("swarm-session jx7bcds");
     expect(lines[summaryIdx + 2]).toBe(
-      "codecast-conversation jx7bcdsm572w8abpms5vanx0ms88dvxv",
+      "swarm-conversation jx7bcdsm572w8abpms5vanx0ms88dvxv",
     );
-    expect(lines[summaryIdx + 3]).toBe("codecast-title Organize commits");
+    expect(lines[summaryIdx + 3]).toBe("swarm-title Organize commits");
     expect(lines[summaryIdx + 4]).toBe(
-      "codecast-url https://codecast.sh/conversation/jx7bcdsm572w8abpms5vanx0ms88dvxv",
+      "swarm-url https://swarm.littlebird.ai/conversation/jx7bcdsm572w8abpms5vanx0ms88dvxv",
     );
-    expect(lines[summaryIdx + 5]).toBe("codecast-message k17abc");
+    expect(lines[summaryIdx + 5]).toBe("swarm-message k17abc");
     // The boundary commit resolved to nothing — no keys injected there.
     expect(lines[lines.indexOf("summary one") + 1]).toBe("boundary");
   });
@@ -425,14 +425,14 @@ describe("augmentPorcelain", () => {
     const out = augmentPorcelain(PORCELAIN, resolution);
     const lines = out.split("\n");
     const idx = lines.indexOf("summary Version of f.txt from f.txt");
-    expect(lines[idx + 1]).toBe("codecast-session jx794j1");
+    expect(lines[idx + 1]).toBe("swarm-session jx794j1");
   });
 
   test("leaves content lines and structure untouched", () => {
     const out = augmentPorcelain(PORCELAIN, resolution);
     const stripped = out
       .split("\n")
-      .filter((l) => !l.startsWith("codecast-"))
+      .filter((l) => !l.startsWith("swarm-"))
       .join("\n");
     expect(stripped).toBe(PORCELAIN);
   });
@@ -441,7 +441,7 @@ describe("augmentPorcelain", () => {
     expect(augmentPorcelain(PORCELAIN, EMPTY_RESOLUTION)).toBe(PORCELAIN);
   });
 
-  test("injects codecast-author after the title when present (consumed by the VS Code extension)", () => {
+  test("injects swarm-author after the title when present (consumed by the VS Code extension)", () => {
     const withAuthor: BlameResolution = {
       bySha: new Map([
         [
@@ -457,16 +457,16 @@ describe("augmentPorcelain", () => {
     };
     const lines = augmentPorcelain(PORCELAIN, withAuthor).split("\n");
     const i = lines.indexOf("summary two");
-    expect(lines[i + 3]).toBe("codecast-title Organize commits");
-    expect(lines[i + 4]).toBe("codecast-author Samvit Ramadurgam");
+    expect(lines[i + 3]).toBe("swarm-title Organize commits");
+    expect(lines[i + 4]).toBe("swarm-author Samvit Ramadurgam");
     expect(lines[i + 5]).toBe(
-      "codecast-url https://codecast.sh/conversation/jx7bcdsm572w8abpms5vanx0ms88dvxv",
+      "swarm-url https://swarm.littlebird.ai/conversation/jx7bcdsm572w8abpms5vanx0ms88dvxv",
     );
   });
 });
 
 describe("readSessionTrailers", () => {
-  test("reads each blamed commit's Codecast-Session trailer from git", async () => {
+  test("reads each blamed commit's Swarm-Session trailer from git", async () => {
     const { execFileSync } = await import("node:child_process");
     const fs = await import("node:fs");
     const os = await import("node:os");
@@ -492,7 +492,7 @@ describe("readSessionTrailers", () => {
         "-am",
         "trailed",
         "--trailer",
-        `Codecast-Session: https://codecast.sh/conversation/${id}`,
+        `Swarm-Session: https://swarm.littlebird.ai/conversation/${id}`,
       );
       const trailed = git("rev-parse", "HEAD");
       const found = await readSessionTrailers([plain, trailed], dir);
@@ -547,7 +547,7 @@ describe("resolveFromParsed and the overlap lines", () => {
         "-am",
         "trailed",
         "--trailer",
-        "Codecast-Session: https://codecast.sh/conversation/jx7bq5kz13a2eypp4a6vdqznas7zvrw2",
+        "Swarm-Session: https://swarm.littlebird.ai/conversation/jx7bq5kz13a2eypp4a6vdqznas7zvrw2",
       );
       const parsed = parseBlamePorcelain(
         git("blame", "--porcelain", "--", file) + "\n",
@@ -597,7 +597,7 @@ describe("resolveFromParsed and the overlap lines", () => {
       expect(resolution.bySha.get(plain)?.via).toBe("overlap");
       expect(
         augmentPorcelain(git("blame", "--porcelain", "--", file), resolution),
-      ).toContain("codecast-via overlap");
+      ).toContain("swarm-via overlap");
     } finally {
       globalThis.fetch = realFetch;
       fs.rmSync(dir, { recursive: true, force: true });

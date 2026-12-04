@@ -148,7 +148,7 @@ describe("baseProvisionScript", () => {
       });
       expect(run.status).toBe(0);
       expect(run.stdout).toContain(
-        "cast computer announces the bus on first use",
+        "swarm computer announces the bus on first use",
       );
       expect(Date.now() - started).toBeLessThan(5000);
     },
@@ -156,11 +156,11 @@ describe("baseProvisionScript", () => {
 
   test("daemon unit marks the box as a remote device, in the unit's environment and on disk", () => {
     const s = daemonUnitScript();
-    expect(s).toContain("CODECAST_REMOTE_DEVICE=1");
+    expect(s).toContain("SWARM_REMOTE_DEVICE=1");
     // The marker precedes the unit so a daemon any other launcher starts there is remote too.
-    expect(s).toContain(": > /home/ubuntu/.codecast/remote-device");
+    expect(s).toContain(": > /home/ubuntu/.swarm/remote-device");
     expect(s.indexOf("remote-device")).toBeLessThan(
-      s.indexOf("sudo tee /etc/systemd/system/codecast-daemon.service"),
+      s.indexOf("sudo tee /etc/systemd/system/swarm-daemon.service"),
     );
   });
 });
@@ -264,14 +264,14 @@ describe("Linux split bundle transfer", () => {
   }
 
   /**
-   * `version` is what the host's `cast --version` answers: the launcher really
+   * `version` is what the host's `swarm --version` answers: the launcher really
    * running is covered by the transfer test above (sync child output is not
    * reliable under bun test in this package), so here the answer is given and
    * the backup, upload and restore commands around it run for real.
    */
   function localRemote(version?: string | Error) {
     const install = path.join(dir, "installed");
-    const launcher = path.join(dir, "cast");
+    const launcher = path.join(dir, "swarm");
     fs.mkdirSync(install);
     fs.writeFileSync(path.join(install, "idle-probe.py"), "preserve probe");
     fs.writeFileSync(path.join(install, "unrelated.txt"), "preserve unrelated");
@@ -281,7 +281,7 @@ describe("Linux split bundle transfer", () => {
       (_host, command) => {
         if (
           version !== undefined &&
-          command === "/usr/local/bin/cast --version"
+          command === "/usr/local/bin/swarm --version"
         ) {
           if (version instanceof Error) throw version;
           return version;
@@ -298,7 +298,7 @@ describe("Linux split bundle transfer", () => {
             command
               .replaceAll("sudo ", "")
               .replaceAll("/usr/local/lib/codecast", install)
-              .replaceAll("/usr/local/bin/cast", launcher)
+              .replaceAll("/usr/local/bin/swarm", launcher)
               .replaceAll("/home/ubuntu/.bun/bin/bun", process.execPath),
           ],
           {
@@ -356,11 +356,11 @@ describe("Linux split bundle transfer", () => {
     ).toBe("preserve unrelated");
     expect(fs.statSync(target.install).mode & 0o555).toBe(0o555);
     // ~/.local/bin/cast, first on every agent's PATH, is this install and not a stale release binary.
-    expect(fs.readlinkSync(path.join(dir, "home/.local/bin/cast"))).toBe(
+    expect(fs.readlinkSync(path.join(dir, "home/.local/bin/swarm"))).toBe(
       target.launcher,
     );
     expect(fs.readlinkSync(path.join(dir, "home/.local/bin/codecast"))).toBe(
-      "cast",
+      "swarm",
     );
     uploadLinuxCast(host, dist);
     expect(new Set(target.stages).size).toBe(2);
@@ -432,7 +432,7 @@ describe("Linux split bundle transfer", () => {
       expect(real.slice(0, 4)).toEqual(["bun", "run", "build", "--outdir"]);
       expect(
         (options as childProcess.ExecFileSyncOptions).env
-          ?.CODECAST_BUNDLE_PLATFORM,
+          ?.SWARM_BUNDLE_PLATFORM,
       ).toBe("linux");
       buildDirs.push(String(real[4]));
       return execFileSync(process.execPath, real.slice(1), {
@@ -594,7 +594,7 @@ describe("Linux split bundle transfer", () => {
     fs.writeFileSync(path.join(dir, "proc", "11", "comm"), "tmux: server\n");
     fs.writeFileSync(path.join(dir, "procs"), "10\n11\n");
     const script = DAEMON_CGROUP_TMUX_SCRIPT.replace(
-      "/sys/fs/cgroup/system.slice/codecast-daemon.service/cgroup.procs",
+      "/sys/fs/cgroup/system.slice/swarm-daemon.service/cgroup.procs",
       path.join(dir, "procs"),
     ).replace("/proc/$p/comm", `${dir}/proc/$p/comm`);
     expect(await runLocal("bash", ["-c", script])).toEqual({
@@ -650,7 +650,7 @@ describe("restartHostDaemon", () => {
 describe("idle watchdog and the daemon's activity stamp", () => {
   const script = idleWatchdogScript();
   test("a fresh stamp keeps the box awake; a stale one lets it sleep", () => {
-    expect(script).toContain("STAMP=$HOME_DIR/.codecast/host-active");
+    expect(script).toContain("STAMP=$HOME_DIR/.swarm/host-active");
     expect(script).toContain('[ -f "$STAMP" ]');
     expect(script).toMatch(/stat -c %Y "\$STAMP".*-lt 180/);
   });
@@ -861,8 +861,8 @@ describe.skipIf(process.platform !== "linux")("idle watchdog actions", () => {
   test("the probe and the daemon stamp use the home from /etc/cast-idle-home", () => {
     const w = watchdog({ action: "marker\n" });
     const home = w.at("devbox-home");
-    fs.mkdirSync(path.join(home, ".codecast"), { recursive: true });
-    fs.writeFileSync(path.join(home, ".codecast/host-active"), "");
+    fs.mkdirSync(path.join(home, ".swarm"), { recursive: true });
+    fs.writeFileSync(path.join(home, ".swarm/host-active"), "");
     w.put("home", `${home}\n`);
     w.run();
     expect(fs.readFileSync(w.at("probe-args"), "utf8")).toBe(
@@ -941,8 +941,8 @@ describe("cloud host registry", () => {
 
   test("reachableRemoteHosts skips hosts with no known address and ones that do not answer", async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cast-hosts-"));
-    const prev = process.env.CODECAST_DIR;
-    process.env.CODECAST_DIR = dir;
+    const prev = process.env.SWARM_DIR;
+    process.env.SWARM_DIR = dir;
     try {
       writeHosts([
         {
@@ -974,8 +974,8 @@ describe("cloud host registry", () => {
       );
       expect(hosts.map((h) => h.address)).toEqual(["1.2.3.4", "5.6.7.8"]);
     } finally {
-      if (prev === undefined) delete process.env.CODECAST_DIR;
-      else process.env.CODECAST_DIR = prev;
+      if (prev === undefined) delete process.env.SWARM_DIR;
+      else process.env.SWARM_DIR = prev;
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
@@ -1109,7 +1109,7 @@ describe("pushCodecastConfig", () => {
   test("a bound laptop token with no host device id to mint for refuses and ships nothing", async () => {
     const { deps, shipped, minted } = harness(BOUND, undefined);
     await expect(pushCodecastConfig(linuxHost, deps)).rejects.toThrow(
-      "cast auth",
+      "swarm auth",
     );
     expect(minted).toEqual([]);
     expect(shipped).toEqual([]);

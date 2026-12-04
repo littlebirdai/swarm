@@ -1,4 +1,4 @@
-// Resolve "which conversation is the CURRENT session" for `cast link` with no
+// Resolve "which conversation is the CURRENT session" for `swarm link` with no
 // argument. Local first: the daemon's session→conversation map is written at
 // session discovery, while the server-side session_id binding rides the
 // daemon's retry queue — so a just-started or just-resumed session can miss on

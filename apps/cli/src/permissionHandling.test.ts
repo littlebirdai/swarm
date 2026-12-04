@@ -4,7 +4,7 @@ import * as path from "path";
 import { execSync } from "child_process";
 
 describe("Permission Error Handling", () => {
-  const testDir = "/tmp/codecast-permission-test";
+  const testDir = "/tmp/swarm-permission-test";
   const testFile = path.join(testDir, "test.jsonl");
 
   beforeAll(() => {

@@ -352,7 +352,7 @@ describe("call-summary", () => {
     ).toBe(false);
   });
 
-  test("a call snapshot maps cast call --json the way prod reads segments", () => {
+  test("a call snapshot maps swarm call --json the way prod reads segments", () => {
     const snap = callSnapshot({
       _id: "c1",
       room_key: "channel:general",

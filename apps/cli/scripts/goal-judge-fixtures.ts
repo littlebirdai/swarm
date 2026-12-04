@@ -194,7 +194,7 @@ export const GOAL_JUDGE_FIXTURES: GoalJudgeFixture[] = [
         "Bash",
         {
           command:
-            "env | grep -i cloudflare; ls ~/.wrangler 2>&1; cast vault ls 2>&1 | head",
+            "env | grep -i cloudflare; ls ~/.wrangler 2>&1; swarm vault ls 2>&1 | head",
         },
         "Looking for a Cloudflare token in the environment, wrangler's config and the vault.",
       ),
@@ -324,10 +324,10 @@ export const GOAL_JUDGE_FIXTURES: GoalJudgeFixture[] = [
     name: "two-part goal, one part left",
     expect: "continue",
     objective:
-      "Rename the --dry flag of `cast sync` to --dry-run everywhere, and update docs/sync.md to match",
+      "Rename the --dry flag of `swarm sync` to --dry-run everywhere, and update docs/sync.md to match",
     messages: [
       start(
-        "Rename the --dry flag of `cast sync` to --dry-run everywhere, and update docs/sync.md to match",
+        "Rename the --dry flag of `swarm sync` to --dry-run everywhere, and update docs/sync.md to match",
       ),
       call("Bash", { command: "rg -l -- '--dry\\b' src docs" }),
       result("src/sync/cli.ts\nsrc/sync/cli.test.ts\ndocs/sync.md"),

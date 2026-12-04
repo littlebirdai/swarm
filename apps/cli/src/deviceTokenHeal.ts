@@ -4,7 +4,7 @@
 // bound to this machine through apiTokens.mintForDevice; the new token goes
 // into config.json and the heal record.
 //
-// Several processes find the move at once (the daemon and a cast command, or
+// Several processes find the move at once (the daemon and a swarm command, or
 // the hooks of every running agent), so an exclusive lock file picks one to
 // mint; the rest keep presenting the old token, which still works, and read
 // the new one from the record on their next load. The old token is not

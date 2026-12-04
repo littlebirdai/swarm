@@ -2,7 +2,7 @@ import { EventEmitter } from "events";
 import * as fs from "fs";
 import * as path from "path";
 import { readActiveCredentialAsync } from "./ccAccounts.js";
-import { codecastPath } from "./codecastDir.js";
+import { codecastPath } from "./swarmDir.js";
 import { githubRepo } from "./cloud/gitOrigin.js";
 import {
   CLOUD_BACKFILL_MS,

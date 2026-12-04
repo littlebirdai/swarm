@@ -512,7 +512,7 @@ describe("pollWatch end to end", () => {
       { runQuery: route, runMutation: route },
       { watch_id: row._id },
     );
-    expect(out.error).toMatch(/cast integrations connect posthog/);
+    expect(out.error).toMatch(/swarm integrations connect posthog/);
     expect(w.db._tables.metric_watches[0].last_error).toMatch(
       /No PostHog connection/,
     );

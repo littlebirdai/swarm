@@ -123,7 +123,7 @@ describe("takeSessionIntoHerdr", () => {
 
   test("a launch that left a pinned account says so before the tab opens", async () => {
     const note =
-      "note: runs on your keychain login (was work); it won't follow cast account switches";
+      "note: runs on your keychain login (was work); it won't follow swarm account switches";
     const f = fixture({
       buildLine: async () => ({ line: "claude --resume x", note }),
     });

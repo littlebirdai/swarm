@@ -1,5 +1,5 @@
 /**
- * `cast agent-context --json`: the whole command surface, serialized from the
+ * `swarm agent-context --json`: the whole command surface, serialized from the
  * live commander tree.
  *
  * An agent that has to guess at the CLI guesses wrong, and prose about the CLI
@@ -12,13 +12,13 @@
  *
  * The lazy groups are the catch. They sit in the tree as placeholders until
  * argv names one (commandGroups.ts), so a walk of the default tree would
- * describe `cast browser` as a command with no subcommands and one fake
+ * describe `swarm browser` as a command with no subcommands and one fake
  * option. `activateAllGroups` is the deliberate exception this verb makes: it
  * loads every group so the dump is complete, and nothing else in the CLI calls
  * it, so an ordinary run still pays for one group at most. ct-49547.
  *
  * Not yet in the guidance catalog: F1's guide seam (ct-49544, snippets.ts) had
- * not landed when this did, so whoever lands it adds `cast agent-context` there.
+ * not landed when this did, so whoever lands it adds `swarm agent-context` there.
  */
 
 import type { Command, Option } from "commander";
@@ -61,7 +61,7 @@ export type AgentContextCommand = {
   /** Alternate names for this command's own token: ["ws"] for workspace. */
   aliases: string[];
   summary: string;
-  /** A runnable line: "cast task ls [options] [query]". */
+  /** A runnable line: "swarm task ls [options] [query]". */
   usage: string;
   flags: AgentContextFlag[];
   args: AgentContextArgument[];
@@ -80,7 +80,7 @@ export type AgentContextCommand = {
 
 export type AgentContext = {
   schemaVersion: number;
-  /** The cast version this surface came from. */
+  /** The swarm version this surface came from. */
   version: string;
   commandCount: number;
   commands: AgentContextCommand[];
@@ -160,7 +160,7 @@ function walk(
     path,
     aliases: cmd.aliases(),
     summary: cmd.description(),
-    usage: ["cast", ...path, cmd.usage()].filter(Boolean).join(" "),
+    usage: ["swarm", ...path, cmd.usage()].filter(Boolean).join(" "),
     flags: [...cmd.options.map((option) => flagOf(option)), ...globals],
     args: argsOf(cmd),
     hidden: own._hidden === true,
@@ -206,8 +206,8 @@ export function formatAgentContextSummary(context: AgentContext): string {
     (cmd) => cmd.subcommands.length > 0,
   ).length;
   return [
-    `cast ${context.version}: ${context.commandCount} commands (${groups} with subcommands, ${destructive} destructive), schema v${context.schemaVersion}.`,
-    "Run `cast agent-context --json` for the full machine-readable command surface.",
+    `swarm ${context.version}: ${context.commandCount} commands (${groups} with subcommands, ${destructive} destructive), schema v${context.schemaVersion}.`,
+    "Run `swarm agent-context --json` for the full machine-readable command surface.",
   ].join("\n");
 }
 

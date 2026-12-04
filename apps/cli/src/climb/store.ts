@@ -55,11 +55,13 @@ export function readSealed<T>(dir: string): T | null {
     parsed = JSON.parse(raw);
   } catch {
     throw new StoreTampered(
-      "the climb's state is not readable JSON: it was changed outside cast climb",
+      "the climb's state is not readable JSON: it was changed outside swarm climb",
     );
   }
   if (typeof parsed.body !== "string" || parsed.seal !== mac(parsed.body))
-    throw new StoreTampered("the climb's state was changed outside cast climb");
+    throw new StoreTampered(
+      "the climb's state was changed outside swarm climb",
+    );
   return JSON.parse(parsed.body) as T;
 }
 

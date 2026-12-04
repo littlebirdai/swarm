@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { recencyRankOf } from "./cliSessionClassifier";
 import { PROMPT_CACHE_LIFETIME_MS } from "./wakeCost";
 
-// `cast search` and `cast context` break ties below relevance with this rank,
+// `swarm search` and `swarm context` break ties below relevance with this rank,
 // so an agent looking for a session to message sees the ones it can reach
 // cheaply first. Messages into sessions whose prompt cache expired cost the
 // whole context again and drew no replies (measured 2026-09-14).

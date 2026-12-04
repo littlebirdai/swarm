@@ -5,7 +5,7 @@
 // origin waits in the backend's queue before it runs, so anything a viewer
 // loads goes through the edge wherever one exists.
 const PAGE_EDGE: Record<string, string> = {
-  "https://convex.codecast.sh": "https://a.codecast.sh",
+  "https://convex.swarm.littlebird.ai": "https://a.swarm.littlebird.ai",
 };
 
 /** The host that serves `origin`'s published pages to a browser: its edge

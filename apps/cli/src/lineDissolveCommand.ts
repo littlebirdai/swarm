@@ -1,4 +1,4 @@
-// `cast line dissolve <ct-N> --kind <k> [--into <ref>] -m <note>`: a line
+// `swarm line dissolve <ct-N> --kind <k> [--into <ref>] -m <note>`: a line
 // station found the problem needs no new fix; this closes it with the outcome
 // its reason earns (learning-loop.md LL13), instead of marking every
 // dissolution done whatever it argued.
@@ -172,7 +172,7 @@ export function registerLineDissolveCommand(
         },
       ) => {
         const into = options.into?.trim() ?? "";
-        const cwd = process.env.CODECAST_CWD || process.cwd();
+        const cwd = process.env.SWARM_CWD || process.cwd();
         const close = dissolveClose(
           options.kind,
           into,

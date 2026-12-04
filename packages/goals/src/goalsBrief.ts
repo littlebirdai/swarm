@@ -134,7 +134,7 @@ function pick(
   );
 }
 
-/** The ground fields of a `cast task update` body from its flags; "" clears a
+/** The ground fields of a `swarm task update` body from its flags; "" clears a
  *  field. Throws the one line that names a bad value. */
 export function groundUpdateBody(
   options: GroundOptions,
@@ -196,7 +196,7 @@ export type GoalsBrief = {
   /** The access key read: team:<id> or user:<id>. */
   workspace: string;
   workspace_name?: string;
-  /** Set when the brief is one project's (`cast goals --project`). */
+  /** Set when the brief is one project's (`swarm goals --project`). */
   project_title?: string;
   initiatives: GoalsBriefInitiative[];
   projects: GoalsBriefProject[];

@@ -1,6 +1,6 @@
 // The walk from a session up to the one that started its line of work, and
 // the read that gathers every person's typed line along it
-// (/cli/sessions/originator, `cast flow asker`). Pure over the loaders and
+// (/cli/sessions/originator, `swarm flow asker`). Pure over the loaders and
 // steps it is handed, so the HTTP route and the tests drive the same code.
 
 /** Conversations a walk holds at most, the starting one included. */
@@ -144,7 +144,7 @@ export async function readOriginator<H extends ChainHead>(
   return { ...head, typed };
 }
 
-/** The line a flow says a person authorized its change on (`cast flow intent-verify --cite`). */
+/** The line a flow says a person authorized its change on (`swarm flow intent-verify --cite`). */
 export type Cite = { conversation_short_id: string; line: number };
 
 /** What a verified word cites: a line the starter typed, or their answer to a decision card. */

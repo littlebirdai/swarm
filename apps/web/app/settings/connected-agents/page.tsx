@@ -28,10 +28,10 @@ import { SwitchReview } from "../../../components/consequential/ConsequentialSwi
 import { castTokenRevokeLedger } from "../../../components/consequential/ledgers";
 import { McpBrokerSection } from "../../../components/settings/McpBrokerSection";
 
-/** The address agents connect to: this origin when it is a web origin (codecast.sh in prod), else codecast.sh. */
+/** The address agents connect to: this origin when it is a web origin (swarm.littlebird.ai in prod), else swarm.littlebird.ai. */
 function mcpAddress(): string {
   const origin = typeof window !== "undefined" ? window.location.origin : "";
-  return `${/^https?:\/\//.test(origin) ? origin : "https://codecast.sh"}${MCP_PATH}`;
+  return `${/^https?:\/\//.test(origin) ? origin : "https://swarm.littlebird.ai"}${MCP_PATH}`;
 }
 
 function CopyBox({ text, label }: { text: string; label: string }) {
@@ -155,7 +155,7 @@ export default function ConnectedAgentsPage() {
                     {r.kind === "grant" ? (
                       r.host
                     ) : (
-                      <span className="text-sol-orange">cast token</span>
+                      <span className="text-sol-orange">swarm token</span>
                     )}
                     {" · "}
                     {r.last_used_at

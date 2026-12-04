@@ -107,7 +107,7 @@ describe("running from the board", () => {
 describe("a silent source's check", () => {
   test("the test is a named event that opens no issue, keyed from the environment", () => {
     const cmd = testEventCommand("https://c.example/");
-    expect(cmd).toContain("https://c.example/cli/ingest/$CODECAST_INGEST_KEY");
+    expect(cmd).toContain("https://c.example/cli/ingest/$SWARM_INGEST_KEY");
     expect(cmd).toContain('"type":"event","name":"codecast.test"');
   });
   test("arrival counts only events after the check opened", () => {

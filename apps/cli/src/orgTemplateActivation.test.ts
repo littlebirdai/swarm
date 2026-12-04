@@ -45,7 +45,7 @@ test("activation procedure resets year-ahead run_at while paused, then actual ba
     task,
   );
   expect(instructions.commands[0]).toBe(
-    "cast trigger update 'tr-1' --every '259200s' --precheck ''",
+    "swarm trigger update 'tr-1' --every '259200s' --precheck ''",
   );
   await applyTaskUpdate(ctx, task, { precheck: "" }, actor);
   await resumeTask._handler(ctx, { api_token: token, task_id: task._id });
@@ -67,7 +67,7 @@ test("activation procedure resets year-ahead run_at while paused, then actual ba
   expect(task.status).toBe("scheduled");
   expect(task.run_at).toBe(correctedRunAt);
   expect(task.interval_ms).toBe(interval);
-  expect(instructions.commands.at(-1)).toBe("cast trigger resume 'tr-1'");
+  expect(instructions.commands.at(-1)).toBe("swarm trigger resume 'tr-1'");
 });
 
 test("a routine created paused (H8): the procedure carries no gate flag, --every sets the first run, and one activation does the same", async () => {
@@ -100,7 +100,7 @@ test("a routine created paused (H8): the procedure carries no gate flag, --every
     task,
   );
   expect(instructions.commands[0]).toBe(
-    "cast trigger update 'tr-2' --every '86400s'",
+    "swarm trigger update 'tr-2' --every '86400s'",
   );
   const before = Date.now();
   await applyTaskUpdate(

@@ -5,7 +5,7 @@ import {
   unescapeTagAttr,
 } from "@swarm/messages/machineMessages";
 
-// A person filled a secret an agent asked for (`cast vault request`): the
+// A person filled a secret an agent asked for (`swarm vault request`): the
 // line that wakes the asking session (convex secrets.fulfill). It names the
 // secret and how to use it, never the value, which the agent reads with the
 // CLI so it never enters the transcript.
@@ -14,7 +14,7 @@ export const VAULT_READY_TAG_RE =
 
 export type VaultReadyMessage = { id: string; name: string; text: string };
 
-/** `vars` are the variables `cast vault run` sets for it (secrets envFor). */
+/** `vars` are the variables `swarm vault run` sets for it (secrets envFor). */
 export function formatVaultReady(s: {
   short_id: string;
   name: string;
@@ -24,15 +24,15 @@ export function formatVaultReady(s: {
   has_otp?: boolean;
 }): string {
   const vars = s.vars.join(" and ");
-  const run = `\`cast vault run ${s.name} -- <command>\``;
+  const run = `\`swarm vault run ${s.name} -- <command>\``;
   const how =
     s.kind === "signin"
-      ? `\`cast browser open ${s.sites?.[0] ?? "<site>"}\` starts signed in.`
+      ? `\`swarm browser open ${s.sites?.[0] ?? "<site>"}\` starts signed in.`
       : s.kind === "file"
         ? `${run} writes it to a private file and sets ${vars} to its path.`
-        : `${run} sets ${vars} for that command; \`cast vault get ${s.name}\` prints it for a pipe.`;
+        : `${run} sets ${vars} for that command; \`swarm vault get ${s.name}\` prints it for a pipe.`;
   const otp = s.has_otp
-    ? ` \`cast vault otp ${s.name}\` prints the current 2FA code.`
+    ? ` \`swarm vault otp ${s.name}\` prints the current 2FA code.`
     : "";
   return `Vault: ${s.name} is ready. ${how}${otp}\n<cast-vault-ready id="${escapeTagAttr(s.short_id)}" name="${escapeTagAttr(s.name)}"/>`;
 }

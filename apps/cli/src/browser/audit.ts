@@ -8,8 +8,8 @@
  * "where did the agent go" is answered by the origin.
  *
  * The file lives with the rest of the managed browser's state under
- * ~/.codecast/browser (mode 0700). It is shared by every agent on the machine
- * — each row carries the owner key so `cast browser audit` can show one
+ * ~/.swarm/browser (mode 0700). It is shared by every agent on the machine
+ * — each row carries the owner key so `swarm browser audit` can show one
  * session's trail and `--all` the machine's.
  *
  * Bounded by rewrite: when the file grows past MAX_RECORDS the oldest half is
@@ -151,7 +151,7 @@ export function auditLanding(opts: {
   return (
     `the page landed on ${originOf(opts.url)}, which is OUTSIDE the site allowlist ` +
     `(reached via ${opts.via === "open" ? "a redirect" : opts.via === "action" ? "an in-page action" : opts.via}).\n` +
-    `  Recorded in the audit trail (\`cast browser audit\`). Navigate away, or add the origin to the allowlist.`
+    `  Recorded in the audit trail (\`swarm browser audit\`). Navigate away, or add the origin to the allowlist.`
   );
 }
 

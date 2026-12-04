@@ -38,7 +38,7 @@ export function draftRoot(dir: string, instance: string): string {
   receiptPath(dir, instance); // validates the instance slug and the checkout
   const root = path.join(
     canonicalDirectory(dir),
-    ".codecast",
+    ".swarm",
     "org-templates",
     "drafts",
     instance,
@@ -140,10 +140,10 @@ export function runTool(
     stdio: "inherit",
     env: {
       ...process.env,
-      CODECAST_TEMPLATE_ROOT: root,
-      CODECAST_TEMPLATE_INSTANCE: instance,
-      CODECAST_INSTANCE_FILE: receiptPath(receipt.project.dir, instance),
-      CODECAST_PROJECT_DIR: receipt.project.dir,
+      SWARM_TEMPLATE_ROOT: root,
+      SWARM_TEMPLATE_INSTANCE: instance,
+      SWARM_INSTANCE_FILE: receiptPath(receipt.project.dir, instance),
+      SWARM_PROJECT_DIR: receipt.project.dir,
     },
   });
   if (result.error) throw result.error;
@@ -155,7 +155,7 @@ function draftArtifact(receipt: TemplateReceipt): TemplateArtifact {
   const root = draftRoot(receipt.project.dir, receipt.instance);
   if (!fs.existsSync(root))
     throw new Error(
-      `No draft for ${receipt.instance}; start one with cast org template edit ${quoteTemplateArg(receipt.instance)}`,
+      `No draft for ${receipt.instance}; start one with swarm org template edit ${quoteTemplateArg(receipt.instance)}`,
     );
   const artifact = readArtifact(root);
   if (artifact.manifest.id !== receipt.template.id)
@@ -173,7 +173,7 @@ export function editTemplate(
   const receipt = readReceipt(options.dir, instance);
   const root = draftRoot(options.dir, instance);
   const from = `${receipt.template.id}@${receipt.template.version}`;
-  const next = `Edit files under ${root}. Try a command with cast org template run ${quoteTemplateArg(instance)} <tool> --draft -- <args>; see the change with cast org template diff ${quoteTemplateArg(instance)}; ship it with cast org template release ${quoteTemplateArg(instance)} --changelog "<what changed and why>".`;
+  const next = `Edit files under ${root}. Try a command with swarm org template run ${quoteTemplateArg(instance)} <tool> --draft -- <args>; see the change with swarm org template diff ${quoteTemplateArg(instance)}; ship it with swarm org template release ${quoteTemplateArg(instance)} --changelog "<what changed and why>".`;
   if (fs.existsSync(root) && !options.reset)
     return { draft: root, created: false, from, next };
   const artifact = verifiedArtifact(receipt);
@@ -352,7 +352,7 @@ export async function releaseDraft(
   }
   if (diff.class === "authority")
     throw new Error(
-      `This draft changes what the role may do (${diff.why.join("; ")}). A role never widens its own authority: a person publishes it with cast org template publish ${quoteTemplateArg(draftRoot(options.dir, instance))}.`,
+      `This draft changes what the role may do (${diff.why.join("; ")}). A role never widens its own authority: a person publishes it with swarm org template publish ${quoteTemplateArg(draftRoot(options.dir, instance))}.`,
     );
   const version = diff.version!;
   const root = draftRoot(options.dir, instance);

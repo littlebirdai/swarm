@@ -29,17 +29,17 @@ describe("composeHandoffPrompt", () => {
   test("read-more carries the exact commands, the window notes and the message count", () => {
     const out = composeHandoffPrompt({ source, brief });
     expect(out).toContain("143 messages");
-    expect(out).toContain("cast read jx7abcd 1:20");
-    expect(out).toContain("cast read jx7abcd 124:143");
-    expect(out).toContain("cast read jx7abcd N:M --full");
-    expect(out).toContain("cast diff jx7abcd");
-    expect(out).toContain("cast state show jx7abcd");
+    expect(out).toContain("swarm read jx7abcd 1:20");
+    expect(out).toContain("swarm read jx7abcd 124:143");
+    expect(out).toContain("swarm read jx7abcd N:M --full");
+    expect(out).toContain("swarm diff jx7abcd");
+    expect(out).toContain("swarm state show jx7abcd");
   });
 
   test("no task, no plan, no direction: none of those lines appear", () => {
     const out = composeHandoffPrompt({ source, brief });
-    expect(out).not.toContain("cast task context");
-    expect(out).not.toContain("cast plan context");
+    expect(out).not.toContain("swarm task context");
+    expect(out).not.toContain("swarm plan context");
     expect(out).not.toContain("## Direction");
   });
 
@@ -48,8 +48,8 @@ describe("composeHandoffPrompt", () => {
       source: { ...source, task_short_id: "ct-42", plan_short_id: "pl-7" },
       brief,
     });
-    expect(out).toContain("cast task context ct-42");
-    expect(out).toContain("cast plan context pl-7");
+    expect(out).toContain("swarm task context ct-42");
+    expect(out).toContain("swarm plan context pl-7");
   });
 
   test("direction is its own trailing section; blank direction is dropped", () => {
@@ -71,7 +71,7 @@ describe("composeHandoffPrompt", () => {
       source: { ...source, message_count: 5 },
       brief,
     });
-    expect(out).toContain("cast read jx7abcd 1:5");
+    expect(out).toContain("swarm read jx7abcd 1:5");
     expect(out).not.toContain("1:20");
     expect(out).toContain("5 messages");
   });
@@ -126,9 +126,9 @@ describe("composeContextRecoveryPrompt", () => {
   test("points at the session's own history with read, ask and search", () => {
     const out = composeContextRecoveryPrompt({ source, brief, latest });
     expect(out).toContain("This session's earlier transcript has 143 messages");
-    expect(out).toContain("cast read jx7abcd 124:143");
-    expect(out).toContain('cast read jx7abcd --ask "<question>"');
-    expect(out).toContain('cast search "<topic>"');
+    expect(out).toContain("swarm read jx7abcd 124:143");
+    expect(out).toContain('swarm read jx7abcd --ask "<question>"');
+    expect(out).toContain('swarm search "<topic>"');
     expect(out).not.toContain("## Role");
   });
 

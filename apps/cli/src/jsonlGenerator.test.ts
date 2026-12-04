@@ -445,8 +445,8 @@ describe("generateClaudeCodeJsonl", () => {
     // from codecast's watcher sync (extractMessages skips isMeta entries).
     expect(chat[0].isMeta).toBe(true);
     expect(chat.filter((l) => l.isMeta).length).toBe(1);
-    // The notice points the reader at `cast read` to pull anything omitted.
-    expect(chat[0].message?.content).toContain("cast read");
+    // The notice points the reader at `swarm read` to pull anything omitted.
+    expect(chat[0].message?.content).toContain("swarm read");
     expect(
       chat.some((l) => l.type === "user" && l.message?.content === "u1"),
     ).toBe(true);
@@ -473,7 +473,7 @@ describe("generateClaudeCodeJsonl", () => {
     ).toBe(true);
   });
 
-  test("surfaces every earlier human instruction and cites exact cast read lines", () => {
+  test("surfaces every earlier human instruction and cites exact swarm read lines", () => {
     // 8 messages: human turns at lines 1, 3, 5 (u1/u2/u3); the rest assistant or
     // a tool-result carrier. Tail = last 2 => cutoff at index 6 (line 7).
     const data: ExportResult = {
@@ -563,12 +563,12 @@ describe("generateClaudeCodeJsonl", () => {
       ),
     ).toBe(false);
 
-    // Notice cites the conversation id and the exact `cast read` range for the
+    // Notice cites the conversation id and the exact `swarm read` range for the
     // omitted middle: tail starts at line 7, so the gap is 1:6.
     expect(notice).toContain("8 messages");
     expect(notice).toContain("3 earlier instructions");
     expect(notice).toContain("starting at message 7");
-    expect(notice).toContain("cast read jx7abc123 1:6");
+    expect(notice).toContain("swarm read jx7abc123 1:6");
   });
 
   test("isHumanInstruction distinguishes genuine human turns", () => {
@@ -1138,13 +1138,13 @@ describe("generateClaudeCodeJsonl", () => {
 describe("generateCodexJsonl", () => {
   test("returns the rollout path it writes", () => {
     const codexHome = fs.mkdtempSync(
-      path.join(os.tmpdir(), "codecast-codex-home-"),
+      path.join(os.tmpdir(), "swarm-codex-home-"),
     );
     try {
       const written = writeCodexSession(
         '{"type":"session_meta"}\n',
         "synthetic-thread",
-        "codecast-fork",
+        "swarm-fork",
         codexHome,
       );
       expect(written.sessionId).toBe("synthetic-thread");
@@ -1330,7 +1330,7 @@ describe("renderConversationHandoff", () => {
   test("a trimmed handoff carries the trim notice", () => {
     const text = renderConversationHandoff(data, 1);
     expect(text).toContain("trimmed to fit the new agent's context window");
-    expect(text).toContain("cast read conv-oc");
+    expect(text).toContain("swarm read conv-oc");
   });
 });
 

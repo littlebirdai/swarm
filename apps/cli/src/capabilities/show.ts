@@ -1,4 +1,4 @@
-// `cast cap show <name>` — one capability in full, across every machine.
+// `swarm cap show <name>` — one capability in full, across every machine.
 //
 // This is the command an agent runs to learn what a capability is, which is
 // exactly why every foreign string here goes through the fence: the Snyk audit
@@ -49,7 +49,7 @@ export function registerCapShow(cap: Command, deps: PublishDeps): void {
       }
       if (hits.length === 0) {
         console.log(
-          `Nothing named "${name}" on any machine. \`cast cap ls -q ${name}\` searches partial names.`,
+          `Nothing named "${name}" on any machine. \`swarm cap ls -q ${name}\` searches partial names.`,
         );
         return;
       }

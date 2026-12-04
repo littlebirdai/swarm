@@ -1,14 +1,14 @@
 /**
- * `cast cloud`: move this laptop's working environment to a cloud machine in
+ * `swarm cloud`: move this laptop's working environment to a cloud machine in
  * one command and say exactly what made it.
  *
- *   cast cloud --dry-run        what would carry and what stays, nothing written
- *   cast cloud                  carry it to this person's machine on codecast's account (launched on first use)
- *   cast cloud --host <id>      carry it to a registered host instead
+ *   swarm cloud --dry-run        what would carry and what stays, nothing written
+ *   swarm cloud                  carry it to this person's machine on codecast's account (launched on first use)
+ *   swarm cloud --host <id>      carry it to a registered host instead
  *
  * The run reads the laptop (env/inventory.ts), applies it (env/apply.ts) and
  * prints the parity report (env/parity.ts). The report is also written as
- * JSON and HTML under ~/.codecast/cloud/.
+ * JSON and HTML under ~/.swarm/cloud/.
  */
 
 import * as fs from "node:fs";
@@ -31,7 +31,7 @@ export interface CloudEnvOptions {
 }
 
 export function reportDir(home = os.homedir()): string {
-  return path.join(home, ".codecast", "cloud");
+  return path.join(home, ".swarm", "cloud");
 }
 
 /** Write the report as JSON and HTML; returns the HTML path. */
@@ -142,7 +142,7 @@ export async function runCloudEnv(
 /** The options, listed under the group's help (they are parsed here, see below). */
 export const CLOUD_ENV_HELP = `
 Options:
-  --host <id>      carry to this registered host (cast hosts ls) instead of your own machine
+  --host <id>      carry to this registered host (swarm hosts ls) instead of your own machine
                    on codecast's account, which the first run launches
   --dry-run        list what would carry and what would stay, changing nothing
   --only <paths>   comma-separated repositories or folders to carry instead of every one
@@ -151,7 +151,7 @@ Options:
   --all            list every item, not only the ones that did not make it
   --json           print the report as JSON`;
 
-/** `cast cloud`'s own flags. Parsed by hand: declared on the group, Commander would take them from its subcommands too (`cast cloud start --host`, `cast cloud seed --json`). */
+/** `swarm cloud`'s own flags. Parsed by hand: declared on the group, Commander would take them from its subcommands too (`swarm cloud start --host`, `swarm cloud seed --json`). */
 export function parseCloudEnvArgs(args: string[]): CloudEnvOptions {
   const { values, positionals } = parseArgs({
     args,
@@ -167,7 +167,7 @@ export function parseCloudEnvArgs(args: string[]): CloudEnvOptions {
     },
   });
   if (positionals.length)
-    throw new Error(`unknown command ${positionals[0]} (cast cloud --help)`);
+    throw new Error(`unknown command ${positionals[0]} (swarm cloud --help)`);
   return {
     host: values.host,
     dryRun: values["dry-run"],

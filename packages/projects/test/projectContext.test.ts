@@ -33,7 +33,7 @@ describe("projectContextBlock", () => {
     );
     expect(text).toContain("  - d1 Stripe keys: live keys are in Vault");
     expect(text).toContain("Main session: jx7main Checkout lead");
-    expect(text).toContain("cast send jx7main");
+    expect(text).toContain("swarm send jx7main");
     expect(text).not.toContain("are not set");
     expect(text.endsWith("</project-context-n1>")).toBe(true);
   });
@@ -48,7 +48,7 @@ describe("projectContextBlock", () => {
     expect(text).toContain("Goal: not set");
     expect(text).toContain("(this session)");
     expect(text).toContain("are not set. Before building");
-    expect(text).not.toContain("cast send");
+    expect(text).not.toContain("swarm send");
   });
 
   test("a worker in a project with no goal does not plan", () => {
@@ -79,9 +79,9 @@ describe("projectContextBlock", () => {
       },
       { nonce: "n" },
     );
-    expect(text).toContain("[truncated]\nThe rest: cast project show pj-abc");
+    expect(text).toContain("[truncated]\nThe rest: swarm project show pj-abc");
     expect(text).toContain("Project memory (5 pinned docs");
-    expect(text).toContain("+4 more: cast project memory pj-abc");
+    expect(text).toContain("+4 more: swarm project memory pj-abc");
     expect(text.length).toBeLessThan(PROJECT_INSTRUCTIONS_SHOWN + 2500);
   });
 
@@ -123,7 +123,7 @@ describe("projectContextBlock", () => {
     expect(utf8Bytes(text)).toBeLessThanOrEqual(2500);
     const shown = (text.match(/^  - d\d+ /gm) ?? []).length;
     expect(shown).toBeLessThan(12);
-    expect(text).toContain(`+${15 - shown} more: cast project memory pj-abc`);
+    expect(text).toContain(`+${15 - shown} more: swarm project memory pj-abc`);
     expect(text).toContain("Project memory (15 pinned docs");
   });
 

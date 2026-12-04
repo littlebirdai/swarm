@@ -242,7 +242,7 @@ function codecast(): Pipeline {
     recent: { paths: [], commits: [], dropped: 0 },
     device_id: null,
     change,
-    release: release(lineDeployOf(read(".codecast/line.toml")), ROOT),
+    release: release(lineDeployOf(read(".swarm/line.toml")), ROOT),
   };
 }
 
@@ -295,18 +295,15 @@ live = "marker"
 
 function example(): Pipeline {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pipeline-example-"));
-  fs.mkdirSync(path.join(dir, ".codecast/flows"), { recursive: true });
-  fs.writeFileSync(path.join(dir, ".codecast/flows/change.cast"), EXAMPLE_FLOW);
-  fs.writeFileSync(
-    path.join(dir, ".codecast/deploy.toml"),
-    EXAMPLE_DEPLOY_TOML,
-  );
-  const g = parseWorkflowFile(path.join(dir, ".codecast/flows/change.cast"));
+  fs.mkdirSync(path.join(dir, ".swarm/flows"), { recursive: true });
+  fs.writeFileSync(path.join(dir, ".swarm/flows/change.swarm"), EXAMPLE_FLOW);
+  fs.writeFileSync(path.join(dir, ".swarm/deploy.toml"), EXAMPLE_DEPLOY_TOML);
+  const g = parseWorkflowFile(path.join(dir, ".swarm/flows/change.swarm"));
   const change = flowOf(
     "change",
     "Change",
     null,
-    ".codecast/flows/change.cast",
+    ".swarm/flows/change.swarm",
     g,
     (id) => {
       const n = g.nodes.get(id);

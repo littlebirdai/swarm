@@ -4,7 +4,7 @@
 // server. They can sit in the local cache until the conversation's next server
 // load replaces them, so `--clear` takes them out.
 //
-//   bun apps/web/scripts/render-gallery.ts --web              # your cast browser tab (open a conversation first)
+//   bun apps/web/scripts/render-gallery.ts --web              # your swarm browser tab (open a conversation first)
 //   bun apps/web/scripts/render-gallery.ts --mobile [port]    # the app on a simulator, through Metro (default 8095)
 //   bun apps/web/scripts/render-gallery.ts --print            # the expression, for a console
 //   ... --conversation <id>   pick the conversation (default: the open one, else the first loaded)

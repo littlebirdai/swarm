@@ -598,7 +598,7 @@ describe("groupSessionsByPlan", () => {
       ["mov", { bucket: "working", work_state: "working" }],
       ["park", { bucket: "dormant", work_state: "dormant" }],
       ["askNew", { bucket: "needs_input", work_state: "needs_input" }],
-      // An open `cast decide` files under questions: it waits on a person too.
+      // An open `swarm decide` files under questions: it waits on a person too.
       ["askOld", { bucket: "questions", work_state: "dormant" }],
     ]);
     const { planGroups } = groupSessionsByPlan(items, { placements, now: NOW });

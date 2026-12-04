@@ -80,7 +80,7 @@ function terminalLine(host: string, name: string, team: Team): string {
   const where = team
     ? ` --team ${/^[\w.-]+$/.test(team.name) ? team.name : `"${team.name.replace(/"/g, '\\"')}"`}`
     : " --personal";
-  return `cast vault save-signin ${site} --from-chrome${name && name !== signinName(host) ? ` --name ${name}` : ""}${where}`;
+  return `swarm vault save-signin ${site} --from-chrome${name && name !== signinName(host) ? ` --name ${name}` : ""}${where}`;
 }
 
 /** The command's outcome in words a person can act on. */
@@ -88,7 +88,7 @@ function captureFailure(error: string, laptop: string): string {
   if (error === "expired_ttl")
     return `${laptop} never picked it up: is it asleep, or its codecast daemon stopped?`;
   if (/Unknown command/i.test(error))
-    return `codecast on ${laptop} is too old for this: run cast update there`;
+    return `codecast on ${laptop} is too old for this: run swarm update there`;
   return error;
 }
 

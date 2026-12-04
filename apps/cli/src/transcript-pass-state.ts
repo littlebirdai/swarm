@@ -75,7 +75,7 @@ export interface DaemonState {
   lastHeartbeatTick?: number;
   runtimeVersion?: string;
   lastSelfHealRestart?: number;
-  // Loop freeze budget, written by the 30s monitor tick so `cast health` can
+  // Loop freeze budget, written by the 30s monitor tick so `swarm health` can
   // print it without asking the daemon.
   loopFreeze?: LoopFreezeState;
   fleetCounts?: FleetCounts;
@@ -87,7 +87,7 @@ export interface DaemonState {
   // stall survives the process that suffered it (see daemonMarkers.ts).
   lastHang?: HangMarker;
   // How hard the last boot was allowed to push (bootPacing.ts): the tier and
-  // the signals that chose it, for `cast doctor` and the Machines page.
+  // the signals that chose it, for `swarm doctor` and the Machines page.
   bootPacingTier?: BootPacingTier;
   bootPacingReason?: string;
   // Repo roots this daemon has created worktrees in, so the warm pool
@@ -114,7 +114,7 @@ export type HookStatusData = {
   // and its status then stops moving, so this is the only per-turn identity a
   // consumer can dedupe on.
   turn_completed_at?: number;
-  // Which LAUNCH posted this (ct-49532). Forwarded by codecast-status.sh from
+  // Which LAUNCH posted this (ct-49532). Forwarded by swarm-status.sh from
   // the pane env; absent from a hook script installed before it shipped.
   launch_token?: string;
   // Claude Code is showing a permission dialog: a PermissionRequest event,

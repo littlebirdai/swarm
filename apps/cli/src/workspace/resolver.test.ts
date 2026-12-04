@@ -403,7 +403,7 @@ describe("withAgentConfigCopies", () => {
   test("explicit setup.copy in workspace.toml is appended to, not replaced; a covering entry is not duplicated", () => {
     commit("README.md");
     write(
-      ".codecast/workspace.toml",
+      ".swarm/workspace.toml",
       '[setup]\ncopy = ["secrets", ".claude/skills"]\n',
     );
     write("secrets/key");
@@ -414,7 +414,7 @@ describe("withAgentConfigCopies", () => {
   });
 
   test("an input root lists every present candidate file without git; a non-repo root does the same", () => {
-    const inputs = path.join(repo, ".codecast/workspaces/cloud-1/inputs");
+    const inputs = path.join(repo, ".swarm/workspaces/cloud-1/inputs");
     fs.mkdirSync(inputs, { recursive: true });
     fs.writeFileSync(path.join(inputs, "CLAUDE.local.md"), "staged\n");
     fs.mkdirSync(path.join(inputs, ".claude/skills/s"), { recursive: true });
@@ -460,8 +460,8 @@ describe("withAgentConfigCopies", () => {
     write(".sim/assets/frame.png");
     write("CLAUDE.local.md");
     const configDir = fs.mkdtempSync(path.join(os.tmpdir(), "ws-config-"));
-    const previous = process.env.CODECAST_DIR;
-    process.env.CODECAST_DIR = configDir;
+    const previous = process.env.SWARM_DIR;
+    process.env.SWARM_DIR = configDir;
     try {
       expect(
         copyOf(
@@ -478,8 +478,8 @@ describe("withAgentConfigCopies", () => {
         ),
       ).toEqual(["CLAUDE.local.md"]);
     } finally {
-      if (previous === undefined) delete process.env.CODECAST_DIR;
-      else process.env.CODECAST_DIR = previous;
+      if (previous === undefined) delete process.env.SWARM_DIR;
+      else process.env.SWARM_DIR = previous;
       fs.rmSync(configDir, { recursive: true, force: true });
     }
   });

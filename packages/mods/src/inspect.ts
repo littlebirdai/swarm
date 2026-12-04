@@ -1,6 +1,6 @@
 // Reads a mod's source the way a reviewer would, without running it: which
 // events it hooks, which `$` methods it calls, which collections it reads and
-// whether its manifest grants all of that. `cast mod inspect` prints it, `cast
+// whether its manifest grants all of that. `swarm mod inspect` prints it, `swarm
 // mod build` refuses a bundle whose calls the manifest does not grant, and the
 // web shows it on the mods page.
 

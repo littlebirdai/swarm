@@ -101,7 +101,7 @@ describe("vault redaction source", () => {
     stallNextVersion = true;
     const tick = src.refresh();
     await Bun.sleep(0);
-    // Rotated, then read by `cast vault get`, which asks the daemon to refresh while the tick still runs.
+    // Rotated, then read by `swarm vault get`, which asks the daemon to refresh while the tick still runs.
     state.version = "v2";
     state.values = [{ name: "stripe", value: "sk_vault_new_999888" }];
     const read = src.refresh();

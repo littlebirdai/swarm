@@ -30,7 +30,7 @@ export type Conversation = {
   // Visible-child pointer (agent-team teammate → its lead). The server folds it
   // into parent_conversation_id for the link; this field only picks the label.
   spawned_by_conversation_id?: string | null;
-  // The handoff pair (`cast handoff --to`): a child started from a human
+  // The handoff pair (`swarm handoff --to`): a child started from a human
   // shell has no spawned_by, so the card reads this for its parent link too.
   handed_off_from_conversation_id?: string | null;
   handed_off_from_details?: {

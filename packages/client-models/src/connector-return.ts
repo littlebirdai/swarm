@@ -143,7 +143,7 @@ export function isReturnFrom(
   return !!hit && hit.kind !== "confirm" && hit.provider === provider;
 }
 
-/** The reason table lives in the shared contract so `cast integrations`
+/** The reason table lives in the shared contract so `swarm integrations`
  *  describes a refusal in the same words as every web surface. */
 export { describeConnectorError } from "@swarm/connectors/connectorReasons";
 

@@ -23,9 +23,9 @@ export interface AgentJudgeSpec {
   max_turns: number;
   /** How long one review may run before it is stopped and counted failed. */
   timeout_ms: number;
-  /** A file beside the judge (relative to .codecast/judges) installed as the session's user-level CLAUDE.md. */
+  /** A file beside the judge (relative to .swarm/judges) installed as the session's user-level CLAUDE.md. */
   claude_md?: string;
-  /** A script beside the judge (relative to .codecast/judges) the reviewing machine starts once: a loopback gateway to the product's read-only data. It prints one JSON line {"env": {...}} when ready; that env reaches every review session. */
+  /** A script beside the judge (relative to .swarm/judges) the reviewing machine starts once: a loopback gateway to the product's read-only data. It prints one JSON line {"env": {...}} when ready; that env reaches every review session. */
   gateway?: string;
 }
 
@@ -123,7 +123,7 @@ export function parseAgentFields(
   for (const f of ["claude_md", "gateway"] as const)
     if (fields[f] !== undefined && !REL_PATH.test(fields[f]!))
       return {
-        error: `${name}: ${f} is a file beside the judge, relative to .codecast/judges`,
+        error: `${name}: ${f} is a file beside the judge, relative to .swarm/judges`,
       };
   return {
     tools,

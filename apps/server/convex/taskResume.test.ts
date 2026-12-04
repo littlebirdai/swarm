@@ -542,7 +542,7 @@ describe("taskResume.context", () => {
       expect("done" in none.plan || "total" in none.plan).toBe(false);
     });
 
-    test("the session's own ephemeral step is its next one, as `cast task ready` hands it out", async () => {
+    test("the session's own ephemeral step is its next one, as `swarm task ready` hands it out", async () => {
       const out = await read(
         { tasks, plans: [plan], conversations },
         { short_id: "ct-1", session_id: "sess-1" },

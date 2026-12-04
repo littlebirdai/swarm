@@ -1,5 +1,5 @@
 import { installSignedInPrincipal } from "../__tests__/fixtures/signedInPrincipal";
-import { CODECAST_EVENTS } from "@swarm/analytics";
+import { SWARM_EVENTS } from "@swarm/analytics";
 import { validateEvent } from "@platform/analytics/catalog";
 import { expect, spyOn, test } from "bun:test";
 import { IDBFactory, IDBKeyRange, IDBObjectStore } from "fake-indexeddb";
@@ -79,7 +79,7 @@ test("reports slow critical and deferred reads and a slow synchronous write", as
       expect(report.idb_write_count?.put).toBe(1);
       expect(report.idb_write_p95_ms?.put).toBe(192);
       expect(
-        validateEvent(CODECAST_EVENTS, "client_resource_report", report).ok,
+        validateEvent(SWARM_EVENTS, "client_resource_report", report).ok,
       ).toBe(true);
       expect(JSON.stringify(report)).not.toContain("conv-1");
     }

@@ -2,7 +2,7 @@
 // mod), Convex (which stores it) and the web (which runs it in a sandbox and
 // draws what it returns). Design: doc "Codecast mods" (plan pl-839).
 //
-// A mod is a folder with a `codecast-mod.json` manifest and a hooks module
+// A mod is a folder with a `swarm-mod.json` manifest and a hooks module
 // exporting `register(on)`. The CLI bundles the module together with the SDK
 // (@swarm/mods/sdk) into one script; the web loads that script into an
 // opaque-origin iframe and talks to it over postMessage with the protocol
@@ -200,7 +200,7 @@ export type ModSidebar = { id: string; title: string };
 // A mod can define a new kind of first-class object: `bug-14`, `inc-3`. Rows
 // live in ext_rows while the workspace grants the mod that collection. Its
 // short id is a live pill wherever codecast renders prose, every kind gets a
-// list page, a detail page and `cast obj <prefix>` verbs for agents, and the
+// list page, a detail page and `swarm obj <prefix>` verbs for agents, and the
 // declaring mod can draw its own card and page for it.
 
 export const MOD_OBJECT_FIELD_TYPES = [
@@ -311,18 +311,18 @@ export type ModManifest = {
   /**
    * The local half: a module the codecast daemon runs on a machine you own,
    * with that machine's full access (files, processes, network, env). It runs
-   * on each of the author's machines unless revoked there (`cast mod revoke`),
+   * on each of the author's machines unless revoked there (`swarm mod revoke`),
    * and reaches the app through what it publishes and the calls the UI makes.
    */
   local?: { main: string; description?: string };
   server?: string;
-  /** What agents should know to use this mod well (its objects, its fences, when to reach for them), usually from AGENTS.md beside the manifest. Every session the mod applies to starts with it, and `cast mod guide` prints it. */
+  /** What agents should know to use this mod well (its objects, its fences, when to reach for them), usually from AGENTS.md beside the manifest. Every session the mod applies to starts with it, and `swarm mod guide` prints it. */
   agents?: string;
 };
 
 /**
  * A key a mod's requests carry. The author sets the value (the Mods page, or
- * `cast mod secret set`); codecast stores it encrypted and attaches it on the
+ * `swarm mod secret set`); codecast stores it encrypted and attaches it on the
  * server to a `$.http.fetch(url, { secret })` bound for one of `origins`, so no
  * browser, teammate or mod code ever holds it. Sent as `Authorization: Bearer
  * <value>`, or as the raw value of `header` when one is named.
@@ -852,7 +852,7 @@ export type ModContext = {
   theme: "dark" | "light";
 };
 
-/** Every `$` method the host answers, by its dotted name. `cast mod inspect` reports these. */
+/** Every `$` method the host answers, by its dotted name. `swarm mod inspect` reports these. */
 export const MOD_METHODS = [
   "data.list",
   "data.get",

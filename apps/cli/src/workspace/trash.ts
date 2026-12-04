@@ -2,7 +2,7 @@
  * Deferred deletion for destroyed worktrees.
  *
  * Unlinking a worktree takes seconds — node_modules alone is hundreds of
- * thousands of files — and `cast ws destroy` used to wait for all of it. A
+ * thousands of files — and `swarm ws destroy` used to wait for all of it. A
  * rename is one directory entry, so destroy hands the tree to a `_trash-<uuid>`
  * sibling and returns; the bytes go later. The delay is the second reason:
  * a destroy of the wrong workspace is recoverable until the next workspace

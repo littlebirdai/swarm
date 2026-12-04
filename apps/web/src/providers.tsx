@@ -26,7 +26,7 @@ import { RelayPresenceProvider } from "@/components/relay-presence-provider";
 import { useWatchEffect } from "../hooks/useWatchEffect";
 // The person's own key bindings (client_state.ui.key_bindings) into the live
 // shortcut catalog. Rebinding in settings, on another device, or by an agent
-// through `cast shortcuts` all land in the store, and from there here.
+// through `swarm shortcuts` all land in the store, and from there here.
 function KeyBindingsSync() {
   const s = useTrackedStore([(s) => s.clientState.ui?.key_bindings]);
   const bindings = s.clientState.ui?.key_bindings;

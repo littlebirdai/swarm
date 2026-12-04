@@ -72,7 +72,7 @@ function hostRun(
   const bin = path.join(home, ".local/bin");
   fs.mkdirSync(bin, { recursive: true });
   const previous = "#!/bin/sh\necho previous\n";
-  fs.writeFileSync(path.join(bin, "cast"), previous, { mode: 0o755 });
+  fs.writeFileSync(path.join(bin, "swarm"), previous, { mode: 0o755 });
   fs.writeFileSync(path.join(bin, "curl"), FAKE_CURL, { mode: 0o755 });
   if (ed25519Openssl) fs.symlinkSync(ed25519Openssl, path.join(bin, "openssl"));
   if (fixture.latest)
@@ -87,14 +87,14 @@ function hostRun(
     env: { ...process.env, HOME: home, PATH: `${bin}:${process.env.PATH}` },
     timeout: 30_000,
   });
-  const installed = fs.readFileSync(path.join(bin, "cast"), "utf8");
+  const installed = fs.readFileSync(path.join(bin, "swarm"), "utf8");
   const backedUp = fs.existsSync(path.join(bin, "cast.before-remote-release"));
   fs.rmSync(home, { recursive: true, force: true });
   return { ...result, installed, previous, backedUp };
 }
 
 const artifact = {
-  url: "https://dl.codecast.sh/cli/releases/fixture/cast",
+  url: "https://dl.swarm.littlebird.ai/cli/releases/fixture/cast",
   sha256: "0".repeat(64),
 };
 const fixtureManifest = JSON.stringify(
@@ -200,7 +200,7 @@ test("releaseFor names latest when it is that version, else the version's own ob
     version: "1.1.213",
     binaries: {
       "linux-x64": {
-        url: "https://dl.codecast.sh/cli/releases/v1.1.213/c/codecast-linux-x64",
+        url: "https://dl.swarm.littlebird.ai/cli/releases/v1.1.213/c/swarm-linux-x64",
         sha256: "a".repeat(64),
       },
     },
@@ -210,8 +210,8 @@ test("releaseFor names latest when it is that version, else the version's own ob
   const latestText = JSON.stringify(latest);
   const releaseJson = {
     artifacts: {
-      "codecast-linux-x64": { sha256: "c".repeat(64) },
-      "codecast-darwin-arm64": { sha256: "d".repeat(64) },
+      "swarm-linux-x64": { sha256: "c".repeat(64) },
+      "swarm-darwin-arm64": { sha256: "d".repeat(64) },
     },
   };
   const fetch = (url: string) => {
@@ -221,14 +221,14 @@ test("releaseFor names latest when it is that version, else the version's own ob
     // Cut from `source`; a commit landed on main before finalize bumped the version.
     if (
       url ===
-      `https://dl.codecast.sh/cli/releases/v1.1.200/${source}/release.json`
+      `https://dl.swarm.littlebird.ai/cli/releases/v1.1.200/${source}/release.json`
     )
       return JSON.stringify(releaseJson);
     throw new Error(`404 ${url}`);
   };
   let assets = [
-    { name: "codecast-linux-x64", digest: `sha256:${"c".repeat(64)}` },
-    { name: "codecast-darwin-arm64", digest: `sha256:${"d".repeat(64)}` },
+    { name: "swarm-linux-x64", digest: `sha256:${"c".repeat(64)}` },
+    { name: "swarm-darwin-arm64", digest: `sha256:${"d".repeat(64)}` },
   ];
   const github = (url: string) => {
     if (
@@ -245,18 +245,18 @@ test("releaseFor names latest when it is that version, else the version's own ob
   };
   expect(releaseFor("1.1.213", fetch, github, POLICY)).toEqual(latest);
   expect(urls).toEqual([
-    "https://dl.codecast.sh/latest.json",
-    "https://dl.codecast.sh/latest.json.sig",
+    "https://dl.swarm.littlebird.ai/latest.json",
+    "https://dl.swarm.littlebird.ai/latest.json.sig",
   ]);
   expect(releaseFor("1.1.200", fetch, github, POLICY)).toEqual({
     version: "1.1.200",
     binaries: {
       "darwin-arm64": {
-        url: `https://dl.codecast.sh/cli/releases/v1.1.200/${source}/codecast-darwin-arm64`,
+        url: `https://dl.swarm.littlebird.ai/cli/releases/v1.1.200/${source}/swarm-darwin-arm64`,
         sha256: "d".repeat(64),
       },
       "linux-x64": {
-        url: `https://dl.codecast.sh/cli/releases/v1.1.200/${source}/codecast-linux-x64`,
+        url: `https://dl.swarm.littlebird.ai/cli/releases/v1.1.200/${source}/swarm-linux-x64`,
         sha256: "c".repeat(64),
       },
     },
@@ -282,11 +282,11 @@ test("releaseFor names latest when it is that version, else the version's own ob
   );
   // release.json is not signed: a binary whose sha256 GitHub does not hold is refused.
   assets = [
-    { name: "codecast-linux-x64", digest: `sha256:${"e".repeat(64)}` },
+    { name: "swarm-linux-x64", digest: `sha256:${"e".repeat(64)}` },
     assets[1]!,
   ];
   expect(() => releaseFor("1.1.200", fetch, github, POLICY)).toThrow(
-    "codecast-linux-x64 on dl.codecast.sh does not match GitHub release v1.1.200",
+    "swarm-linux-x64 on dl.swarm.littlebird.ai does not match GitHub release v1.1.200",
   );
   expect(() =>
     releaseFor(
@@ -303,7 +303,7 @@ test("an unsigned latest.json is never the release for its version: the version'
     version: "1.1.213",
     binaries: {
       "linux-x64": {
-        url: "https://dl.codecast.sh/codecast-linux-x64",
+        url: "https://dl.swarm.littlebird.ai/swarm-linux-x64",
         sha256: "f".repeat(64),
       },
     },
@@ -313,10 +313,10 @@ test("an unsigned latest.json is never the release for its version: the version'
     if (url.endsWith("/latest.json")) return latest;
     if (
       url ===
-      `https://dl.codecast.sh/cli/releases/v1.1.213/${source}/release.json`
+      `https://dl.swarm.littlebird.ai/cli/releases/v1.1.213/${source}/release.json`
     )
       return JSON.stringify({
-        artifacts: { "codecast-linux-x64": { sha256: "f".repeat(64) } },
+        artifacts: { "swarm-linux-x64": { sha256: "f".repeat(64) } },
       });
     throw new Error(`404 ${url}`);
   };
@@ -324,7 +324,7 @@ test("an unsigned latest.json is never the release for its version: the version'
     url.includes("/releases/tags/")
       ? {
           assets: [
-            { name: "codecast-linux-x64", digest: `sha256:${"a".repeat(64)}` },
+            { name: "swarm-linux-x64", digest: `sha256:${"a".repeat(64)}` },
           ],
         }
       : [{ sha: source }];
@@ -341,7 +341,7 @@ test("a pinned release installs that version without reading latest.json", () =>
     const binary = "#!/bin/sh\necho 1.1.200\n";
     const sha256 = createHash("sha256").update(binary).digest("hex");
     const artifact = {
-      url: "https://dl.codecast.sh/cli/releases/v1.1.200/x/codecast-linux",
+      url: "https://dl.swarm.littlebird.ai/cli/releases/v1.1.200/x/swarm-linux",
       sha256,
     };
     fs.writeFileSync(path.join(home, "binary"), binary);
@@ -360,7 +360,7 @@ test("a pinned release installs that version without reading latest.json", () =>
     });
     expect(result.stderr).toBe("");
     expect(result.stdout).toContain("CAST-RELEASE=1.1.200");
-    expect(fs.readFileSync(path.join(bin, "cast"), "utf8")).toBe(binary);
+    expect(fs.readFileSync(path.join(bin, "swarm"), "utf8")).toBe(binary);
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
   }

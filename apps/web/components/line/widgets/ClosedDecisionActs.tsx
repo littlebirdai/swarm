@@ -193,7 +193,7 @@ export function useRunBranch(
           // Named outright, else by its worktree: the runner names the branch `codecast/<worktree>`.
           const m = t
             ? (/\bcodecast\/line-[\w.-]*\w/.exec(t) ??
-              /\.codecast\/worktrees\/(line-[\w.-]*\w)/.exec(t))
+              /\.(?:swarm|codecast)\/worktrees\/(line-[\w.-]*\w)/.exec(t))
             : null;
           if (m) return m[1] ? `codecast/${m[1]}` : m[0];
         }

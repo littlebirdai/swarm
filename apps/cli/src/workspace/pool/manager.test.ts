@@ -16,14 +16,14 @@ import { listWorkspaces, releaseWorkspace } from "../lifecycle.js";
 import {
   isolateCodecastDir,
   type IsolatedCodecastDir,
-} from "../../test-helpers/codecastDir.js";
+} from "../../test-helpers/swarmDir.js";
 
 let repoRoot: string;
 let home: IsolatedCodecastDir;
 
 beforeEach(() => {
-  // acquireWorkspace reserves ports under CODECAST_DIR; without this the suite
-  // writes into the human's real ~/.codecast (ct-49576).
+  // acquireWorkspace reserves ports under SWARM_DIR; without this the suite
+  // writes into the human's real ~/.swarm (ct-49576).
   home = isolateCodecastDir();
   repoRoot = fs.mkdtempSync(path.join(os.tmpdir(), "ws-pool-mgr-"));
   execSync("git init -q -b main", { cwd: repoRoot });
@@ -94,7 +94,7 @@ describe("claimFromPool — atomically renames", () => {
     const claim = await claimFromPool(repoRoot, "feat-foo");
     expect(claim).not.toBeNull();
     expect(claim!.workspace.name).toBe("feat-foo");
-    expect(claim!.workspace.path).toContain(".codecast/worktrees/feat-foo");
+    expect(claim!.workspace.path).toContain(".swarm/worktrees/feat-foo");
     expect(claim!.workspace.branch).toBe("codecast/feat-foo");
 
     // Pool slot is recycled to empty.
@@ -261,7 +261,7 @@ describe("maintainPool — the cap and the max age", () => {
     expect(ready).not.toBeNull();
     const wornPath = path.join(
       repoRoot,
-      ".codecast/worktrees",
+      ".swarm/worktrees",
       ready!.workspaceName!,
     );
     expect(fs.existsSync(wornPath)).toBe(true);
@@ -333,7 +333,7 @@ describe("drainPool", () => {
     });
     const wtPath = path.join(
       repoRoot,
-      ".codecast/worktrees",
+      ".swarm/worktrees",
       ready!.workspaceName!,
     );
 
@@ -403,7 +403,7 @@ describe("maintainPool — a recycled slot is checked out at the CURRENT head", 
     // surviving codecast/pool-N branch would leave it one commit behind.
     const slotPath = path.join(
       repoRoot,
-      ".codecast/worktrees",
+      ".swarm/worktrees",
       ready.workspaceName!,
     );
     const slotHead = execSync("git rev-parse HEAD", {
@@ -422,7 +422,7 @@ test("draining keeps a held slot and can remove it after its holder leaves", asy
   });
   const name = slot?.workspaceName;
   expect(name).toBeDefined();
-  const workspace = path.join(repoRoot, ".codecast", "worktrees", name!);
+  const workspace = path.join(repoRoot, ".swarm", "worktrees", name!);
   await withCliWorktreeClaim(repoRoot, name!, async () => {
     expect(await drainPool(repoRoot)).toBe(0);
     expect(fs.existsSync(workspace)).toBe(true);

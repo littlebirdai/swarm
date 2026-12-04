@@ -98,7 +98,7 @@ export function precacheScope(): {
   };
   return {
     plugin: {
-      name: "codecast-precache-scope",
+      name: "swarm-precache-scope",
       apply: "build",
       configResolved(config) {
         assetsDir = config.build.assetsDir.replace(/^\.?\/+|\/+$/g, "");
@@ -108,7 +108,7 @@ export function precacheScope(): {
       },
     },
     workerPlugin: {
-      name: "codecast-precache-worker-scope",
+      name: "swarm-precache-worker-scope",
       apply: "build",
       generateBundle(_options, bundle) {
         collectWorkerAssets(bundle);

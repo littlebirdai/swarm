@@ -169,7 +169,7 @@ const reconfigureSessionDefinition = {
       throw new Error("Only the session's runner can move it off the cloud");
     }
     // Un-park: a row parked on the cloud host pointed back at a laptop. The
-    // placement is cancelled (a late `cast cloud start` is fenced by the
+    // placement is cancelled (a late `swarm cloud start` is fenced by the
     // token and removes the worktree it acquired), the live cloud_spawn is
     // superseded, and the normal start below sees a non-pending row.
     let hostTarget: any = null;

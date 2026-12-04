@@ -1,14 +1,14 @@
 /**
- * `cast computer` — drive a native app through its accessibility tree: macOS
+ * `swarm computer` — drive a native app through its accessibility tree: macOS
  * through the signed helper app, Linux (X11) through AT-SPI and linux/helper.py.
  *
  * Registration only. Every action reaches its implementation through a dynamic
- * `import("./run.js")`, so `cast --help`, `cast status` and every unrelated
+ * `import("./run.js")`, so `swarm --help`, `swarm status` and every unrelated
  * verb load none of the client, the permission probe or the embedded helper
  * bundle. A static import here would put that graph on the startup cost of the
  * whole CLI for a feature almost no invocation uses.
  *
- * `cast browser` stays the tool for web pages. This is for native apps, and for
+ * `swarm browser` stays the tool for web pages. This is for native apps, and for
  * a browser only when the work is at the window level: the address field, a
  * native dialog, a permission sheet.
  */
@@ -88,7 +88,7 @@ function observeFlags<T extends Command>(
           )
           .option(
             "--no-cursor",
-            "do not show the agent cursor for this action (CODECAST_COMPUTER_CURSOR=0 turns it off everywhere)",
+            "do not show the agent cursor for this action (SWARM_COMPUTER_CURSOR=0 turns it off everywhere)",
           );
   return shot
     .option(
@@ -141,7 +141,7 @@ export function registerComputerCommand(
   // Every other group hands its unknown subcommand to the guarded suggester
   // through commander's unknownCommand hook (index.ts). That hook fires only
   // for a group with NO action handler, and this group has one — so without
-  // this call a typo under `cast computer` is the one place in the tree that
+  // this call a typo under `swarm computer` is the one place in the tree that
   // gets no next step at all. The suggester is what keeps the recovery safe:
   // it offers siblings only, and `computer setup` (the destructive verb here)
   // only to a token one edit away from it. ct-49879.
@@ -152,7 +152,7 @@ export function registerComputerCommand(
       typed,
     ]);
     if (nextStep) console.error(nextStep);
-    console.error("Run 'cast computer --help' for the list of verbs.");
+    console.error("Run 'swarm computer --help' for the list of verbs.");
     (deps.exit ?? process.exit)(1);
   };
 
@@ -166,13 +166,13 @@ The loop: read the tree once, act on elements by name or index, and read what
 each action changed (it prints a diff; "No change" means it was ignored).
 Indexes are sparse and go stale, so prefer names: --element "Save".
 
-  cast computer setup                                grant the two permissions, once, with a human
-  cast computer list-apps                            what is running
-  cast computer get-app-state --app com.apple.TextEdit
-  cast computer find --app com.apple.Preview "Sign"  just the matching elements
-  cast computer click --app Slack --element "Send"
-  cast computer set-value --app com.apple.TextEdit --element-index 12 --value hi
-  cast computer do --app com.apple.Preview "click Sign" "wait Created" shot
+  swarm computer setup                                grant the two permissions, once, with a human
+  swarm computer list-apps                            what is running
+  swarm computer get-app-state --app com.apple.TextEdit
+  swarm computer find --app com.apple.Preview "Sign"  just the matching elements
+  swarm computer click --app Slack --element "Send"
+  swarm computer set-value --app com.apple.TextEdit --element-index 12 --value hi
+  swarm computer do --app com.apple.Preview "click Sign" "wait Created" shot
 
 Focus: no verb raises a window. Keys, typing and mouse clicks go to the target
 app directly when it is in the background, so the human can keep working in
@@ -187,13 +187,13 @@ data or change account settings unless the human asked for that action.
 Coordinates are window-local: action x/y = screenshot pixel / screenshot.scale,
 plus the crop's x/y for a --crop picture.
 
-\`cast computer help <verb>\` prints that verb's flags from this binary, so the
+\`swarm computer help <verb>\` prints that verb's flags from this binary, so the
 guidance in a CLAUDE.md never has to list them and can never describe an older
 release than the one about to run.
 `,
     )
     // A group with an action handler receives unknown operands instead of
-    // failing on them, so `cast computer bogus` would print the whole help to
+    // failing on them, so `swarm computer bogus` would print the whole help to
     // STDOUT and exit 0 — which is exactly what agents scrape (see
     // failUnknownCommand in index.ts). An invented verb has to fail loudly, on
     // stderr, with nothing usable on stdout.
@@ -478,7 +478,7 @@ release than the one about to run.
       "after",
       `
 Steps read the way the window does, and each takes the single command's flags:
-  cast computer do --app com.apple.Preview - <<'EOF'
+  swarm computer do --app com.apple.Preview - <<'EOF'
   click "Sign"
   wait "Created January"
   action "insert signature" "Created January 27"
@@ -503,7 +503,7 @@ Steps read the way the window does, and each takes the single command's flags:
   const remote = computer
     .command("remote")
     .description(
-      "On the laptop: which cloud hosts may drive this Mac's apps (`cast computer --on laptop` there); grant is your person's, revoke is anyone's",
+      "On the laptop: which cloud hosts may drive this Mac's apps (`swarm computer --on laptop` there); grant is your person's, revoke is anyone's",
     )
     .option("--json", "as JSON")
     .action((o: { json?: boolean }) =>
@@ -514,7 +514,7 @@ Steps read the way the window does, and each takes the single command's flags:
     .description(
       "Let a cloud host's sessions drive this Mac's apps until revoked (the person's call; an agent asks with the card this prints)",
     )
-    .requiredOption("--host <id>", "the cloud host (cast hosts ls)")
+    .requiredOption("--host <id>", "the cloud host (swarm hosts ls)")
     .option("--session <id...>", "only these sessions on that host")
     .option("--for <duration>", "end on its own after this long: 30m, 8h, 2d")
     .option("--apps <apps...>", "only these apps (bundle ids or names)")
@@ -539,14 +539,14 @@ Steps read the way the window does, and each takes the single command's flags:
 
   // Commander only wires its implicit `help [command]` when the parent has no
   // action handler, and this group needs one to make an invented verb fail
-  // loudly. So the escape hatch every other cast group gets for free is
-  // registered by hand — `cast computer help <verb>` renders the same flags
+  // loudly. So the escape hatch every other swarm group gets for free is
+  // registered by hand — `swarm computer help <verb>` renders the same flags
   // the verb itself declares, which is why the guidance snippet points here
   // instead of listing flags that would drift from the binary.
   computer
     .command("help")
     .description(
-      "Print one verb's flags, straight from this binary (`cast computer help click`)",
+      "Print one verb's flags, straight from this binary (`swarm computer help click`)",
     )
     .argument("[verb]", "the verb to document; omit it for the list of verbs")
     .action((verb: string | undefined) => {

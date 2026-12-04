@@ -6,15 +6,15 @@ import { execFileSync } from "node:child_process";
 import { renderGoalsBrief } from "@swarm/goals/goalsBrief";
 import SHARED from "../../../docs/principles.md" with { type: "text" };
 import { readPrinciples } from "./goalsCommand.js";
-import { CODECAST_PRINCIPLES, loadLineProfile } from "./lineProfile.js";
+import { SWARM_PRINCIPLES, loadLineProfile } from "./lineProfile.js";
 
-describe("cast goals", () => {
+describe("swarm goals", () => {
   const SITE = "https://x.test";
   const calls: Array<{ path: string; body: Record<string, unknown> }> = [];
   const realFetch = globalThis.fetch;
   const realWrite = process.stdout.write.bind(process.stdout);
   const realLog = console.log;
-  const realCwd = process.env.CODECAST_CWD;
+  const realCwd = process.env.SWARM_CWD;
   let out = "";
   let repo = "";
   const deps = {
@@ -42,7 +42,7 @@ describe("cast goals", () => {
     const program = new Command();
     program.exitOverride();
     registerGoalsCommand(program, deps);
-    await program.parseAsync(["node", "cast", "goals", ...argv]);
+    await program.parseAsync(["node", "swarm", "goals", ...argv]);
   }
 
   beforeEach(() => {
@@ -51,7 +51,7 @@ describe("cast goals", () => {
     repo = fs.mkdtempSync(path.join(os.tmpdir(), "goals-"));
     execFileSync("git", ["init", "-q"], { cwd: repo });
     fs.mkdirSync(path.join(repo, "docs", "sub"), { recursive: true });
-    process.env.CODECAST_CWD = path.join(repo, "docs", "sub");
+    process.env.SWARM_CWD = path.join(repo, "docs", "sub");
     globalThis.fetch = (async (
       url: string | URL | Request,
       init: RequestInit,
@@ -72,8 +72,8 @@ describe("cast goals", () => {
     globalThis.fetch = realFetch;
     process.stdout.write = realWrite as any;
     console.log = realLog;
-    if (realCwd === undefined) delete process.env.CODECAST_CWD;
-    else process.env.CODECAST_CWD = realCwd;
+    if (realCwd === undefined) delete process.env.SWARM_CWD;
+    else process.env.SWARM_CWD = realCwd;
     fs.rmSync(repo, { recursive: true, force: true });
   });
 
@@ -107,10 +107,10 @@ describe("cast goals", () => {
     await run("--project", "pj-3");
     expect(calls[0].body.project).toBe("pj-3");
     calls.length = 0;
-    fs.mkdirSync(path.join(repo, ".codecast"));
+    fs.mkdirSync(path.join(repo, ".swarm"));
     fs.mkdirSync(path.join(repo, "outreach"));
     fs.writeFileSync(
-      path.join(repo, ".codecast", "line.toml"),
+      path.join(repo, ".swarm", "line.toml"),
       `[line]\nproject = "Agent Quality"\nprinciples = ["outreach/principles.md"]\n`,
     );
     fs.writeFileSync(
@@ -124,9 +124,9 @@ describe("cast goals", () => {
   });
 
   test("--task reads the brief the cause is grounded against: its own workspace and project, never the profile's default", async () => {
-    fs.mkdirSync(path.join(repo, ".codecast"));
+    fs.mkdirSync(path.join(repo, ".swarm"));
     fs.writeFileSync(
-      path.join(repo, ".codecast", "line.toml"),
+      path.join(repo, ".swarm", "line.toml"),
       `[line]\nproject = "Agent Quality"\n`,
     );
     const tasks: Record<string, unknown> = {
@@ -172,10 +172,10 @@ describe("cast goals", () => {
       ),
     ).toEqual({
       text: "PR-1 Shared.\n\nCC-1 Own.\n",
-      from: [CODECAST_PRINCIPLES, "own.md"],
+      from: [SWARM_PRINCIPLES, "own.md"],
     });
     expect(readPrinciples(null, ["own.md"], "PR-1 Shared.\n")?.from).toEqual([
-      CODECAST_PRINCIPLES,
+      SWARM_PRINCIPLES,
     ]);
     expect(readPrinciples(null, [], "")).toBeNull();
     expect(readPrinciples(repo, [], "")).toBeNull();
@@ -200,7 +200,7 @@ describe("cast goals", () => {
     for (const id of [...ids(SHARED), ...ids(own)])
       expect(brief).toContain(`${id} `);
     expect(brief).toContain(
-      `Full text: ${CODECAST_PRINCIPLES}, docs/line/principles.md.`,
+      `Full text: ${SWARM_PRINCIPLES}, docs/line/principles.md.`,
     );
   });
 });

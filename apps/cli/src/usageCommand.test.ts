@@ -251,7 +251,7 @@ describe("auto-switch ranking vs extra spend", () => {
   });
 });
 
-describe("cast usage --all", () => {
+describe("swarm usage --all", () => {
   test("one row per saved account with its windows, its status, and whether auto-switch could land there", () => {
     const usage = (session: number, weekly: number) => ({
       fetched_at: now - 60_000,
@@ -297,8 +297,8 @@ describe("cast usage --all", () => {
     expect(text.split("\n")[0]).toContain("Session (5h) 70% 2h");
     expect(text).toContain("2 of 6 accounts are auto-switch targets");
     expect(text).toContain("continue now on work, the account in use");
-    expect(text).toContain("cast accounts continue --yes --include-subagents");
-    expect(text).not.toContain("cast accounts use spare");
+    expect(text).toContain("swarm accounts continue --yes --include-subagents");
+    expect(text).not.toContain("swarm accounts use spare");
   });
 
   test("names another account only when the one in use is spent", () => {
@@ -317,7 +317,7 @@ describe("cast usage --all", () => {
     const text = renderAccountUsage(rows, now, c);
     expect(text).toContain("work is spent");
     expect(text).toContain(
-      "cast accounts use spare --continue --yes --include-subagents",
+      "swarm accounts use spare --continue --yes --include-subagents",
     );
   });
 });

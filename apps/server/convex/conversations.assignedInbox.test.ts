@@ -5,7 +5,7 @@ import { makeFakeDb } from "./testDb";
 
 // A session ASSIGNED to me (session_owners row, run by another account) is a
 // deliberate routing act, so it must stay in my inbox regardless of how old it
-// is relative to my own activity. Regression for "cast own put 12 decision
+// is relative to my own activity. Regression for "swarm own put 12 decision
 // sessions in my inbox, they were gone the next day": the cluster cutoff (a
 // >12h gap in the candidate set hides everything older) applied to assigned
 // rows too, so `listInboxSessions` marked them hidden, the web reconcile then

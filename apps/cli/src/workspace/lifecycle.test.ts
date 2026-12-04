@@ -31,8 +31,8 @@ const extraRepos: string[] = [];
 
 beforeEach(() => {
   repoRoot = fs.mkdtempSync(path.join(os.tmpdir(), "ws-lifecycle-"));
-  codecastDir = process.env.CODECAST_DIR;
-  process.env.CODECAST_DIR = path.join(repoRoot, "host-state");
+  codecastDir = process.env.SWARM_DIR;
+  process.env.SWARM_DIR = path.join(repoRoot, "host-state");
   // Init a git repo with one commit so worktrees work.
   execSync("git init -q -b main", { cwd: repoRoot });
   execSync("git config user.email t@t.t && git config user.name t", {
@@ -52,8 +52,8 @@ afterEach(() => {
   fs.rmSync(repoRoot, { recursive: true, force: true });
   for (const repo of extraRepos.splice(0))
     fs.rmSync(repo, { recursive: true, force: true });
-  if (codecastDir === undefined) delete process.env.CODECAST_DIR;
-  else process.env.CODECAST_DIR = codecastDir;
+  if (codecastDir === undefined) delete process.env.SWARM_DIR;
+  else process.env.SWARM_DIR = codecastDir;
 });
 
 describe("workspace port reservations", () => {
@@ -124,9 +124,9 @@ describe("workspace port reservations", () => {
 
   test("same-name retry cannot run setup while creation is in progress", async () => {
     const gate = workspaceOperationGate();
-    fs.mkdirSync(path.join(repoRoot, ".codecast"), { recursive: true });
+    fs.mkdirSync(path.join(repoRoot, ".swarm"), { recursive: true });
     fs.writeFileSync(
-      path.join(repoRoot, ".codecast/workspace.toml"),
+      path.join(repoRoot, ".swarm/workspace.toml"),
       `[setup]\ninstall = ["echo run >> setup.log; curl -fsS ${gate.url} > /dev/null"]\n`,
     );
     const first = acquireWorkspace(repoRoot, "same", {
@@ -172,7 +172,7 @@ describe("workspace port reservations", () => {
     const { workspace } = await acquireWorkspace(repoRoot, "slow-remove", opts);
     const cache = path.join(
       repoRoot,
-      ".codecast/workspaces/slow-remove/bun-cache",
+      ".swarm/workspaces/slow-remove/bun-cache",
     );
     fs.mkdirSync(cache, { recursive: true });
     fs.writeFileSync(path.join(cache, "package"), "private");
@@ -191,7 +191,7 @@ describe("workspace port reservations", () => {
       async (target, options) => {
         if (
           String(target).startsWith(
-            path.join(repoRoot, ".codecast/workspaces/_released-"),
+            path.join(repoRoot, ".swarm/workspaces/_released-"),
           )
         ) {
           removing();
@@ -218,7 +218,7 @@ describe("workspace port reservations", () => {
     }
 
     expect(fs.existsSync(workspace.path)).toBe(false);
-    const worktreesDir = path.join(repoRoot, ".codecast/worktrees");
+    const worktreesDir = path.join(repoRoot, ".swarm/worktrees");
     const trash = fs
       .readdirSync(worktreesDir)
       .filter((n) => n.startsWith("_trash-"));
@@ -230,7 +230,7 @@ describe("workspace port reservations", () => {
     expect(readState(repoRoot, workspace.name)).toBeNull();
     expect(
       fs
-        .readdirSync(path.join(repoRoot, ".codecast/workspaces"))
+        .readdirSync(path.join(repoRoot, ".swarm/workspaces"))
         .filter((n) => n.startsWith("_released-")),
     ).toEqual([]);
     expect(
@@ -248,7 +248,7 @@ describe("workspace port reservations", () => {
   test("acquire sweeps trash past its grace period and keeps fresh trash", async () => {
     const { workspace } = await acquireWorkspace(repoRoot, "sweepable", opts);
     await releaseWorkspace(repoRoot, workspace.name);
-    const worktreesDir = path.join(repoRoot, ".codecast/worktrees");
+    const worktreesDir = path.join(repoRoot, ".swarm/worktrees");
     const [fresh] = fs
       .readdirSync(worktreesDir)
       .filter((n) => n.startsWith("_trash-"));
@@ -311,7 +311,7 @@ describe("workspace port reservations", () => {
         process.chdir(${JSON.stringify(repoRoot)});
         const program = new Command();
         registerWorkspaceCommand(program);
-        await program.parseAsync(["bun", "cast", "workspace", "acquire", "serving", "--json"]);
+        await program.parseAsync(["bun", "swarm", "workspace", "acquire", "serving", "--json"]);
       `,
         ],
         { stdout: "pipe", stderr: "pipe", env: process.env },
@@ -337,9 +337,9 @@ describe("workspace port reservations", () => {
   });
 
   function manifest(root = repoRoot, portName = "web") {
-    fs.mkdirSync(path.join(root, ".codecast"), { recursive: true });
+    fs.mkdirSync(path.join(root, ".swarm"), { recursive: true });
     fs.writeFileSync(
-      path.join(root, ".codecast/workspace.toml"),
+      path.join(root, ".swarm/workspace.toml"),
       `
 [ports.${portName}]
 base = ${portBase}
@@ -428,7 +428,7 @@ range = 100
         resourceIndex: 4,
       })
     ).workspace;
-    fs.rmSync(path.join(process.env.CODECAST_DIR!, "workspace-ports"), {
+    fs.rmSync(path.join(process.env.SWARM_DIR!, "workspace-ports"), {
       recursive: true,
       force: true,
     });
@@ -448,7 +448,7 @@ range = 100
     const first = await acquireWorkspace(repoRoot, "one", opts);
     await releaseWorkspace(repoRoot, "one");
     const index = path.join(
-      process.env.CODECAST_DIR!,
+      process.env.SWARM_DIR!,
       "workspace-ports",
       "repositories.json",
     );
@@ -508,7 +508,7 @@ range = 100
   function holdIndex(root: string, name: string, index: number) {
     writeState(root, {
       name,
-      path: path.join(root, ".codecast/worktrees", name),
+      path: path.join(root, ".swarm/worktrees", name),
       branch: `codecast/${name}`,
       resourceIndex: index,
       state: "creating",
@@ -649,7 +649,7 @@ range = 100
       `held by: held-0 (web=${portBase} api=${portBase + 1})`,
     );
     expect(failure).toContain("and 30 more");
-    expect(failure).toContain("cast ws acquire late --no-ports");
+    expect(failure).toContain("swarm ws acquire late --no-ports");
   }, 15000);
 
   test("--no-ports allocates nothing, records the choice, and leaves the pool alone", async () => {
@@ -682,11 +682,11 @@ range = 100
   });
 });
 
-describe("cast ws acquire --no-ports (CLI)", () => {
+describe("swarm ws acquire --no-ports (CLI)", () => {
   test("takes no port and status says so", async () => {
-    fs.mkdirSync(path.join(repoRoot, ".codecast"), { recursive: true });
+    fs.mkdirSync(path.join(repoRoot, ".swarm"), { recursive: true });
     fs.writeFileSync(
-      path.join(repoRoot, ".codecast/workspace.toml"),
+      path.join(repoRoot, ".swarm/workspace.toml"),
       "[ports.web]\nbase = 41500\nrange = 100\n",
     );
     const cast = async (...args: string[]) => {
@@ -700,7 +700,7 @@ describe("cast ws acquire --no-ports (CLI)", () => {
         process.chdir(${JSON.stringify(repoRoot)});
         const program = new Command();
         registerWorkspaceCommand(program);
-        await program.parseAsync(["bun", "cast", "workspace", ...${JSON.stringify(args)}]);
+        await program.parseAsync(["bun", "swarm", "workspace", ...${JSON.stringify(args)}]);
       `,
         ],
         { stdout: "pipe", stderr: "pipe", env: process.env },
@@ -741,22 +741,22 @@ describe("cast ws acquire --no-ports (CLI)", () => {
 
 describe("acquireWorkspace — minimal repo (no manifest, no package.json)", () => {
   test("cloud setup and heal keep a private dependency cache", async () => {
-    fs.mkdirSync(path.join(repoRoot, ".codecast"), { recursive: true });
+    fs.mkdirSync(path.join(repoRoot, ".swarm"), { recursive: true });
     fs.writeFileSync(
-      path.join(repoRoot, ".codecast/workspace.toml"),
+      path.join(repoRoot, ".swarm/workspace.toml"),
       `
 [setup]
 install = ["printf '%s|%s' \\\"$BUN_INSTALL_GLOBAL_STORE\\\" \\\"$BUN_INSTALL_CACHE_DIR\\\" > dependency-env"]
 `,
     );
-    const previous = process.env.CODECAST_CLOUD_WORKSPACE;
+    const previous = process.env.SWARM_CLOUD_WORKSPACE;
     try {
-      process.env.CODECAST_CLOUD_WORKSPACE = "1";
+      process.env.SWARM_CLOUD_WORKSPACE = "1";
       const { workspace } = await acquireWorkspace(repoRoot, "cloud-private", {
         skipPool: true,
       });
-      delete process.env.CODECAST_CLOUD_WORKSPACE;
-      const expected = `0|${path.join(repoRoot, ".codecast/workspaces/cloud-private/bun-cache")}`;
+      delete process.env.SWARM_CLOUD_WORKSPACE;
+      const expected = `0|${path.join(repoRoot, ".swarm/workspaces/cloud-private/bun-cache")}`;
       expect(
         fs.readFileSync(path.join(workspace.path, "dependency-env"), "utf8"),
       ).toBe(expected);
@@ -770,8 +770,8 @@ install = ["printf '%s|%s' \\\"$BUN_INSTALL_GLOBAL_STORE\\\" \\\"$BUN_INSTALL_CA
         fs.existsSync(path.dirname(workspace.env.BUN_INSTALL_CACHE_DIR!)),
       ).toBe(false);
     } finally {
-      if (previous === undefined) delete process.env.CODECAST_CLOUD_WORKSPACE;
-      else process.env.CODECAST_CLOUD_WORKSPACE = previous;
+      if (previous === undefined) delete process.env.SWARM_CLOUD_WORKSPACE;
+      else process.env.SWARM_CLOUD_WORKSPACE = previous;
     }
   });
 
@@ -802,11 +802,11 @@ install = ["printf '%s|%s' \\\"$BUN_INSTALL_GLOBAL_STORE\\\" \\\"$BUN_INSTALL_CA
 describe("acquireWorkspace — with manifest, ports, and after-create hook", () => {
   test("runs full pipeline: copy + setup + hook + contract", async () => {
     // Set up a manifest + a thing to copy + a hook.
-    fs.mkdirSync(path.join(repoRoot, ".codecast"), { recursive: true });
-    fs.mkdirSync(path.join(repoRoot, ".codecast/hooks"), { recursive: true });
+    fs.mkdirSync(path.join(repoRoot, ".swarm"), { recursive: true });
+    fs.mkdirSync(path.join(repoRoot, ".swarm/hooks"), { recursive: true });
 
     fs.writeFileSync(
-      path.join(repoRoot, ".codecast/workspace.toml"),
+      path.join(repoRoot, ".swarm/workspace.toml"),
       `
 [setup]
 copy = [".env"]
@@ -822,8 +822,8 @@ NODE_ENV = "test"
     );
     fs.writeFileSync(path.join(repoRoot, ".env"), "FROM_MAIN=1\n");
     fs.writeFileSync(
-      path.join(repoRoot, ".codecast/hooks/after-create.sh"),
-      `#!/usr/bin/env bash\necho "$CODECAST_WORKTREE_NAME $PORT_WEB" > hook-out.txt\n`,
+      path.join(repoRoot, ".swarm/hooks/after-create.sh"),
+      `#!/usr/bin/env bash\necho "$SWARM_WORKTREE_NAME $PORT_WEB" > hook-out.txt\n`,
     );
 
     const r = await acquireWorkspace(repoRoot, "feat-full");
@@ -853,9 +853,9 @@ NODE_ENV = "test"
   });
 
   test("setup failure marks workspace broken and rethrows", async () => {
-    fs.mkdirSync(path.join(repoRoot, ".codecast"), { recursive: true });
+    fs.mkdirSync(path.join(repoRoot, ".swarm"), { recursive: true });
     fs.writeFileSync(
-      path.join(repoRoot, ".codecast/workspace.toml"),
+      path.join(repoRoot, ".swarm/workspace.toml"),
       `[setup]\ninstall = ["exit 9"]\n`,
     );
 
@@ -872,9 +872,9 @@ NODE_ENV = "test"
 
 describe("healWorkspace", () => {
   test("re-runs setup on a broken workspace", async () => {
-    fs.mkdirSync(path.join(repoRoot, ".codecast"), { recursive: true });
+    fs.mkdirSync(path.join(repoRoot, ".swarm"), { recursive: true });
     fs.writeFileSync(
-      path.join(repoRoot, ".codecast/workspace.toml"),
+      path.join(repoRoot, ".swarm/workspace.toml"),
       `[setup]\ninstall = ["touch healed.txt"]\n`,
     );
     await acquireWorkspace(repoRoot, "feat-heal");
@@ -938,9 +938,9 @@ describe("workspace browser: on demand only", () => {
     }
   };
   const manifest = (enabled: boolean) => {
-    fs.mkdirSync(path.join(repoRoot, ".codecast"), { recursive: true });
+    fs.mkdirSync(path.join(repoRoot, ".swarm"), { recursive: true });
     fs.writeFileSync(
-      path.join(repoRoot, ".codecast/workspace.toml"),
+      path.join(repoRoot, ".swarm/workspace.toml"),
       `[browser]\nenabled = ${enabled}\n\n[browser.cdp_port]\nbase = ${cdpBase}\nrange = 100\n`,
     );
     execSync("git add . && git commit -q -m manifest", { cwd: repoRoot });
@@ -948,12 +948,12 @@ describe("workspace browser: on demand only", () => {
   const opts = { skipSetup: true, skipHooks: true, skipPool: true };
 
   beforeEach(() => {
-    savedChromium = process.env.CODECAST_CHROMIUM;
-    process.env.CODECAST_CHROMIUM = installFakeChrome(repoRoot);
+    savedChromium = process.env.SWARM_CHROMIUM;
+    process.env.SWARM_CHROMIUM = installFakeChrome(repoRoot);
   });
   afterEach(() => {
-    if (savedChromium === undefined) delete process.env.CODECAST_CHROMIUM;
-    else process.env.CODECAST_CHROMIUM = savedChromium;
+    if (savedChromium === undefined) delete process.env.SWARM_CHROMIUM;
+    else process.env.SWARM_CHROMIUM = savedChromium;
   });
 
   test("acquire and heal start no browser, even with [browser] enabled", async () => {
@@ -974,7 +974,7 @@ describe("workspace browser: on demand only", () => {
     expect(chrome.cdpPort).toBe(cdpBase);
     expect(alive(chrome.pid)).toBe(true);
     expect(readState(repoRoot, "feat")?.env.CDP_PORT).toBe(String(cdpBase));
-    expect(readState(repoRoot, "feat")?.env.CODECAST_CDP_PORT).toBeUndefined();
+    expect(readState(repoRoot, "feat")?.env.SWARM_CDP_PORT).toBeUndefined();
     expect((await startWorkspaceBrowser(repoRoot, "feat")).pid).toBe(
       chrome.pid,
     );
@@ -1000,7 +1000,7 @@ describe("workspace browser: on demand only", () => {
     await acquireWorkspace(repoRoot, "feat", opts);
     const broken = path.join(repoRoot, "not-chrome");
     fs.writeFileSync(broken, "not a program", { mode: 0o644 });
-    process.env.CODECAST_CHROMIUM = broken;
+    process.env.SWARM_CHROMIUM = broken;
     await expect(startWorkspaceBrowser(repoRoot, "feat")).rejects.toThrow();
     expect(readState(repoRoot, "feat")?.chrome).toBeUndefined();
   });
@@ -1089,9 +1089,9 @@ describe("acquireWorkspace + warm pool integration", () => {
 
 describe("releaseWorkspace", () => {
   test("removes worktree + state, runs teardown commands", async () => {
-    fs.mkdirSync(path.join(repoRoot, ".codecast"), { recursive: true });
+    fs.mkdirSync(path.join(repoRoot, ".swarm"), { recursive: true });
     fs.writeFileSync(
-      path.join(repoRoot, ".codecast/workspace.toml"),
+      path.join(repoRoot, ".swarm/workspace.toml"),
       `
 [setup]
 install = ["true"]
@@ -1120,17 +1120,17 @@ describe("acquireRootCheckout — the main checkout as the shared-checkout works
   const manifest = `
 [setup]
 copy = [".env"]
-install = ["printf '%s|%s|%s' \\"$PORT_WEB\\" \\"$BUN_INSTALL_GLOBAL_STORE\\" \\"$CODECAST_CLOUD_WORKSPACE\\" > setup-env"]
+install = ["printf '%s|%s|%s' \\"$PORT_WEB\\" \\"$BUN_INSTALL_GLOBAL_STORE\\" \\"$SWARM_CLOUD_WORKSPACE\\" > setup-env"]
 [ports.web]
 base = 45100
 range = 100
 `;
   const withManifest = () => {
-    fs.mkdirSync(path.join(repoRoot, ".codecast"), { recursive: true });
-    fs.writeFileSync(path.join(repoRoot, ".codecast/workspace.toml"), manifest);
+    fs.mkdirSync(path.join(repoRoot, ".swarm"), { recursive: true });
+    fs.writeFileSync(path.join(repoRoot, ".swarm/workspace.toml"), manifest);
     fs.writeFileSync(
       path.join(repoRoot, ".gitignore"),
-      ".env\nsetup-env\nhost-state/\n.codecast/workspaces/\n.codecast/worktrees/\n",
+      ".env\nsetup-env\nhost-state/\n.swarm/workspaces/\n.swarm/worktrees/\n",
     );
     execSync("git add . && git commit -q -m manifest", { cwd: repoRoot });
   };
@@ -1138,7 +1138,7 @@ range = 100
   test("state.path is the repo root, ports skip a worktree's reservation, the tracked manifest is untouched, a rerun keeps the index", async () => {
     withManifest();
     const tracked = fs.readFileSync(
-      path.join(repoRoot, ".codecast/workspace.toml"),
+      path.join(repoRoot, ".swarm/workspace.toml"),
       "utf8",
     );
     const wt = await acquireWorkspace(repoRoot, "iso", {
@@ -1152,16 +1152,16 @@ range = 100
     expect(r.workspace.path).toBe(fs.realpathSync(repoRoot));
     expect(r.workspace.state).toBe("ready");
     expect(r.workspace.ports.web).not.toBe(wt.workspace.ports.web);
-    expect(r.workspace.env.CODECAST_CLOUD_WORKSPACE).toBeUndefined();
+    expect(r.workspace.env.SWARM_CLOUD_WORKSPACE).toBeUndefined();
     expect(r.workspace.env.BUN_INSTALL_GLOBAL_STORE).toBeUndefined();
     expect(r.workspace.env.BUN_INSTALL_CACHE_DIR).toBeUndefined();
-    // Setup saw the root's port and no CODECAST_CLOUD_WORKSPACE (the middle
+    // Setup saw the root's port and no SWARM_CLOUD_WORKSPACE (the middle
     // field is whatever the test runner's own environment carries).
     expect(fs.readFileSync(path.join(repoRoot, "setup-env"), "utf8")).toMatch(
       new RegExp(`^${r.workspace.ports.web}\\|[^|]*\\|$`),
     );
     expect(
-      fs.readFileSync(path.join(repoRoot, ".codecast/workspace.toml"), "utf8"),
+      fs.readFileSync(path.join(repoRoot, ".swarm/workspace.toml"), "utf8"),
     ).toBe(tracked);
     const state = readState(repoRoot, ROOT_WORKSPACE_NAME)!;
     expect(state.path).toBe(fs.realpathSync(repoRoot));
@@ -1183,14 +1183,14 @@ range = 100
     fs.writeFileSync(path.join(repoRoot, ".env"), "host copy\n");
     const inputs = fs.mkdtempSync(path.join(os.tmpdir(), "ws-root-inputs-"));
     extraRepos.push(inputs);
-    fs.mkdirSync(path.join(inputs, ".codecast"));
+    fs.mkdirSync(path.join(inputs, ".swarm"));
     fs.writeFileSync(
-      path.join(inputs, ".codecast/workspace.toml"),
+      path.join(inputs, ".swarm/workspace.toml"),
       manifest.replace("[ports.web]", '[env]\nSNAP = "one"\n[ports.web]'),
     );
     fs.writeFileSync(path.join(inputs, ".env"), "laptop copy\n");
     const before = fs.readFileSync(
-      path.join(repoRoot, ".codecast/workspace.toml"),
+      path.join(repoRoot, ".swarm/workspace.toml"),
       "utf8",
     );
     const r = await acquireRootCheckout(repoRoot, {
@@ -1201,10 +1201,10 @@ range = 100
       "laptop copy\n",
     );
     expect(
-      fs.readFileSync(path.join(repoRoot, ".codecast/workspace.toml"), "utf8"),
+      fs.readFileSync(path.join(repoRoot, ".swarm/workspace.toml"), "utf8"),
     ).toBe(before);
     expect(r.workspace.env.SNAP).toBe("one");
-    expect(r.workspace.env.CODECAST_WORKSPACE_INPUT_ROOT).toBe(
+    expect(r.workspace.env.SWARM_WORKSPACE_INPUT_ROOT).toBe(
       fs.realpathSync(inputs),
     );
     expect(
@@ -1222,7 +1222,7 @@ range = 100
     );
     // validate holds no lock, so it reads the live HEAD without rewriting the record.
     expect(readState(repoRoot, ROOT_WORKSPACE_NAME)!.branch).toBe("main");
-    // The read paths (`cast ws status`, `cast ws ls`) report the live HEAD, not the file.
+    // The read paths (`swarm ws status`, `swarm ws ls`) report the live HEAD, not the file.
     expect(readWorkspaceState(repoRoot, ROOT_WORKSPACE_NAME)!.branch).toBe(
       "codecast/cloud-abc123",
     );
@@ -1251,7 +1251,7 @@ range = 100
       fs.existsSync(
         path.join(
           repoRoot,
-          ".codecast/workspaces",
+          ".swarm/workspaces",
           ROOT_WORKSPACE_NAME,
           "state.json",
         ),
@@ -1260,12 +1260,12 @@ range = 100
     await releaseWorkspace(repoRoot, ROOT_WORKSPACE_NAME);
     expect(
       fs.existsSync(
-        path.join(repoRoot, ".codecast/workspaces", ROOT_WORKSPACE_NAME),
+        path.join(repoRoot, ".swarm/workspaces", ROOT_WORKSPACE_NAME),
       ),
     ).toBe(false);
     expect(fs.existsSync(path.join(repoRoot, ".git"))).toBe(true);
     expect(fs.existsSync(path.join(repoRoot, "README.md"))).toBe(true);
-    expect(fs.existsSync(path.join(repoRoot, ".codecast/workspace.toml"))).toBe(
+    expect(fs.existsSync(path.join(repoRoot, ".swarm/workspace.toml"))).toBe(
       true,
     );
     // The freed ports are reusable by a worktree.
@@ -1311,9 +1311,9 @@ describe("shared directories", () => {
 
   test("the manifest's list wins over detection", async () => {
     installShared();
-    fs.mkdirSync(path.join(repoRoot, ".codecast"), { recursive: true });
+    fs.mkdirSync(path.join(repoRoot, ".swarm"), { recursive: true });
     fs.writeFileSync(
-      path.join(repoRoot, ".codecast/workspace.toml"),
+      path.join(repoRoot, ".swarm/workspace.toml"),
       '[setup]\nshare = ["missing_dir"]\n',
     );
 
@@ -1328,9 +1328,9 @@ describe("shared directories", () => {
     fs.mkdirSync(path.join(repoRoot, "vendor"), { recursive: true });
     fs.writeFileSync(path.join(repoRoot, "vendor/lib.txt"), "tracked\n");
     execSync("git add . && git commit -q -m vendor", { cwd: repoRoot });
-    fs.mkdirSync(path.join(repoRoot, ".codecast"), { recursive: true });
+    fs.mkdirSync(path.join(repoRoot, ".swarm"), { recursive: true });
     fs.writeFileSync(
-      path.join(repoRoot, ".codecast/workspace.toml"),
+      path.join(repoRoot, ".swarm/workspace.toml"),
       '[setup]\nshare = ["vendor"]\n',
     );
 

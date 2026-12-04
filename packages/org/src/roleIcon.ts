@@ -55,7 +55,7 @@ export type RoleIcon = {
 };
 
 /** The brief every drawer works from, a model in the generator or an agent
- *  drawing by hand through `cast role icon`. */
+ *  drawing by hand through `swarm role icon`. */
 export const ROLE_ICON_LANGUAGE = `Role icon design language (codecast)
 
 Purpose: a role icon tells a person, at 18 to 22 px in a sidebar, WHAT a long-running agent role looks after. It sits inside a rounded-square tile (the tile shape itself means "standing role"; people and ad-hoc sessions are circles). The reader should name the role's domain from the glyph alone, in grayscale, without a label.

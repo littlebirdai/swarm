@@ -5,10 +5,10 @@
 // is a version with its content (workflow_versions.snapshot), so a run
 // reads exactly what it started on and a bad edit is undone in one step.
 //
-//   - A library flow changes only on a save: `cast flow save` / `cast flow
-//     publish`, `cast workflow push` (the Flows page's step edit), the web's
+//   - A library flow changes only on a save: `swarm flow save` / `swarm flow
+//     publish`, `swarm workflow push` (the Flows page's step edit), the web's
 //     edit, a session's Save, a restore. A run's own push of its file
-//     (`cast workflow run <file>`, the daemon's publish-on-read) leaves it
+//     (`swarm workflow run <file>`, the daemon's publish-on-read) leaves it
 //     (workflows.upsertWorkflowFor).
 //   - A variant's base (`extends`) is the base flow's current version at the
 //     run's start, so an edit to the spine reaches its variants.
@@ -45,7 +45,7 @@ export function snapshotOfRow(row: Doc<"workflows">): Snapshot {
     source: row.source ?? "",
     nodes: row.nodes,
     edges: row.edges,
-    file: row.origin?.file || `${row.slug}.cast`,
+    file: row.origin?.file || `${row.slug}.swarm`,
     files: row.origin?.files ?? [],
   };
 }
@@ -126,7 +126,7 @@ export async function recordWorkflowVersion(
     // The push's own file, never the origin an earlier push from another checkout left on the row.
     const snapshot: Snapshot = {
       ...snapshotOfRow(row),
-      file: origin?.file || `${row.slug}.cast`,
+      file: origin?.file || `${row.slug}.swarm`,
       files: origin?.files ?? [],
       ...(row.model_stylesheet
         ? { model_stylesheet: row.model_stylesheet }
@@ -331,7 +331,7 @@ async function stationsOf(
 }
 
 /**
- * One run onto its flow's current library versions before it resumes at `at` (`cast workflow resume --current-flow`):
+ * One run onto its flow's current library versions before it resumes at `at` (`swarm workflow resume --current-flow`):
  * a fix saved since the run started reaches it. Refused for a flow outside the library, or one whose current graph
  * has no `at`. `check` refuses the same way and moves nothing.
  */
@@ -460,7 +460,7 @@ export async function libraryOfRun(
   return { library: { versions } };
 }
 
-/** The library as a line version's run will read it (`cast workflow run --task`, repoLine.lineVersionFile), versions picked now. */
+/** The library as a line version's run will read it (`swarm workflow run --task`, repoLine.lineVersionFile), versions picked now. */
 export async function libraryOfFlow(ctx: any, workflowId: Id<"workflows">) {
   const { flow_versions } = await runFlowVersions(ctx, workflowId);
   return flow_versions ? await libraryOfRun(ctx, { flow_versions }) : {};
@@ -643,7 +643,7 @@ const webAuth = async (ctx: any) => {
   return userId;
 };
 
-/** `cast flow versions|restore|pin` (cli flowVersionsCommand.ts), one route for the three. */
+/** `swarm flow versions|restore|pin` (cli flowVersionsCommand.ts), one route for the three. */
 export const fromCli = mutation({
   args: {
     api_token: v.string(),

@@ -26,7 +26,8 @@ const COHORTS_START = "2026-08-09T12:00:00Z";
 const KEPT_AFTER_DAYS = 10;
 const KEPT_MIN_DAYS = 3;
 const MATURE_DAYS = 14;
-const INTERNAL = /@(almostcandid\.com|codecast\.sh|example\.com|test\.com)$/;
+const INTERNAL =
+  /@(almostcandid\.com|swarm\.littlebird\.ai|example\.com|test\.com)$/;
 
 const key = readFileSync(join(homedir(), ".config/posthog/key"), "utf8").trim();
 

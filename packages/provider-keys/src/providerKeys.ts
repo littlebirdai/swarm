@@ -1,7 +1,7 @@
 // The provider-key registry: one entry per LLM provider codecast can hold an API
 // key for. It is the single source of truth shared by the daemon (which injects a
 // managed key as the provider's env var when it launches a client), the CLI
-// (`cast keys …`), and the web (Settings + the inline auth-card key entry).
+// (`swarm keys …`), and the web (Settings + the inline auth-card key entry).
 //
 // Design: codecast NEVER manages keys by default — a client uses whatever auth is
 // already on the system (its own login, or an env var already set). A managed key

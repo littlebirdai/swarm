@@ -689,7 +689,7 @@ export async function callTeamRetired(
   return !!call.team_id && !!(await ctx.db.get(call.team_id))?.deleted_at;
 }
 
-/** May this person put one picture from this file on a public link (`cast
+/** May this person put one picture from this file on a public link (`swarm
  *  call snap --share`)? A picture of a face or a screen reaches as far as the
  *  video on the link does, so it takes the same authority over the file's run
  *  (mayShareVideo: its presser, or a team admin), with one more door: a
@@ -1306,7 +1306,7 @@ export async function purgeCallRecordings(
   return rows.length;
 }
 
-/** The public images shared from one file (`cast call snap --share`), gone
+/** The public images shared from one file (`swarm call snap --share`), gone
  *  with it: the storage object and its row. Every path that removes a file
  *  takes them (a person deleting the run, a deleted team's purge), since a
  *  shared frame is a picture of the call readable by anyone holding its URL,

@@ -30,7 +30,7 @@ export async function launchApprovedForeground(input: {
   }
   if (extraArgs) console.log(`Using ${agent} arguments: ${extraArgs}`);
   else if (showArgsHint)
-    console.log(`Set default arguments with cast config ${agent}_args.`);
+    console.log(`Set default arguments with swarm config ${agent}_args.`);
   const args = extraArgs?.split(/\s+/).filter(Boolean) ?? [];
   assertApprovalLaunchFlags(agent, args, `agent_args.${agent}`);
   const approval = await registerTerminalApproval({

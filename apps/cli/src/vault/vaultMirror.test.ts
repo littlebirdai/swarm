@@ -20,7 +20,7 @@ let notesDir = "";
 
 beforeEach(() => {
   base = fs.mkdtempSync(path.join(os.tmpdir(), "vault-mirror-"));
-  configDir = path.join(base, ".codecast");
+  configDir = path.join(base, ".swarm");
   notesDir = path.join(base, "notes");
   fs.mkdirSync(notesDir, { recursive: true });
 });
@@ -328,7 +328,7 @@ describe("VaultMirror push cycle", () => {
     await mirror.syncAll();
     expect(subscribed).toEqual([]);
 
-    // `cast files mirror --on` only edits config.json — the daemon has to
+    // `swarm files mirror --on` only edits config.json — the daemon has to
     // notice on its own.
     setVaultMirroring(configDir, notesDir, true);
     await mirror.syncAll();

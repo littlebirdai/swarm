@@ -1,4 +1,4 @@
-// `cast board`, `cast sheet`, `cast data`: read and edit live artifacts (docs
+// `swarm board`, `swarm sheet`, `swarm data`: read and edit live artifacts (docs
 // of type board, sheet, dashboard) from a session. One module registers all
 // three groups from the shared spec registry; a product adds its own verbs in
 // its spec (@swarm/artifacts), never here.
@@ -6,7 +6,7 @@
 // Every call names the session it runs in (session_id), so the server writes
 // as that session: its name and cursor show on the open page while it works.
 // Routes: /cli/live/* in http.ts (liveArtifacts.ts); create goes through
-// /cli/docs/create like `cast doc create`.
+// /cli/docs/create like `swarm doc create`.
 import type { Command } from "commander";
 import { readFileSync } from "fs";
 import { randomUUID } from "crypto";
@@ -44,7 +44,10 @@ function fail(message: string): never {
 }
 
 const webOrigin = () =>
-  (process.env.CODECAST_WEB_URL || "https://codecast.sh").replace(/\/$/, "");
+  (process.env.SWARM_WEB_URL || "https://swarm.littlebird.ai").replace(
+    /\/$/,
+    "",
+  );
 
 /** A doc id from an id, `doc:<id>`, or a /docs/<id> URL. */
 export function parseDocRef(ref: string): string {
@@ -53,7 +56,7 @@ export function parseDocRef(ref: string): string {
     ref.match(/^(?:doc:)?([a-z0-9]{20,})$/i);
   if (!m)
     throw new Error(
-      `Not an artifact id: ${ref}. Use the id from \`cast <board|sheet|data> ls\` or its /docs/<id> URL.`,
+      `Not an artifact id: ${ref}. Use the id from \`swarm <board|sheet|data> ls\` or its /docs/<id> URL.`,
     );
   return m[1];
 }
@@ -165,15 +168,15 @@ export function readNotes(
   const out: string[] = [];
   if (a.archived)
     out.push(
-      `archived: read only. \`cast ${cli} unarchive ${id}\` brings it back.`,
+      `archived: read only. \`swarm ${cli} unarchive ${id}\` brings it back.`,
     );
   else if (a.can_edit === false)
     out.push(
-      `view only: its owner limited who edits this ${noun}. You can still comment (\`cast ${cli} comment\`).`,
+      `view only: its owner limited who edits this ${noun}. You can still comment (\`swarm ${cli} comment\`).`,
     );
   if (a.draft)
     out.push(
-      `a draft by ${a.draft.by_name ?? "someone"} is open; this shows it laid over the ${noun} (--main for the saved state). Write into it with --draft; \`cast ${cli} draft ${id} save\` publishes it.`,
+      `a draft by ${a.draft.by_name ?? "someone"} is open; this shows it laid over the ${noun} (--main for the saved state). Write into it with --draft; \`swarm ${cli} draft ${id} save\` publishes it.`,
     );
   return out;
 }
@@ -197,10 +200,10 @@ export function resolveRmKeys(
   if (missing.length) {
     const hint =
       spec.type === "sheet"
-        ? "; to empty cells use `cast sheet clear <doc> <range>`"
+        ? "; to empty cells use `swarm sheet clear <doc> <range>`"
         : "";
     throw new Error(
-      `no element ${missing.join(", ")} in this ${spec.label.toLowerCase()} (\`cast ${spec.cli} read <doc> --json\` lists every key${hint})`,
+      `no element ${missing.join(", ")} in this ${spec.label.toLowerCase()} (\`swarm ${spec.cli} read <doc> --json\` lists every key${hint})`,
     );
   }
   return [...new Set(keys)];
@@ -335,10 +338,10 @@ function guard<T extends any[]>(fn: (...args: T) => Promise<void>) {
   };
 }
 
-/** The whole life of an artifact in a few lines, the same for every product: the top of `cast <cli> --help`. */
+/** The whole life of an artifact in a few lines, the same for every product: the top of `swarm <cli> --help`. */
 export function lifecycleGuide(spec: ArtifactSpec): string[] {
   const noun = spec.label.toLowerCase();
-  const c = (verb: string) => `\`cast ${spec.cli} ${verb}\``;
+  const c = (verb: string) => `\`swarm ${spec.cli} ${verb}\``;
   return [
     `A ${noun} from start to end (<doc> is its id or /docs/<id> URL):`,
     `  Make: ${c('create "<title>"')} (--personal, --team, --project), or ${c("copy <doc>")}. Find: ${c("ls")}. Read: ${c("read <doc>")} (--json gives every element with its key).`,
@@ -361,7 +364,7 @@ function registerGroup(program: Command, deps: LiveDeps, cli: string) {
         a.doc_type as keyof typeof ARTIFACT_SPECS
       ] as typeof spec | undefined;
       throw new Error(
-        `${id} is a ${other?.label.toLowerCase() ?? a.doc_type}, not a ${noun}${other ? `: use cast ${other.cli}` : ""}`,
+        `${id} is a ${other?.label.toLowerCase() ?? a.doc_type}, not a ${noun}${other ? `: use swarm ${other.cli}` : ""}`,
       );
     }
     return a;
@@ -546,7 +549,7 @@ function registerGroup(program: Command, deps: LiveDeps, cli: string) {
                   : (placeLabel(places.get(r.key)) ?? "unpinned"),
               );
             console.log(
-              `\ncomments: ${openRoots.length} open (${where.join(", ")}${openRoots.length > 6 ? ", …" : ""}); \`cast ${cli} comments ${id}\``,
+              `\ncomments: ${openRoots.length} open (${where.join(", ")}${openRoots.length > 6 ? ", …" : ""}); \`swarm ${cli} comments ${id}\``,
             );
           }
           const notes = readNotes(cli, noun, id, a);
@@ -674,7 +677,7 @@ function registerGroup(program: Command, deps: LiveDeps, cli: string) {
         );
         if (op === "start")
           console.log(
-            `Write into it by adding --draft to apply, rm and the ${cli} verbs; a write without it changes the saved ${noun} at once. \`cast ${cli} draft ${id} save\` publishes it.`,
+            `Write into it by adding --draft to apply, rm and the ${cli} verbs; a write without it changes the saved ${noun} at once. \`swarm ${cli} draft ${id} save\` publishes it.`,
           );
         else if (n === 0)
           console.log(
@@ -779,7 +782,7 @@ function registerGroup(program: Command, deps: LiveDeps, cli: string) {
             spec.anchorFor?.(view, key) ?? (view.get(key) ? key : undefined);
           if (!anchor)
             throw new Error(
-              `${key} names nothing in this ${noun}; pass an element key${spec.anchorFor ? " or a reference like Tab!A1" : ""} (\`cast ${cli} read\` lists them)`,
+              `${key} names nothing in this ${noun}; pass an element key${spec.anchorFor ? " or a reference like Tab!A1" : ""} (\`swarm ${cli} read\` lists them)`,
             );
           fields.anchor = anchor;
           // The thread rides its element from the start (a sheet stamps the cell), so a sort or insert before anyone opens the page carries it along.
@@ -865,7 +868,7 @@ function registerGroup(program: Command, deps: LiveDeps, cli: string) {
       }),
     );
 
-  // ── The artifact itself: the same calls `cast doc` makes (docActions.ts). ──
+  // ── The artifact itself: the same calls `swarm doc` makes (docActions.ts). ──
 
   group
     .command("rename")
@@ -1012,7 +1015,7 @@ function registerGroup(program: Command, deps: LiveDeps, cli: string) {
             apiPost(deps, path, body, {
               describeError: (e) =>
                 /another workspace/.test(e)
-                  ? `that project is in another workspace; a ${noun} files only under a project in its own (to move it, \`cast ${cli} copy ${id} --team <team> --project <ref>\`, then archive this one)`
+                  ? `that project is in another workspace; a ${noun} files only under a project in its own (to move it, \`swarm ${cli} copy ${id} --team <team> --project <ref>\`, then archive this one)`
                   : e,
             }),
           id,
@@ -1051,7 +1054,7 @@ function registerGroup(program: Command, deps: LiveDeps, cli: string) {
   group
     .command("archive")
     .description(
-      `Delete the ${noun}: out of every list, read only, history kept (unarchive undoes; \`cast doc delete --yes\` erases for good)`,
+      `Delete the ${noun}: out of every list, read only, history kept (unarchive undoes; \`swarm doc delete --yes\` erases for good)`,
     )
     .argument("<doc>", "Id or /docs/<id> URL")
     .action(
@@ -1060,7 +1063,7 @@ function registerGroup(program: Command, deps: LiveDeps, cli: string) {
         await readOwn(id);
         await setDocArchived(post, id, true);
         console.log(
-          `${fmt.success("ok")} archived ${id}; \`cast ${cli} unarchive ${id}\` brings it back`,
+          `${fmt.success("ok")} archived ${id}; \`swarm ${cli} unarchive ${id}\` brings it back`,
         );
       }),
     );

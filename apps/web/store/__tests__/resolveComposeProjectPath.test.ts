@@ -215,7 +215,7 @@ describe("resolveComposeProjectPath with a room's team", () => {
   // team is that team's most used repo.
   const ranked = [
     { path: "/Users/j/src/products", team_id: null },
-    { path: "/Users/j/src/codecast", team_id: "codecast-team" },
+    { path: "/Users/j/src/codecast", team_id: "swarm-team" },
     { path: "/Users/j/src/union-mobile", team_id: "union" },
     { path: "/Users/j/src/union-web", team_id: "union" },
   ];
@@ -256,7 +256,7 @@ describe("resolveComposeProjectPath with a room's team", () => {
       resolveComposeProjectPath({
         conversation: {
           projectPath:
-            "/home/ubuntu/work/codecast/.codecast/worktrees/cloud-5646a5",
+            "/home/ubuntu/work/codecast/.swarm/worktrees/cloud-5646a5",
         },
       }),
     ).toBe("/home/ubuntu/work/codecast");

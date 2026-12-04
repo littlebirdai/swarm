@@ -52,12 +52,12 @@ NEW_VERSION="$MAJOR.$MINOR.$PATCH"
 # Same trap as the CLI: the bump is arithmetic on a local file, so a checkout
 # behind main computes a version that is already live, and this script would
 # publish older bytes under it and hand the fleet that floor. latest-mac.yml in
-# R2 is what the app's own updater (main.js) reads through dl.codecast.sh. (ct-49566)
+# R2 is what the app's own updater (main.js) reads through dl.swarm.littlebird.ai. (ct-49566)
 # Two commands, not a pipe: `set -e` ignores a failing left-hand side, and a
 # download that quietly produced nothing would compare against an empty string.
-aws s3 cp "s3://$R2_BUCKET/desktop/latest-mac.yml" /tmp/codecast-published-latest-mac.yml \
+aws s3 cp "s3://$R2_BUCKET/desktop/latest-mac.yml" /tmp/swarm-published-latest-mac.yml \
   --endpoint-url "$R2_ENDPOINT"
-PUBLISHED_VERSION=$(awk '/^version:/ {print $2; exit}' /tmp/codecast-published-latest-mac.yml)
+PUBLISHED_VERSION=$(awk '/^version:/ {print $2; exit}' /tmp/swarm-published-latest-mac.yml)
 bun "$REPO_ROOT/scripts/ci/release-version-gate.ts" \
   --channel "Desktop" --published "$PUBLISHED_VERSION" --next "$NEW_VERSION"
 
@@ -128,7 +128,7 @@ done
 
 echo ""
 echo "[3/4] Verifying upload..."
-REMOTE=$(curl -sf https://dl.codecast.sh/desktop/latest-mac.yml | head -1)
+REMOTE=$(curl -sf https://dl.swarm.littlebird.ai/desktop/latest-mac.yml | head -1)
 if [[ "$REMOTE" != "version: $NEW_VERSION" ]]; then
   echo "  ERROR: Remote latest-mac.yml does not match v$NEW_VERSION"
   echo "  Got: $REMOTE"
@@ -144,18 +144,18 @@ echo "  Verified: $REMOTE"
 # failure must never fail the release.
 echo "  Prewarming CDN..."
 for f in "Codecast-${NEW_VERSION}-arm64-mac.zip" "Codecast-${NEW_VERSION}-arm64.dmg"; do
-  curl -so /dev/null --max-time 300 -w "    $f: %{speed_download} B/s\n" "https://dl.codecast.sh/desktop/$f" || echo "    $f: prewarm failed (non-fatal)"
+  curl -so /dev/null --max-time 300 -w "    $f: %{speed_download} B/s\n" "https://dl.swarm.littlebird.ai/desktop/$f" || echo "    $f: prewarm failed (non-fatal)"
 done
 
 # Every release is the fleet's floor, as CLI releases are: daemons apply it
 # within five minutes, quitting and relaunching an open app (the same lever
-# as `cast desktop-force-update`). Non-fatal — the artifacts are already
+# as `swarm desktop-force-update`). Non-fatal — the artifacts are already
 # live, and a missed floor is set by hand.
 if [ "$NO_FLOOR" = "1" ]; then
-  echo "  --no-floor: fleet floor left as is (set it with cast desktop-force-update $NEW_VERSION)"
+  echo "  --no-floor: fleet floor left as is (set it with swarm desktop-force-update $NEW_VERSION)"
 else
   echo "  Setting the fleet floor to $NEW_VERSION..."
-  cast desktop-force-update "$NEW_VERSION" || echo "    floor not set (non-fatal): run cast desktop-force-update $NEW_VERSION"
+  swarm desktop-force-update "$NEW_VERSION" || echo "    floor not set (non-fatal): run swarm desktop-force-update $NEW_VERSION"
 fi
 
 echo ""
@@ -177,11 +177,11 @@ fi
 # finishing the deploy codecast asked for when it ran this. Non-fatal. With
 # --no-git the caller commits, so it marks (scripts/deploy-all.sh).
 if [ "$NO_GIT" != "1" ]; then
-  cast ship mark --surface desktop --sha "$(git rev-parse HEAD)" --version "$NEW_VERSION" ${CAST_DEPLOY_ID:+--deploy "$CAST_DEPLOY_ID"} \
+  swarm ship mark --surface desktop --sha "$(git rev-parse HEAD)" --version "$NEW_VERSION" ${SWARM_DEPLOY_ID:+--deploy "$SWARM_DEPLOY_ID"} \
     || echo "  desktop deploy not recorded in codecast (non-fatal)"
 fi
 
 echo ""
 echo "=== Desktop v$NEW_VERSION released ==="
-echo "  https://dl.codecast.sh/desktop/latest-mac.yml"
-echo "  https://dl.codecast.sh/desktop/Codecast-${NEW_VERSION}-arm64.dmg"
+echo "  https://dl.swarm.littlebird.ai/desktop/latest-mac.yml"
+echo "  https://dl.swarm.littlebird.ai/desktop/Codecast-${NEW_VERSION}-arm64.dmg"

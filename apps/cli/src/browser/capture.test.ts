@@ -79,7 +79,7 @@ describe("classifyFailure", () => {
   test("usage errors get no page context", () => {
     expect(
       classifyFailure(
-        "'foo' is not a ref — refs look like #e1234 and come from `cast browser snapshot`",
+        "'foo' is not a ref — refs look like #e1234 and come from `swarm browser snapshot`",
       ),
     ).toBe("usage");
     expect(classifyFailure("click needs a ref, or a `find` before it")).toBe(
@@ -90,7 +90,7 @@ describe("classifyFailure", () => {
   });
 
   test("the engine's argument errors get no page context either", () => {
-    // `cast browser skills core` (the wrong form) used to screenshot the page.
+    // `swarm browser skills core` (the wrong form) used to screenshot the page.
     expect(classifyFailure("Unknown skills subcommand: core")).toBe("usage");
     expect(classifyFailure("Unknown command: frobnicate")).toBe("usage");
     expect(classifyFailure("Skill not found: bogus")).toBe("usage");

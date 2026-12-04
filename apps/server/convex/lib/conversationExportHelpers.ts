@@ -11,7 +11,7 @@ import {
   resolveConversationRef,
 } from "./conversationHelpers";
 
-/** `cast diff`'s tree input: the changes a fold reads, with text, under a
+/** `swarm diff`'s tree input: the changes a fold reads, with text, under a
  *  byte budget. `file_changes_truncated` names a tree missing files. */
 export async function foldChangesPayload(
   ctx: QueryCtx,
@@ -118,7 +118,7 @@ export async function conversationHoldingMessage(
 }
 
 /** The other conversations the caller can read that answer to the same short
- *  id, so `cast read` can say the one it opened may not be the one they meant
+ *  id, so `swarm read` can say the one it opened may not be the one they meant
  *  and print the longer prefix that picks each. Absent when there are none. */
 export async function sameShortIdPayload(
   ctx: QueryCtx,

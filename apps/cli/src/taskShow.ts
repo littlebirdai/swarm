@@ -1,7 +1,7 @@
 // The CLI reading surfaces of the line (docs/architecture/the-line.md L10):
-// what `cast task show` prints under a task (sessions, history, decisions,
-// runs, evidence), the `cast workflow runs` table, and the one row shape
-// `cast org feed` prints for every kind, run rows included. Everything here
+// what `swarm task show` prints under a task (sessions, history, decisions,
+// runs, evidence), the `swarm workflow runs` table, and the one row shape
+// `swarm org feed` prints for every kind, run rows included. Everything here
 // is a pure formatter over the rows the server returns; index.ts fetches and
 // prints.
 import { flowName } from "@swarm/flows/flowPool";
@@ -69,7 +69,7 @@ export interface TaskEvidence {
   review_verdict: { verdict: string; at: number; note?: string } | null;
 }
 
-// The three objects `cast task show --json` carries beside the task row.
+// The three objects `swarm task show --json` carries beside the task row.
 export interface TaskLine {
   decisions: DecisionRow[];
   runs: RunRow[];
@@ -110,7 +110,7 @@ export function formatTaskDecisions(
 ): string[] {
   if (rows.length === 0) return [];
   const lines = [
-    `\n  ${c.bold}Decisions (${rows.length})${c.reset} ${c.dim}cast decide show <id>${c.reset}`,
+    `\n  ${c.bold}Decisions (${rows.length})${c.reset} ${c.dim}swarm decide show <id>${c.reset}`,
   ];
   for (const r of rows) {
     const mark =
@@ -241,14 +241,14 @@ export function formatTaskEvidence(
   return lines;
 }
 
-// Linked sessions by short id — the handle `cast read` / `cast diff` take —
+// Linked sessions by short id — the handle `swarm read` / `swarm diff` take —
 // so a task's working session is one line away, not a regex over comments.
 export function formatTaskSessions(
   sessions: Array<{ short_id: string; title?: string }>,
 ): string[] {
   if (sessions.length === 0) return [];
   const lines = [
-    `\n  ${c.bold}Sessions (${sessions.length})${c.reset} ${c.dim}newest last · cast read <id>${c.reset}`,
+    `\n  ${c.bold}Sessions (${sessions.length})${c.reset} ${c.dim}newest last · swarm read <id>${c.reset}`,
   ];
   for (const sess of sessions) {
     lines.push(
@@ -279,8 +279,8 @@ export function formatTaskHistory(history: any[]): string[] {
   return lines;
 }
 
-// `cast workflow runs`: one table across workflows.
-/** `cast workflow runs`: one row a run, a failed run's reason under it; `long` adds the run id and its machine. */
+// `swarm workflow runs`: one table across workflows.
+/** `swarm workflow runs`: one row a run, a failed run's reason under it; `long` adds the run id and its machine. */
 export function formatRunsTable(
   runs: RunRow[],
   now: number = Date.now(),
@@ -323,7 +323,7 @@ export function formatRunsTable(
   return out.join("\n");
 }
 
-// `cast org feed`: every kind prints the same shape. A run row's title is its
+// `swarm org feed`: every kind prints the same shape. A run row's title is its
 // workflow and its state is "status · node", so the one printer covers it.
 export interface FeedRowLike {
   kind: string;
@@ -348,7 +348,7 @@ export function formatFeedRow(
 }
 
 /**
- * The sections `cast task show --only` can pick, in the order they print. The
+ * The sections `swarm task show --only` can pick, in the order they print. The
  * title and status line always print, so a picked section is never orphaned.
  */
 export const TASK_SHOW_SECTIONS = [

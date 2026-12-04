@@ -11,7 +11,7 @@ async function mountCopy(get: () => string | undefined) {
   const { JSDOM } = await import("jsdom");
   const dom = new JSDOM(
     "<!doctype html><html><body><div id='root'></div></body></html>",
-    { url: "https://local.codecast.sh" },
+    { url: "https://local.swarm.littlebird.ai" },
   );
   for (const key of [
     "window",

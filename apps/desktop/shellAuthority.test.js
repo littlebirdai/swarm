@@ -19,7 +19,7 @@ test("every real shell IPC handler rejects missing, foreign, subframe and unregi
     null,
     {},
     { sender: wc },
-    { sender: wc, senderFrame: { url: "https://codecast.sh/" } },
+    { sender: wc, senderFrame: { url: "https://swarm.littlebird.ai/" } },
     { sender: unknown, senderFrame: unknown.mainFrame },
   ];
   for (const [channel, handler] of rig.handlers) {
@@ -30,7 +30,7 @@ test("every real shell IPC handler rejects missing, foreign, subframe and unregi
   wc.mainFrame.url = "https://foreign.invalid/";
   assert.equal(rig.handlers.get("get-app-version")(rig.event()), null);
   assert.equal(rig.handlers.get("voice-command")(rig.event(), "press"), null);
-  wc.mainFrame.url = "https://codecast.sh/";
+  wc.mainFrame.url = "https://swarm.littlebird.ai/";
   assert.equal(rig.handlers.get("get-app-version")(rig.event()), "0.0.0-test");
 });
 
@@ -52,7 +52,7 @@ test("registered window navigation cannot inherit privileges on a foreign docume
   rig.mainWindow.webContents.emit(
     "will-navigate",
     event,
-    "https://codecast.sh/tasks",
+    "https://swarm.littlebird.ai/tasks",
   );
   assert.equal(event.prevented, false);
   rig.mainWindow.loadURL("https://foreign.invalid/");
@@ -62,23 +62,23 @@ test("registered window navigation cannot inherit privileges on a foreign docume
 test("permission admission requires exact requesting origin, main frame and registered window", () => {
   const authority = createShellAuthority({
     ipcMain: {},
-    origins: () => ["https://codecast.sh", "http://localhost:3200"],
+    origins: () => ["https://swarm.littlebird.ai", "http://localhost:3200"],
     openExternal() {},
   });
   const win = authority.register(new FakeWindow({}));
   const good = {
     isMainFrame: true,
-    requestingUrl: "https://codecast.sh/call-panel",
+    requestingUrl: "https://swarm.littlebird.ai/call-panel",
   };
   assert.equal(
-    authority.permission(win.webContents, good, "https://codecast.sh"),
+    authority.permission(win.webContents, good, "https://swarm.littlebird.ai"),
     true,
   );
   for (const requestingUrl of [
     "https://foreign.invalid",
-    "http://codecast.sh",
-    "https://codecast.sh:444",
-    "https://codecast.sh.evil.invalid",
+    "http://swarm.littlebird.ai",
+    "https://swarm.littlebird.ai:444",
+    "https://swarm.littlebird.ai.evil.invalid",
     "data:text/html,x",
     "about:blank",
     "file:///tmp/x",
@@ -116,7 +116,7 @@ test("installed capability handlers deny before touching providers and keep scre
   const handlers = new Map();
   const authority = createShellAuthority({
     ipcMain: { handle: (key, fn) => handlers.set(key, fn) },
-    origins: () => ["https://codecast.sh"],
+    origins: () => ["https://swarm.littlebird.ai"],
     openExternal() {},
   });
   const a = authority.register(new FakeWindow({})).webContents;
@@ -140,7 +140,7 @@ test("installed capability handlers deny before touching providers and keep scre
   });
   const details = { isMainFrame: true, requestingUrl: a.mainFrame.url };
   assert.equal(
-    callbacks.check(a, "media", "https://codecast.sh", details),
+    callbacks.check(a, "media", "https://swarm.littlebird.ai", details),
     true,
   );
   for (const [wc, frameDetails] of [
@@ -158,11 +158,11 @@ test("installed capability handlers deny before touching providers and keep scre
     );
     assert.equal(allowed, false);
     assert.equal(
-      callbacks.check(wc, "media", "https://codecast.sh", frameDetails),
+      callbacks.check(wc, "media", "https://swarm.littlebird.ai", frameDetails),
       false,
     );
   }
-  const display = (frame, securityOrigin = "https://codecast.sh") =>
+  const display = (frame, securityOrigin = "https://swarm.littlebird.ai") =>
     new Promise((resolve) =>
       callbacks.display(
         { frame, securityOrigin, audioRequested: false },
@@ -171,7 +171,7 @@ test("installed capability handlers deny before touching providers and keep scre
     );
   for (const frame of [
     null,
-    { url: "https://codecast.sh/" },
+    { url: "https://swarm.littlebird.ai/" },
     { url: "https://evil.invalid" },
   ])
     assert.deepEqual(await display(frame), {});
@@ -191,40 +191,40 @@ test("installed capability handlers deny before touching providers and keep scre
 
 test("the local dev site is a shell origin only for a run that may use it", () => {
   assert.deepEqual(
-    shellOrigins({ localDev: false, baseUrl: "https://codecast.sh" }),
-    ["https://codecast.sh"],
+    shellOrigins({ localDev: false, baseUrl: "https://swarm.littlebird.ai" }),
+    ["https://swarm.littlebird.ai"],
   );
   assert.deepEqual(shellOrigins({ localDev: true, baseUrl: undefined }), [
-    "https://codecast.sh",
-    "https://local.codecast.sh",
+    "https://swarm.littlebird.ai",
+    "https://local.swarm.littlebird.ai",
   ]);
   // The site a run was pointed at on purpose is always one of its origins.
   assert.deepEqual(
     shellOrigins({ localDev: false, baseUrl: "http://127.0.0.1:3200/x" }),
-    ["https://codecast.sh", "http://127.0.0.1:3200"],
+    ["https://swarm.littlebird.ai", "http://127.0.0.1:3200"],
   );
   assert.deepEqual(shellOrigins({ localDev: false, baseUrl: "not a url" }), [
-    "https://codecast.sh",
+    "https://swarm.littlebird.ai",
   ]);
 });
 
-// local.codecast.sh resolves through ordinary DNS. An installed build that
+// local.swarm.littlebird.ai resolves through ordinary DNS. An installed build that
 // treated it as the app would hand the bridge to whatever a hostile network
 // served under that name.
-test("a packaged build never treats local.codecast.sh as the app, whatever settings.json says", () => {
-  const saved = process.env.CODECAST_URL;
-  delete process.env.CODECAST_URL;
+test("a packaged build never treats local.swarm.littlebird.ai as the app, whatever settings.json says", () => {
+  const saved = process.env.SWARM_URL;
+  delete process.env.SWARM_URL;
   try {
     const rig = harness.loadShell({ env: "local" }, { packaged: true });
     const wc = rig.mainWindow.webContents;
     assert.equal(
-      process.env.CODECAST_LOCAL_DEV,
+      process.env.SWARM_LOCAL_DEV,
       undefined,
       "the preload is told the same thing",
     );
     assert.match(
       rig.mainWindow.url,
-      /^https:\/\/codecast\.sh/,
+      /^https:\/\/swarm\.littlebird\.ai/,
       "the sticky local choice is ignored",
     );
     const event = {
@@ -233,13 +233,13 @@ test("a packaged build never treats local.codecast.sh as the app, whatever setti
         this.prevented = true;
       },
     };
-    wc.emit("will-navigate", event, "https://local.codecast.sh/inbox");
+    wc.emit("will-navigate", event, "https://local.swarm.littlebird.ai/inbox");
     assert.equal(event.prevented, true);
-    wc.mainFrame.url = "https://local.codecast.sh/";
-    rig.mainWindow.url = "https://local.codecast.sh/";
+    wc.mainFrame.url = "https://local.swarm.littlebird.ai/";
+    rig.mainWindow.url = "https://local.swarm.littlebird.ai/";
     assert.equal(rig.handlers.get("get-app-version")(rig.event()), null);
-    wc.mainFrame.url = "https://codecast.sh/";
-    rig.mainWindow.url = "https://codecast.sh/";
+    wc.mainFrame.url = "https://swarm.littlebird.ai/";
+    rig.mainWindow.url = "https://swarm.littlebird.ai/";
     // Re-registering the global shortcuts leaves Switch Environment out.
     rig.handlers.get("set-shortcut")(
       rig.event(),
@@ -249,17 +249,17 @@ test("a packaged build never treats local.codecast.sh as the app, whatever setti
     assert.ok(rig.shortcuts.has("Control+Shift+M"));
     assert.equal(rig.shortcuts.has("CommandOrControl+Alt+L"), false);
   } finally {
-    if (saved !== undefined) process.env.CODECAST_URL = saved;
+    if (saved !== undefined) process.env.SWARM_URL = saved;
   }
 });
 
 test("a from-source run keeps the local dev site, its sticky choice and its shortcut", () => {
-  const saved = process.env.CODECAST_URL;
-  delete process.env.CODECAST_URL;
+  const saved = process.env.SWARM_URL;
+  delete process.env.SWARM_URL;
   try {
     const rig = harness.loadShell({ env: "local" });
-    assert.equal(process.env.CODECAST_LOCAL_DEV, "1");
-    assert.match(rig.mainWindow.url, /^https:\/\/local\.codecast\.sh/);
+    assert.equal(process.env.SWARM_LOCAL_DEV, "1");
+    assert.match(rig.mainWindow.url, /^https:\/\/local\.swarm\.littlebird\.ai/);
     assert.equal(
       rig.handlers.get("get-app-version")(rig.event()),
       "0.0.0-test",
@@ -271,18 +271,18 @@ test("a from-source run keeps the local dev site, its sticky choice and its shor
     );
     assert.ok(rig.shortcuts.has("CommandOrControl+Alt+L"));
   } finally {
-    if (saved !== undefined) process.env.CODECAST_URL = saved;
+    if (saved !== undefined) process.env.SWARM_URL = saved;
   }
 });
 
-test("the local dev certificate is trusted only while local.codecast.sh resolves to loopback", async () => {
+test("the local dev certificate is trusted only while local.swarm.littlebird.ai resolves to loopback", async () => {
   const verdict = (opts, request) =>
     new Promise((done) => localDevCertVerifier(opts)(request, done));
   const at =
     (...addresses) =>
     async () => ({ endpoints: addresses.map((address) => ({ address })) });
   const local = {
-    hostname: "local.codecast.sh",
+    hostname: "local.swarm.littlebird.ai",
     verificationResult: "net::ERR_CERT_AUTHORITY_INVALID",
   };
   const on = (resolve) => ({ enabled: true, resolve });
@@ -309,7 +309,10 @@ test("the local dev certificate is trusted only while local.codecast.sh resolves
     -3,
   );
   assert.equal(
-    await verdict(on(at("127.0.0.1")), { ...local, hostname: "codecast.sh" }),
+    await verdict(on(at("127.0.0.1")), {
+      ...local,
+      hostname: "swarm.littlebird.ai",
+    }),
     -3,
   );
   assert.equal(

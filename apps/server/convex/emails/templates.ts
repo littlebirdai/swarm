@@ -44,9 +44,12 @@ export function welcome(args: { email: string; name?: string }): RenderedEmail {
       {
         kind: "terminal",
         lines: [
-          { text: "curl -fsSL codecast.sh/install | sh", prompt: true },
+          { text: "curl -fsSL swarm.littlebird.ai/install | sh", prompt: true },
           { text: "cast", prompt: true },
-          { text: "# your sessions appear at codecast.sh/inbox", muted: true },
+          {
+            text: "# your sessions appear at swarm.littlebird.ai/inbox",
+            muted: true,
+          },
         ],
       },
       {
@@ -98,7 +101,7 @@ export function teamInvite(args: {
           : "New to Codecast? The same link lets you create an account first.",
       },
     ],
-    reason: `You received this email because ${args.inviterName} invited you to a team at codecast.sh. Not expecting it? You can safely ignore it.`,
+    reason: `You received this email because ${args.inviterName} invited you to a team at swarm.littlebird.ai. Not expecting it? You can safely ignore it.`,
   });
 }
 
@@ -194,7 +197,7 @@ export function artifactComment(args: {
       { kind: "button", label: "View & reply", url: args.pageUrl },
       { kind: "linkFallback", url: args.pageUrl },
     ],
-    reason: `You received this email because you own this published page on codecast.sh.`,
+    reason: `You received this email because you own this published page on swarm.littlebird.ai.`,
   });
 }
 
@@ -236,7 +239,7 @@ export function passkeyAdded(args: {
       },
       { kind: "button", label: "Review passkeys", url: args.settingsUrl },
     ],
-    reason: `You received this security notice because a passkey was added to ${args.email} at codecast.sh.`,
+    reason: `You received this security notice because a passkey was added to ${args.email} at swarm.littlebird.ai.`,
   });
 }
 
@@ -272,7 +275,7 @@ export function passkeyRemoved(args: {
       },
       { kind: "button", label: "Review passkeys", url: args.settingsUrl },
     ],
-    reason: `You received this security notice because a passkey was removed from ${args.email} at codecast.sh.`,
+    reason: `You received this security notice because a passkey was removed from ${args.email} at swarm.littlebird.ai.`,
   });
 }
 

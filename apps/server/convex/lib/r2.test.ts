@@ -64,7 +64,7 @@ describe("buckets from env", () => {
       accessKeyId: "media-key",
       secretAccessKey: "media-secret",
       bucket: "codecast-media",
-      publicBase: "https://media.codecast.sh",
+      publicBase: "https://media.swarm.littlebird.ai",
     });
   });
 });

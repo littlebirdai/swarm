@@ -6,7 +6,7 @@ import { resolveSpawnerConversation } from "../spawn-links.js";
 import "../daemon.js";
 
 // This process plays the spawning claude session: its pid registry names
-// "parent-session". The child plays a `claude -p` (the shape `cast exec`
+// "parent-session". The child plays a `claude -p` (the shape `swarm exec`
 // launches): no tty, it registers its own pid, and it appends to its
 // transcript without holding it open, so lsof on the transcript finds nobody.
 const dir = process.argv[2];

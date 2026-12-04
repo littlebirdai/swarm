@@ -190,8 +190,8 @@ export const sleepSync: Wait = (ms) => {
 };
 
 /** The squash commit's body: each of the branch's own commits whole, as a `* ` bullet, the shape GitHub gives a
- *  squash, so every Codecast-Session trailer stays in the trailer block that ends its commit's bullet, where
- *  `cast blame` reads it (packages/blame splitSessionTrailer). A repository whose squash default is the PR's
+ *  squash, so every Swarm-Session trailer stays in the trailer block that ends its commit's bullet, where
+ *  `swarm blame` reads it (packages/blame splitSessionTrailer). A repository whose squash default is the PR's
  *  description would otherwise drop them all. Null when the branch's commits cannot be read, and gh writes its own. */
 export function squashBody(
   exec: Exec,
@@ -394,7 +394,7 @@ const undoneReason = (
 /** What lands on the default branch for the branch head `head`: the head itself when it already contains the default
  *  branch. When the default branch has moved on since they parted, and changed none of the files the branch touches
  *  (what the line's Up to date step calls fresh, so the change a person approved is the change that lands), the
- *  branch's own commits replayed on top, each keeping its author, date and message (its Codecast-Session trailer
+ *  branch's own commits replayed on top, each keeping its author, date and message (its Swarm-Session trailer
  *  included), as a rebase would. A branch whose commits do not replay (the default branch took part of the change in
  *  another form, and the branch's merges of it reconcile the two) lands as one commit of the two merged, its commits'
  *  messages listed as a squash merge lists them. A branch whose files the default branch also changed is left, to be

@@ -40,7 +40,7 @@ export type OrgChangeReply = {
   at: number;
   by?: string;
 };
-/** The author's answer to a question on a change (`cast org revise --answer`). */
+/** The author's answer to a question on a change (`swarm org revise --answer`). */
 export type OrgChangeAnswer = { text: string; at: number };
 
 /** The word a surface shows for a verdict: `act` on the control before the

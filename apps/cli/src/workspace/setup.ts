@@ -5,7 +5,7 @@
  * Each phase is a list of shell command strings. They run via `bash -c`, so
  * pipes, redirects, and shell builtins work as in a normal terminal. Output
  * streams live to the caller (so users see progress) AND is captured to a
- * per-run log file in `.codecast/logs/setup-<ts>.log`.
+ * per-run log file in `.swarm/logs/setup-<ts>.log`.
  *
  * The first non-zero exit aborts the run. Subsequent phases are not started.
  * The caller's error includes the failing phase + command for triage.
@@ -32,7 +32,7 @@ export interface RunSetupOptions {
    * Skip specific phases (e.g., to re-run only generate+migrate during heal).
    */
   skipPhases?: SetupPhase[];
-  /** Override the log directory. Default `${worktreePath}/.codecast/logs`. */
+  /** Override the log directory. Default `${worktreePath}/.swarm/logs`. */
   logDir?: string;
 }
 
@@ -62,7 +62,7 @@ export async function runSetup(
   worktreePath: string,
   opts: RunSetupOptions = {},
 ): Promise<SetupResult> {
-  const logDir = opts.logDir ?? path.join(worktreePath, ".codecast", "logs");
+  const logDir = opts.logDir ?? path.join(worktreePath, ".swarm", "logs");
   fs.mkdirSync(logDir, { recursive: true });
   const ts = new Date().toISOString().replace(/[:.]/g, "-");
   const logPath = path.join(logDir, `setup-${ts}.log`);

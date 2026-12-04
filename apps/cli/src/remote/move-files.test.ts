@@ -209,7 +209,7 @@ test("a copy run by hand stops only its own work at the deadline, never a siblin
       ].join("\n"),
     );
     const env = { ...process.env };
-    delete env.CAST_COPY_GROUP_LEADER;
+    delete env.SWARM_COPY_GROUP_LEADER;
     const group = spawn(
       "sh",
       [

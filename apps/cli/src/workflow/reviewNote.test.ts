@@ -32,7 +32,7 @@ describe("the change card's words come from the approving note", () => {
     expect(splitReviewNote("Q?\na --- b").body).toBe("a --- b");
   });
 
-  test("decide.cast asks the note's question and shows the rest", () => {
+  test("decide.swarm asks the note's question and shows the rest", () => {
     const graph = parseWorkflowSource(BUILTIN_WORKFLOW_TEMPLATES.decide);
     const payload = gatePayload(graph.nodes.get("decide")!, graph, {
       review_question: "Ship the fix that tags Samvit again?",

@@ -67,7 +67,7 @@ import { refreshUsageSnapshots } from "./ccUsagePoll.js";
 import {
   isolateCodecastDir,
   type IsolatedCodecastDir,
-} from "./test-helpers/codecastDir.js";
+} from "./test-helpers/swarmDir.js";
 
 const CRED = JSON.stringify({
   claudeAiOauth: {
@@ -305,7 +305,7 @@ describe("autoSaveActiveProfile + heartbeat payload (sandboxed $HOME)", () => {
     process.env.PATH = path.join(home, "empty-path");
     process.env.CC_ACCOUNTS_FORCE_FILE = "1";
     fs.mkdirSync(path.join(home, ".claude"), { recursive: true });
-    fs.mkdirSync(path.join(home, ".codecast"), { recursive: true });
+    fs.mkdirSync(path.join(home, ".swarm"), { recursive: true });
     fs.writeFileSync(path.join(home, ".claude", ".credentials.json"), CRED);
     fs.writeFileSync(
       path.join(home, ".claude.json"),
@@ -340,11 +340,11 @@ describe("autoSaveActiveProfile + heartbeat payload (sandboxed $HOME)", () => {
 
   it("payload picks up cross-process saves via file mtimes, no invalidation call", () => {
     expect(getAccountsHeartbeatPayload()?.profiles ?? []).toHaveLength(0);
-    // Write the index directly, the way a `cast accounts save` in ANOTHER
+    // Write the index directly, the way a `swarm accounts save` in ANOTHER
     // process would — this process's in-memory cache gets no invalidation
     // and must notice the file change on its own.
     fs.writeFileSync(
-      path.join(home, ".codecast", "cc-accounts.json"),
+      path.join(home, ".swarm", "cc-accounts.json"),
       JSON.stringify({ profiles: { footage: { email: "ashot@footage.com" } } }),
     );
     const after = getAccountsHeartbeatPayload();
@@ -361,8 +361,8 @@ describe("autoSaveActiveProfile + heartbeat payload (sandboxed $HOME)", () => {
 describe("migrateLegacyProfileNames (sandboxed $HOME)", () => {
   let home: string;
   const savedEnv: Record<string, string | undefined> = {};
-  const secretDir = () => path.join(home, ".codecast", "cc-accounts");
-  const indexFile = () => path.join(home, ".codecast", "cc-accounts.json");
+  const secretDir = () => path.join(home, ".swarm", "cc-accounts");
+  const indexFile = () => path.join(home, ".swarm", "cc-accounts.json");
 
   beforeEach(() => {
     home = fs.mkdtempSync(path.join(os.tmpdir(), "cc-migrate-test-"));
@@ -448,7 +448,7 @@ describe("deleteProfile (sandboxed $HOME)", () => {
     process.env.PATH = path.join(home, "empty-path");
     process.env.CC_ACCOUNTS_FORCE_FILE = "1";
     fs.mkdirSync(path.join(home, ".claude"), { recursive: true });
-    fs.mkdirSync(path.join(home, ".codecast"), { recursive: true });
+    fs.mkdirSync(path.join(home, ".swarm"), { recursive: true });
     fs.writeFileSync(path.join(home, ".claude", ".credentials.json"), CRED);
     fs.writeFileSync(
       path.join(home, ".claude.json"),
@@ -494,9 +494,7 @@ describe("deleteProfile (sandboxed $HOME)", () => {
     const meta = deleteProfile("footage");
     expect(meta.email).toBe("ashot@footage.com");
     expect(
-      fs.existsSync(
-        path.join(home, ".codecast", "cc-accounts", "footage.json"),
-      ),
+      fs.existsSync(path.join(home, ".swarm", "cc-accounts", "footage.json")),
     ).toBe(false);
     expect(listProfiles().map((p) => p.name)).toEqual(["union"]);
     expect(getAccountsHeartbeatPayload()?.profiles.map((p) => p.name)).toEqual([
@@ -543,7 +541,7 @@ describe("logged-out stub containment (sandboxed $HOME)", () => {
     process.env.PATH = path.join(home, "empty-path");
     process.env.CC_ACCOUNTS_FORCE_FILE = "1";
     fs.mkdirSync(path.join(home, ".claude"), { recursive: true });
-    fs.mkdirSync(path.join(home, ".codecast"), { recursive: true });
+    fs.mkdirSync(path.join(home, ".swarm"), { recursive: true });
     fs.writeFileSync(credPath(), CRED);
     fs.writeFileSync(
       path.join(home, ".claude.json"),
@@ -568,7 +566,7 @@ describe("logged-out stub containment (sandboxed $HOME)", () => {
     // The good snapshot survives.
     const stored = JSON.parse(
       fs.readFileSync(
-        path.join(home, ".codecast", "cc-accounts", "footage.json"),
+        path.join(home, ".swarm", "cc-accounts", "footage.json"),
         "utf-8",
       ),
     );
@@ -579,7 +577,7 @@ describe("logged-out stub containment (sandboxed $HOME)", () => {
     saveProfile("footage");
     // Poison the stored profile the way the old save-on-switch bug did.
     fs.writeFileSync(
-      path.join(home, ".codecast", "cc-accounts", "footage.json"),
+      path.join(home, ".swarm", "cc-accounts", "footage.json"),
       JSON.stringify({
         credentials: JSON.parse(LOGGED_OUT_STUB),
         oauthAccount: OAUTH_ACCOUNT,
@@ -593,7 +591,7 @@ describe("logged-out stub containment (sandboxed $HOME)", () => {
     // (that switch re-snapshotted the good active login; poison again, and this
     // time without a store copy to fall back on)
     fs.writeFileSync(
-      path.join(home, ".codecast", "cc-accounts", "footage.json"),
+      path.join(home, ".swarm", "cc-accounts", "footage.json"),
       JSON.stringify({
         credentials: JSON.parse(LOGGED_OUT_STUB),
         oauthAccount: OAUTH_ACCOUNT,
@@ -629,7 +627,7 @@ describe("refreshActiveCredential (sandboxed $HOME, injected fetch)", () => {
     process.env.PATH = path.join(home, "empty-path");
     process.env.CC_ACCOUNTS_FORCE_FILE = "1";
     fs.mkdirSync(path.join(home, ".claude"), { recursive: true });
-    fs.mkdirSync(path.join(home, ".codecast"), { recursive: true });
+    fs.mkdirSync(path.join(home, ".swarm"), { recursive: true });
     fs.writeFileSync(credPath(), CRED);
     fs.writeFileSync(
       path.join(home, ".claude.json"),
@@ -742,7 +740,7 @@ describe("resnapshotIfActiveFresher (sandboxed $HOME)", () => {
     process.env.PATH = path.join(home, "empty-path");
     process.env.CC_ACCOUNTS_FORCE_FILE = "1";
     fs.mkdirSync(path.join(home, ".claude"), { recursive: true });
-    fs.mkdirSync(path.join(home, ".codecast"), { recursive: true });
+    fs.mkdirSync(path.join(home, ".swarm"), { recursive: true });
     fs.writeFileSync(
       path.join(home, ".claude.json"),
       JSON.stringify({ oauthAccount: OAUTH_ACCOUNT }),
@@ -770,7 +768,7 @@ describe("resnapshotIfActiveFresher (sandboxed $HOME)", () => {
     // The re-saved profile now carries the fresher token (assert via the secret).
     const secret = JSON.parse(
       fs.readFileSync(
-        path.join(home, ".codecast", "cc-accounts", "footage.json"),
+        path.join(home, ".swarm", "cc-accounts", "footage.json"),
         "utf-8",
       ),
     );
@@ -832,7 +830,7 @@ describe("identity matched read back", () => {
     });
 
   const secretPath = (name: string) =>
-    path.join(home, ".codecast", "cc-accounts", `${name}.json`);
+    path.join(home, ".swarm", "cc-accounts", `${name}.json`);
   const storedOauth = (name: string) =>
     JSON.parse(fs.readFileSync(secretPath(name), "utf-8")).credentials
       .claudeAiOauth;
@@ -847,7 +845,7 @@ describe("identity matched read back", () => {
     const profile = buildProfile(cred, oauthAccount, 1);
     fs.mkdirSync(path.dirname(secretPath(name)), { recursive: true });
     fs.writeFileSync(secretPath(name), JSON.stringify(profile));
-    const file = path.join(home, ".codecast", "cc-accounts.json");
+    const file = path.join(home, ".swarm", "cc-accounts.json");
     const index = fs.existsSync(file)
       ? JSON.parse(fs.readFileSync(file, "utf-8"))
       : { profiles: {} };
@@ -868,14 +866,14 @@ describe("identity matched read back", () => {
 
   beforeEach(() => {
     home = fs.mkdtempSync(path.join(os.tmpdir(), "cc-readback-test-"));
-    const codecastDir = path.join(home, ".codecast");
+    const codecastDir = path.join(home, ".swarm");
     fs.mkdirSync(path.join(home, ".claude"), { recursive: true });
     fs.mkdirSync(codecastDir, { recursive: true });
     restoreEnv = patchEnv({
       HOME: home,
       PATH: path.join(home, "empty-path"),
       CC_ACCOUNTS_FORCE_FILE: "1",
-      CODECAST_DIR: codecastDir,
+      SWARM_DIR: codecastDir,
     });
     invalidateAccountsCache();
   });
@@ -1030,7 +1028,7 @@ describe("identity matched read back", () => {
     writeProfile("beta", BETA, credOf("at-beta", "rt-beta", 5000));
     setActive(BETA, credOf("at-rotated", "rt-alpha-2", 9000));
     fs.writeFileSync(
-      path.join(home, ".codecast", "cc-identity.json"),
+      path.join(home, ".swarm", "cc-identity.json"),
       JSON.stringify({
         tokens: {
           [tokenKey("at-rotated")]: {
@@ -1244,7 +1242,7 @@ describe("refreshUsageSnapshots (sandboxed $HOME, injected fetch)", () => {
     process.env.PATH = path.join(home, "empty-path");
     process.env.CC_ACCOUNTS_FORCE_FILE = "1";
     fs.mkdirSync(path.join(home, ".claude"), { recursive: true });
-    fs.mkdirSync(path.join(home, ".codecast", "cc-accounts"), {
+    fs.mkdirSync(path.join(home, ".swarm", "cc-accounts"), {
       recursive: true,
     });
     // Active login = account A; profiles a (covers active) + b (dormant, live
@@ -1260,19 +1258,19 @@ describe("refreshUsageSnapshots (sandboxed $HOME, injected fetch)", () => {
       }),
     );
     fs.writeFileSync(
-      path.join(home, ".codecast", "cc-accounts", "a.json"),
+      path.join(home, ".swarm", "cc-accounts", "a.json"),
       profileFor("at-a-stale", "uuid-a", "a@x.com"),
     );
     fs.writeFileSync(
-      path.join(home, ".codecast", "cc-accounts", "b.json"),
+      path.join(home, ".swarm", "cc-accounts", "b.json"),
       profileFor("at-b", "uuid-b", "b@x.com"),
     );
     fs.writeFileSync(
-      path.join(home, ".codecast", "cc-accounts", "c.json"),
+      path.join(home, ".swarm", "cc-accounts", "c.json"),
       profileFor("at-c", "uuid-c", "c@x.com", NOW - 1000),
     );
     fs.writeFileSync(
-      path.join(home, ".codecast", "cc-accounts.json"),
+      path.join(home, ".swarm", "cc-accounts.json"),
       JSON.stringify({
         profiles: {
           a: { uuid: "uuid-a", email: "a@x.com" },
@@ -1388,13 +1386,13 @@ describe("refreshUsageSnapshots (sandboxed $HOME, injected fetch)", () => {
   it("probes the pool copy the fleet is on, and the heartbeat carries that reading", async () => {
     const token = "sk-ant-oat01-" + "a".repeat(86) + "-" + "bcdefghi";
     writeAccountToken("pool-m", token);
-    const indexPath = path.join(home, ".codecast", "cc-accounts.json");
+    const indexPath = path.join(home, ".swarm", "cc-accounts.json");
     const index = JSON.parse(fs.readFileSync(indexPath, "utf-8"));
     index.profiles["pool-m"] = { email: "m@x.com", pool_share_id: "share-m" };
     fs.writeFileSync(indexPath, JSON.stringify(index));
-    fs.mkdirSync(path.join(home, ".codecast", "cc-fleet"), { recursive: true });
+    fs.mkdirSync(path.join(home, ".swarm", "cc-fleet"), { recursive: true });
     fs.writeFileSync(
-      path.join(home, ".codecast", "cc-fleet", "state.json"),
+      path.join(home, ".swarm", "cc-fleet", "state.json"),
       JSON.stringify({
         profile: "pool-m",
         via: "token",
@@ -1670,7 +1668,7 @@ describe("refreshUsageSnapshots (sandboxed $HOME, injected fetch)", () => {
       spend_limit_reached: true,
     };
     fs.writeFileSync(
-      path.join(home, ".codecast", "cc-usage.json"),
+      path.join(home, ".swarm", "cc-usage.json"),
       JSON.stringify(cache),
     );
     invalidateAccountsCache();
@@ -1693,7 +1691,7 @@ describe("refreshUsageSnapshots (sandboxed $HOME, injected fetch)", () => {
       label: "Fable",
     };
     fs.writeFileSync(
-      path.join(home, ".codecast", "cc-usage.json"),
+      path.join(home, ".swarm", "cc-usage.json"),
       JSON.stringify(cache),
     );
     await ingestStatusLineUsage(statusLinePayload(92, 43), {
@@ -1926,16 +1924,13 @@ describe("refreshUsageSnapshots (sandboxed $HOME, injected fetch)", () => {
   const readProfileC = () =>
     JSON.parse(
       fs.readFileSync(
-        path.join(home, ".codecast", "cc-accounts", "c.json"),
+        path.join(home, ".swarm", "cc-accounts", "c.json"),
         "utf-8",
       ),
     );
   const readIndex = () =>
     JSON.parse(
-      fs.readFileSync(
-        path.join(home, ".codecast", "cc-accounts.json"),
-        "utf-8",
-      ),
+      fs.readFileSync(path.join(home, ".swarm", "cc-accounts.json"), "utf-8"),
     );
 
   it("rotates a lapsed dormant grant with its own refresh token, then probes with the new one", async () => {
@@ -2011,7 +2006,7 @@ describe("refreshUsageSnapshots (sandboxed $HOME, injected fetch)", () => {
     expect(readIndex().profiles.a.login_expired_at).toBeUndefined();
     const stored = JSON.parse(
       fs.readFileSync(
-        path.join(home, ".codecast", "cc-accounts", "a.json"),
+        path.join(home, ".swarm", "cc-accounts", "a.json"),
         "utf-8",
       ),
     );
@@ -2028,7 +2023,7 @@ describe("refreshUsageSnapshots (sandboxed $HOME, injected fetch)", () => {
       credFor("at-live", NOW + 8 * 3600_000),
     );
     fs.writeFileSync(
-      path.join(home, ".codecast", "cc-accounts", "a.json"),
+      path.join(home, ".swarm", "cc-accounts", "a.json"),
       profileFor("at-old", "uuid-a", "a@x.com", NOW - 60_000),
     );
     invalidateAccountsCache();
@@ -2040,7 +2035,7 @@ describe("refreshUsageSnapshots (sandboxed $HOME, injected fetch)", () => {
     expect(live.claudeAiOauth.accessToken).toBe("at-live");
     const stored = JSON.parse(
       fs.readFileSync(
-        path.join(home, ".codecast", "cc-accounts", "a.json"),
+        path.join(home, ".swarm", "cc-accounts", "a.json"),
         "utf-8",
       ),
     );
@@ -2110,13 +2105,13 @@ describe("refreshUsageSnapshots (sandboxed $HOME, injected fetch)", () => {
     const index = readIndex();
     index.profiles.c.login_expired_at = NOW - 30 * 3600_000;
     fs.writeFileSync(
-      path.join(home, ".codecast", "cc-accounts.json"),
+      path.join(home, ".swarm", "cc-accounts.json"),
       JSON.stringify(index),
     );
     writeAccountToken("c", `sk-ant-oat01-${"x".repeat(60)}`);
     const FABLE_RESET = NOW + 5 * 24 * 3600_000;
     fs.writeFileSync(
-      path.join(home, ".codecast", "cc-usage.json"),
+      path.join(home, ".swarm", "cc-usage.json"),
       JSON.stringify({
         accounts: {
           "uuid-c": {
@@ -2195,7 +2190,7 @@ describe("refreshUsageSnapshots (sandboxed $HOME, injected fetch)", () => {
     // skipped it and its Fable meter sat 133 minutes old under a live feed.
     writeAccountToken("c", `sk-ant-oat01-${"y".repeat(60)}`);
     fs.writeFileSync(
-      path.join(home, ".codecast", "cc-usage.json"),
+      path.join(home, ".swarm", "cc-usage.json"),
       JSON.stringify({
         accounts: {
           "uuid-c": {
@@ -2271,7 +2266,7 @@ describe("refreshUsageSnapshots (sandboxed $HOME, injected fetch)", () => {
     ) => {
       writeAccountToken("c", `sk-ant-oat01-${"z".repeat(60)}`);
       fs.writeFileSync(
-        path.join(home, ".codecast", "cc-usage.json"),
+        path.join(home, ".swarm", "cc-usage.json"),
         JSON.stringify({
           accounts: {
             "uuid-c": {
@@ -2341,7 +2336,7 @@ describe("refreshUsageSnapshots (sandboxed $HOME, injected fetch)", () => {
         "You are Claude Code, Anthropic's official CLI for Claude.";
       writeAccountToken("c", `sk-ant-oat01-${"z".repeat(60)}`);
       fs.writeFileSync(
-        path.join(home, ".codecast", "cc-usage.json"),
+        path.join(home, ".swarm", "cc-usage.json"),
         JSON.stringify({
           accounts: {
             "uuid-c": {
@@ -2420,7 +2415,7 @@ describe("refreshUsageSnapshots (sandboxed $HOME, injected fetch)", () => {
   it("marks an index entry with no secret behind it login-expired instead of skipping it silently", async () => {
     // 2026-09-03: two profiles had index rows but no keychain item; the loop
     // stepped over them and their meters read as live readings 22h old.
-    fs.rmSync(path.join(home, ".codecast", "cc-accounts", "b.json"));
+    fs.rmSync(path.join(home, ".swarm", "cc-accounts", "b.json"));
     const calls = { tokenPosts: [] as string[], usage: [] as string[] };
     const res = await refreshUsageSnapshots({
       now: NOW,
@@ -2543,13 +2538,13 @@ describe("per-profile credential stores (sandboxed $HOME, file store)", () => {
     expect(info.expires_at).toBeGreaterThan(Date.now() + 300 * 24 * 3600_000);
     // "work" IS the machine's login: a session pinned to it runs on the keychain.
     expect(accountSourcePrefix("work")).toBe(
-      `${ACCOUNT_LAUNCH_UNSET}export CODECAST_CC_ACCOUNT=work; `,
+      `${ACCOUNT_LAUNCH_UNSET}export SWARM_CC_ACCOUNT=work; `,
     );
     // Once another account is the login, "work" is dormant and its store carries the session.
     login("at-other", "u-other", "other@x.com");
     saveProfile("other");
     expect(accountSourcePrefix("work")).toBe(
-      `${ACCOUNT_LAUNCH_UNSET}. ${launch} 2>/dev/null || true; export CODECAST_CC_ACCOUNT=work; `,
+      `${ACCOUNT_LAUNCH_UNSET}. ${launch} 2>/dev/null || true; export SWARM_CC_ACCOUNT=work; `,
     );
     expect(accountSourcePrefix("work")).not.toContain("at-work");
     expect(accountSourcePrefix(undefined)).toBe("");
@@ -2568,7 +2563,7 @@ describe("per-profile credential stores (sandboxed $HOME, file store)", () => {
     expect(ensureProfileStore("a")).toBe("provisioned");
     expect(ensureProfileStore("a")).toBe("ready");
     expect(accountSourcePrefix("a", (m) => warnings.push(m))).toContain(
-      "CODECAST_CC_ACCOUNT=a",
+      "SWARM_CC_ACCOUNT=a",
     );
     expect(warnings).toHaveLength(1);
   });
@@ -2804,7 +2799,7 @@ describe("switch identity integrity (sandboxed $HOME)", () => {
     process.env.PATH = path.join(home, "empty-path");
     process.env.CC_ACCOUNTS_FORCE_FILE = "1";
     fs.mkdirSync(path.join(home, ".claude"), { recursive: true });
-    fs.mkdirSync(path.join(home, ".codecast"), { recursive: true });
+    fs.mkdirSync(path.join(home, ".swarm"), { recursive: true });
     invalidateAccountsCache();
   });
 
@@ -2827,7 +2822,7 @@ describe("switch identity integrity (sandboxed $HOME)", () => {
     label("uuid-a", "a@example.com");
     saveProfile("aaa");
     fs.writeFileSync(
-      path.join(home, ".codecast", "cc-accounts", "bbb.json"),
+      path.join(home, ".swarm", "cc-accounts", "bbb.json"),
       JSON.stringify({
         credentials: JSON.parse(credFor("token-b")),
         oauthAccount: {},
@@ -2835,14 +2830,11 @@ describe("switch identity integrity (sandboxed $HOME)", () => {
       }),
     );
     const index = JSON.parse(
-      fs.readFileSync(
-        path.join(home, ".codecast", "cc-accounts.json"),
-        "utf-8",
-      ),
+      fs.readFileSync(path.join(home, ".swarm", "cc-accounts.json"), "utf-8"),
     );
     index.profiles.bbb = { email: "b@example.com", uuid: "uuid-b" };
     fs.writeFileSync(
-      path.join(home, ".codecast", "cc-accounts.json"),
+      path.join(home, ".swarm", "cc-accounts.json"),
       JSON.stringify(index),
     );
     invalidateAccountsCache();
@@ -2899,7 +2891,7 @@ describe("switch identity integrity (sandboxed $HOME)", () => {
     activateProfile("aaa");
     const stored = JSON.parse(
       fs.readFileSync(
-        path.join(home, ".codecast", "cc-accounts", "aaa.json"),
+        path.join(home, ".swarm", "cc-accounts", "aaa.json"),
         "utf-8",
       ),
     );
@@ -2917,7 +2909,7 @@ describe("switch identity integrity (sandboxed $HOME)", () => {
 // A minted `claude setup-token` is the fixed alternative to a profile's
 // credential store: a 0600 file of its own, sourced into one session's env,
 // and the launch credential that wins whenever it is on file and unexpired.
-describe("minted setup-token file (isolated CODECAST_DIR)", () => {
+describe("minted setup-token file (isolated SWARM_DIR)", () => {
   let sandbox: IsolatedCodecastDir;
   beforeEach(() => {
     sandbox = isolateCodecastDir("cc-token-dir-");
@@ -2980,7 +2972,7 @@ describe("minted setup-token file (isolated CODECAST_DIR)", () => {
     // The account NAME rides along so the statusLine hook can attribute the
     // session's live usage; the token stays inside the sourced file.
     expect(accountSourcePrefix("union", (m) => warnings.push(m))).toBe(
-      `${ACCOUNT_LAUNCH_UNSET}. ${file} 2>/dev/null || true; export CODECAST_CC_ACCOUNT=union; `,
+      `${ACCOUNT_LAUNCH_UNSET}. ${file} 2>/dev/null || true; export SWARM_CC_ACCOUNT=union; `,
     );
     expect(warnings).toHaveLength(1);
     expect(accountSourcePrefix("union")).not.toContain("sk-ant");
@@ -3179,18 +3171,18 @@ describe("switchProfile: keychain vs token (sandboxed $HOME)", () => {
   // A saved profile of ANOTHER account whose login is dead: an empty credential
   // pair on disk (nothing to refresh) plus the daemon's login-expired mark.
   const seedDeadProfile = (name: string) => {
-    fs.mkdirSync(path.join(home, ".codecast", "cc-accounts"), {
+    fs.mkdirSync(path.join(home, ".swarm", "cc-accounts"), {
       recursive: true,
     });
     fs.writeFileSync(
-      path.join(home, ".codecast", "cc-accounts", `${name}.json`),
+      path.join(home, ".swarm", "cc-accounts", `${name}.json`),
       JSON.stringify({
         credentials: JSON.parse(LOGGED_OUT_STUB),
         oauthAccount: TOK_ACCOUNT,
         saved_at: 1,
       }),
     );
-    const indexFile = path.join(home, ".codecast", "cc-accounts.json");
+    const indexFile = path.join(home, ".swarm", "cc-accounts.json");
     const index = fs.existsSync(indexFile)
       ? JSON.parse(fs.readFileSync(indexFile, "utf-8"))
       : { profiles: {} };
@@ -3210,16 +3202,16 @@ describe("switchProfile: keychain vs token (sandboxed $HOME)", () => {
       "HOME",
       "PATH",
       "CC_ACCOUNTS_FORCE_FILE",
-      "CODECAST_CC_FLEET",
+      "SWARM_CC_FLEET",
     ])
       savedEnv[k] = process.env[k];
     process.env.HOME = home;
     process.env.PATH = path.join(home, "empty-path");
     process.env.CC_ACCOUNTS_FORCE_FILE = "1";
     // The keychain and token switches, as a machine without the fleet store runs them.
-    process.env.CODECAST_CC_FLEET = "0";
+    process.env.SWARM_CC_FLEET = "0";
     fs.mkdirSync(path.join(home, ".claude"), { recursive: true });
-    fs.mkdirSync(path.join(home, ".codecast"), { recursive: true });
+    fs.mkdirSync(path.join(home, ".swarm"), { recursive: true });
     fs.writeFileSync(credPath(), CRED);
     fs.writeFileSync(
       path.join(home, ".claude.json"),
@@ -3276,7 +3268,7 @@ describe("switchProfile: keychain vs token (sandboxed $HOME)", () => {
       "cc-token-tok.env",
     );
     expect(accountSourcePrefix(launchProfileName())).toContain(
-      "CODECAST_CC_ACCOUNT=tok",
+      "SWARM_CC_ACCOUNT=tok",
     );
   });
 
@@ -3322,7 +3314,7 @@ describe("switchProfile: keychain vs token (sandboxed $HOME)", () => {
     expect(getAccountsHeartbeatPayload()!.launch_profile).toBe("tok");
     // A VERIFIED identity is proof. Prove the credential is the original
     // account, switch (the record now carries that key), then prove a new one.
-    const cacheFile = path.join(home, ".codecast", "cc-identity.json");
+    const cacheFile = path.join(home, ".swarm", "cc-identity.json");
     const seedIdentity = (uuid: string, email: string) =>
       fs.writeFileSync(
         cacheFile,

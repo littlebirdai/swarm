@@ -30,7 +30,7 @@ mock.module("@/lib/convex", () => ({
   convex: {},
   CONVEX_URL: "https://example.test",
 }));
-mock.module("@/modules/codecast-push-prefetch", () => ({
+mock.module("@/modules/swarm-push-prefetch", () => ({
   pushPrefetchNative: null,
 }));
 mock.module("@swarm/client-hooks/inbox-warm", () => ({

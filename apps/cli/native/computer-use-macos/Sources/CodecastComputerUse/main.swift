@@ -8,7 +8,7 @@ import ImageIO
 import IOKit.pwr_mgt
 import Vision
 
-// The codecast computer helper. One signed app with a fixed identity asks for
+// The swarm computer helper. One signed app with a fixed identity asks for
 // Accessibility and Screen Recording, so the human grants them once and every
 // codecast release keeps the grant. Nothing else in codecast may ask.
 
@@ -715,7 +715,7 @@ final class Provider {
             // Only the explicit setup flow opens a macOS privacy prompt.
             throw ProviderError(
                 .permissionDenied,
-                "Accessibility permission is required. Run `cast computer permissions --id accessibility`, grant Accessibility to codecast computer in System Settings, then retry."
+                "Accessibility permission is required. Run `swarm computer permissions --id accessibility`, grant Accessibility to swarm computer in System Settings, then retry."
             )
         }
         let appElement = AXUIElementCreateApplication(app.pid)
@@ -815,7 +815,7 @@ final class Provider {
         } else if let writeFailure {
             .failed(writeFailure)
         } else if includeScreenshot && !canCaptureScreenshot {
-            .failed("Screen Recording permission is required for codecast computer; grant it or pass --no-screenshot to read the accessibility tree only.")
+            .failed("Screen Recording permission is required for swarm computer; grant it or pass --no-screenshot to read the accessibility tree only.")
         } else if includeScreenshot {
             .failed("window screenshot capture returned no image; retry with --no-screenshot if the accessibility tree is enough.")
         } else {
@@ -1304,7 +1304,7 @@ final class Provider {
             if isWebContent(at: from, snapshot: snapshot) {
                 throw ProviderError(
                     .unsupportedCapability,
-                    "a drag in a web page needs its window in front: the page reads whether the button is held from the real mouse. For a page in the human's Chrome, drag with cast browser; otherwise ask the human before --restore-window, which takes their screen"
+                    "a drag in a web page needs its window in front: the page reads whether the button is held from the real mouse. For a page in the human's Chrome, drag with swarm browser; otherwise ask the human before --restore-window, which takes their screen"
                 )
             }
             let target = try BackgroundMouse.target(snapshot: snapshot, params: params)
@@ -1431,7 +1431,7 @@ private func requireUsableScreen() throws {
     }
     guard state == .displayAsleep else { return }
     var assertion = IOPMAssertionID(0)
-    IOPMAssertionDeclareUserActivity("codecast computer" as CFString, kIOPMUserActiveLocal, &assertion)
+    IOPMAssertionDeclareUserActivity("swarm computer" as CFString, kIOPMUserActiveLocal, &assertion)
     let deadline = Date().addingTimeInterval(2)
     while CGDisplayIsAsleep(CGMainDisplayID()) != 0, Date() < deadline { usleep(50_000) }
     // Waking can start the lock screen when the lock delay has passed.
@@ -2197,7 +2197,7 @@ private final class AppEventMonitor: @unchecked Sendable {
             ready.signal()
             while true { RunLoop.current.run() }
         }
-        thread.name = "codecast-ax-events"
+        thread.name = "swarm-ax-events"
         thread.qualityOfService = .userInteractive
         thread.start()
         ready.wait()
@@ -3635,7 +3635,7 @@ private final class SocketListener: @unchecked Sendable {
     private final class Lane: @unchecked Sendable {
         let provider = Provider()
         /// Serial, so one app's requests run in the order they arrived.
-        let queue = DispatchQueue(label: "codecast-computer-lane", qos: .userInitiated)
+        let queue = DispatchQueue(label: "swarm-computer-lane", qos: .userInitiated)
     }
     private let unaddressed = Lane()
     private var lanes: [pid_t: Lane] = [:]
@@ -3924,7 +3924,7 @@ private func describePeer(_ pid: pid_t) -> SocketHandshake.Peer {
 }
 
 /// The design reads this with `ps -p <pid> -o comm=`, which prints argv[0] and
-/// so answers "cast" rather than a path whenever the binary was invoked by name
+/// so answers "swarm" rather than a path whenever the binary was invoked by name
 /// off PATH. `proc_pidpath` always answers the resolved executable, which is
 /// what the check is actually about, and it costs no subprocess.
 private func executablePath(of pid: pid_t) -> String? {
@@ -3950,7 +3950,7 @@ private func parentProcessId(_ pid: pid_t) -> pid_t? {
 }
 
 private func daemonPid() -> pid_t? {
-    let path = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".codecast/daemon.pid")
+    let path = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".swarm/daemon.pid")
     guard let text = try? String(contentsOf: path, encoding: .utf8),
           let pid = pid_t(text.trimmingCharacters(in: .whitespacesAndNewlines)),
           pid > 1
@@ -4027,9 +4027,9 @@ private enum PermissionKind {
     var instruction: String {
         switch self {
         case .accessibility:
-            return "Add codecast computer to the Accessibility list in System Settings, then turn it on. Reveal the helper below and drag it into the list if it is not already there."
+            return "Add swarm computer to the Accessibility list in System Settings, then turn it on. Reveal the helper below and drag it into the list if it is not already there."
         case .screenshots:
-            return "Add codecast computer to the Screen Recording list in System Settings, then turn it on. Reveal the helper below and drag it into the list if it is not already there."
+            return "Add swarm computer to the Screen Recording list in System Settings, then turn it on. Reveal the helper below and drag it into the list if it is not already there."
         }
     }
 
@@ -4067,7 +4067,7 @@ private final class PermissionRuntime: NSObject, NSApplicationDelegate {
         stack.spacing = 12
         stack.edgeInsets = NSEdgeInsets(top: 20, left: 20, bottom: 20, right: 20)
 
-        let heading = NSTextField(labelWithString: "codecast computer needs \(kinds.map(\.title).joined(separator: " and "))")
+        let heading = NSTextField(labelWithString: "swarm computer needs \(kinds.map(\.title).joined(separator: " and "))")
         heading.font = .boldSystemFont(ofSize: 15)
         stack.addArrangedSubview(heading)
 
@@ -4078,7 +4078,7 @@ private final class PermissionRuntime: NSObject, NSApplicationDelegate {
             kind.requestAndOpenSettings()
         }
 
-        let reveal = NSButton(title: "Reveal codecast computer in Finder", target: self, action: #selector(revealHelper))
+        let reveal = NSButton(title: "Reveal swarm computer in Finder", target: self, action: #selector(revealHelper))
         stack.addArrangedSubview(reveal)
 
         let window = NSWindow(
@@ -4087,7 +4087,7 @@ private final class PermissionRuntime: NSObject, NSApplicationDelegate {
             backing: .buffered,
             defer: false
         )
-        window.title = "codecast computer"
+        window.title = "swarm computer"
         window.contentView = stack
         window.center()
         window.makeKeyAndOrderFront(nil)
@@ -4143,7 +4143,7 @@ let arguments = Array(CommandLine.arguments.dropFirst())
 switch arguments.first {
 case "--agent":
     guard arguments.count >= 2 else {
-        fputs("usage: codecast-computer --agent <socket-path> --token-file <token-path>\n", stderr)
+        fputs("usage: swarm-computer --agent <socket-path> --token-file <token-path>\n", stderr)
         exit(2)
     }
     let token = arguments.firstIndex(of: "--token-file").flatMap { index -> String? in
@@ -4153,7 +4153,7 @@ case "--agent":
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
     guard let token, !token.isEmpty else {
-        fputs("codecast-computer --agent requires a non-empty --token-file\n", stderr)
+        fputs("swarm-computer --agent requires a non-empty --token-file\n", stderr)
         exit(2)
     }
     AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), AppResponsiveness.readSeconds)
@@ -4168,11 +4168,11 @@ case "--permission":
     runPermissionSetup(kinds: [kind])
 case "--permission-status-file":
     guard arguments.count >= 2 else {
-        fputs("usage: codecast-computer --permission-status-file <path>\n", stderr)
+        fputs("usage: swarm-computer --permission-status-file <path>\n", stderr)
         exit(2)
     }
     writePermissionStatus(to: arguments[1])
 default:
-    fputs("the codecast computer helper is launched by `cast computer`, not by hand\n", stderr)
+    fputs("the swarm computer helper is launched by `swarm computer`, not by hand\n", stderr)
     exit(13)
 }

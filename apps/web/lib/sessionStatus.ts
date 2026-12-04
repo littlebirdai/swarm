@@ -13,7 +13,7 @@
 //
 // Where the old surfaces disagreed (the inbox audit's INBOX-1), this settles it:
 //   - A turn that ended with something for the person (an open question or
-//     permission prompt, a pending `cast decide`, the agent's declared block,
+//     permission prompt, a pending `swarm decide`, the agent's declared block,
 //     or the settle classifier reading an ask in its last message) is Needs
 //     you everywhere. The board used to call those FINISHED; it now bands by
 //     the rail's placement.
@@ -269,7 +269,7 @@ export type StatusLive = {
   blocked?: boolean;
   /** A hosted turn ended on a stop notice (lib/hostedNotice). */
   stopped?: boolean;
-  /** A pending `cast decide` (or a hosted approval) waits on the person. */
+  /** A pending `swarm decide` (or a hosted approval) waits on the person. */
   asking?: boolean;
 };
 

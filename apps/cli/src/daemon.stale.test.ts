@@ -15,7 +15,7 @@ import { findStaleCursorSessions } from "./stale-session-revive.js";
 import { updateSyncRecord } from "./syncLedger.js";
 import { clearPosition, setPosition } from "./positionTracker.js";
 import { setSlowSyncFsThresholdForTests, setSlowSyncSink } from "./slowSync.js";
-import { isolateCodecastDir } from "./test-helpers/codecastDir.js";
+import { isolateCodecastDir } from "./test-helpers/swarmDir.js";
 
 const isolatedCodecastDir = isolateCodecastDir("daemon-sync-state-");
 afterAll(() => isolatedCodecastDir.restore());

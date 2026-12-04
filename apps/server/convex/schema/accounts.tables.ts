@@ -280,7 +280,7 @@ export const accountAuthTables = {
     .index("by_user_id", ["user_id"])
     .index("by_token_hash", ["token_hash"]),
 
-  // Server-relayed `cast auth` handoffs for CLIs the browser can't reach over
+  // Server-relayed `swarm auth` handoffs for CLIs the browser can't reach over
   // 127.0.0.1 (SSH / remote machines). The web page deposits the minted token
   // keyed by a hash of the CLI's one-time nonce; the CLI polls /cli/claim-auth
   // and the row is deleted on first claim. Rows are transient: claimed within
@@ -295,7 +295,7 @@ export const accountAuthTables = {
     .index("by_nonce_hash", ["nonce_hash"])
     .index("by_created_at", ["created_at"]),
 
-  // `cast auth` requests the CLI registered before opening the browser
+  // `swarm auth` requests the CLI registered before opening the browser
   // (POST /cli/auth-request). The Authorize page shows these server-recorded
   // facts instead of URL text, a deposit for a registered nonce is accepted
   // once and only while fresh, and the relay hands the token only to a claim

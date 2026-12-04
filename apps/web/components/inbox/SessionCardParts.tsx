@@ -784,7 +784,7 @@ export function SessionProjectChip({
   );
 }
 
-/** Under a card whose agent spawned workers (cast spawn, workflow subs): how
+/** Under a card whose agent spawned workers (swarm spawn, workflow subs): how
  *  many there are, and how many wait on the person. The workers fold under the
  *  card (the Sub-agents and workers view option lists them), so this line is
  *  what keeps them in sight. Quiet ink; only "needs you" takes the accent, and

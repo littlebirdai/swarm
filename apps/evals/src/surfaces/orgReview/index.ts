@@ -160,7 +160,7 @@ const impl: SurfaceImpl = {
     workspace?: string;
   }): ConvoMessage[] {
     const reads = (snap?.argv ?? [])
-      .map((a) => `cast ${a.join(" ")}`)
+      .map((a) => `swarm ${a.join(" ")}`)
       .join("; ");
     return [
       {

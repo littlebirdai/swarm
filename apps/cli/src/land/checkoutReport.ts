@@ -2,7 +2,7 @@
  * What this machine's checkouts look like to the rest of the team
  * (packages/machines/src/checkouts.ts, ct-98780): each root the level sweep visits, where
  * it stands against origin's default branch, the uncommitted work in it by the
- * session that wrote it (attribute.ts, as `cast ship checkout` reads it), and
+ * session that wrote it (attribute.ts, as `swarm ship checkout` reads it), and
  * the sweep's state on it. Reported when that changes, never every minute.
  *
  * A level held on the same files for LEVEL_STUCK_FILE_MS asks for help, once
@@ -379,7 +379,7 @@ export function conflictGroups(
 export function listFile(
   r: Pick<CheckoutReport, "device_id" | "path">,
   who: string,
-  dir = path.join(os.tmpdir(), "codecast-level"),
+  dir = path.join(os.tmpdir(), "swarm-level"),
 ): string {
   return path.join(
     dir,

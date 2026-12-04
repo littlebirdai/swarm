@@ -204,7 +204,7 @@ function CommitHeader({
 }) {
   const now = useCoarseNow(60_000);
   const family = useRepoFamily();
-  // The Codecast-Session trailer leaves the body and shows as the session pill
+  // The Swarm-Session trailer leaves the body and shows as the session pill
   // below, standing in for the commits table's link when ingest has none yet.
   const { message: shownMessage, session: trailerSession } = useSessionTrailer(
     commit.message,

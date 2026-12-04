@@ -483,7 +483,7 @@ export const updateSessionId = mutation({
 
 /**
  * Record the stable-context feed injected into a session at start (called by
- * `cast stable-context` — the SessionStart hook — and the daemon's Codex
+ * `swarm stable-context` — the SessionStart hook — and the daemon's Codex
  * launch). `data` is a StableContextData JSON string, rendered by the web as
  * cards at the top of the conversation. Keyed by conversation_id when the
  * daemon exported it into the session env; else by agent session id, spooled

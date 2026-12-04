@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeEach } from "bun:test";
 import { useInboxStore } from "../inboxStore";
 
-// The pinned thread state (`cast state`) is the agent's declaration of who acts
+// The pinned thread state (`swarm state`) is the agent's declaration of who acts
 // next. A message the human sends IS the human acting, so the send action takes
 // the pin down on its draft — before the server's enqueue (which clears the same
 // four fields) round-trips. Both rows the conversation view can read from drop

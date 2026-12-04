@@ -20,16 +20,16 @@ describe("mediaOf", () => {
     const body = [
       "The lead.",
       shot(1),
-      "https://codecast.sh/a/fee-report",
+      "https://swarm.littlebird.ai/a/fee-report",
       "```cast-canvas\n<div>flow</div>\n```",
-      "A link inside a sentence https://codecast.sh/a/inline stays prose.",
+      "A link inside a sentence https://swarm.littlebird.ai/a/inline stays prose.",
     ].join("\n\n");
     expect(mediaOf(body)).toEqual([
       { kind: "image", src: "https://convex.example/s1.png", alt: "shot 1" },
       {
         kind: "page",
         slug: "fee-report",
-        url: "https://codecast.sh/a/fee-report",
+        url: "https://swarm.littlebird.ai/a/fee-report",
       },
       { kind: "canvas", block: "```cast-canvas\n<div>flow</div>\n```" },
     ]);

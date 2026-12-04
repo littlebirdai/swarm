@@ -38,14 +38,14 @@ function cleanup(): void {
 }
 afterEach(cleanup);
 
-/** Point CODECAST_DIR at a temp dir so nothing touches the real ~/.codecast. */
+/** Point SWARM_DIR at a temp dir so nothing touches the real ~/.codecast. */
 function isolatedHome(): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cast-computer-test-"));
-  const prev = process.env.CODECAST_DIR;
-  process.env.CODECAST_DIR = dir;
+  const prev = process.env.SWARM_DIR;
+  process.env.SWARM_DIR = dir;
   cleanups.push(() => {
-    if (prev === undefined) delete process.env.CODECAST_DIR;
-    else process.env.CODECAST_DIR = prev;
+    if (prev === undefined) delete process.env.SWARM_DIR;
+    else process.env.SWARM_DIR = prev;
     fs.rmSync(dir, { recursive: true, force: true });
   });
   return dir;
@@ -143,12 +143,12 @@ describe("ComputerClient", () => {
   helperTest(
     "cleanup stops the helper before restoring and deleting its test home",
     async () => {
-      const previous = process.env.CODECAST_DIR;
+      const previous = process.env.SWARM_DIR;
       const home = isolatedHome();
       await makeClient().capabilities();
       const state = readInstance()!;
       cleanup();
-      expect(process.env.CODECAST_DIR).toBe(previous);
+      expect(process.env.SWARM_DIR).toBe(previous);
       expect(fs.existsSync(home)).toBe(false);
       expect(fs.existsSync(state.socketDir)).toBe(false);
       for (
@@ -209,7 +209,7 @@ describe("ComputerClient", () => {
   helperTest(
     "a second client answers from the helper's cached handshake instead of asking again",
     async () => {
-      // Every `cast computer` step is a new process. The helper's answer cannot
+      // Every `swarm computer` step is a new process. The helper's answer cannot
       // change while it lives, so asking again cost a round trip per step for
       // nothing. FAKE_REQUIRE_HANDSHAKE proves the skip is safe: the helper
       // remembers the first handshake for its whole life, as the real one does.
@@ -449,7 +449,7 @@ describe("ComputerClient", () => {
       pid: process.pid,
       socketPath: path.join(
         os.tmpdir(),
-        `codecast-computer-missing-${process.pid}.sock`,
+        `swarm-computer-missing-${process.pid}.sock`,
       ),
       socketDir: os.tmpdir(),
       token: "a".repeat(64),

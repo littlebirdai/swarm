@@ -1,5 +1,5 @@
 // Data sync: the index every machine of one person reads and writes to keep
-// the folders their repos declare ([host] data in .codecast/workspace.toml)
+// the folders their repos declare ([host] data in .swarm/workspace.toml)
 // the same everywhere. The daemon's loop (apps/cli/src/dataSync) uploads a
 // file's bytes to storage, commits its row here, and reads every row past the
 // last `seq` it saw. Every function is scoped to the caller: a row is one
@@ -231,7 +231,7 @@ export const commit = mutation({
       const row = folderRows.get(path);
       if (!row)
         throw new Error(
-          `${path} is not a synced folder; a repo declares it in .codecast/workspace.toml [host] data`,
+          `${path} is not a synced folder; a repo declares it in .swarm/workspace.toml [host] data`,
         );
       return row;
     };

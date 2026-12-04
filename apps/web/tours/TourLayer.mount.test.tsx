@@ -20,7 +20,10 @@ async function run() {
     <div data-scope-actions>pause</div>
     <div data-scope-conversation="c1">ask</div>
     <div id="root"></div></body></html>`,
-    { url: "https://local.codecast.sh/org/or-1", pretendToBeVisual: true },
+    {
+      url: "https://local.swarm.littlebird.ai/org/or-1",
+      pretendToBeVisual: true,
+    },
   );
   for (const key of [
     "window",

@@ -108,7 +108,7 @@ export function settingsAfterSnippet(
 
 export const HARNESS_HOOKS: readonly HarnessHook[] = [
   {
-    file: "codecast-status.sh",
+    file: "swarm-status.sh",
     events: [
       "PreToolUse",
       "PreCompact",
@@ -135,7 +135,7 @@ export const HARNESS_HOOKS: readonly HarnessHook[] = [
       "Codecast cannot find the terminal of a session you started yourself, so messages sent from the web or phone to that session cannot be delivered, and resume, fork and move are unreliable for it.",
   },
   {
-    file: "codecast-prompt.sh",
+    file: "swarm-prompt.sh",
     events: ["UserPromptSubmit"],
     kind: "hook",
     name: "Prompt submitted",
@@ -177,7 +177,7 @@ export const HARNESS_HOOKS: readonly HarnessHook[] = [
     purpose:
       "When an agent bound to a task compacts or resumes, puts the task back in front of it: its status, what still blocks it, the last progress note and the plan's next ready step. Codex gets the same through its own hooks file.",
     withoutIt:
-      "After compaction an agent loses which task it was on and what was left, until it thinks to run cast task context.",
+      "After compaction an agent loses which task it was on and what was left, until it thinks to run swarm task context.",
   },
   {
     file: "stable-feed.sh",
@@ -193,18 +193,18 @@ export const HARNESS_HOOKS: readonly HarnessHook[] = [
       "New sessions start without the recent history of your other sessions.",
   },
   {
-    file: "codecast-session-trailer.sh",
+    file: "swarm-session-trailer.sh",
     events: ["PreToolUse"],
     kind: "hook",
     name: "Session trailer on commits",
     purpose:
-      "Adds a Codecast-Session line to each commit an agent makes in a session your team can see, so git log and cast blame lead back to the conversation. Private sessions commit without it. Per repository: git config codecast.sessionTrailer false or always.",
+      "Adds a Swarm-Session line to each commit an agent makes in a session your team can see, so git log and swarm blame lead back to the conversation. Private sessions commit without it. Per repository: git config codecast.sessionTrailer false or always.",
     setting: "session_trailer",
     withoutIt:
       "Commits are matched to sessions by guessing from the agent's output, which misses rebased and squashed commits.",
   },
   {
-    file: "codecast-statusline.sh",
+    file: "swarm-statusline.sh",
     events: [],
     kind: "statusLine",
     name: "Status line",

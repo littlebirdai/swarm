@@ -41,14 +41,14 @@ export const scheduleTables = {
     agent_type: v.optional(v.string()),
     // Picker key for the model a SPAWNED run launches on (`opus`, `sonnet`,
     // or a codex model id) — resolved to the client's launch flag by the
-    // daemon, same table as `cast spawn --model`. Absent = the agent's saved
+    // daemon, same table as `swarm spawn --model`. Absent = the agent's saved
     // default. Inline runs ignore it: they inject into a session that already
     // has a model.
     model: v.optional(v.string()),
-    // `cast trigger add --as <name>`: the agent definition a SPAWNED run
+    // `swarm trigger add --as <name>`: the agent definition a SPAWNED run
     // launches as (resolved by the scheduler at run time).
     agent_definition: v.optional(v.string()),
-    // Device that created the task (CLI `cast trigger add`). When set, only
+    // Device that created the task (CLI `swarm trigger add`). When set, only
     // that device's scheduler may claim it. Absent on web-created/legacy tasks,
     // which fall back to checkout-existence eligibility.
     created_device_id: v.optional(v.string()),
@@ -85,7 +85,7 @@ export const scheduleTables = {
 
     mode: v.union(v.literal("propose"), v.literal("apply")),
     max_runtime_ms: v.optional(v.number()),
-    // `cast trigger add --precheck "<shell command>"`: a gate the daemon runs
+    // `swarm trigger add --precheck "<shell command>"`: a gate the daemon runs
     // in project_path before a scheduled or recurring run. Exit 0 runs the
     // trigger; anything else records a skipped run and spends no session.
     // Event triggers ignore it — the webhook already IS the evidence.
@@ -112,13 +112,13 @@ export const scheduleTables = {
     requested_run_focus: v.optional(v.string()),
     // A role's own part of its check (org-staffing.md S38): what it chose to
     // look at first, carried into the frame after the routine's prompt, and
-    // why and when it last changed its cadence, gate or focus (`cast role
+    // why and when it last changed its cadence, gate or focus (`swarm role
     // tune`). The prompt stays the product's; this is capped and the role's.
     role_focus: v.optional(v.string()),
     tune_why: v.optional(v.string()),
     tuned_at: v.optional(v.number()),
     last_run_source: v.optional(v.string()),
-    // `cast trigger add --spawn --wake`: a clean report of a once run wakes
+    // `swarm trigger add --spawn --wake`: a clean report of a once run wakes
     // the session that armed it (runOwnerWakeOf) instead of only posting
     // there. Failures, deaths and --needs-attention wake it regardless.
     wake_creator: v.optional(v.boolean()),
@@ -163,7 +163,7 @@ export const scheduleTables = {
     // until FAILED_SLOTS_TO_STOP, then ends failed. A clean run, a precheck
     // skip or a re-arm clears it.
     failed_slots: v.optional(v.number()),
-    // Agent's explicit escalation from `cast trigger complete --needs-attention`:
+    // Agent's explicit escalation from `swarm trigger complete --needs-attention`:
     // the run neither auto-folds nor collapses under the schedule's standing row —
     // it stays a real inbox card until the user triages it.
     last_run_needs_attention: v.optional(v.boolean()),
@@ -180,7 +180,7 @@ export const scheduleTables = {
     // Set by agentTasks.parkRunAtLimit, consumed by the claim.
     parked_run_session_uuid: v.optional(v.string()),
     // Denormalized newest precheck skip, same role as last_run_* above: the
-    // trigger rows and `cast trigger log` read one row, not the skip history.
+    // trigger rows and `swarm trigger log` read one row, not the skip history.
     last_precheck_skip_at: v.optional(v.number()),
     last_precheck_skip_reason: v.optional(v.string()),
     run_count: v.number(),
@@ -226,7 +226,7 @@ export const scheduleTables = {
     .index("by_project", ["project_id"]),
 
   // Version history + audit log for trigger edits. One row per edit — both
-  // `cast trigger update` and the web edit dialog write through
+  // `swarm trigger update` and the web edit dialog write through
   // agentTasks.applyTaskUpdate, so neither surface can skip the log. Each row
   // snapshots ALL editable fields as they were BEFORE the edit, making every
   // row a complete prior version (no diff-walking to reconstruct one), and

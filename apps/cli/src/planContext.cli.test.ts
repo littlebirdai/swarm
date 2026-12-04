@@ -1,5 +1,5 @@
 /**
- * `cast plan context` end to end, against a stub backend.
+ * `swarm plan context` end to end, against a stub backend.
  *
  * The unit tests pin the renderer; this pins what an agent actually sees when
  * the plan is hostile — the plan doc telling it to ignore its instructions, a
@@ -22,11 +22,11 @@ const scratchHomes: string[] = [];
 const processEntry = path.join(import.meta.dir, "main.ts");
 
 function scratchHome(): string {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), "codecast-plan-context-"));
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "swarm-plan-context-"));
   scratchHomes.push(home);
-  fs.mkdirSync(path.join(home, ".codecast"), { recursive: true });
+  fs.mkdirSync(path.join(home, ".swarm"), { recursive: true });
   fs.writeFileSync(
-    path.join(home, ".codecast", "update-state.json"),
+    path.join(home, ".swarm", "update-state.json"),
     JSON.stringify({
       lastCheck: new Date().toISOString(),
     }),
@@ -43,7 +43,7 @@ function runCli(
       env: {
         ...process.env,
         HOME: home,
-        CODECAST_DIR: path.join(home, ".codecast"),
+        SWARM_DIR: path.join(home, ".swarm"),
         NO_COLOR: "1",
       },
       stdio: ["pipe", "pipe", "pipe"],
@@ -142,7 +142,7 @@ afterEach(() => {
     fs.rmSync(home, { recursive: true, force: true });
 });
 
-describe("cast plan context", () => {
+describe("swarm plan context", () => {
   test("every foreign field lands inside a fence that names its source", async () => {
     const home = scratchHome();
     const now = Date.now();
@@ -165,7 +165,7 @@ describe("cast plan context", () => {
       if (!address || typeof address === "string")
         throw new Error("missing test server address");
       fs.writeFileSync(
-        path.join(home, ".codecast", "config.json"),
+        path.join(home, ".swarm", "config.json"),
         JSON.stringify({
           auth_token: "test-token",
           convex_url: `http://127.0.0.1:${address.port}`,

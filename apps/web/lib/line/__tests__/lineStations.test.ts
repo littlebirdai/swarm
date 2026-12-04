@@ -193,8 +193,8 @@ describe("the repo's line (line-map.md LX5)", () => {
       ],
       SHIPPED_LINE,
     )!;
-    expect(painted.file).toBe(".codecast/line/line.cast");
-    expect(painted.files.prove).toEqual({ prompt: ".codecast/line/prove.md" });
+    expect(painted.file).toBe(".swarm/line/line.swarm");
+    expect(painted.files.prove).toEqual({ prompt: ".swarm/line/prove.md" });
     expect(painted.nodes.find((n) => n.id === "prove")).toMatchObject({
       prompt: "Reproduce it.",
       timeout: 600,

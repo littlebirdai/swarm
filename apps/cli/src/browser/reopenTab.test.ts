@@ -33,13 +33,13 @@ function pin(key: string, targetId: string, ageMs = 0): void {
 
 describe("parseTabLine", () => {
   test("reads back what tabLine prints, last mention wins, flags excluded", () => {
-    expect(parseTabLine(tabLine(T1, "next: cast browser snapshot"))).toBe(
+    expect(parseTabLine(tabLine(T1, "next: swarm browser snapshot"))).toBe(
       "2BE86883",
     );
     expect(parseTabLine("tab 11111111\n…\ntab 22222222 — next: x")).toBe(
       "22222222",
     );
-    expect(parseTabLine("try: cast browser close --tab 4A2CDC7E")).toBeNull();
+    expect(parseTabLine("try: swarm browser close --tab 4A2CDC7E")).toBeNull();
     expect(parseTabLine("")).toBeNull();
   });
 });
@@ -49,7 +49,7 @@ describe("reopenIdentityEnv", () => {
 
   test("no pin anywhere: the first candidate stands, as its env twin", () => {
     expect(reopenIdentityEnv(candidates, dir)).toEqual({
-      CAST_SESSION_ID: UUID,
+      SWARM_SESSION_ID: UUID,
     });
     expect(reopenIdentityEnv(["pane:%7"], dir)).toEqual({ TMUX_PANE: "%7" });
     expect(reopenIdentityEnv([], dir)).toBeNull();
@@ -94,7 +94,7 @@ describe("reopenBrowserTab", () => {
     expect(result).toEqual({ ok: true, tabId: "2BE86883" });
     expect(seen).toEqual({
       url: "https://example.com/x",
-      identity: { CAST_SESSION_ID: UUID },
+      identity: { SWARM_SESSION_ID: UUID },
     });
   });
 

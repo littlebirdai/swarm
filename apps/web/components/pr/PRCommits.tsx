@@ -61,7 +61,7 @@ function CommitRows({
       )}
       <ol className="divide-y divide-sol-border/40 rounded-xl border border-sol-border/50 bg-sol-card">
         {rows.map((commit, index) => {
-          // The Codecast-Session trailer reads as the session's pill, not a URL in the body.
+          // The Swarm-Session trailer reads as the session's pill, not a URL in the body.
           const { message, session } = splitSessionTrailer(commit.message);
           const [subject, ...rest] = message.split("\n");
           const body = rest.join("\n").trim();

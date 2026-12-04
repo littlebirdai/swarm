@@ -307,8 +307,9 @@ export const WEEK_DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 /** The footer link every published card carries. */
 export const WEEK_CARD_SITE_URL =
-  "https://codecast.sh/?utm_source=scorecard&utm_medium=share&utm_campaign=weekly-card";
-export const WEEK_CARD_INSTALL = "curl -fsSL codecast.sh/i/scorecard | sh";
+  "https://swarm.littlebird.ai/?utm_source=scorecard&utm_medium=share&utm_campaign=weekly-card";
+export const WEEK_CARD_INSTALL =
+  "curl -fsSL swarm.littlebird.ai/i/scorecard | sh";
 
 /** The card's drawn size: the social image size a link unfurls to. */
 export const WEEK_CARD_W = 1200;

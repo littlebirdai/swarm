@@ -1280,7 +1280,7 @@ async function setCameraHere(
 }
 
 // `sourceId` is a desktop-only pre-selection from the web-owned picker
-// (window.__CODECAST_ELECTRON__.getDisplaySources); the shell honors it for
+// (window.__SWARM_ELECTRON__.getDisplaySources); the shell honors it for
 // the very next getDisplayMedia. Browsers ignore it and show their own picker.
 export async function setScreenShare(
   on: boolean,
@@ -1305,7 +1305,7 @@ export async function setScreenShare(
   if (room) {
     try {
       if (on && sourceId) {
-        await window.__CODECAST_ELECTRON__?.selectDisplaySource?.(sourceId);
+        await window.__SWARM_ELECTRON__?.selectDisplaySource?.(sourceId);
       }
       // audio:false — a huddle shares the screen, not system audio (which
       // Chrome only offers for tabs anyway and doubles the mic path).

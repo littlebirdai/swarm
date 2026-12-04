@@ -123,7 +123,7 @@ export async function runTerminalPrint(
     agent,
     cwd: options.cwd,
     providerSession: crypto.randomUUID(),
-    unattended: process.env.CODECAST_UNATTENDED === "1",
+    unattended: process.env.SWARM_UNATTENDED === "1",
   });
   try {
     return await start(binary, args, {

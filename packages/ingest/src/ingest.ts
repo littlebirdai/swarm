@@ -23,7 +23,7 @@ import { cleanKeepReasons } from "@swarm/replay/replay";
 
 // ── Sources ──
 
-/** Providers a person adds (`cast sources add`, the Ops form). */
+/** Providers a person adds (`swarm sources add`, the Ops form). */
 export const ADDABLE_SOURCE_PROVIDERS = [
   "sentry",
   "posthog",
@@ -137,7 +137,7 @@ export const SOURCE_CONFIG_FIELDS: readonly SourceConfigField[] = [
     flag: "moment-retention",
     list: false,
     providers: KEYED_SOURCE_PROVIDERS,
-    help: "How long codecast-stored bodies are kept: 30d (the default) or keep",
+    help: "How long swarm-stored bodies are kept: 30d (the default) or keep",
     pattern: new RegExp(`^(${MOMENT_RETENTIONS.join("|")})$`),
     what: `one of ${MOMENT_RETENTIONS.join(", ")}`,
   },
@@ -361,7 +361,7 @@ export type EventNameCounts = {
 /**
  * A source's counted analytics events for a reader, busiest first over the
  * last 24 hours: the day's count and every hour of the window, oldest first
- * (a sparkline's input). `cast sources show` and the web source card read this.
+ * (a sparkline's input). `swarm sources show` and the web source card read this.
  */
 export function eventNameRows(
   names: readonly EventNameCounts[] | undefined,
@@ -387,7 +387,7 @@ export const PENDING_EVENTS_CAP = 20;
 
 /**
  * Watched metrics (X7): how often a watch may poll, and what a passthrough
- * read (`cast metrics query`, `cast connector read`) hands back at most. A
+ * read (`swarm metrics query`, `swarm connector read`) hands back at most. A
  * passthrough answer goes to the caller and is never stored.
  */
 /**
@@ -481,7 +481,7 @@ export const METRIC_WATCH_LIMITS = {
   interval_default_ms: 5 * 60_000,
   interval_max_ms: 7 * 24 * 3600_000,
   query_chars: 20_000,
-  /** How far back `cast metrics backfill` reads by default, and at most. */
+  /** How far back `swarm metrics backfill` reads by default, and at most. */
   backfill_days_default: 30,
   backfill_days_max: 365,
 } as const;

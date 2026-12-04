@@ -8,7 +8,7 @@ const devices = [
   { device_id: "dev-bare-3" },
 ];
 
-describe("resolveDeviceSelector — cast spawn --device", () => {
+describe("resolveDeviceSelector — swarm spawn --device", () => {
   test("matches a device_id exactly", () => {
     expect(resolveDeviceSelector(devices, "dev-remote-2")).toBe("dev-remote-2");
   });
@@ -181,12 +181,12 @@ describe("resolveDeviceSelector — cast spawn --device", () => {
   });
 });
 
-// resolveSpawnParent — cast spawn --subagent. The contract: the parent must be
+// resolveSpawnParent — swarm spawn --subagent. The contract: the parent must be
 // one of the caller's own sessions, both link fields come back together
 // (parent_conversation_id nests the row, is_subagent makes it self-identify on
 // every emission path), and an unresolved ref throws rather than silently
 // producing a first-class inbox card.
-describe("resolveSpawnParent — cast spawn --subagent", () => {
+describe("resolveSpawnParent — swarm spawn --subagent", () => {
   const OWNER = "u_owner";
   const OTHER = "u_other";
   const PARENT = {

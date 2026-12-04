@@ -30,7 +30,7 @@ export function approvedPrintLaunch(
   if (agent !== "claude" && agent !== "codex" && agent !== "grok") return;
   const common = {
     prompt,
-    unattended: process.env.CODECAST_UNATTENDED === "1",
+    unattended: process.env.SWARM_UNATTENDED === "1",
     outputFormat: flags.outputFormat,
     model,
     effort,

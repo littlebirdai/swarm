@@ -1196,7 +1196,7 @@ describe("createChannel", () => {
 
   // READS MAY DEFAULT, WRITES MUST BE EXPLICIT. Guessing on a read costs a
   // re-run; guessing on a write puts the channel in a team the caller was not
-  // looking at (the reproduced `cast chat new` bug). During the deprecation
+  // looking at (the reproduced `swarm chat new` bug). During the deprecation
   // window an omitted team still resolves, but the write SAYS it guessed.
   test("a write that names its team never reports a guess", async () => {
     const ctx = context(ALICE, { chat_channels: [] });
@@ -1861,11 +1861,11 @@ describe("the anchor in a thread", () => {
     expect(wake).toContain(`ends at the marker carrying ${marker![1]}`);
     // And it names the command that exists, the deadline, and where to read more.
     expect(wake).toContain(
-      `cast chat reply ${sent.anchor_thinking_message_id}`,
+      `swarm chat reply ${sent.anchor_thinking_message_id}`,
     );
     expect(wake).toContain("--status error");
-    expect(wake).toContain(`cast chat thread ${root.message_id}`);
-    expect(wake).toContain(`cast chat read --channel ${CHANNEL}`);
+    expect(wake).toContain(`swarm chat thread ${root.message_id}`);
+    expect(wake).toContain(`swarm chat read --channel ${CHANNEL}`);
 
     const rootRow = messagesIn(ctx).find((m: any) => m._id === root.message_id);
     expect(rootRow.anchor_follow).toBe(true);
@@ -2192,7 +2192,7 @@ describe("the anchor in a thread", () => {
     expect(queued[0].content).toContain("Alice: yes, all green");
     expect(queued[0].content).not.toContain("You (earlier): yes, all green");
     expect(queued[0].content).toContain(
-      `cast chat send --channel ${CHANNEL} --thread ${root.message_id}`,
+      `swarm chat send --channel ${CHANNEL} --thread ${root.message_id}`,
     );
 
     // Idempotent on the message: a retried send does not inject twice.
@@ -2330,7 +2330,7 @@ describe("the anchor in a thread", () => {
     expect(wake).toContain("You (earlier): Copy the 66 keys into the vault?");
     expect(wake).toContain("Alice: hm, let me look");
     expect(wake).toContain("Alice: do it");
-    expect(wake).toContain(`cast chat send --channel ${DM} "<your reply>"`);
+    expect(wake).toContain(`swarm chat send --channel ${DM} "<your reply>"`);
     expect(wake).not.toContain("--thread");
     const thinking = messagesIn(ctx).filter(
       (m: any) => m.agent_status === "thinking",
@@ -2682,7 +2682,7 @@ describe("the anchor in a thread", () => {
     const wake = ctx.db._tables.pending_messages.at(-1).content as string;
     expect(wake).toContain("You were NOT addressed");
     expect(wake).toContain(
-      `cast chat reply ${bobSays.anchor_thinking_message_id} --pass`,
+      `swarm chat reply ${bobSays.anchor_thinking_message_id} --pass`,
     );
     expect(wake).toContain("thanks, I see it");
 
@@ -2834,7 +2834,7 @@ describe("the anchor in a thread", () => {
     expect(wake).toContain("recent messages in #general");
     expect(wake).toContain("Bob: the deploy is stuck on step 3");
     expect(wake).toContain("--- the thread ---");
-    expect(wake).toContain("cast chat read --channel");
+    expect(wake).toContain("swarm chat read --channel");
   });
 
   test("stop means stop, and naming it again un-stops it", async () => {
@@ -5323,7 +5323,7 @@ describe("agent channels: roles and sessions in chat", () => {
     expect(wake).toContain("Alice mentioned @growth in #general.");
     expect(wake).toContain("please review the funnel");
     expect(wake).toContain(
-      `cast chat send --channel ${CHANNEL} --thread ${sent.message_id}`,
+      `swarm chat send --channel ${CHANNEL} --thread ${sent.message_id}`,
     );
     const nonce = wake.match(/--- begin thread ([0-9a-f]{12}) ---/)![1];
     expect(wake).toContain(`--- end thread ${nonce} ---`);
@@ -5423,7 +5423,7 @@ describe("agent channels: roles and sessions in chat", () => {
     expect(isMachineDeliveredMessage(body)).toBe(true);
     expect(body).toContain("can you check the deploy?");
     expect(body).toContain(
-      `cast chat send --channel ${CHANNEL} --thread ${root.message_id}`,
+      `swarm chat send --channel ${CHANNEL} --thread ${root.message_id}`,
     );
   });
 
@@ -7173,7 +7173,7 @@ describe("roles and sessions inside a room (C5)", () => {
     ).toBe(true);
     expect(body).toContain("it is your turn");
     expect(body).toContain(
-      `cast chat send --channel ${CHANNEL} --thread ${sent.message_id} "<your reply>"`,
+      `swarm chat send --channel ${CHANNEL} --thread ${sent.message_id} "<your reply>"`,
     );
     expect(body).toContain("After you: jx7alic, jx7bobb (Bob's session)");
     expect(isMachineDeliveredMessage(body)).toBe(true);

@@ -317,7 +317,7 @@ describe("answerLocalRead", () => {
     expect(blame.ranges[0].session).toBeUndefined();
   });
 
-  test("a blame range carries its commit's Codecast-Session trailer", async () => {
+  test("a blame range carries its commit's Swarm-Session trailer", async () => {
     const repo = makeRepo();
     const id = "jx7bq5kz13a2eypp4a6vdqznas7zvrw2";
     git(repo, "checkout", "-q", "main");
@@ -330,7 +330,7 @@ describe("answerLocalRead", () => {
       "-m",
       "trailed",
       "--trailer",
-      `Codecast-Session: https://codecast.sh/conversation/${id}`,
+      `Swarm-Session: https://swarm.littlebird.ai/conversation/${id}`,
     );
     const blame = payload(await ask(repo, "blame", "main", "t.txt"));
     expect(blame.ranges[0]).toMatchObject({ message: "trailed", session: id });

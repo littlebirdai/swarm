@@ -1,5 +1,5 @@
 // What a running mod printed and threw, newest last: the same lines
-// `cast mod logs` reads, from this window's runtime.
+// `swarm mod logs` reads, from this window's runtime.
 
 import { useState } from "react";
 import type { ModRuntime } from "../../lib/mods/host";
@@ -13,7 +13,7 @@ export function ModLogList({ runtime }: { runtime: ModRuntime | undefined }) {
     return (
       <div className="px-1 py-2 text-[12px] text-sol-text-dim">
         Nothing logged yet. console.log in the mod lands here and in{" "}
-        <span className="font-mono">cast mod logs</span>.
+        <span className="font-mono">swarm mod logs</span>.
       </div>
     );
   return (

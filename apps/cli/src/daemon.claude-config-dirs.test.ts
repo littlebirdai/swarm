@@ -34,7 +34,7 @@ async function withHome(run: (home: string) => Promise<void>): Promise<void> {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "daemon-config-dirs-"));
   const restoreEnv = patchEnv({
     HOME: home,
-    CODECAST_DIR: path.join(home, ".codecast"),
+    SWARM_DIR: path.join(home, ".swarm"),
   });
   try {
     fs.mkdirSync(path.join(home, ".claude", "projects"), { recursive: true });

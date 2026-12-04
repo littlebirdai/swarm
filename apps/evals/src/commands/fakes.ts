@@ -35,7 +35,7 @@ import {
 import { grow } from "../fakes/grow";
 import { evalsHome, GUARD_CAST, writeJsonAtomic } from "../paths";
 
-// `./evals fakes`: the record a fake `cast` is written from, and how faithful
+// `./evals fakes`: the record a fake `swarm` is written from, and how faithful
 // it is. capture pulls real calls and answers out of transcripts (nothing new
 // records anything); fidelity replays held-out sessions through the fake and
 // says, per verb, how often it answered as prod did.
@@ -69,11 +69,11 @@ export function guardIsRead(): (argv: string[]) => boolean {
 async function snapshotTree(): Promise<number> {
   const state = mkdtempSync(join(tmpdir(), "fakes-tree-"));
   try {
-    const proc = Bun.spawn(["cast", "agent-context", "--json"], {
+    const proc = Bun.spawn(["swarm", "agent-context", "--json"], {
       env: {
         ...process.env,
-        CODECAST_DIR: state,
-        CODECAST_NO_AUTO_UPDATE: "1",
+        SWARM_DIR: state,
+        SWARM_NO_AUTO_UPDATE: "1",
       },
       stdout: "pipe",
       stderr: "pipe",
@@ -82,7 +82,8 @@ async function snapshotTree(): Promise<number> {
       new Response(proc.stdout).text(),
       proc.exited,
     ]);
-    if (code !== 0) throw new Error(`cast agent-context --json exited ${code}`);
+    if (code !== 0)
+      throw new Error(`swarm agent-context --json exited ${code}`);
     mkdirSync(fakesHome(), { recursive: true });
     writeFileSync(treePath(), out);
     return JSON.parse(out).commands.length;
@@ -111,12 +112,12 @@ export function registerFakes(program: Command): void {
   fakes
     .command("capture")
     .description(
-      "pull real cast calls and their answers from transcripts into EVALS_HOME/fakes/captures",
+      "pull real swarm calls and their answers from transcripts into EVALS_HOME/fakes/captures",
     )
     .option("--no-local", "skip this machine's Claude Code transcripts")
     .option(
       "--session <id...>",
-      "also read these sessions through cast read --full (any machine)",
+      "also read these sessions through swarm read --full (any machine)",
     )
     .option(
       "--roles",
@@ -156,7 +157,7 @@ export function registerFakes(program: Command): void {
               capturesFrom(
                 id,
                 await remotePairs(id, Number(opts.limit)),
-                "cast",
+                "swarm",
                 seen,
               ),
             );
@@ -171,7 +172,7 @@ export function registerFakes(program: Command): void {
               capturesFrom(
                 `local-${basename(f, ".jsonl")}`,
                 pairsFromJsonl(readFileSync(f, "utf8")),
-                "cast",
+                "swarm",
                 seen,
               ),
             );
@@ -197,7 +198,7 @@ export function registerFakes(program: Command): void {
     )
     .option(
       "--from <source>",
-      "local (this machine's transcripts), remote (sessions read with cast read), or all",
+      "local (this machine's transcripts), remote (sessions read with swarm read), or all",
       "all",
     )
     .option(
@@ -304,7 +305,7 @@ export function registerFakes(program: Command): void {
         const misses = calls.filter((c) => !c.core).slice(0, misses_n(opts));
         for (const m of misses) {
           console.log(
-            `\n── ${m.session} #${m.seq}: cast ${m.argv.join(" ").slice(0, 160)}`,
+            `\n── ${m.session} #${m.seq}: swarm ${m.argv.join(" ").slice(0, 160)}`,
           );
           console.log(
             `real │ ${m.real.slice(0, 600).split("\n").join("\n     │ ")}`,

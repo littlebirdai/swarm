@@ -18,6 +18,8 @@ export const TEST_SCRATCH_DIRNAME = "codecasttestscratch";
 // the API under /tmp/fork-test-<ms>; its rows still sit in accounts.
 const TEST_PATH_MARKERS = [
   TEST_SCRATCH_DIRNAME,
+  "swarm-test-cwd-",
+  "swarm-fake-claude-",
   "codecast-test-cwd-",
   "codecast-fake-claude-",
   "-tmp-fork-test-",

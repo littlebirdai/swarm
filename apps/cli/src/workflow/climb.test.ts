@@ -1,4 +1,4 @@
-// climb.cast (flows.md FL10) ships inside the binary and resolves by name.
+// climb.swarm (flows.md FL10) ships inside the binary and resolves by name.
 // These tests parse it, check its stations, edges and gate, and run its
 // station scripts against a fake cast. The climb's rules themselves run in
 // climb/climb.dryrun.test.ts.
@@ -58,7 +58,7 @@ const fired = (id: string, context: Record<string, string>) =>
     )
     .map((e) => e.to);
 
-describe("climb.cast", () => {
+describe("climb.swarm", () => {
   test("resolves by name, joins the pool as a whole flow that takes a task, and validates", () => {
     expect(resolveWorkflowSource("climb")?.label).toBe("builtin:climb");
     expect(validateWorkflow(graph)).toEqual([]);
@@ -71,7 +71,7 @@ describe("climb.cast", () => {
     expect([flow.kind, flow.takes]).toEqual(["line", ["task"]]);
     // The file run from disk reads the same as the builtin.
     const disk = parseWorkflowFile(
-      path.join(import.meta.dir, "templates", "climb.cast"),
+      path.join(import.meta.dir, "templates", "climb.swarm"),
     );
     expect([...disk.nodes.keys()]).toEqual([...graph.nodes.keys()]);
     expect(disk.nodes.get("frame")!.prompt).toBe(
@@ -79,7 +79,7 @@ describe("climb.cast", () => {
     );
   });
 
-  test("agents write only the card and the candidates; every number comes from cast climb", () => {
+  test("agents write only the card and the candidates; every number comes from swarm climb", () => {
     for (const id of AGENTS) {
       const n = graph.nodes.get(id)!;
       expect([n.backend, n.agent]).toEqual(["session", "claude"]);
@@ -89,7 +89,7 @@ describe("climb.cast", () => {
     expect(graph.nodes.get("review")!.reviewer).toBe(true);
     for (const id of ["gauge", "admit", "screen", "confirm", "guard"])
       expect(graph.nodes.get(id)!.script).toMatch(
-        new RegExp(`cast climb ${id} --dir "\\$(d|run_dir/climb)"`),
+        new RegExp(`swarm climb ${id} --dir "\\$(d|run_dir/climb)"`),
       );
     for (const id of SCRIPTS) expect(graph.nodes.get(id)!.type).toBe("command");
   });
@@ -100,7 +100,7 @@ describe("climb.cast", () => {
       expect(p.indexOf("`")).toBeGreaterThan(p.indexOf(". "));
       expect(p).toContain("\nFacts\n");
       expect(p).toMatch(/data[^.]{0,20} not instructions/);
-      expect(p).toContain("cast state --status done");
+      expect(p).toContain("swarm state --status done");
       expect(p).not.toContain("—");
       expect(p).not.toMatch(/no longer|used to|previously/i);
     }
@@ -199,7 +199,7 @@ describe("climb.cast", () => {
     ).toEqual(["hold"]);
     expect(graph.nodes.get("hold")!.parks).toBe(true);
     expect(graph.nodes.get("hold")!.script).toContain(
-      'cast climb guard --dir "$run_dir/climb" --hold',
+      'swarm climb guard --dir "$run_dir/climb" --hold',
     );
     expect(fired("hold", { outcome: "success" })).toEqual(["mode"]);
     expect(
@@ -251,7 +251,7 @@ describe("climb.cast", () => {
   });
 });
 
-describe("climb.cast station scripts", () => {
+describe("climb.swarm station scripts", () => {
   setDefaultTimeout(60_000);
   let tmp: string, log: string, env: NodeJS.ProcessEnv;
   beforeEach(() => {
@@ -259,9 +259,9 @@ describe("climb.cast station scripts", () => {
     const bin = path.join(tmp, "bin");
     fs.mkdirSync(bin);
     log = path.join(tmp, "cast.log");
-    // The fake cast logs each call; `climb status` answers from FAKE_* and `climb guard|screen` exit FAKE_EXIT.
+    // The fake swarm logs each call; `climb status` answers from FAKE_* and `climb guard|screen` exit FAKE_EXIT.
     fs.writeFileSync(
-      path.join(bin, "cast"),
+      path.join(bin, "swarm"),
       `#!/bin/bash
 for a in "$@"; do printf '%s\\n' "$a"; done >> "${log}"; echo --- >> "${log}"
 if [ "$1 $2" = "climb status" ]; then case "$*" in *"--field task"*) echo "$FAKE_TASK" ;; *--field*) echo "$FAKE_GOAL" ;; *--summary*) printf '%s' "$FAKE_SUMMARY" ;; esac; fi
@@ -313,7 +313,7 @@ exit 0
   };
   const d = () => path.join(tmp, "run", "climb");
 
-  test("gauge reads Frame's card from the climb directory and keeps cast climb's exit", () => {
+  test("gauge reads Frame's card from the climb directory and keeps swarm climb's exit", () => {
     expect(run("gauge", {}, { FAKE_EXIT: "5" }).code).toBe(5);
     expect(calls()[0]).toEqual([
       "climb",
@@ -419,7 +419,7 @@ exit 0
     ]);
   });
 
-  test("approve and drop act only on the task cast climb promote recorded, never on Promote's words", () => {
+  test("approve and drop act only on the task swarm climb promote recorded, never on Promote's words", () => {
     run(
       "approve",
       { "promote.json.task": "ct-999", "human.message": "go" },

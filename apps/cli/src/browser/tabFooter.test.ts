@@ -48,7 +48,7 @@ describe("tabFooterLines", () => {
     expect(TAB_CLEANUP_NOTE).toContain(
       "always close this tab and any others you opened",
     );
-    expect(TAB_CLEANUP_NOTE).toContain("cast browser stop");
+    expect(TAB_CLEANUP_NOTE).toContain("swarm browser stop");
     expect(TAB_CLEANUP_NOTE).toContain("Never close the human's tabs");
     expect(TAB_CLEANUP_NOTE).not.toContain("When finished:");
   });

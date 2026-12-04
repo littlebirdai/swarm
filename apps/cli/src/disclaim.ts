@@ -36,7 +36,7 @@
 const POSIX_SPAWN_SETEXEC = 0x0040;
 
 /** Shell prefix that routes an agent launch through the disclaim wrapper.
- *  Returns "" off-macOS or when disabled via CODECAST_NO_DISCLAIM=1 (the
+ *  Returns "" off-macOS or when disabled via SWARM_NO_DISCLAIM=1 (the
  *  kill switch if a platform update ever breaks the private API). The
  *  remainder of the command line MUST be plain argv tokens (it is executed
  *  via posix_spawnp, not a shell) — both call sites start with `env ...`. */
@@ -49,7 +49,7 @@ export function buildDisclaimShellPrefix(
 ): string {
   const platform = opts.platform ?? process.platform;
   const env = opts.env ?? process.env;
-  if (platform !== "darwin" || env.CODECAST_NO_DISCLAIM === "1") return "";
+  if (platform !== "darwin" || env.SWARM_NO_DISCLAIM === "1") return "";
   return `${castBin} _disclaimed -- `;
 }
 
@@ -165,7 +165,7 @@ export function execDisclaimed(argv: string[]): number {
   const pidOut = Buffer.alloc(4);
   // Only the real disclaim path can print this (the passthrough fallback
   // never reaches here) — lets tests and field debugging tell them apart.
-  if (process.env.CODECAST_DISCLAIM_DEBUG === "1") {
+  if (process.env.SWARM_DISCLAIM_DEBUG === "1") {
     console.error(`_disclaimed: attrs ok, exec'ing ${argv[0]} disclaimed`);
   }
   // SETEXEC: on success this call never returns — the process image is
@@ -180,13 +180,13 @@ export function execDisclaimed(argv: string[]): number {
   );
 }
 
-/** Entry point for `cast _disclaimed -- <cmd> [args...]`. Execs the command
+/** Entry point for `swarm _disclaimed -- <cmd> [args...]`. Execs the command
  *  disclaimed; falls back to a passthrough child that mirrors stdio, signals,
  *  and exit code when the disclaim path is unavailable. */
 export function runDisclaimed(rawArgs: string[]): void {
   const argv = rawArgs[0] === "--" ? rawArgs.slice(1) : rawArgs;
   if (argv.length === 0) {
-    console.error("usage: cast _disclaimed -- <command> [args...]");
+    console.error("usage: swarm _disclaimed -- <command> [args...]");
     process.exit(2);
   }
 

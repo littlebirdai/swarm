@@ -354,7 +354,7 @@ describe("access matrix", () => {
     });
   }
 
-  // The router's roster goes into a model prompt and back out through `cast route --dry`.
+  // The router's roster goes into a model prompt and back out through `swarm route --dry`.
   test("orgRoute.routerRoster: titles are only the viewer's readable projects and plans", async () => {
     const t = convexTest(schema, allModules);
     const ids = await seedAccessMatrix(t);

@@ -33,7 +33,7 @@ beforeAll(() => {
   for (const [k, v] of Object.entries({
     ...ENV,
     HOME: sandbox,
-    CODECAST_DIR: path.join(sandbox, ".codecast"),
+    SWARM_DIR: path.join(sandbox, ".swarm"),
   })) {
     saved[k] = process.env[k];
     process.env[k] = v;
@@ -66,7 +66,7 @@ const CONV = "jx7llllllllllllllllllllllllllll1";
 let worlds = 0;
 /** A checkout cloned from a bare origin where session CONV wrote a.txt; `land` puts a.txt on origin's main as someone else would. */
 function world(content: string) {
-  process.env.CODECAST_DIR = path.join(sandbox, `.codecast-${++worlds}`);
+  process.env.SWARM_DIR = path.join(sandbox, `.codecast-${++worlds}`);
   const dir = path.join(sandbox, `w${worlds}`);
   const origin = path.join(dir, "origin.git");
   const seed = path.join(dir, "seed");
@@ -106,9 +106,9 @@ function world(content: string) {
       },
     }) + "\n",
   );
-  fs.mkdirSync(process.env.CODECAST_DIR!, { recursive: true });
+  fs.mkdirSync(process.env.SWARM_DIR!, { recursive: true });
   fs.writeFileSync(
-    path.join(process.env.CODECAST_DIR!, "sync-ledger.json"),
+    path.join(process.env.SWARM_DIR!, "sync-ledger.json"),
     JSON.stringify({
       [file]: {
         lastSyncedAt: Date.now(),

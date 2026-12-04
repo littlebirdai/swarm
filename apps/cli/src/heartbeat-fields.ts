@@ -215,7 +215,7 @@ export async function reconcileLiveClaudeGate(): Promise<void> {
 // Snapshot this machine's installed agent-feature snippets + stable mode from
 // local config, keyed by canonical slug (the web never sees the slug→config-key
 // mapping). Reported on every heartbeat so the Settings page mirrors what each
-// device actually has — and reflects a `cast install`/`--disable` within ~30s.
+// device actually has — and reflects a `swarm install`/`--disable` within ~30s.
 export function buildDeviceSettingsPayload(
   config: Config | null,
 ): (DeviceSnippetSettings & MachineSettingValues) | undefined {

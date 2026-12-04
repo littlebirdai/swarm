@@ -235,7 +235,7 @@ test("admission errors return only the public unavailable response", async () =>
 });
 
 test("hello advertises an opt-in RSS budget and heartbeat invalidates a changed budget", async () => {
-  const env = "CODECAST_EDGE_MEMORY_PARKING_BYTES";
+  const env = "SWARM_EDGE_MEMORY_PARKING_BYTES";
   const saved = process.env[env];
   const { post } = await provision();
   try {

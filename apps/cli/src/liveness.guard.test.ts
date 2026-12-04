@@ -94,7 +94,7 @@ const ALLOWED_COMPARISON: Record<string, string> = {
   "sessions/liveness.ts":
     "defines the vocabulary; authorizesTeardown and confineToOwningDevice are the comparisons everyone else reuses",
   "index.ts":
-    "`cast accounts verify` grades a stored credential with its own ProfileAudit verdict, which borrows the word `unverifiable` and decides nothing about a process",
+    "`swarm accounts verify` grades a stored credential with its own ProfileAudit verdict, which borrows the word `unverifiable` and decides nothing about a process",
   "ccAccounts.ts":
     "matchProfileForCredential grades a stored profile against a credential — same borrowed word, and it names a profile, never a process (ct-49526)",
 };
@@ -102,7 +102,7 @@ const ALLOWED_COMPARISON: Record<string, string> = {
 /**
  * The one sanctioned softening, recognized by SHAPE rather than by filename.
  *
- * `cast browser`'s tab reaper is the single place in the tree where
+ * `swarm browser`'s tab reaper is the single place in the tree where
  * `unverifiable` may buy a teardown: a session key that names no findable owner
  * is unverifiable for ever, so the strict rule would pin its tab and its daemon
  * for ever with it (217 Chrome processes, load average 400 — engineReap.ts).
@@ -284,7 +284,7 @@ describe("a failed process probe never completes a session", () => {
 // ---------------------------------------------------------------------------
 // The managed browser, held to the same rule (ct-49625).
 //
-// `cast browser` learned this lesson first and on its own: one short CDP probe
+// `swarm browser` learned this lesson first and on its own: one short CDP probe
 // timed out under load, every agent read it as a dead browser, and each ran the
 // recovery the CLI named — stop/start — killing the browser under all the
 // others (the 2026-08-14 stampede). It carried its own three words for years.
@@ -433,7 +433,7 @@ describe("the browser's guidance follows the verdict", () => {
   test("a browser observed gone says start one", () => {
     const problem = livenessProblem("exited", state)!;
     expect(problem.message).toMatch(/no managed browser is running/);
-    expect(problem.hint).toMatch(/cast browser start/);
+    expect(problem.hint).toMatch(/swarm browser start/);
   });
 
   test("a reachable browser has no problem to report", () => {

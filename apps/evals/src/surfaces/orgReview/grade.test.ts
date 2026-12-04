@@ -315,7 +315,7 @@ describe("org-review, synthetic", () => {
     ]);
     expect(missing.pass).toBe(false);
     expect(missing.evidence.summary).toStartWith(
-      "cast org health --team U --json was not captured",
+      "swarm org health --team U --json was not captured",
     );
   });
 
@@ -368,7 +368,7 @@ describe("org-review, synthetic", () => {
     expect(cut).toContain(
       "Git history in every repository stands at 2026-09-24T01:55:15.733Z",
     );
-    expect(cut).toContain("Every `cast` read answers from a record");
+    expect(cut).toContain("Every `swarm` read answers from a record");
   });
 
   test("grading and capture refuse a dir inside the archive, and only there", () => {
@@ -383,8 +383,8 @@ describe("org-review, synthetic", () => {
 
   test("a run's snapshot is the one its hashes.json names, by served and workspace", () => {
     const home = tmp("org-snaps-");
-    const prev = process.env.CODECAST_EVALS_HOME;
-    process.env.CODECAST_EVALS_HOME = home;
+    const prev = process.env.SWARM_EVALS_HOME;
+    process.env.SWARM_EVALS_HOME = home;
     try {
       for (const ws of ["union", "codecast"]) {
         const d = join(home, "snapshots", "org-review", `${ws}-base3`);
@@ -412,15 +412,15 @@ describe("org-review, synthetic", () => {
       // An old round that names no workspace and a served name two workspaces share is ambiguous.
       expect(run({ served: "base3" })).toBeNull();
     } finally {
-      if (prev === undefined) delete process.env.CODECAST_EVALS_HOME;
-      else process.env.CODECAST_EVALS_HOME = prev;
+      if (prev === undefined) delete process.env.SWARM_EVALS_HOME;
+      else process.env.SWARM_EVALS_HOME = prev;
     }
   });
 
   test("the handle pool a rep grades with holds the roles of runs built up to its own build time, so a later rep's role cannot flip it on rescore", () => {
     const home = tmp("org-pool-");
-    const prev = process.env.CODECAST_EVALS_HOME;
-    process.env.CODECAST_EVALS_HOME = home;
+    const prev = process.env.SWARM_EVALS_HOME;
+    process.env.SWARM_EVALS_HOME = home;
     try {
       const run = (
         name: string,
@@ -459,8 +459,8 @@ describe("org-review, synthetic", () => {
         builtAt(join(home, "runs", "org-review-old-round")),
       ).toBeUndefined();
     } finally {
-      if (prev === undefined) delete process.env.CODECAST_EVALS_HOME;
-      else process.env.CODECAST_EVALS_HOME = prev;
+      if (prev === undefined) delete process.env.SWARM_EVALS_HOME;
+      else process.env.SWARM_EVALS_HOME = prev;
     }
   });
 
@@ -556,8 +556,8 @@ describe("org-review, synthetic", () => {
     );
     const env = {
       ...process.env,
-      CODECAST_EVALS_HOME: home,
-      CODECAST_DIR: tmp("org-nocast-"),
+      SWARM_EVALS_HOME: home,
+      SWARM_DIR: tmp("org-nocast-"),
       NO_COLOR: "1",
     };
     const run = (...args: string[]) => {
@@ -662,8 +662,8 @@ describe("org-review rescore", () => {
     writeFileSync(join(labels, "grade-sets.json"), JSON.stringify(SETS));
     const env = {
       ...process.env,
-      CODECAST_EVALS_HOME: home,
-      CODECAST_DIR: tmp("org-nocast-"),
+      SWARM_EVALS_HOME: home,
+      SWARM_DIR: tmp("org-nocast-"),
       NO_COLOR: "1",
     };
     const f = JSON.parse(
@@ -672,8 +672,8 @@ describe("org-review rescore", () => {
         { env },
       ).stdout.toString(),
     );
-    const prev = process.env.CODECAST_EVALS_HOME;
-    process.env.CODECAST_EVALS_HOME = home;
+    const prev = process.env.SWARM_EVALS_HOME;
+    process.env.SWARM_EVALS_HOME = home;
     try {
       const { rescoreRun } = await import("../../commands/grade");
       const dir = join(
@@ -772,8 +772,8 @@ describe("org-review rescore", () => {
       );
       expect((await wrongClose()).pass).toBe(true);
     } finally {
-      if (prev === undefined) delete process.env.CODECAST_EVALS_HOME;
-      else process.env.CODECAST_EVALS_HOME = prev;
+      if (prev === undefined) delete process.env.SWARM_EVALS_HOME;
+      else process.env.SWARM_EVALS_HOME = prev;
     }
   });
 });
@@ -807,8 +807,8 @@ describe.skipIf(!haveArchive)(
     const home = join(root, "evals-home");
     const env = {
       ...process.env,
-      CODECAST_EVALS_HOME: home,
-      CODECAST_DIR: tmp("org-nocast-"),
+      SWARM_EVALS_HOME: home,
+      SWARM_DIR: tmp("org-nocast-"),
       NO_COLOR: "1",
     };
     const spawn = (cmd: string[], extra: Record<string, string> = {}) => {

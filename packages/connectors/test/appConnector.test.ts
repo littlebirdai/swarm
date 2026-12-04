@@ -467,10 +467,10 @@ describe("grants and the do gate", () => {
         actions,
         [],
         "jobs.rerun",
-        { grantUrl: "https://codecast.sh/ops/apps?app=src-1" },
+        { grantUrl: "https://swarm.littlebird.ai/ops/apps?app=src-1" },
         NOW,
       ),
-    ).toContain("(https://codecast.sh/ops/apps?app=src-1)");
+    ).toContain("(https://swarm.littlebird.ai/ops/apps?app=src-1)");
     expect(
       writeRefusal(
         actions,

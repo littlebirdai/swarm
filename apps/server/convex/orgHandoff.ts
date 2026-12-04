@@ -10,7 +10,7 @@
 //      its page says where the lines came from;
 //   3. arms one trigger on the outgoing role's standing session, run once in
 //      its own thread, to hand each receiver what the lines do not say, which
-//      lands with `cast role handoff @receiver -` (performHandoffWrite);
+//      lands with `swarm role handoff @receiver -` (performHandoffWrite);
 //   4. a retire that moved the area waits for that handoff, up to a deadline,
 //      before decommissioning (orgRoles.performRetireRole reads
 //      `handing_over.retire`; the sweep below closes handoffs past deadline).
@@ -386,7 +386,7 @@ export async function handOverAreaMoves(
   return out;
 }
 
-/** `cast role handoff @receiver -` from the outgoing role's own session (or
+/** `swarm role handoff @receiver -` from the outgoing role's own session (or
  *  an admin): the body lands in the receiver's brief as a dated section, the
  *  receiver is woken to read it, and the handoff to that receiver is done.
  *  When every receiver is done and a retire waits on it, the retire runs. */
@@ -456,7 +456,7 @@ export async function performHandoffWrite(
   );
   await ctx.db.patch(receiver._id, { succeeded, updated_at: now });
   await tellRole(ctx, receiver._id, {
-    content: `@${from.handle} handed over ${areas.length ? areas.join(", ") : "its area"} to you: read the "Handed over from @${from.handle}" section at the end of your brief (cast brief) and fold it into your lines.`,
+    content: `@${from.handle} handed over ${areas.length ? areas.join(", ") : "its area"} to you: read the "Handed over from @${from.handle}" section at the end of your brief (swarm brief) and fold it into your lines.`,
     client_id: `handoff:${from._id}:${receiver._id}:${now}`,
     from_user_id: userId,
   });

@@ -1,15 +1,15 @@
-// `cast metrics` (docs/architecture/external-data.md X7, X10): watched
+// `swarm metrics` (docs/architecture/external-data.md X7, X10): watched
 // numbers. A watch names one number a source answers (a PostHog HogQL query
 // or saved insight, or an app's metric reader), and optionally a line and a
 // direction; crossing the line is a metric_alert transition like any other
 // group's. A watch with no line is a plain series, the live number a goal or
-// project reads (`cast initiative set --metric "Name=target@mw-N"`). `query`
+// project reads (`swarm initiative set --metric "Name=target@mw-N"`). `query`
 // passes a HogQL query through and stores nothing.
 //
-//   cast metrics ls [--source s] | show mw-N | rm mw-N
-//   cast metrics backfill [mw-N] [--source s] [--days 30]
-//   cast metrics add <name> --source s --hogql "<q>"|--insight <id>|--reader <name> [--args '{}'] [--above N|--below N] [--unit $] [--every 1h]
-//   cast metrics query "<hogql>" --source s
+//   swarm metrics ls [--source s] | show mw-N | rm mw-N
+//   swarm metrics backfill [mw-N] [--source s] [--days 30]
+//   swarm metrics add <name> --source s --hogql "<q>"|--insight <id>|--reader <name> [--args '{}'] [--above N|--below N] [--unit $] [--every 1h]
+//   swarm metrics query "<hogql>" --source s
 //
 // Routes: /cli/metrics/* in http.ts (metrics.ts, sources/posthog.ts).
 import type { Command } from "commander";
@@ -76,14 +76,14 @@ export interface MetricAddOptions {
   every?: string;
 }
 
-/** The wire body for `cast metrics add`, or the one line that says what is wrong. */
+/** The wire body for `swarm metrics add`, or the one line that says what is wrong. */
 export function metricAddBody(
   name: string,
   o: MetricAddOptions,
 ): Record<string, unknown> {
   if (!o.source?.trim())
     throw new Error(
-      "cast metrics add needs --source <name>: a posthog or app source from cast sources ls",
+      "swarm metrics add needs --source <name>: a posthog or app source from swarm sources ls",
     );
   if ([o.hogql, o.insight, o.reader].filter(Boolean).length !== 1)
     throw new Error(
@@ -155,7 +155,7 @@ export function formatWatchList(
   now: number = Date.now(),
 ): string {
   if (rows.length === 0)
-    return 'No metric watches. Add one: cast metrics add <name> --source <posthog source> --hogql "<query>" --above <n>';
+    return 'No metric watches. Add one: swarm metrics add <name> --source <posthog source> --hogql "<query>" --above <n>';
   return rows.map((w) => formatWatchLine(w, now)).join("\n");
 }
 
@@ -172,7 +172,7 @@ export function formatHistoryLine(
   return h.note ? `${read} (${h.note})` : read;
 }
 
-/** What `cast metrics backfill` started, and the watches it could not. */
+/** What `swarm metrics backfill` started, and the watches it could not. */
 export function formatHistoryStart(res: {
   scheduled: string[];
   skipped: { watch: string; reason: string }[];
@@ -180,7 +180,7 @@ export function formatHistoryStart(res: {
   const lines: string[] = [];
   if (res.scheduled.length)
     lines.push(
-      `${fmt.success("reading")} ${res.scheduled.join(", ")}: their past values land in a few seconds (cast metrics ls)`,
+      `${fmt.success("reading")} ${res.scheduled.join(", ")}: their past values land in a few seconds (swarm metrics ls)`,
     );
   for (const s of res.skipped)
     lines.push(`${fmt.muted("skipped")} ${s.watch}: ${s.reason}`);
@@ -277,7 +277,7 @@ export function registerMetricsCommand(
     .argument("<name>", "What the number is")
     .option(
       "--source <name>",
-      "The source that answers it: a posthog or app source's name from cast sources ls",
+      "The source that answers it: a posthog or app source's name from swarm sources ls",
     )
     .option(
       "--hogql <query>",
@@ -499,7 +499,7 @@ export function registerMetricsCommand(
     .argument("<hogql>", stdinText("The query"))
     .option(
       "--source <name>",
-      "The posthog source's name, from cast sources ls",
+      "The posthog source's name, from swarm sources ls",
     )
     .option(...TEAM_OPTION)
     .option(...JSON_OPTION)
@@ -510,7 +510,7 @@ export function registerMetricsCommand(
       ) => {
         if (!o.source?.trim())
           fail(
-            "cast metrics query needs --source <name>: a posthog source from cast sources ls",
+            "swarm metrics query needs --source <name>: a posthog source from swarm sources ls",
           );
         const res = await scopedRead(
           deps,

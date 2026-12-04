@@ -1,5 +1,5 @@
 // The pinned thread state: the agent's own standing answer to "where does this
-// thread stand right now?", written with `cast state` and rendered pinned above
+// thread stand right now?", written with `swarm state` and rendered pinned above
 // the composer and truncated on the inbox card.
 //
 // Everything here is shared by the three layers that must agree on it: the CLI
@@ -22,14 +22,14 @@ export const THREAD_STATE_AGING_MSGS = 60;
 export const THREAD_STATE_STALE_MSGS = 200;
 
 /** Messages after which the agent's own reminder hook asks it to refresh the
- * state (once per stretch — `cast state` re-arms it). Sits well under the
+ * state (once per stretch — `swarm state` re-arms it). Sits well under the
  * aging step so a maintained state never reaches "doubtful" in the UI. The
  * hook counts user + assistant entries in the local transcript, the same unit
  * the UI's "N messages since" is measured in. */
 export const THREAD_STATE_NUDGE_MSGS = 20;
 
 /** Transcript messages after which a session that has NEVER declared a state
- * is asked ONCE, at Stop, to say who acts next (`cast state --status …`). A
+ * is asked ONCE, at Stop, to say who acts next (`swarm state --status …`). A
  * quick exchange stays quiet; a thread this long is one the inbox will file,
  * and the agent's own declaration beats any classifier reading its prose. */
 export const THREAD_STATE_RECRUIT_MSGS = 40;
@@ -362,7 +362,7 @@ export function answeredThreadStateFields(): {
 }
 
 /** The patch that takes a pinned state down whole, its report included: the
- * session withdrawing what it said (`cast state clear`). */
+ * session withdrawing what it said (`swarm state clear`). */
 export function clearedThreadStateFields(): ReturnType<
   typeof answeredThreadStateFields
 > & {

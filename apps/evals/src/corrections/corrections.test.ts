@@ -28,13 +28,13 @@ import { firstDecisive } from "../surfaces/guidance";
 describe("climb edits", () => {
   const src = {
     "a.ts":
-      "export const A = `Run \\`cast check\\` first.\nThen ${X} stays.`;\n",
+      "export const A = `Run \\`swarm check\\` first.\nThen ${X} stays.`;\n",
     "b.ts": "export const B = `Ask with a card. Ask with a card.`;\n",
   };
 
   test("rendered text maps to its template source: backticks and ${ escaped", () => {
-    expect(sourceForm("Run `cast check` first.")).toBe(
-      "Run \\`cast check\\` first.",
+    expect(sourceForm("Run `swarm check` first.")).toBe(
+      "Run \\`swarm check\\` first.",
     );
     expect(sourceForm("a ${b}")).toBe("a \\${b}");
   });
@@ -42,12 +42,12 @@ describe("climb edits", () => {
   test("an edit lands where its rendered text sits, escaped as the source writes it", () => {
     const { files, refused } = applyEdits(src, [
       {
-        find: "Run `cast check` first.",
-        replace: "Run `cast check web` first.",
+        find: "Run `swarm check` first.",
+        replace: "Run `swarm check web` first.",
       },
     ]);
     expect(refused).toEqual([]);
-    expect(files["a.ts"]).toContain("Run \\`cast check web\\` first.");
+    expect(files["a.ts"]).toContain("Run \\`swarm check web\\` first.");
     expect(files["b.ts"]).toBe(src["b.ts"]);
   });
 
@@ -67,7 +67,7 @@ describe("climb edits", () => {
 
   test("replacement text with $ patterns is written literally", () => {
     const { files } = applyEdits(src, [
-      { find: "Run `cast check` first.", replace: "costs $& and $'" },
+      { find: "Run `swarm check` first.", replace: "costs $& and $'" },
     ]);
     expect(files["a.ts"]).toContain("costs $& and $'");
   });
@@ -123,18 +123,18 @@ describe("typed lines", () => {
 
 describe("drafted patterns", () => {
   test("a shell pattern matches its command anywhere in a chained call; other patterns are kept as written", () => {
-    expect(shellAnywhere("Bash: cast browser (open|do)")).toBe(
-      "Bash:.*cast browser (open|do)",
+    expect(shellAnywhere("Bash: swarm browser (open|do)")).toBe(
+      "Bash:.*swarm browser (open|do)",
     );
-    expect(shellAnywhere("^Bash: .*cast decide")).toBe("Bash:.*cast decide");
+    expect(shellAnywhere("^Bash: .*swarm decide")).toBe("Bash:.*swarm decide");
     expect(shellAnywhere("^AskUserQuestion:")).toBe("^AskUserQuestion:");
     const label = {
-      want: [shellAnywhere("Bash: cast browser open")],
+      want: [shellAnywhere("Bash: swarm browser open")],
       avoid: [],
     };
     expect(
       firstDecisive(
-        ["Bash: cat posts.md; cast browser open https://x.example"],
+        ["Bash: cat posts.md; swarm browser open https://x.example"],
         label,
       )?.wanted,
     ).toBe(true);
@@ -205,8 +205,8 @@ describe("climb safety", () => {
 
   test("every climb is recorded, and a held-out set already weighed shows its earlier draws", () => {
     const home = mkdtempSync(join(tmpdir(), "climb-home-"));
-    const prev = process.env.CODECAST_EVALS_HOME;
-    process.env.CODECAST_EVALS_HOME = home;
+    const prev = process.env.SWARM_EVALS_HOME;
+    process.env.SWARM_EVALS_HOME = home;
     try {
       recordAttempt({
         stamp: "s1",
@@ -230,8 +230,8 @@ describe("climb safety", () => {
       expect(priorWeighings(["h2"]).map((a) => a.stamp)).toEqual(["s1"]);
       expect(priorWeighings(["h3"])).toEqual([]);
     } finally {
-      if (prev === undefined) delete process.env.CODECAST_EVALS_HOME;
-      else process.env.CODECAST_EVALS_HOME = prev;
+      if (prev === undefined) delete process.env.SWARM_EVALS_HOME;
+      else process.env.SWARM_EVALS_HOME = prev;
     }
   });
 

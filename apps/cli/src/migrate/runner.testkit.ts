@@ -39,7 +39,7 @@ export function facts(
     owner_label: "MacBook",
     to_device_id: "box",
     to_label: "Linux box",
-    project_path: "/Users/me/src/repo/.codecast/worktrees/a",
+    project_path: "/Users/me/src/repo/.swarm/worktrees/a",
     git_root: "/Users/me/src/repo",
     git_remote_url: null,
     worktree_name: "a",
@@ -217,7 +217,7 @@ export function world(opts: {
       calls.push(["transferToLocal", f.session_id]);
       if (opts.transferError) throw new Error(opts.transferError);
       return {
-        destinationPath: `/Users/me/src/repo/.codecast/worktrees/${f.worktree_name}`,
+        destinationPath: `/Users/me/src/repo/.swarm/worktrees/${f.worktree_name}`,
         sourcePath: f.project_path!,
         verification: "pulled",
       };

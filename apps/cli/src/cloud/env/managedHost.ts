@@ -1,5 +1,5 @@
 /**
- * Where `cast cloud` goes when no --host is named: a machine of this person's
+ * Where `swarm cloud` goes when no --host is named: a machine of this person's
  * own in codecast's account. The first run makes a key for it, asks the
  * backend to launch it (browser/codecastMachine.ts), registers it as a host
  * with provider "codecast" and provisions it like any other host. Later runs
@@ -17,10 +17,10 @@ import {
 } from "../../browser/cloudHost.js";
 import { codecastMachine } from "../../hosts/providers/codecast.js";
 
-export const CODECAST_REGION = "us-west-2";
+export const SWARM_REGION = "us-west-2";
 
 export function managedKeyPath(home = os.homedir()): string {
-  return path.join(home, ".codecast", "cloud", "id_ed25519");
+  return path.join(home, ".swarm", "cloud", "id_ed25519");
 }
 
 /** This laptop's key for its codecast machine, made on first use. */
@@ -53,7 +53,7 @@ export interface ManagedHostDeps {
   upsert?: (h: CloudHost) => void;
   request?: (publicKey: string) => any;
   key?: () => { path: string; pub: string };
-  /** Provision a host just registered (cast hosts provision). */
+  /** Provision a host just registered (swarm hosts provision). */
   provision?: (id: string) => Promise<void>;
 }
 
@@ -80,7 +80,7 @@ export async function managedHost(
   const host: CloudHost = {
     id,
     provider: "codecast",
-    region: CODECAST_REGION,
+    region: SWARM_REGION,
     platform: "linux",
     user: "ubuntu",
     keyPath: key.path,

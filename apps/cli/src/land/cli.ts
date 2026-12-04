@@ -1,5 +1,5 @@
 /**
- * `cast land`: find the work every worktree and cloud host holds that main
+ * `swarm land`: find the work every worktree and cloud host holds that main
  * does not, and release the finished trees that hold nothing worth landing.
  *
  * `scan` reads; `prune` archives and removes (scan.ts has the verdicts,
@@ -68,7 +68,7 @@ async function repoRootOf(dir: string): Promise<string> {
 /** Every main checkout directly under ~/work on a cloud host, ~/src elsewhere. */
 function allRepoRoots(): string[] {
   const home =
-    process.env.CODECAST_CLOUD === "1"
+    process.env.SWARM_CLOUD === "1"
       ? path.join(os.homedir(), "work")
       : path.join(os.homedir(), "src");
   let names: string[] = [];
@@ -91,7 +91,7 @@ function allRepoRoots(): string[] {
 /**
  * The sessions this device runs. cloud:hostSessions reads every row the
  * device ever owned, which times out on a laptop with a long history; then
- * the inbox listing (`cast sessions`) stands in. It omits subagent rows, whose
+ * the inbox listing (`swarm sessions`) stands in. It omits subagent rows, whose
  * trees are still caught by a running process or recent edits.
  */
 export async function readRoster(): Promise<{
@@ -155,12 +155,12 @@ async function liveRunIds(): Promise<Set<string> | null> {
 }
 
 /**
- * The inbox listing (`cast sessions`) as roster rows. Without ids it omits
+ * The inbox listing (`swarm sessions`) as roster rows. Without ids it omits
  * subagent and stashed rows; named ids answer whatever their state.
  */
 export async function inboxRoster(ids: string[] = []): Promise<RosterRow[]> {
   const { stdout } = await execFileAsync(
-    "cast",
+    "swarm",
     ["sessions", ...ids, "--json", "-n", "1000"],
     { encoding: "utf-8", timeout: 120_000, maxBuffer: 256 * 1024 * 1024 },
   );
@@ -207,7 +207,7 @@ async function scanLocal(opts: ScanOpts): Promise<LandScan> {
   };
 }
 
-/** Run a `cast land` subcommand on every registered cloud host and parse its JSON. */
+/** Run a `swarm land` subcommand on every registered cloud host and parse its JSON. */
 /** How long one host's scan may take before it is reported as not answering. */
 const HOST_SCAN_BUDGET_MS = 5 * 60_000;
 
@@ -225,7 +225,7 @@ async function onHosts(args: string): Promise<HostScan[]> {
         return {
           id: h.id,
           label,
-          error: "no address (asleep?): cast hosts wake it first",
+          error: "no address (asleep?): swarm hosts wake it first",
         };
       const remote = toRemoteHost(h);
       try {
@@ -234,7 +234,7 @@ async function onHosts(args: string): Promise<HostScan[]> {
           [
             ...sshBase(remote),
             sshDestination(remote),
-            `bash -lc 'cast land ${args} --json'`,
+            `bash -lc 'swarm land ${args} --json'`,
           ],
           {
             encoding: "utf-8",
@@ -255,7 +255,7 @@ async function onHosts(args: string): Promise<HostScan[]> {
           err?.killed || err?.signal === "SIGTERM"
             ? `no answer in ${HOST_SCAN_BUDGET_MS / 60_000} min`
             : /unknown command|no command group named "land"/.test(text)
-              ? "the host's cast has no `land` yet (update its CLI)"
+              ? "the host's swarm has no `land` yet (update its CLI)"
               : (text.split("\n").filter(Boolean).pop() ?? "ssh failed");
         return { id: h.id, label, error: reason.slice(0, 200) };
       }
@@ -407,7 +407,7 @@ async function heldTarget(tree: string | undefined): Promise<string> {
   const dir = String(stdout).trim();
   if (!dir) {
     console.error(
-      `not a git worktree: ${path.resolve(tree ?? ".")}. Pass a worktree's path; cast land scan -v lists them`,
+      `not a git worktree: ${path.resolve(tree ?? ".")}. Pass a worktree's path; swarm land scan -v lists them`,
     );
     process.exit(1);
   }
@@ -442,8 +442,8 @@ export function registerLandCommand(program: Command): void {
 Verdicts (a tree's own work = its base to its working tree, untracked files included):
   ready    finished recently, holds files only it changed: land them
   review   finished recently, holds changes main lacks to files main also changed
-  held     a session marked it held (cast land hold): it stays on its branch,
-           never landed or pruned, until cast land release
+  held     a session marked it held (swarm land hold): it stays on its branch,
+           never landed or pruned, until swarm land release
   run      a line run made it: the run ships its change after its decision, so
            it is never landed by hand (land diff refuses it)
   superseded  another tree holds every change it would land, in a newer form:
@@ -458,12 +458,12 @@ Per file: only (main never touched it: applies cleanly), both (main changed it
 too and lacks this change), and in main (identical, or main already holds the
 change's lines).
 
-  cast land scan                     this repo's worktrees
-  cast land scan --all-repos --hosts everything, laptop and cloud
-  cast land hold [tree] -r "<why>"   keep a tree on its branch: never landed
-  cast land release [tree]           let it land again
-  cast land diff <tree> --only       the files only that tree changed, as a patch
-  cast land prune --yes              archive and release stale, landed and empty trees
+  swarm land scan                     this repo's worktrees
+  swarm land scan --all-repos --hosts everything, laptop and cloud
+  swarm land hold [tree] -r "<why>"   keep a tree on its branch: never landed
+  swarm land release [tree]           let it land again
+  swarm land diff <tree> --only       the files only that tree changed, as a patch
+  swarm land prune --yes              archive and release stale, landed and empty trees
 
 Pruned work stays recoverable: ${archiveDir()}/<date>-<repo>-<tree>.patch, and the
 branch as refs/codecast/land-archive/<branch>.`,
@@ -491,7 +491,7 @@ branch as refs/codecast/land-archive/<branch>.`,
   hosts[]  with --hosts: { id, label, result (the same shape) | error }
 A scan that cannot run prints { "error": "..." } on stdout and exits 1.
 
-  cast land scan --verdict ready,review --json`,
+  swarm land scan --verdict ready,review --json`,
     )
     .action(async (opts: ScanOpts & { verdict?: string }) => {
       const verdicts = opts.verdict
@@ -540,7 +540,7 @@ A scan that cannot run prints { "error": "..." } on stdout and exits 1.
 
   land
     .command("diff")
-    .argument("<tree>", "the worktree's path, as cast land scan prints it")
+    .argument("<tree>", "the worktree's path, as swarm land scan prints it")
     .description("Print a tree's own change as a patch against its base")
     .option(
       "--only",
@@ -551,7 +551,7 @@ A scan that cannot run prints { "error": "..." } on stdout and exits 1.
       const dir = path.resolve(tree);
       if (!fs.existsSync(dir)) {
         console.error(
-          `no worktree at ${dir}. Pass a worktree's path; cast land scan -v lists every tree with its path`,
+          `no worktree at ${dir}. Pass a worktree's path; swarm land scan -v lists every tree with its path`,
         );
         process.exit(1);
       }
@@ -564,7 +564,7 @@ A scan that cannot run prints { "error": "..." } on stdout and exits 1.
       const report = scan.trees.find((t) => t.path === dir);
       if (!report) {
         console.error(
-          `no worktree at ${dir}. Pass a worktree's path; cast land scan -v lists every tree with its path`,
+          `no worktree at ${dir}. Pass a worktree's path; swarm land scan -v lists every tree with its path`,
         );
         process.exit(1);
       }
@@ -593,7 +593,7 @@ A scan that cannot run prints { "error": "..." } on stdout and exits 1.
       "the worktree's path (default: the one holding this directory)",
     )
     .description(
-      "Mark a worktree held: cast land and /deploy report it and never land or prune it",
+      "Mark a worktree held: swarm land and /deploy report it and never land or prune it",
     )
     .requiredOption(
       "-r, --reason <why>",
@@ -601,7 +601,7 @@ A scan that cannot run prints { "error": "..." } on stdout and exits 1.
     )
     .action(async (tree: string | undefined, opts: { reason: string }) => {
       const dir = await heldTarget(tree);
-      const by = process.env.CODECAST_SESSION_ID;
+      const by = process.env.SWARM_SESSION_ID;
       writeHold(dir, opts.reason, by);
       console.log(`Held ${dir}: ${opts.reason.trim()}`);
     });

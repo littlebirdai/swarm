@@ -6,7 +6,7 @@
 // buildLaunchArgs is pure: it takes the already-resolved flag strings (permission
 // flags, default-param flags, model alias, effort) and returns the raw arg list.
 // getPermissionFlags / getDefaultParamFlags live here so the
-// TUI launch path and `cast exec` (print mode) share one mapping.
+// TUI launch path and `swarm exec` (print mode) share one mapping.
 import {
   findModelOption,
   type AgentClientId,
@@ -223,7 +223,7 @@ export function permissionFlagsForMode(
   );
   if (mode.trim() !== "default") {
     throw new Error(
-      "--permission-mode in cast exec arguments is not allowed under the approval policy.",
+      "--permission-mode in swarm exec arguments is not allowed under the approval policy.",
     );
   }
   return agentType === "claude" ? "--permission-mode default" : null;
@@ -601,7 +601,7 @@ export function buildPrintArgs(input: PrintArgsInput): PrintArgsResult {
   }
   if (input.bare) {
     if (agentType === "claude")
-      assertApprovalLaunchFlags(agentType, ["--bare"], "cast exec arguments");
+      assertApprovalLaunchFlags(agentType, ["--bare"], "swarm exec arguments");
     else if (agentType === "opencode") args.push("--pure");
     else ignored.push("--bare");
   }

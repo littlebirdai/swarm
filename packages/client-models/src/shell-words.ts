@@ -88,7 +88,7 @@ export function scanShellWord(source: string): {
 
     // An unquoted shell operator terminates the word: everything scanned so
     // far IS the argv the shell delivered, and the rest is a separate command
-    // (`"msg"; cast disown …`), a pipe, or a redirect. Don't let a trailing
+    // (`"msg"; swarm disown …`), a pipe, or a redirect. Don't let a trailing
     // chained command poison a fully literal message into "dynamic". An
     // operator with no word before it means the body came from elsewhere.
     if (/[;&|<>()]/.test(ch)) {

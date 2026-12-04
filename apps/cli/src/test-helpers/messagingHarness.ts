@@ -93,7 +93,7 @@ export { shellQuote };
 /**
  * `tmux new-session -d` with the liveness check every pane spawn in this file
  * needs, on this process's private tmux server. The spawn itself lives in
- * tmuxPane.ts, which `cast bench` also uses — see the note at the top of that
+ * tmuxPane.ts, which `swarm bench` also uses — see the note at the top of that
  * file for why it must not import this one.
  */
 export function spawnTmuxPane(opts: SpawnTmuxPaneOptions): void {
@@ -105,7 +105,7 @@ export function spawnHarness(opts: HarnessOptions = {}): Harness {
   const tmuxPrefix = opts.tmuxPrefix ?? "cc-claude-test";
   const tmuxSession = `${tmuxPrefix}-${randomUUID().slice(0, 8)}`;
   const cwd =
-    opts.cwd ?? fs.mkdtempSync(path.join(os.tmpdir(), "codecast-test-cwd-"));
+    opts.cwd ?? fs.mkdtempSync(path.join(os.tmpdir(), "swarm-test-cwd-"));
   recordPaneCwd(cwd);
   const sessionId = opts.sessionId ?? randomUUID();
   const shimPath = opts.command
@@ -119,7 +119,7 @@ export function spawnHarness(opts: HarnessOptions = {}): Harness {
   // a home, which it does when the daemon has to find the transcript itself.
   const ownedHome = !opts.home;
   const homeDir =
-    opts.home ?? fs.mkdtempSync(path.join(os.tmpdir(), "codecast-test-home-"));
+    opts.home ?? fs.mkdtempSync(path.join(os.tmpdir(), "swarm-test-home-"));
 
   // The shim must be discoverable as `claude` on PATH so an invocation of
   // `claude` lands on it. We do this by symlinking (or copying) it to a
@@ -667,7 +667,7 @@ const CLIENT_RECIPES: Record<MatrixClientId, ClientRecipe> = {
         env: {
           HOME: ctx.homeDir,
           ANTHROPIC_BASE_URL: ctx.endpointUrl,
-          ANTHROPIC_AUTH_TOKEN: "codecast-injection-matrix",
+          ANTHROPIC_AUTH_TOKEN: "swarm-injection-matrix",
         },
         // --bare skips hooks/plugins/auto-memory so the pane is this test's alone.
         command: `${AGENT_CLIENTS.claude.binary} --bare --permission-mode=bypassPermissions --dangerously-skip-permissions --session-id=${ctx.launchSessionId}`,
@@ -701,7 +701,7 @@ const CLIENT_RECIPES: Record<MatrixClientId, ClientRecipe> = {
           `[model_providers.matrix]`,
           `name = "matrix"`,
           `base_url = "${ctx.endpointUrl}/v1"`,
-          `env_key = "CODECAST_MATRIX_KEY"`,
+          `env_key = "SWARM_MATRIX_KEY"`,
           `wire_api = "responses"`,
           `request_max_retries = 0`,
           `stream_max_retries = 0`,
@@ -717,7 +717,7 @@ const CLIENT_RECIPES: Record<MatrixClientId, ClientRecipe> = {
       return {
         env: {
           CODEX_HOME: ctx.homeDir,
-          CODECAST_MATRIX_KEY: "codecast-injection-matrix",
+          SWARM_MATRIX_KEY: "swarm-injection-matrix",
         },
         command: AGENT_CLIENTS.codex.binary,
       };
@@ -791,7 +791,7 @@ const CLIENT_RECIPES: Record<MatrixClientId, ClientRecipe> = {
           `[model.matrix]`,
           `model = "matrix"`,
           `base_url = "${ctx.endpointUrl}/v1"`,
-          `api_key = "codecast-injection-matrix"`,
+          `api_key = "swarm-injection-matrix"`,
           `api_backend = "chat_completions"`,
           `max_retries = 0`,
           ``,
@@ -838,7 +838,7 @@ const CLIENT_RECIPES: Record<MatrixClientId, ClientRecipe> = {
                 name: "matrix",
                 options: {
                   baseURL: `${ctx.endpointUrl}/v1`,
-                  apiKey: "codecast-injection-matrix",
+                  apiKey: "swarm-injection-matrix",
                 },
                 models: { "matrix-model": { name: "matrix-model" } },
               },

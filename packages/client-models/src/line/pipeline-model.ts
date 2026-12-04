@@ -696,7 +696,7 @@ export function agoWords(ts: number, now: number): string {
 export const pipelineHref = (repository: string) =>
   `/flows/pipeline?repo=${encodeURIComponent(repository)}`;
 
-/** The edits sessions in this repo were started to make: each session's first message opens with its `cast flow edit`
+/** The edits sessions in this repo were started to make: each session's first message opens with its `swarm flow edit`
  *  commands (editSessionMessage). A session ended without shipping them stops proposing. */
 export function pendingEdits(
   repository: string,

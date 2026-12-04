@@ -9,7 +9,7 @@ const {
   createOsPermissions,
 } = require("./osPermissions");
 
-const APP = "sh.codecast.desktop";
+const APP = "ai.littlebird.swarm.desktop";
 
 test("UNAuthorizationStatus vocabulary maps onto readiness", () => {
   assert.equal(authorizationStatusToReadiness(0), "ask"); // notDetermined
@@ -296,7 +296,7 @@ test("every kind has a System Settings pane", () => {
   for (const k of KINDS) assert.ok(settingsUrl(k, APP), k);
   assert.equal(
     settingsUrl("notifications", APP),
-    "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=sh.codecast.desktop",
+    "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=ai.littlebird.swarm.desktop",
   );
   assert.match(settingsUrl("screen", APP), /Privacy_ScreenCapture$/);
   assert.equal(settingsUrl("bogus", APP), null);

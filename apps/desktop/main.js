@@ -27,8 +27,8 @@ app.name = "Codecast";
 // Isolated profile for dev/test runs so a from-source instance can run beside
 // the installed app: its own singleton lock, service-worker cache, IndexedDB,
 // and localStorage. Must be set before anything reads userData paths.
-if (process.env.CODECAST_USER_DATA) {
-  app.setPath("userData", process.env.CODECAST_USER_DATA);
+if (process.env.SWARM_USER_DATA) {
+  app.setPath("userData", process.env.SWARM_USER_DATA);
 }
 
 // Disable Chromium's trackpad/overscroll swipe-to-navigate (back/forward).
@@ -53,13 +53,12 @@ if (process.platform === "darwin") {
 }
 
 // Chrome DevTools Protocol port so agents can drive the desktop app the way
-// `cast browser` drives Chrome (`cast app` targets it, and so does the perf
+// `swarm browser` drives Chrome (`swarm app` targets it, and so does the perf
 // harness). Loopback only. On by default when running from source
 // (`electron .`), because that process already has the tree it is verifying;
-// a packaged build opens it only when CODECAST_CDP_PORT is set explicitly,
+// a packaged build opens it only when SWARM_CDP_PORT is set explicitly,
 // since the port hands the signed-in session to any local process.
-const CDP_PORT =
-  process.env.CODECAST_CDP_PORT || (app.isPackaged ? "" : "9333");
+const CDP_PORT = process.env.SWARM_CDP_PORT || (app.isPackaged ? "" : "9333");
 if (CDP_PORT) {
   app.commandLine.appendSwitch("remote-debugging-port", CDP_PORT);
   app.commandLine.appendSwitch("remote-debugging-address", "127.0.0.1");
@@ -186,14 +185,14 @@ const settingsFile = createSettingsFile(() =>
 const loadFullSettings = settingsFile.load;
 const updateSettings = settingsFile.update;
 
-const PROD_URL = "https://codecast.sh";
+const PROD_URL = "https://swarm.littlebird.ai";
 // Dev mode. Must be https: the http origin 301-redirects to https (nginx
 // single-auth-origin fix), and http/https are separate localStorage origins
 // so the Convex auth token only lives on https. Loading http here would
 // redirect anyway — point straight at https to skip the round-trip.
 const LOCAL_URL = LOCAL_DEV_URL;
 // The local dev site belongs to a from-source run. A packaged build does not
-// treat local.codecast.sh as the app: it is not one of its shell origins, the
+// treat local.swarm.littlebird.ai as the app: it is not one of its shell origins, the
 // sticky "local" choice is ignored, and Switch Environment (menu and global
 // shortcut) is absent. That name resolves through ordinary DNS, so on a
 // network that answers it with another address a build that trusted it would
@@ -203,9 +202,9 @@ const LOCAL_DEV_ALLOWED = !app.isPackaged;
 if (LOCAL_DEV_ALLOWED) process.env[LOCAL_DEV_FLAG] = "1";
 else delete process.env[LOCAL_DEV_FLAG];
 // Env is sticky across restarts: the last toggled choice is persisted in
-// settings.json (see toggleEnvironment). An explicit CODECAST_URL still wins.
+// settings.json (see toggleEnvironment). An explicit SWARM_URL still wins.
 const BASE_URL =
-  process.env.CODECAST_URL ||
+  process.env.SWARM_URL ||
   (LOCAL_DEV_ALLOWED && loadFullSettings().env === "local"
     ? LOCAL_URL
     : PROD_URL);
@@ -214,16 +213,16 @@ const SHELL_ORIGINS = shellOrigins({
   baseUrl: BASE_URL,
 });
 
-// local.codecast.sh resolves to 127.0.0.1 and is served with a locally
+// local.swarm.littlebird.ai resolves to 127.0.0.1 and is served with a locally
 // generated mkcert dev certificate. mkcert's CA is in the macOS keychain so
 // Safari/Chrome trust it, but Electron's bundled Chromium rejects it
 // (ERR_CERT_AUTHORITY_INVALID), which makes dev mode fail to load entirely.
 // We trust the cert for this one host, and only while it resolves to loopback
 // (localDevCertVerifier, installed in app.whenReady); production validation is
 // left fully intact. A packaged build trusts it only when it was launched at
-// that site on purpose (CODECAST_URL=https://local.codecast.sh).
+// that site on purpose (SWARM_URL=https://local.swarm.littlebird.ai).
 const LOCAL_CERT_TRUSTED =
-  LOCAL_DEV_ALLOWED || originOf(process.env.CODECAST_URL) === LOCAL_URL;
+  LOCAL_DEV_ALLOWED || originOf(process.env.SWARM_URL) === LOCAL_URL;
 
 const {
   DEFAULT_SHORTCUTS,
@@ -383,7 +382,7 @@ if (!gotLock) {
 }
 if (gotLock) {
   app.on("second-instance", (_e, argv) => {
-    const url = argv.find((a) => a.startsWith("codecast://"));
+    const url = argv.find((a) => a.startsWith("swarm://"));
     if (url) handleDeepLink(url);
     if (mainWindow) {
       mainWindow.show();
@@ -394,17 +393,15 @@ if (gotLock) {
 
 // Deep link protocol. Packaged builds only: a from-source run must NOT claim
 // the scheme — on macOS every node_modules Electron.app shares the bundle id
-// com.github.Electron, so a dev run registering codecast:// rebinds the
+// com.github.Electron, so a dev run registering swarm:// rebinds the
 // user's links to whichever bare Electron shell Launch Services finds first
 // (observed: links opening footage-app's Electron welcome screen). Set
-// CODECAST_CLAIM_PROTOCOL=1 to opt a dev run in deliberately.
+// SWARM_CLAIM_PROTOCOL=1 to opt a dev run in deliberately.
 if (app.isPackaged) {
-  app.setAsDefaultProtocolClient("codecast");
+  app.setAsDefaultProtocolClient("swarm");
   reportProtocolOwner();
-} else if (process.env.CODECAST_CLAIM_PROTOCOL) {
-  app.setAsDefaultProtocolClient("codecast", process.execPath, [
-    app.getAppPath(),
-  ]);
+} else if (process.env.SWARM_CLAIM_PROTOCOL) {
+  app.setAsDefaultProtocolClient("swarm", process.execPath, [app.getAppPath()]);
   reportProtocolOwner();
 }
 
@@ -412,10 +409,10 @@ if (app.isPackaged) {
 // (a stale dev build, an old download). Say which app holds them when it is
 // not this one, so "links open the wrong app" shows up in the log.
 function reportProtocolOwner() {
-  if (app.isDefaultProtocolClient("codecast")) return;
-  const owner = app.getApplicationNameForProtocol?.("codecast://") || "unknown";
+  if (app.isDefaultProtocolClient("swarm")) return;
+  const owner = app.getApplicationNameForProtocol?.("swarm://") || "unknown";
   console.warn(
-    `codecast:// links open in "${owner}", not this app (${process.execPath})`,
+    `swarm:// links open in "${owner}", not this app (${process.execPath})`,
   );
 }
 
@@ -477,7 +474,7 @@ function getAutoZoomFactor() {
 // Electron's default since 20 whenever nodeIntegration is off — only
 // polyfills `require` for electron, events, timers and url, so the preload
 // died on its second line ("module not found: @platform/desktop"), nothing
-// reached window.__CODECAST_ELECTRON__, and every page ran as if in a plain
+// reached window.__SWARM_ELECTRON__, and every page ran as if in a plain
 // browser: no titlebar inset past the traffic lights, no back/forward, no
 // deep links, no in-process updater (desktop 1.1.100).
 //
@@ -623,7 +620,7 @@ function createWindow() {
 
   // Every window.open/target=_blank goes to the default browser — the app is a
   // single window that navigates in place, so a same-origin link here (e.g. a
-  // published artifact at codecast.sh/a/…) still means "open outside the app".
+  // published artifact at swarm.littlebird.ai/a/…) still means "open outside the app".
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//i.test(url)) shell.openExternal(url);
     return { action: "deny" };
@@ -1035,7 +1032,7 @@ function routeToWindow(navPath, from = null) {
   if (!win || win.isDestroyed()) {
     // No main window (macOS keeps the app alive with every window closed):
     // boot one and let the deep-link buffer deliver the path on load.
-    deepLinkUrl = `codecast://open${navPath}`;
+    deepLinkUrl = `swarm://open${navPath}`;
     createWindow();
     return true;
   }
@@ -2483,7 +2480,7 @@ shellIpc.on("report-window-state", (e, state) => {
 function sendNavigate(win, navPath, tabId) {
   const detail = { path: navPath, tabId: tabId || null, placed: true };
   win.webContents.executeJavaScript(
-    `window.dispatchEvent(new CustomEvent('codecast-navigate', { detail: ${JSON.stringify(detail)} }))`,
+    `window.dispatchEvent(new CustomEvent('swarm-navigate', { detail: ${JSON.stringify(detail)} }))`,
   );
 }
 
@@ -2497,7 +2494,7 @@ function openNotificationTarget(data) {
     kind: data?.kind || null,
   });
   if (!pick) {
-    if (route) deepLinkUrl = `codecast://open${route}`;
+    if (route) deepLinkUrl = `swarm://open${route}`;
     createWindow();
     return;
   }
@@ -3174,7 +3171,7 @@ shellIpc.handle(dockChannel("capture"), async (e) => {
   if (!senderIsAgentDock(e) || process.platform !== "darwin") return null;
   const file = path.join(
     app.getPath("temp"),
-    `codecast-dock-${crypto.randomUUID()}.png`,
+    `swarm-dock-${crypto.randomUUID()}.png`,
   );
   try {
     await execFileP("/usr/sbin/screencapture", ["-i", "-x", file]);
@@ -3215,7 +3212,7 @@ function openFullSessionInMain() {
   mainWindow.show();
   mainWindow.focus();
   mainWindow.webContents.executeJavaScript(
-    "window.__CODECAST_NEW_SESSION && window.__CODECAST_NEW_SESSION()",
+    "window.__SWARM_NEW_SESSION && window.__SWARM_NEW_SESSION()",
   );
 }
 
@@ -3231,7 +3228,7 @@ function detachFocusedView(win) {
   if (target !== mainWindow && !tabWindows.has(target) && !appOf(target))
     return;
   target.webContents.executeJavaScript(
-    "window.__CODECAST_DETACH_VIEW && window.__CODECAST_DETACH_VIEW()",
+    "window.__SWARM_DETACH_VIEW && window.__SWARM_DETACH_VIEW()",
   );
 }
 
@@ -3250,7 +3247,7 @@ function navigateMain(navPath) {
   mainWindow.show();
   mainWindow.focus();
   mainWindow.webContents.executeJavaScript(
-    `window.dispatchEvent(new CustomEvent('codecast-navigate', { detail: ${JSON.stringify(navPath)} }))`,
+    `window.dispatchEvent(new CustomEvent('swarm-navigate', { detail: ${JSON.stringify(navPath)} }))`,
   );
 }
 
@@ -3579,11 +3576,13 @@ function buildAppMenu() {
       submenu: [
         {
           label: "Documentation",
-          click: () => shell.openExternal("https://codecast.sh/documentation"),
+          click: () =>
+            shell.openExternal("https://swarm.littlebird.ai/documentation"),
         },
         {
           label: "What's New",
-          click: () => shell.openExternal("https://codecast.sh/changelog"),
+          click: () =>
+            shell.openExternal("https://swarm.littlebird.ai/changelog"),
         },
         { label: "Keyboard Shortcuts", click: () => navigateMain("/settings") },
         { type: "separator" },
@@ -3593,7 +3592,7 @@ function buildAppMenu() {
         },
         {
           label: "Codecast Website",
-          click: () => shell.openExternal("https://codecast.sh"),
+          click: () => shell.openExternal("https://swarm.littlebird.ai"),
         },
       ],
     },
@@ -3616,8 +3615,8 @@ function buildAppMenu() {
 // This needs no launchd, no Squirrel, no daemon, and reports real download
 // progress to the renderer over the existing `update-status` IPC.
 // ---------------------------------------------------------------------------
-const DESKTOP_FEED = "https://dl.codecast.sh/desktop/latest-mac.yml";
-const DESKTOP_BASE = "https://dl.codecast.sh/desktop";
+const DESKTOP_FEED = "https://dl.swarm.littlebird.ai/desktop/latest-mac.yml";
+const DESKTOP_BASE = "https://dl.swarm.littlebird.ai/desktop";
 // Our Apple Developer Team ID — the swapped bundle MUST be signed by us.
 const EXPECTED_TEAM_ID = "WRG9THCK9Q";
 
@@ -3770,8 +3769,7 @@ function isWritable(p) {
 // writeEffectivePolicyFile) so the merge of profile and team policy lives in
 // one place. "on", "off", or undefined when nothing manages updates.
 function managedAutoUpdate() {
-  const dir =
-    process.env.CODECAST_DIR || path.join(app.getPath("home"), ".codecast");
+  const dir = process.env.SWARM_DIR || path.join(app.getPath("home"), ".swarm");
   try {
     return JSON.parse(
       fs.readFileSync(path.join(dir, "managed-policy.json"), "utf-8"),
@@ -3960,7 +3958,9 @@ shellIpc.handle("show-notification", (_e, payload) =>
 // and macOS will not let that bundle ask for notifications at all.
 const osPermissions = createOsPermissions({
   electron: { systemPreferences, desktopCapturer, shell },
-  bundleId: app.isPackaged ? "sh.codecast.desktop" : "com.github.Electron",
+  bundleId: app.isPackaged
+    ? "ai.littlebird.swarm.desktop"
+    : "com.github.Electron",
   notificationsGrantable: app.isPackaged,
 });
 modernNotify = osPermissions.notify;
@@ -3982,7 +3982,7 @@ shellIpc.handle("request-os-permission", (_e, kind) =>
   osPermissions.request(String(kind)),
 );
 
-// The two grants that belong to the codecast computer helper, not to this app
+// The two grants that belong to the swarm computer helper, not to this app
 // — see computerPermissions.js. They travel through the cast CLI, so nothing
 // here touches an accessibility or a screen API, and the one gesture that may
 // take the screen is the helper's own settings window behind a human's click.
@@ -4041,7 +4041,7 @@ shellIpc.on("compose-submit", (_e, data) => {
     mainWindow.show();
     mainWindow.focus();
     mainWindow.webContents.executeJavaScript(
-      `window.dispatchEvent(new CustomEvent('codecast-navigate', { detail: ${JSON.stringify("/conversation/" + data.conversationId)} }))`,
+      `window.dispatchEvent(new CustomEvent('swarm-navigate', { detail: ${JSON.stringify("/conversation/" + data.conversationId)} }))`,
     );
   } else if (!data?.navigate) {
     if (paletteSummonedOver && !paletteSummonedOver.isDestroyed()) {
@@ -4320,7 +4320,7 @@ app.whenReady().then(() => {
   // (browserPanes.js). It manages its own views, its own session and its own
   // lifecycle — the shell hands it the pieces of Electron it needs and the
   // origin policy above, so only a first-party page can ask for a view.
-  // The CDP port lets `cast browser` drive a pane's view directly; the panes
+  // The CDP port lets `swarm browser` drive a pane's view directly; the panes
   // registry (browserPanes.js, desktop-panes.json) tells it which target is
   // which pane. No port, no registry.
   createBrowserPanes({
@@ -4360,7 +4360,7 @@ app.whenReady().then(() => {
   app.setAboutPanelOptions({
     applicationName: "Codecast",
     copyright: "Codecast",
-    website: "https://codecast.sh",
+    website: "https://swarm.littlebird.ai",
   });
   createWindow();
   createTray();

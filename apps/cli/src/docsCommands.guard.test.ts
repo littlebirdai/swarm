@@ -2,9 +2,9 @@
 //
 // Agents read docs/architecture as instructions: a role's standing text is
 // written there first and copied into the role. union-ops-role.md told the ops
-// role to run `cast app union read` and `cast app union do`, but `cast app`
+// role to run `swarm app union read` and `swarm app union do`, but `swarm app`
 // drives the codecast app itself and the connector lives under
-// `cast connector`, so both calls failed on every wake. Nothing checked the
+// `swarm connector`, so both calls failed on every wake. Nothing checked the
 // words against the CLI, so the doc read as correct.
 //
 // The words are resolved against the shipped CLI's own tree with the rule the
@@ -34,7 +34,7 @@ const DOCS = path.resolve(
  *  quote of a command an agent invented. Keyed by file, then the words as the
  *  scan reports them. Adding to this list needs the same reason. */
 const NOT_INSTRUCTIONS: Record<string, readonly string[]> = {
-  // Quotes the commands the org analyzer invented, and says there is no `cast trigger show`.
+  // Quotes the commands the org analyzer invented, and says there is no `swarm trigger show`.
   "evals-home.md": [
     "ct show",
     "pl show",
@@ -42,14 +42,14 @@ const NOT_INSTRUCTIONS: Record<string, readonly string[]> = {
     "task comments",
     "trigger show",
   ],
-  // `cast escalate` was removed on 2026-09-29; these records keep it as history.
+  // `swarm escalate` was removed on 2026-09-29; these records keep it as history.
   "org-hire.md": ["escalate", "org template ask"],
   "org-roles-run-work.md": ["escalate"],
   "org-staffing.md": ["escalate", "role name"],
   "org-roles-standing.md": ["role wakes"],
   // An open proposal: commands that do not exist yet.
   "agent-comms.md": ["hold", "claim"],
-  // The team vault's CLI is still being built (pl-941); the entry goes when `cast vault` lands.
+  // The team vault's CLI is still being built (pl-941); the entry goes when `swarm vault` lands.
   "vault.md": ["vault"],
 };
 
@@ -59,7 +59,7 @@ const NOT_INSTRUCTIONS: Record<string, readonly string[]> = {
 function castMentions(markdown: string): string[] {
   const out: string[] = [];
   for (const m of markdown.matchAll(
-    /(?:`|^\s*(?:\$ )?)cast ([a-z][\w-]*(?: [a-z][\w-]*)*)/gm,
+    /(?:`|^\s*(?:\$ )?)(?:swarm|cast) ([a-z][\w-]*(?: [a-z][\w-]*)*)/gm,
   )) {
     out.push(m[1].split(" ").slice(0, 3).join(" "));
   }
@@ -76,14 +76,14 @@ function brokenMentions(
   for (const words of castMentions(markdown)) {
     const why = unknownCommandWords(context, words.split(" "));
     if (why && !allowed.some((a) => words === a || words.startsWith(`${a} `)))
-      broken.add(`${file}: \`cast ${words}\`: ${why}`);
+      broken.add(`${file}: \`swarm ${words}\`: ${why}`);
   }
   return [...broken];
 }
 
 const context = liveAgentContext();
 
-describe("cast commands named in docs/architecture", () => {
+describe("swarm commands named in docs/architecture", () => {
   test("the resolver tells a real command from a broken one", () => {
     // Without this, a resolver that stopped seeing the tree would pass every doc.
     expect(
@@ -93,25 +93,25 @@ describe("cast commands named in docs/architecture", () => {
       unknownCommandWords(context, ["connector", "do", "union"]),
     ).toBeNull();
     expect(unknownCommandWords(context, ["app", "union", "read"])).toBe(
-      "'cast app' has no subcommand 'union'",
+      "'swarm app' has no subcommand 'union'",
     );
     expect(unknownCommandWords(context, ["pl", "show"])).toBe(
       "no command 'pl'",
     );
-    // `cast sync <word>` runs the bare command, so the word is an argument.
+    // `swarm sync <word>` runs the bare command, so the word is an argument.
     expect(unknownCommandWords(context, ["sync", "anything"])).toBeNull();
   });
 
   test("the scan finds the mentions it exists to check", () => {
     const doc =
-      "Run `cast app union read <reader>`.\n\n```bash\ncast connector do union jobs.rerun --yes\n$ cast events groups\n```\n";
+      "Run `swarm app union read <reader>`.\n\n```bash\nswarm connector do union jobs.rerun --yes\n$ swarm events groups\n```\n";
     expect(castMentions(doc)).toEqual([
       "app union read",
       "connector do union",
       "events groups",
     ]);
     expect(brokenMentions(context, "x.md", doc)).toEqual([
-      "x.md: `cast app union read`: 'cast app' has no subcommand 'union'",
+      "x.md: `swarm app union read`: 'swarm app' has no subcommand 'union'",
     ]);
   });
 

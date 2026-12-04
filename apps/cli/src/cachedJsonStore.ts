@@ -21,7 +21,7 @@ import { atomicWriteFile } from "./atomicWrite.js";
  *    thousands of mutations into one write.
  *  - Flush re-reads the current on-disk file and applies only the journaled changes
  *    on top — preserving the original per-key "last writer wins" semantics so a
- *    concurrent CLI process (`cast sync`, repair) can't be clobbered wholesale.
+ *    concurrent CLI process (`swarm sync`, repair) can't be clobbered wholesale.
  *  - `keepOnLoad` prunes dead entries (e.g. deleted transcripts) so the file stays
  *    small and cost stays bounded.
  *  - `flushSync()` runs on `process.on("exit")` (which fires on the daemon's
@@ -254,11 +254,11 @@ export class CachedJsonStore<V> {
 }
 
 /**
- * A store whose file lives under a directory that can move — CODECAST_DIR.
+ * A store whose file lives under a directory that can move — SWARM_DIR.
  *
  * Building the store at import time pins it to whatever the directory resolved
- * to then, so a test that redirected CODECAST_DIR afterwards still wrote the
- * human's real file: one run of the CLI suite rewrote ~/.codecast/positions.json
+ * to then, so a test that redirected SWARM_DIR afterwards still wrote the
+ * human's real file: one run of the CLI suite rewrote ~/.swarm/positions.json
  * and could drop a position the live daemon had just written (ct-49597).
  *
  * The returned accessor resolves the path on every call and builds a new store

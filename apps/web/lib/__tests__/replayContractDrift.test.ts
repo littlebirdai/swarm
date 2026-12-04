@@ -15,7 +15,7 @@ import {
   parseCodecastConfig,
   REPLAY_DOM_MODES,
 } from "@swarm/connectors/codecastConfig";
-import codecastJson from "../../codecast.json";
+import codecastJson from "../../swarm.json";
 import {
   INGEST_LIMITS,
   isGroupedLogLevel,
@@ -26,7 +26,7 @@ import {
 // @platform/analytics may not import codecast, so its recorder and sink spell
 // the replay event types, the ingest item types, the batch caps and the
 // grouped log levels themselves. This holds the two
-// spellings to each other: the type lines fail `cast check web`, the
+// spellings to each other: the type lines fail `swarm check web`, the
 // assertions fail the test.
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 const sameEvents: Same<platform.ReplayEvent, shared.ReplayEvent> = true;

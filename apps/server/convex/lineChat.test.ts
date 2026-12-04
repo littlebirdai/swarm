@@ -185,7 +185,7 @@ describe("the frame", () => {
     const brief = lineChatBrief(project(tables), "agentwatch");
     for (const w of LINE_WIDGETS) expect(brief).toContain(`\`${w}\``);
     expect(brief).toContain(lineFenceGuide("pj-aq", "agentwatch"));
-    expect(brief).toContain("cast workflow runs --task");
+    expect(brief).toContain("swarm workflow runs --task");
     expect(brief).toContain("/Users/ashot/src/union");
   });
 });

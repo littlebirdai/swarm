@@ -4,7 +4,7 @@ const readArg = (name, fallback) => {
   return at >= 0 ? args[at + 1] : fallback;
 };
 const port = readArg("--port", "9333");
-const targetMatch = readArg("--target", "codecast.sh");
+const targetMatch = readArg("--target", "swarm.littlebird.ai");
 const tables = readArg("--tables", "").split(",").filter(Boolean);
 const metaKeys = readArg("--meta-keys", "").split(",").filter(Boolean);
 const targets = await fetch(`http://127.0.0.1:${port}/json/list`).then(
@@ -41,7 +41,7 @@ const send = (method, params = {}) =>
   });
 
 const expression = `(${async ({ requestedTables, requestedMetaKeys }) => {
-  const request = indexedDB.open("codecast-store");
+  const request = indexedDB.open("swarm-store");
   const db = await new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);

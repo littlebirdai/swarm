@@ -523,7 +523,7 @@ test("a new pending delivery wakes a child parked by a crash or exhausted retrie
     const afterCrash = f.pilot.pilotFor(f.newRequest)!;
     expect(afterCrash).not.toBe(crashed);
     expect(f.deliveryRequests()[0]?.params?.clientUserMessageId).toBe(
-      "codecast-delivery:delivery-1",
+      "swarm-delivery:delivery-1",
     );
     await f.sendFrame({
       frame: {
@@ -534,7 +534,7 @@ test("a new pending delivery wakes a child parked by a crash or exhausted retrie
           item: {
             type: "userMessage",
             id: "provider-item-1",
-            clientId: "codecast-delivery:delivery-1",
+            clientId: "swarm-delivery:delivery-1",
             content: f.deliveryRequests()[0]?.params?.input,
           },
         },
@@ -615,7 +615,7 @@ test("a new pending delivery wakes a child parked by a crash or exhausted retrie
     );
     expect(f.pilot.pilotFor(f.newRequest)).not.toBe(exhausted);
     expect(f.deliveryRequests()[1]?.params?.clientUserMessageId).toBe(
-      "codecast-delivery:delivery-2",
+      "swarm-delivery:delivery-2",
     );
     await f.sendFrame({
       frame: {
@@ -626,7 +626,7 @@ test("a new pending delivery wakes a child parked by a crash or exhausted retrie
           item: {
             type: "userMessage",
             id: "provider-item-2",
-            clientId: "codecast-delivery:delivery-2",
+            clientId: "swarm-delivery:delivery-2",
             content: f.deliveryRequests()[1]?.params?.input,
           },
         },

@@ -1,4 +1,4 @@
-// `cast org loose` (org-staffing.md S43): the person's sessions nothing places
+// `swarm org loose` (org-staffing.md S43): the person's sessions nothing places
 // yet, as the Head of People's daily look reads them, and `--new`, the quiet
 // gate that look runs behind: exit 0 only when one started since it last ran.
 
@@ -66,7 +66,7 @@ export async function showLoose(
   console.log(looseLines(a, Date.now()).join("\n"));
 }
 
-/** What `cast org loose` prints: the count, each session with the new ones marked, and how a filing is written. */
+/** What `swarm org loose` prints: the count, each session with the new ones marked, and how a filing is written. */
 export function looseLines(a: LooseAnswer, now: number): string[] {
   const fresh = new Set(a.new);
   return [
@@ -76,7 +76,7 @@ export function looseLines(a: LooseAnswer, now: number): string[] {
         `  ${fresh.has(r.short_id) ? fmt.highlight("new") : "   "} ${r.short_id} ${r.title} ${fmt.muted(`· ${r.state} · ${formatRelative(r.last_active_at, now)}${r.project_path ? ` · ${r.project_path}` : ""}`)}`,
     ),
     fmt.muted(
-      `\nFiling one is a proposal change (cast org propose, or cast org revise op-N --add on an open proposal of yours; cast org proposals lists them): ${FILE_SESSION_SHAPE}. One change in a spec reads:`,
+      `\nFiling one is a proposal change (swarm org propose, or swarm org revise op-N --add on an open proposal of yours; swarm org proposals lists them): ${FILE_SESSION_SHAPE}. One change in a spec reads:`,
     ),
     fmt.muted(`  ${FILE_SESSION_EXAMPLE}`),
   ];

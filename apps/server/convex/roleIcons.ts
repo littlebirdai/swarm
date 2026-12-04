@@ -1,5 +1,5 @@
 // Role icons (org-staffing.md S13, @swarm/org/roleIcon): the drawn face
-// that says what a role looks after. Set by hand (`cast role icon --svg`, an
+// that says what a role looks after. Set by hand (`swarm role icon --svg`, an
 // agent drawing to ROLE_ICON_LANGUAGE) or drawn by the generator
 // (lib/roleIconGenerator) when a role is hired, on a Redraw, or by the
 // backfill. Every write goes through performSetRoleIcon's checks: valid
@@ -93,7 +93,7 @@ export async function performSetRoleIcon(
   } else {
     if (typeof input.svg !== "string" || !input.svg.trim())
       throw new Error(
-        'Give the icon as svg with a concept (cast role icon @handle --svg file --concept "coin")',
+        'Give the icon as svg with a concept (swarm role icon @handle --svg file --concept "coin")',
       );
     const parsed = parseRoleIconSvg(input.svg);
     if (parsed.problems.length)
@@ -140,7 +140,7 @@ export async function performSetRoleIcon(
   return icon;
 }
 
-// `cast role icon @handle --svg <file> --concept <c>` and any surface that
+// `swarm role icon @handle --svg <file> --concept <c>` and any surface that
 // sets an icon directly. The same gate as the avatar: whoever may reshape
 // the role, its own agent included.
 export const setIcon = mutation({
@@ -203,7 +203,7 @@ async function iconBriefOf(
   };
 }
 
-// `cast role icon @handle [--brief]`: the role's icon, its preview, and the
+// `swarm role icon @handle [--brief]`: the role's icon, its preview, and the
 // brief an agent draws from by hand.
 export const brief = query({
   args: { api_token: v.optional(v.string()), role_id: v.string() },
@@ -432,7 +432,7 @@ async function runGeneration(
 ): Promise<RunOutcome> {
   if (!process.env.ANTHROPIC_API_KEY)
     throw new Error(
-      "This deployment has no model key, so it can't draw icons; draw one by hand with cast role icon @handle --brief",
+      "This deployment has no model key, so it can't draw icons; draw one by hand with swarm role icon @handle --brief",
     );
   // Everything stored here is deleted at the end unless a save keeps it.
   const scratch: Id<"_storage">[] = [];
@@ -484,7 +484,7 @@ async function runGeneration(
   }
 }
 
-// The Redraw button and `cast role icon @handle --generate [--hint]`.
+// The Redraw button and `swarm role icon @handle --generate [--hint]`.
 export const generate = action({
   args: {
     api_token: v.optional(v.string()),

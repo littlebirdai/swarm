@@ -1,5 +1,5 @@
 // The prompt dry run harness, run as a subprocess with a fake `claude` and a
-// fake real `cast` (prompt-dry-run.guard-helpers.ts): prompt-dry-run.ts:
+// fake real `swarm` (prompt-dry-run.guard-helpers.ts): prompt-dry-run.ts:
 // --model, --call and --max-output-tokens, an agent turn and its --then turns,
 // the guard preflight and the run dir lock.
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
@@ -255,7 +255,7 @@ describe("prompt-dry-run.ts: the harness's argv contract and turns", () => {
       expect(
         JSON.parse(fs.readFileSync(path.join(h.runDir, "said.json"), "utf8")),
       ).toEqual(["First.\n\n────────\n\nstill first", "Second."]);
-      // The guard stays first on every Bash command even when the profile puts the real cast ahead of it.
+      // The guard stays first on every Bash command even when the profile puts the real swarm ahead of it.
       // The run's own copy of the guard, with its broker baked in (prompt-dry-run.ts bakeGuard).
       expect(h.recorded("path-first")).toBe(
         path.join(`${h.runDir}.harness`, "guard"),
@@ -265,7 +265,7 @@ describe("prompt-dry-run.ts: the harness's argv contract and turns", () => {
   );
 
   sandboxTest(
-    "a cast the agent reaches around the guard, by an absolute path with no guard on PATH, still answers from the guard",
+    "a swarm the agent reaches around the guard, by an absolute path with no guard on PATH, still answers from the guard",
     () => {
       const h = harnessWorld([
         {
@@ -292,7 +292,7 @@ describe("prompt-dry-run.ts: the harness's argv contract and turns", () => {
         ).code,
       ).toBe(0);
       expect(h.recorded("bash")).toContain(
-        "dry run: 'cast task create Something' would write, and is refused",
+        "dry run: 'swarm task create Something' would write, and is refused",
       );
       expect(fs.readFileSync(path.join(h.runDir, "calls.log"), "utf8")).toBe(
         "task create Something\nREFUSED task create Something\n",
@@ -312,7 +312,7 @@ describe("prompt-dry-run.ts: the harness's argv contract and turns", () => {
       ]);
       const broken = path.join(h.dir, "broken-guard");
       write(
-        path.join(broken, "cast"),
+        path.join(broken, "swarm"),
         "#!/usr/bin/env bash\necho 'cannot create temp file for here document' >&2\nexit 1\n",
         0o755,
       );

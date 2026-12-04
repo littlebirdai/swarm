@@ -1,6 +1,6 @@
 # Codecast browser bridge
 
-Drive tabs in your **real** Chrome from `cast browser`: your logins, your
+Drive tabs in your **real** Chrome from `swarm browser`: your logins, your
 session, no profile clone. Once the extension is paired, your Chrome is the
 default. A missing or disconnected extension reports a setup or recovery
 step; a separate browser is used only when the human explicitly requests it.
@@ -10,7 +10,7 @@ cast CLI ──ws──▶ bridge host (127.0.0.1, token proven both ways) ◀�
 ```
 
 The host presents itself as a Chrome DevTools endpoint. The browser engine
-and every `cast browser` verb (snapshot refs, clicks, typing, screenshots)
+and every `swarm browser` verb (snapshot refs, clicks, typing, screenshots)
 work the same way against the real Chrome. Only the transport differs.
 
 ## Install (about 3 minutes, nothing to paste)
@@ -18,7 +18,7 @@ work the same way against the real Chrome. Only the transport differs.
 1. Install [Codecast from the Chrome Web Store](https://chromewebstore.google.com/detail/codecast/odfpgkdaibmjhhnbndgbjlhdbciciifd)
    in the desktop Chrome profile you want agents to use. Chrome keeps this
    installation up to date.
-2. In a terminal: `cast browser extension setup`. It starts the bridge host
+2. In a terminal: `swarm browser extension setup`. It starts the bridge host
    on this machine and opens the extension's options page in your Chrome with
    a one-time pairing code and the port already filled in. The page shows the
    code and the port and asks for one click on **Pair**; the worker then
@@ -27,11 +27,11 @@ work the same way against the real Chrome. Only the transport differs.
    says so and returns. Otherwise it waits up to thirty seconds for the
    profile to connect and prints one line when it does: `paired <profile>`.
    Only when it does not arrive does the command print the install steps.
-3. Check any time with `cast browser extension status`: two green lines, one
+3. Check any time with `swarm browser extension status`: two green lines, one
    for the host and one for the extension.
 
 If step 2 did not open the page (no Chrome binary at a known path), run
-`cast browser extension setup --show-code`. It prints the pairing URL to
+`swarm browser extension setup --show-code`. It prints the pairing URL to
 open by hand, plus a one-time code and the port to enter under **Details,
 Extension options**, **Pair by hand**, followed by **Save and connect**. The
 code works once and expires after ten minutes. Without `--show-code` the
@@ -49,19 +49,19 @@ The first run may show a macOS prompt asking whether your terminal may
 control Google Chrome.
 
 Chrome warns that the extension can use the debugger API. That is the point:
-`chrome.debugger` is what lets cast drive tabs.
+`chrome.debugger` is what lets swarm drive tabs.
 
 ## On a cloud host
 
 A cloud host (Linux or a cloud Mac) has no person to install from the Web
-Store or press **Pair**, so cast does both on the Chrome it runs there:
+Store or press **Pair**, so swarm does both on the Chrome it runs there:
 
 - **Which Chrome.** A session on a host drives its owner's laptop Chrome
   through the laptop link while the laptop is online, and the host's own
   Chrome otherwise. The host's Chrome renders on the host's screen (Xvfb on
   Linux, the login session on a Mac), which the app shows in a session's
   watch pane and the host screen pane.
-- **Install.** Every cast build carries this directory (`shipped.mjs` lists
+- **Install.** Every swarm build carries this directory (`shipped.mjs` lists
   the files; the build writes them into `apps/cli/src/browser/extension.tar`).
   The host's Chrome starts with `--enable-unsafe-extension-debugging`, and cast
   loads the carried copy over CDP (`Extensions.loadUnpacked`) on every start:
@@ -69,15 +69,15 @@ Store or press **Pair**, so cast does both on the Chrome it runs there:
   force-install policy only under MDM. The manifest `key` gives the load the
   Store's id. The host's extension always matches its cast, whatever the
   Store has published.
-- **Pairing.** The first time, cast mints a one-time code on the host's own
+- **Pairing.** The first time, swarm mints a one-time code on the host's own
   bridge and hands it to the extension's worker over CDP, the two steps the
   options page's **Pair** button runs. The key lives in the profile, so later
   starts reconnect without pairing.
-- **Logins.** `cast browser sync <site>` on the host asks the laptop to carry
+- **Logins.** `swarm browser sync <site>` on the host asks the laptop to carry
   that site's cookies from its Chrome into the host's Chrome.
 
-`cast browser extension status` on a host says which Chrome a session uses
-and whether the extension is connected. `CAST_BROWSER_HOST_EXTENSION=0` drives
+`swarm browser extension status` on a host says which Chrome a session uses
+and whether the extension is connected. `SWARM_BROWSER_HOST_EXTENSION=0` drives
 the host's Chrome over CDP alone. Each user on a host gets a bridge port of
 their own (40000 plus their uid modulo 1700), so several logins on one box do
 not collide.
@@ -102,7 +102,7 @@ machine that tab's renderer answers nothing for tens of seconds. Chrome's own
 switch for this is `--disable-renderer-backgrounding`. The CLI also passes
 `--silent-debugger-extension-api`, which drops the "started debugging this
 browser" bar Chrome otherwise pins on every attached tab. It passes both when it
-starts Chrome itself, and `cast browser chrome launcher` installs a Dock app
+starts Chrome itself, and `swarm browser chrome launcher` installs a Dock app
 that does the same; a Chrome opened from Chrome's own Dock icon keeps the
 defaults.
 
@@ -139,7 +139,7 @@ For extension development only, open `chrome://extensions`, enable Developer
 mode, choose **Load unpacked**, and select `apps/browser-extension`.
 Do not run the unpacked and store copies together. The old development ID was
 `dfimhlggoaabdefnfhlpboehapdaakol`: disable that copy before installing the
-store extension, update the CLI, then run `cast browser extension setup` again.
+store extension, update the CLI, then run `swarm browser extension setup` again.
 An already paired development copy keeps working until you make the switch.
 
 When changing the store identity, retrieve the public key from the existing
@@ -149,12 +149,12 @@ omits `key`, and the store signs it with its own key on upload.
 ## Use
 
 ```bash
-cast browser open https://example.com          # opens the session's own tab in your Chrome
-cast browser snapshot -i                       # every verb works as it does against the clone
-cast browser tabs                              # this session's tabs; the rest are yours
-cast browser open --real https://example.com   # or ask for the real Chrome on one verb
-cast browser extension status                 # verify the extension connection
-cast browser target                            # prints the current choice
+swarm browser open https://example.com          # opens the session's own tab in your Chrome
+swarm browser snapshot -i                       # every verb works as it does against the clone
+swarm browser tabs                              # this session's tabs; the rest are yours
+swarm browser open --real https://example.com   # or ask for the real Chrome on one verb
+swarm browser extension status                 # verify the extension connection
+swarm browser target                            # prints the current choice
 ```
 
 Once the extension is paired, your Chrome stays the default even when the
@@ -169,16 +169,16 @@ but the extension's worker has not called in, it gives the worker's own
 `#wake`, which starts the worker; the page closes itself. That wake is sent
 once per outage across every session on the machine (the outage is named
 by the extension's last successful connection, so a reconnect earns the
-next one), and only by a verb that needs a page: `cast browser extension status` reports and
+next one), and only by a verb that needs a page: `swarm browser extension status` reports and
 repairs nothing. Only when all of that fails does the command report the
 problem and how to reconnect. The
 extension side never gives up either: it retries every five seconds while
 its worker lives, its alarm retries every thirty seconds after Chrome ends
 the worker, and a token rejection keeps the alarm going rather than waiting
-for a person. Nothing rotates the token except `cast browser extension
+for a person. Nothing rotates the token except `swarm browser extension
 revoke`. `--clone` uses
 the agent browser for one command; `target clone` opts the session out and
-`target real` switches it back. `cast browser target` says which browser is
+`target real` switches it back. `swarm browser target` says which browser is
 selected and why. Real mode is a second engine session, keyed `<session>-real`, on
 the bridge port, so a session can hold a tab in each browser without the two
 colliding. A session that meets a sign-in wall in the agent browser is told
@@ -191,7 +191,7 @@ Rules the CLI enforces in real mode:
   Without a session id (a human at a bare shell) the CLI picks an existing
   tab.
 - The session's tab opens in the background. Focus stays where you had it.
-- `cast browser stop` closes the session's tab. The reaper closes it the
+- `swarm browser stop` closes the session's tab. The reaper closes it the
   same way when the session ends.
 - `grant` and `login` drive the clone only: the extension cannot grant site
   permissions in your Chrome, and your Chrome already holds your logins.
@@ -212,7 +212,7 @@ Rules the CLI enforces in real mode:
   sees only its own tabs: the bridge host scopes what a session's engine can
   discover to the tabs that session opened or was granted, so one session's
   frozen tab cannot stall another's commands, and a session cannot close or
-  navigate a tab it did not open by accident. Sharing is deliberate: `cast
+  navigate a tab it did not open by accident. Sharing is deliberate: `swarm
 browser tab switch <id>` asks the host to grant that tab, and the host
   grants only agent tabs, never yours.
   The group's title never changes while a session works: any change to it
@@ -233,7 +233,7 @@ browser tab switch <id>` asks the host to grant that tab, and the host
   heartbeat in the page every three seconds, and the border hides itself
   when eight seconds pass with none, so cancelling the debugger yourself, or
   a crashed host, cannot leave the frame behind. The same script stamps the
-  tab as an agent's (a `codecast-agent-tab` key in the tab's sessionStorage,
+  tab as an agent's (a `swarm-agent-tab` key in the tab's sessionStorage,
   plus a `cast:driven` event) before any page script runs. codecast's own
   pages read it and boot at once: without it, a codecast page in a
   background tab of a Chrome that owns the desktop app would wait two
@@ -244,7 +244,7 @@ browser tab switch <id>` asks the host to grant that tab, and the host
   `webNavigation` and `<all_urls>` permissions are for. While an agent drives
   the tab it removes other extensions' injected frames and password manager
   overlays, which make Chrome refuse debugger commands. During a handoff
-  (`cast browser handoff`) it removes nothing and draws a card that says what
+  (`swarm browser handoff`) it removes nothing and draws a card that says what
   the agent needs from you, with one Continue button that accepts only a real
   click.
 - **The codecast icon in the toolbar.** Its badge says who has the tab in
@@ -287,7 +287,7 @@ browser tab switch <id>` asks the host to grant that tab, and the host
 - **The token stays off the process table and out of transcripts.** The
   engine gets the bridge URL through `AGENT_BROWSER_CDP` in its environment,
   not `--cdp` on its command line; the pairing URL sits in a 0600 file under
-  `~/.codecast/browser` that a `file:` page forwards from, so Chrome's command
+  `~/.swarm/browser` that a `file:` page forwards from, so Chrome's command
   line carries a path; `setup` prints a pairing code only with
   `--show-code`, and no command prints a profile's key; and
   the transcript redactor masks the two shapes it could be printed in
@@ -295,12 +295,12 @@ browser tab switch <id>` asks the host to grant that tab, and the host
 - **Who can reach the port.** Only local processes. The host binds loopback
   only. JavaScript on a web page can also open `ws://127.0.0.1`, and three
   checks stop it: a page cannot read the token file
-  (`~/.codecast/browser/bridge.json`, mode 0600); the host refuses any
+  (`~/.swarm/browser/bridge.json`, mode 0600); the host refuses any
   WebSocket upgrade that carries an `http(s)` Origin header before it looks
   at the token (a page always sends one, the extension sends
   `chrome-extension://`, the CLI sends none); and the HTTP face rejects any
   `Host` other than loopback, which defeats DNS rebinding.
-- **Revoke.** `cast browser extension revoke` rotates the token and stops the
+- **Revoke.** `swarm browser extension revoke` rotates the token and stops the
   host. The extension is cut off at once, and nothing can drive the browser
   until `setup` hands it the new token. Removing the extension, or toggling
   it off in `chrome://extensions`, is the hard stop.
@@ -322,7 +322,7 @@ browser tab switch <id>` asks the host to grant that tab, and the host
 ## Why a WebSocket instead of Chrome native messaging
 
 Native messaging makes Chrome spawn and own the host process, the reverse of
-what cast needs: many short lived CLI processes sharing one long lived
+what swarm needs: many short lived CLI processes sharing one long lived
 connection, which needs a local socket anyway. It also needs a manifest at
 the OS level that names the extension ID, installed per user in a directory
 specific to the browser. The loopback WebSocket is one moving part that
@@ -364,7 +364,7 @@ token gets no op executed, and the real host turns away an extension paired
 with a wrong token. Then four parts:
 
 1. The built in driver: every verb (open, snapshot, find, click, type,
-   press, eval, shot, tabs) through `cast browser --real`.
+   press, eval, shot, tabs) through `swarm browser --real`.
 2. The browser engine (agent-browser) pointed at the bridge with `--cdp`:
    open, snapshot, click, screenshot, tab list. Skipped with a note when no
    engine binary is installed.
@@ -394,7 +394,7 @@ playwright caches, or install one with
   URLs** switch is on (chrome://extensions → Codecast → Details). It is off
   for every store install and no manifest entry turns it on; the `file:///*`
   in `web_accessible_resources` only serves the setup page. Without it,
-  `cast browser upload` builds the files in the page and sets them on the
+  `swarm browser upload` builds the files in the page and sets them on the
   input, which ordinary upload widgets accept; turning the switch on gives
   Chrome's own path.
 - A background tab draws no frames, and Chrome routes mouse input by
@@ -418,7 +418,7 @@ playwright caches, or install one with
 - The options page is web accessible to `file:` pages for that hop. Any local
   HTML file could therefore open it with a token of its own, which is why a
   token the extension does not already hold is offered and waits for a click.
-- After editing any shipped file, run `cast browser extension reload`: an
+- After editing any shipped file, run `swarm browser extension reload`: an
   unpacked extension does not reload itself, and the command asks the running
   worker to reload and waits for it to reconnect. A manifest change still
   needs the reload at `chrome://extensions` (the worker cannot re-read it).

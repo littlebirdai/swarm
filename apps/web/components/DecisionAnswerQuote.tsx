@@ -26,7 +26,7 @@ import { useIsHostedConversation } from "../hooks/useConversationAgentType";
 import { LANE_COPY } from "./simple/lane";
 
 // The quote above a decision answer: which question this answered, a
-// way back to the `cast decide` call, and (unfolded) the options with the
+// way back to the `swarm decide` call, and (unfolded) the options with the
 // chosen one marked plus the agent's reasoning. A tagged answer carries the
 // id and the question on the wire, so its closed strip renders from the
 // transcript alone and unfolding reads the decision row from the store (the

@@ -2,7 +2,7 @@
  * The managed browser instance: launch, attach, persist, tear down.
  *
  * One Chrome per machine, launched from a cloned profile (see profile.ts) with
- * CDP bound to loopback. Its pid/port live in a state file so every `cast
+ * CDP bound to loopback. Its pid/port live in a state file so every `swarm
  * browser` invocation is a fresh short-lived process that re-attaches to the
  * SAME browser — the agent's Bash calls are independent, so the browser has to
  * be the thing that persists, not the CLI.
@@ -104,7 +104,7 @@ export interface InstanceState {
    * When each session in `tabsBySession` last ran a command.
    *
    * The sessions holding tabs are also the sessions holding the browser open:
-   * `cast browser stop` only tears Chrome down when the caller is the last one
+   * `swarm browser stop` only tears Chrome down when the caller is the last one
    * of them (see `planStop`). That needs a way to tell a session that is
    * merely quiet from one that died with its tab still open, or a single dead
    * agent could pin the browser forever. This stamp is that: a holder that has
@@ -115,7 +115,7 @@ export interface InstanceState {
    * Viewport emulation per tab, so it survives between commands.
    *
    * `Emulation.setDeviceMetricsOverride` belongs to the CDP session that set
-   * it, and each `cast browser` process detaches on exit — so an override
+   * it, and each `swarm browser` process detaches on exit — so an override
    * applied by one command is gone by the next, and the page silently snaps
    * back to the real window. Recording it here and re-applying on every attach
    * makes "the page is 390 wide" a property of the tab rather than of one
@@ -156,7 +156,7 @@ export interface InstanceState {
    */
   loginRaisedAt?: number;
   /**
-   * When `cast computer --restore-window` last raised a window.
+   * When `swarm computer --restore-window` last raised a window.
    *
    * Same role as `loginRaisedAt`: a short-lived CLI process telling the
    * daemon's focus sentinel that this front-switch was asked for. It lives
@@ -337,7 +337,7 @@ export interface LaunchOptions {
   /** Window size for the headed window; also the headless viewport. */
   windowSize?: { width: number; height: number };
   /** Fake camera/mic devices, for machines without real ones. Per-origin
-   *  permission is separate: `cast browser grant camera microphone`. */
+   *  permission is separate: `swarm browser grant camera microphone`. */
   fakeMedia?: boolean;
   /** Let a CDP client load an unpacked extension (Extensions.loadUnpacked):
    *  how a cloud host puts the Codecast extension into its own Chrome
@@ -556,8 +556,8 @@ export async function launchManagedChrome(
         throw new Error(
           `Chrome exited immediately: another Chrome (pid ${holders[0]}) already holds this profile directory, ` +
             `so the new launch handed its command line to that instance and quit. ` +
-            `If it is a managed browser another agent just started, re-check with \`cast browser status\`; ` +
-            `a leftover one can be cleared with \`cast browser stop\`.`,
+            `If it is a managed browser another agent just started, re-check with \`swarm browser status\`; ` +
+            `a leftover one can be cleared with \`swarm browser stop\`.`,
         );
       }
       const said = chromeLogTail(logPath);
@@ -709,7 +709,7 @@ export async function acquireStartLock(
   return acquireFileLock(path.join(browserHome(), "start.lock"), {
     waitMs,
     onWait,
-    describe: "cast browser start",
+    describe: "swarm browser start",
   });
 }
 
@@ -795,7 +795,7 @@ export function pickTarget(
 ): CdpTarget {
   if (!targets.length)
     throw new Error(
-      "the browser has no open tabs — run `cast browser open <url>`",
+      "the browser has no open tabs — run `swarm browser open <url>`",
     );
   if (explicit) {
     const match =
@@ -829,7 +829,7 @@ export function pickTarget(
 
   if (sessionId && free.length === 0) {
     throw new Error(
-      "every open tab belongs to another agent — run `cast browser open --new-tab <url>` to get your own.\n" +
+      "every open tab belongs to another agent — run `swarm browser open --new-tab <url>` to get your own.\n" +
         "  This browser is shared by every agent on the machine; acting on someone else's tab breaks their work.",
     );
   }

@@ -11,15 +11,15 @@ import {
 } from "./syncScope.js";
 
 let dir: string;
-const prevDir = process.env.CODECAST_DIR;
+const prevDir = process.env.SWARM_DIR;
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "launched-"));
-  process.env.CODECAST_DIR = dir;
+  process.env.SWARM_DIR = dir;
   resetLaunchedSessionsMemo();
 });
 afterEach(() => {
-  if (prevDir === undefined) delete process.env.CODECAST_DIR;
-  else process.env.CODECAST_DIR = prevDir;
+  if (prevDir === undefined) delete process.env.SWARM_DIR;
+  else process.env.SWARM_DIR = prevDir;
   resetLaunchedSessionsMemo();
   fs.rmSync(dir, { recursive: true, force: true });
 });

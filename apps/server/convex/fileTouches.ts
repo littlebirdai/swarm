@@ -127,13 +127,13 @@ export const findSimilar = mutation({
         conversations.push(conv);
       }
 
-      // Same liveness fields as a feed or search row, so `cast context` can
+      // Same liveness fields as a feed or search row, so `swarm context` can
       // show whether a file match is live, done, or long gone.
       const classifier = cliSessionClassifier(ctx, Date.now());
       const results = await Promise.all(
         conversations.map(async (c) => ({
           conversation_id: c!._id,
-          // The id `cast read` and search rows use, so a session found both by
+          // The id `swarm read` and search rows use, so a session found both by
           // text and by file is one row.
           short_id: c!.short_id || c!._id.toString().slice(0, 7),
           session_id: c!.session_id,
@@ -186,7 +186,7 @@ export const findSimilar = mutation({
 
       if (!sourceConv) {
         return {
-          error: `No session ${args.session_id} of yours. Find ids with \`cast sessions\` or \`cast search <words>\`.`,
+          error: `No session ${args.session_id} of yours. Find ids with \`swarm sessions\` or \`swarm search <words>\`.`,
         };
       }
 

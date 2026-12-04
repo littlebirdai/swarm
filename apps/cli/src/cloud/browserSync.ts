@@ -1,12 +1,12 @@
 /**
  * Carrying the laptop's browser logins into the cloud host's Chrome.
  *
- * On the host `cast browser sync <site>` is a request, not a carry: the host
+ * On the host `swarm browser sync <site>` is a request, not a carry: the host
  * has no Keychain (credentials.ts `chromeEncryptionKey` is null off macOS),
  * so the verb asks the owner's laptop daemon to run the decrypt-and-inject it
  * already does for the laptop's own browser. The request rides the targeted
  * daemon_commands rail (`cloud_browser_sync`, cloud.requestBrowserSync); the
- * laptop daemon runs `cast cloud browser-sync` in a child, which is this
+ * laptop daemon runs `swarm cloud browser-sync` in a child, which is this
  * module: resolve the host from the registry, open a short-lived SSH port
  * forward to the host Chrome's loopback CDP port, and call the unchanged
  * `provisionLocalLogins` through it.
@@ -111,7 +111,7 @@ export function parseBrowserSyncArgs(
   };
 }
 
-/** The `cast cloud browser-sync` argv the daemon runs for these args. */
+/** The `swarm cloud browser-sync` argv the daemon runs for these args. */
 export function browserSyncArgv(a: BrowserSyncArgs): string[] {
   return [
     "cloud",
@@ -170,7 +170,7 @@ export type ResolvedCarryHost =
 export function noRegistryEntryReason(hostDeviceId: string): string {
   return (
     `this laptop's host registry has no entry for device ${hostDeviceId.slice(0, 8)} — run the sync via the laptop ` +
-    `that provisioned the host (cast browser sync <site> --via <that laptop's device id>)`
+    `that provisioned the host (swarm browser sync <site> --via <that laptop's device id>)`
   );
 }
 
@@ -193,7 +193,7 @@ export async function resolveCarryHost(
   if (cloud.browserSync === false) {
     return {
       ok: false,
-      reason: `cookie carries into host ${cloud.id} are disabled in ~/.codecast/browser/hosts.json (browserSync: false)`,
+      reason: `cookie carries into host ${cloud.id} are disabled in ~/.swarm/browser/hosts.json (browserSync: false)`,
     };
   }
   if (cloud.address) {
@@ -307,7 +307,7 @@ export async function carryLoginsToHost(
   if (a.all && resolved.cloud.browserSyncAll !== true) {
     return {
       ok: false,
-      reason: `name the site: a whole cookie jar carry into host ${resolved.cloud.id} is off unless its entry in ~/.codecast/browser/hosts.json on this laptop sets "browserSyncAll": true`,
+      reason: `name the site: a whole cookie jar carry into host ${resolved.cloud.id} is off unless its entry in ~/.swarm/browser/hosts.json on this laptop sets "browserSyncAll": true`,
     };
   }
 
@@ -477,7 +477,7 @@ export const DATACENTER_IP_NOTE =
 
 /**
  * The sign-in landing note on the cloud host, replacing the laptop one: the
- * laptop's note promises a carry that already happened and a `cast browser
+ * laptop's note promises a carry that already happened and a `swarm browser
  * login` the host does not have. Null when the URL is not a sign-in page.
  */
 export function cloudHostSignInHint(url: string): string | null {
@@ -485,7 +485,7 @@ export function cloudHostSignInHint(url: string): string | null {
   if (!host) return null;
   return (
     `landed on a sign-in page (${host}) — this session runs on the cloud host, whose browser starts signed out: ` +
-    `\`cast browser sync ${host}\` asks your laptop to carry its login here over SSH ` +
+    `\`swarm browser sync ${host}\` asks your laptop to carry its login here over SSH ` +
     `(Google excepted — never carried, and this host has no Google account). ${DATACENTER_IP_NOTE}`
   );
 }
@@ -499,25 +499,25 @@ export function explainSyncFailure(error: string): {
     return {
       message:
         "your laptop never picked the request up within 5 minutes (asleep, or its daemon stopped)",
-      hint: "the laptop must be awake with codecast running; once it is, rerun `cast browser sync <site>`",
+      hint: "the laptop must be awake with codecast running; once it is, rerun `swarm browser sync <site>`",
     };
   }
   if (/Unknown command/.test(error)) {
     return {
-      message: "your laptop's cast is older than this host's",
-      hint: `ask your person, then rerun the sync: ${askToRun("Update codecast on your laptop?", "cast update", RUN_ON_LAPTOP)}`,
+      message: "your laptop's swarm is older than this host's",
+      hint: `ask your person, then rerun the sync: ${askToRun("Update codecast on your laptop?", "swarm update", RUN_ON_LAPTOP)}`,
     };
   }
   if (/no entry for device/.test(error)) {
     return {
       message: error,
-      hint: "cast browser sync <site> --via <device id of the laptop that provisioned this host>",
+      hint: "swarm browser sync <site> --via <device id of the laptop that provisioned this host>",
     };
   }
   if (/Keychain/.test(error)) {
     return {
       message: error,
-      hint: `ask your person: ${askToRun("Carry your <site> login to this cloud host? Click Always Allow when your Mac asks for Keychain access.", "cast browser sync <site>", RUN_ON_LAPTOP)}`,
+      hint: `ask your person: ${askToRun("Carry your <site> login to this cloud host? Click Always Allow when your Mac asks for Keychain access.", "swarm browser sync <site>", RUN_ON_LAPTOP)}`,
     };
   }
   return { message: error };

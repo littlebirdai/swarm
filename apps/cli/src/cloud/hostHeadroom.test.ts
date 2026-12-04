@@ -413,12 +413,12 @@ test("a placement reads each host's state once, whether it asks for the state or
   const saved = {
     HOME: process.env.HOME,
     FAKE_NS: process.env.FAKE_NS,
-    CODECAST_DIR: process.env.CODECAST_DIR,
+    SWARM_DIR: process.env.SWARM_DIR,
   };
   Object.assign(process.env, {
     HOME: fake.home,
     FAKE_NS: fake.state,
-    CODECAST_DIR: root,
+    SWARM_DIR: root,
   });
   try {
     writeHosts([

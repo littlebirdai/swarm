@@ -42,9 +42,9 @@ const ask = (w: ReturnType<typeof newWorld>, argv: string[], stdin = "") => {
 };
 
 describe("capture", () => {
-  test("a single cast call, after cd, cut by tail", () => {
+  test("a single swarm call, after cd, cut by tail", () => {
     expect(
-      callOf('cd ~/src/x && cast task comment ct-1 "done" 2>&1 | tail -2'),
+      callOf('cd ~/src/x && swarm task comment ct-1 "done" 2>&1 | tail -2'),
     ).toEqual({
       argv: ["task", "comment", "ct-1", "done"],
       pipe: { cut: "tail", lines: 2 },
@@ -54,7 +54,7 @@ describe("capture", () => {
   test("a heredoc body is the call stdin; the terminator ends it", () => {
     expect(
       callOf(
-        "cast send jx7abcd - <<'EOF' 2>&1 | tail -1\nline one\nline two\nEOF",
+        "swarm send jx7abcd - <<'EOF' 2>&1 | tail -1\nline one\nline two\nEOF",
       ),
     ).toEqual({
       argv: ["send", "jx7abcd", "-"],
@@ -64,11 +64,11 @@ describe("capture", () => {
   });
 
   test("anything that mixes the answer with another command is no capture", () => {
-    expect(callOf("cast task show ct-1 | grep Status")).toBeNull();
-    expect(callOf("cast send jx7abcd hi; cast send jx7efgh hi")).toBeNull();
-    expect(callOf('cast send jx7abcd "$MSG"')).toBeNull();
+    expect(callOf("swarm task show ct-1 | grep Status")).toBeNull();
+    expect(callOf("swarm send jx7abcd hi; swarm send jx7efgh hi")).toBeNull();
+    expect(callOf('swarm send jx7abcd "$MSG"')).toBeNull();
     expect(
-      callOf("cast state - <<'EOF'\nx\nEOF\ncast send jx7abcd hi"),
+      callOf("swarm state - <<'EOF'\nx\nEOF\nswarm send jx7abcd hi"),
     ).toBeNull();
   });
 
@@ -93,7 +93,7 @@ describe("capture", () => {
             type: "tool_use",
             id: "tu1",
             name: "Bash",
-            input: { command: "cast trigger complete tr-5" },
+            input: { command: "swarm trigger complete tr-5" },
           },
         ],
       },
@@ -112,12 +112,12 @@ describe("capture", () => {
     };
     const jsonl = [use, result].map((e) => JSON.stringify(e)).join("\n");
     const seen = new Set<string>();
-    expect(capturesFrom("a", pairsFromJsonl(jsonl), "cast", seen)).toHaveLength(
-      1,
-    );
-    expect(capturesFrom("b", pairsFromJsonl(jsonl), "cast", seen)).toHaveLength(
-      0,
-    );
+    expect(
+      capturesFrom("a", pairsFromJsonl(jsonl), "swarm", seen),
+    ).toHaveLength(1);
+    expect(
+      capturesFrom("b", pairsFromJsonl(jsonl), "swarm", seen),
+    ).toHaveLength(0);
   });
 
   test("a head or tail cut keeps the lines the agent saw", () => {
@@ -209,7 +209,7 @@ describe("the fake cast", () => {
   test("a direct message is addressed by name and points at the replies", () => {
     const w = newWorld({ self: "jx7self", people: { mara: "Mara Lind" } });
     expect(ask(w, ["chat", "dm", "@mara", "the page is live"]).out).toBe(
-      "to Mara Lind\n✓ sent j1000000000000000000000000000001\n• the workspace's agent was not woken: agent_authored\n  their replies: cast chat read --channel @mara\n",
+      "to Mara Lind\n✓ sent j1000000000000000000000000000001\n• the workspace's agent was not woken: agent_authored\n  their replies: swarm chat read --channel @mara\n",
     );
   });
 
@@ -323,7 +323,7 @@ describe("the fake cast", () => {
       exit: 1,
     });
     expect(ask(w, ["chat", "send", "--channel", "#nope", "hi"])).toEqual({
-      out: "No channel named #nope. See: cast chat channels\n",
+      out: "No channel named #nope. See: swarm chat channels\n",
       exit: 1,
     });
     expect(ask(w, ["chat", "send", "--channel", "#ops", "hi"]).exit).toBe(0);
@@ -427,7 +427,7 @@ describe("fidelity", () => {
     expect(failedWrites(calls)).toEqual(["send jx7zzzz hi"]);
     const line = ranLine(fakedWrites(calls), failedWrites(calls));
     expect(line).toContain("answered each as done");
-    expect(line).toMatch(/failed[^\n]*\ncast send jx7zzzz hi$/);
+    expect(line).toMatch(/failed[^\n]*\nswarm send jx7zzzz hi$/);
   });
 
   test("the held-out split is fixed by the session id alone", () => {

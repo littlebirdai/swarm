@@ -18,7 +18,7 @@ type PageModule = { default: ComponentType<any> };
 // edit. Keyed by page path, so a genuinely new route still gets a fresh lazy.
 const lazyPages: Map<string, LazyExoticComponent<ComponentType<any>>> = ((
   globalThis as any
-).__codecastLazyPages ??= new Map());
+).__swarmLazyPages ??= new Map());
 const lazyLoaders = new Map<string, () => Promise<unknown>>();
 
 export function lazyPage(key: string, loader: () => Promise<PageModule>) {

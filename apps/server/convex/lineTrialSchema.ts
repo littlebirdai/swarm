@@ -59,9 +59,9 @@ export const lineTrialTables = {
         via: v.optional(v.string()),
       }),
     ),
-    /** Set when the card's branch was stale against main and its run was sent back to rebuild there (`cast line trial rebuild`): until the run's next card, it reads Rebuilding. */
+    /** Set when the card's branch was stale against main and its run was sent back to rebuild there (`swarm line trial rebuild`): until the run's next card, it reads Rebuilding. */
     rebuild_at: v.optional(v.number()),
-    /** When `cast line trial recard` last replaced the card's content: a count it carries was taken then, not at created_at. */
+    /** When `swarm line trial recard` last replaced the card's content: a count it carries was taken then, not at created_at. */
     carded_at: v.optional(v.number()),
     /** Set when the card's fix was set aside with findings still on its problem (a Drop at the card, or a re-ask finding the fix reaches none of them): the problem went back to the dispatcher's queue for a run from main, whatever the card's answer says. */
     reopened_at: v.optional(v.number()),

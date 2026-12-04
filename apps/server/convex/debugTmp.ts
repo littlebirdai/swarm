@@ -114,7 +114,7 @@ export const inspectConversation = internalQuery({
   },
 });
 
-// TEMPORARY: a bare `cast sync` (from a mistyped `cast sync ls`) re-uploaded
+// TEMPORARY: a bare `swarm sync` (from a mistyped `swarm sync ls`) re-uploaded
 // old transcripts on 2026-10-07, and addMessage stamped each row's updated_at
 // with the upload time, so weeks-old sessions sorted as minutes old. Resets
 // updated_at to the newest message's own time for rows still carrying an

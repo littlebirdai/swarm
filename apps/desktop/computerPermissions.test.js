@@ -160,7 +160,7 @@ test("the CLI is found where it installs itself, and an override wins", () => {
   const home = "/Users/x";
   assert.equal(
     resolveCli({
-      env: { CODECAST_CLI: "/tmp/cast" },
+      env: { SWARM_CLI: "/tmp/cast" },
       home,
       exists: () => true,
     }),
@@ -170,19 +170,19 @@ test("the CLI is found where it installs itself, and an override wins", () => {
     resolveCli({
       env: {},
       home,
-      exists: (p) => p === "/Users/x/.local/bin/cast",
+      exists: (p) => p === "/Users/x/.local/bin/swarm",
     }),
-    "/Users/x/.local/bin/cast",
+    "/Users/x/.local/bin/swarm",
   );
   assert.equal(
     resolveCli({
       env: {},
       home,
-      exists: (p) => p === "/opt/homebrew/bin/cast",
+      exists: (p) => p === "/opt/homebrew/bin/swarm",
     }),
-    "/opt/homebrew/bin/cast",
+    "/opt/homebrew/bin/swarm",
   );
   // The shell is launched from Finder, whose PATH holds none of these — a bare
   // command is the last resort, and its failure reads as unknown.
-  assert.equal(resolveCli({ env: {}, home, exists: () => false }), "cast");
+  assert.equal(resolveCli({ env: {}, home, exists: () => false }), "swarm");
 });

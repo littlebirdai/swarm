@@ -1,5 +1,5 @@
 // On Windows, codecast runs inside WSL, so an editor running on the Windows
-// side reaches `cast` through wsl.exe. The command sees Linux paths: a Windows
+// side reaches `swarm` through wsl.exe. The command sees Linux paths: a Windows
 // drive path is its /mnt/<drive> twin, and a \\wsl.localhost\<distro>\ (or
 // \\wsl$\<distro>\) path is that distro's own path. The distro in such a path
 // is also the one to run in; any other path runs in the default distro.
@@ -20,7 +20,7 @@ export function toWslPath(winPath: string): { path: string; distro?: string } {
   return { path: winPath };
 }
 
-/** Translate a `cast` argument that is a Windows path, or a path with a `:<line>` suffix. */
+/** Translate a `swarm` argument that is a Windows path, or a path with a `:<line>` suffix. */
 function translateArg(arg: string): string {
   const m = arg.match(/^(.*?)(:\d+)?$/);
   const base = m?.[1] ?? arg;
@@ -30,7 +30,7 @@ function translateArg(arg: string): string {
 }
 
 /**
- * The wsl.exe argument list that runs `cast <args>` in `cwd`. A login shell,
+ * The wsl.exe argument list that runs `swarm <args>` in `cwd`. A login shell,
  * so ~/.local/bin is on PATH even for an install that predates the
  * /usr/local/bin link.
  */
@@ -44,7 +44,7 @@ export function wslCastArgs(args: string[], cwd: string): string[] {
     "sh",
     "-lc",
     'exec cast "$@"',
-    "cast",
+    "swarm",
     ...args.map(translateArg),
   ];
 }

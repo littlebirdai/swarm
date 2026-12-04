@@ -585,7 +585,7 @@ function wrapWorkspaceQuery(
   // The legacy side reads unkeyed rows straight off by_workspace (a missing
   // key and "" are both index values), then keeps this team's or this owner's.
   // Reading them through by_team_id with a filter read every keyed row in the
-  // team as well: 22k rows and 48 MB for one `cast task ls` on a large team.
+  // team as well: 22k rows and 48 MB for one `swarm task ls` on a large team.
   const mine = (q: any) =>
     workspace.type === "team"
       ? q.eq(q.field("team_id"), workspace.teamId)

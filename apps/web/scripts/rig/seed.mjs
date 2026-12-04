@@ -17,7 +17,7 @@ export const SMOKE_PEOPLE = {
   jordan: { email: "jordan@smoke.invalid", name: "Jordan Smoke", port: 9622 },
 };
 export const SMOKE_TEAM = "Smoke Team";
-const SMOKE_PROJECT_HASH = "codecast-smoke";
+const SMOKE_PROJECT_HASH = "swarm-smoke";
 export const SMOKE_SESSION = {
   title: "Fix the flaky login redirect test",
   user: "The login redirect test fails about one run in ten. Find out why and fix it.",
@@ -58,7 +58,7 @@ export async function seedWorld(dep) {
   // client_key makes a repeated create return the team it already made.
   const teamId = await adminClient(dep, ids.riley).mutation(
     "teams:createTeam",
-    { name: SMOKE_TEAM, client_key: "codecast-smoke-team" },
+    { name: SMOKE_TEAM, client_key: "swarm-smoke-team" },
   );
   await admin.mutation("teams:addMemberByOperator", {
     user_id: ids.jordan,
@@ -145,7 +145,7 @@ export async function seedRun(dep, world) {
       agent_type: "claude_code",
       session_id: crypto.randomUUID(),
       project_hash: SMOKE_PROJECT_HASH,
-      project_path: "/tmp/codecast-smoke",
+      project_path: "/tmp/swarm-smoke",
       title: SMOKE_SESSION.title,
       started_at: Date.now(),
     }),

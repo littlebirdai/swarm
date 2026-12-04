@@ -1,4 +1,4 @@
-// `cast climb`: the climb flow's deterministic stations (flows.md FL10,
+// `swarm climb`: the climb flow's deterministic stations (flows.md FL10,
 // templates/climb.cast). Each subcommand reads and writes the climb's state
 // in one directory (the run's `$run_dir/climb`), so a resumed run repeats
 // nothing it paid for. Exit 0 goes on; 3 stops the climb with nothing to
@@ -40,7 +40,7 @@ import {
   summaryText,
 } from "./climb/report.js";
 
-const cwd = () => process.env.CODECAST_CWD || process.cwd();
+const cwd = () => process.env.SWARM_CWD || process.cwd();
 
 /**
  * The run's values a station script hands down ($run_dir, $task_id, ...), taken
@@ -52,7 +52,7 @@ let runValues: Record<string, string> | null = null;
 function scrubRunValues(): Record<string, string> {
   if (runValues) return runValues;
   runValues = {};
-  for (const k of [...LINE_COMMAND_VARS, "CODECAST_RUN_DIR"])
+  for (const k of [...LINE_COMMAND_VARS, "SWARM_RUN_DIR"])
     if (process.env[k] !== undefined) {
       runValues[k] = process.env[k]!;
       delete process.env[k];
@@ -60,7 +60,7 @@ function scrubRunValues(): Record<string, string> {
   return runValues;
 }
 
-/** A held run goes through `cast env run --split held`, the one path that may hand a runner sealed cases. */
+/** A held run goes through `swarm env run --split held`, the one path that may hand a runner sealed cases. */
 function heldRun(
   dir: string,
   key: string,
@@ -68,9 +68,9 @@ function heldRun(
   goal: string,
   task?: string,
 ): RunOut {
-  // CODECAST_CWD names the candidate's tree: a parent's value would score the main checkout instead.
+  // SWARM_CWD names the candidate's tree: a parent's value would score the main checkout instead.
   const r = spawnSync(
-    "cast",
+    "swarm",
     [
       "env",
       "run",
@@ -89,7 +89,7 @@ function heldRun(
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
       maxBuffer: 64 * 1024 * 1024,
-      env: { ...process.env, CODECAST_CWD: dir },
+      env: { ...process.env, SWARM_CWD: dir },
     },
   );
   if (r.status !== 0)
@@ -104,7 +104,7 @@ function heldRun(
     const out = JSON.parse(r.stdout);
     return { ok: true, result: out.result, short_id: out.short_id };
   } catch {
-    return { ok: false, error: "cast env run printed no JSON result" };
+    return { ok: false, error: "swarm env run printed no JSON result" };
   }
 }
 
@@ -128,7 +128,7 @@ export function defaultIo(deps: PublishDeps): ClimbIo {
   );
 }
 
-/** The climb's runs on this machine: dev through runWithCases (an env with no set in codecast runs as before), held through `cast env run`, each filed. */
+/** The climb's runs on this machine: dev through runWithCases (an env with no set in codecast runs as before), held through `swarm env run`, each filed. */
 export function climbIo(
   post: ClimbIo["post"],
   root: string,
@@ -181,9 +181,13 @@ export function climbIo(
     },
     tree: (sha, fn) => withTreeAt(root, sha, fn),
     evalResult: (reps, out) =>
-      spawnSync("cast", ["line", "eval-result", "--reps", reps, "--out", out], {
-        stdio: "inherit",
-      }).status ?? 2,
+      spawnSync(
+        "swarm",
+        ["line", "eval-result", "--reps", reps, "--out", out],
+        {
+          stdio: "inherit",
+        },
+      ).status ?? 2,
     log: (line) => console.log(line),
   };
 }
@@ -224,7 +228,7 @@ async function station(
 
 /**
  * How long a production test needs to read a lift on a goal metric, in words,
- * from the same reading `cast goal show` prints (metricReadings over the
+ * from the same reading `swarm goal show` prints (metricReadings over the
  * goal's live series): its window's level and its 4-week MDE, which carry the
  * pooling, the cohort periods and the observed spread. Promote sizes the
  * experiment with this.
@@ -474,7 +478,7 @@ export function registerClimbCommand(
     climb
       .command("promote-mode")
       .description(
-        'How this repo ships a promoted change, from .codecast/climb.toml at the climb\'s base ([promote] mode = "line" | "experiment"), as one JSON line for the graph to route on',
+        'How this repo ships a promoted change, from .swarm/climb.toml at the climb\'s base ([promote] mode = "line" | "experiment"), as one JSON line for the graph to route on',
       ),
   ).action((o) => {
     const s = readState(o.dir);

@@ -4,7 +4,7 @@
 //
 //   bun apps/cli/scripts/line-present-replay.ts <ct-N> --prompt <file> --out <dir>
 //        [--model claude-opus-5-5] [--refresh] [--read-only] [--max-turns 80] [--account <profile>]
-//        [--repo ~/src/union-mobile] [--graph outreach/line/agentwatch-trial.cast] [--station card_write]
+//        [--repo ~/src/union-mobile] [--graph outreach/line/agentwatch-trial.swarm] [--station card_write]
 //        [--no-claude-md] [--dry]
 //   bun apps/cli/scripts/line-present-replay.ts --list [--json]
 //   bun apps/cli/scripts/line-present-replay.ts --capture <dir>
@@ -18,16 +18,16 @@
 //     --prompt file. The context is the checkpoint's, less everything the
 //     run made at the station and after it, so the replay is a first visit.
 //     `--refresh` replaces two stale facts with today's: the graph's shared
-//     text (its `shared` node's script) and the card draft (`cast card build`
+//     text (its `shared` node's script) and the card draft (`swarm card build`
 //     written into the out dir, never the run's proof dir). Without it the
 //     prompt reads the problem as it was when the run passed, and most runs
 //     passed before their problem was regrouped.
 //  3. Runs that message as an agent through prompt-dry-run.ts, in the
 //     problem's worktree, on a pinned model, with the recording guard
-//     (line-present-replay-bin/cast): reads go to the live workspace, every
+//     (line-present-replay-bin/swarm): reads go to the live workspace, every
 //     write is refused and kept whole under <out>/run/writes.
-//  4. Folds the recorded `cast decide` calls into <out>/decision.json,
-//     context.md and report.html|md, and the `cast state` pin into pin.md and
+//  4. Folds the recorded `swarm decide` calls into <out>/decision.json,
+//     context.md and report.html|md, and the `swarm state` pin into pin.md and
 //     fields.json.
 //  5. Draws <out>/preview.html: the decision as codecast lays it out, in one
 //     standalone file.
@@ -84,7 +84,7 @@ const repo = home(
 );
 const graphFile = path.resolve(
   repo,
-  arg("graph", "outreach/line/agentwatch-trial.cast")!,
+  arg("graph", "outreach/line/agentwatch-trial.swarm")!,
 );
 const graphName = path.basename(graphFile).replace(/\.[^.]+$/, "");
 const station = arg("station", "card_write")!;
@@ -97,7 +97,7 @@ function git(cwd: string, ...args: string[]): string {
 }
 const worktreeOf = (cp: Checkpoint) =>
   cp.context.worktree
-    ? path.join(repo, ".codecast", "worktrees", cp.context.worktree)
+    ? path.join(repo, ".swarm", "worktrees", cp.context.worktree)
     : "";
 
 /** The harness run dir for an out dir: <out>/run, or, when <out> sits under a
@@ -412,7 +412,7 @@ if (has("refresh")) {
     const draftDir = path.join(out, "draft");
     fs.mkdirSync(draftDir, { recursive: true });
     const r = spawnSync(
-      "cast",
+      "swarm",
       [
         "card",
         "build",
@@ -518,7 +518,7 @@ const run = spawnSync(
     path.join(import.meta.dir, "line-present-replay-bin"),
     "--max-turns",
     arg("max-turns", "80")!,
-    // A station's hand carries its person's global instructions, where it learns `cast decide`; the replay carries the same.
+    // A station's hand carries its person's global instructions, where it learns `swarm decide`; the replay carries the same.
     ...(!has("no-claude-md") && fs.existsSync(claudeMd)
       ? ["--claude-md", claudeMd]
       : []),
@@ -526,7 +526,7 @@ const run = spawnSync(
     ...(arg("account") ? ["--account", arg("account")!] : []),
     // The broker runs live reads from the run dir; the workspace they resolve in is the worktree's.
   ],
-  { stdio: "inherit", env: { ...process.env, CODECAST_CWD: worktree } },
+  { stdio: "inherit", env: { ...process.env, SWARM_CWD: worktree } },
 );
 const after = git(worktree, "status", "--porcelain");
 if (after !== before)

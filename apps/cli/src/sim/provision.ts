@@ -1,7 +1,7 @@
 /**
  * Make a cloud Mac able to run iOS simulators: Xcode, an iOS runtime, and axe.
- * Driven from the laptop by `cast hosts setup` when the repo's
- * `.codecast/workspace.toml` (or ~/.codecast/host.toml) declares
+ * Driven from the laptop by `swarm hosts setup` when the repo's
+ * `.swarm/workspace.toml` (or ~/.swarm/host.toml) declares
  * `[host] simulators = ["iOS"]`.
  *
  * Xcode comes from this laptop, streamed over the host's ssh link

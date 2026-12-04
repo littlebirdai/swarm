@@ -4,8 +4,8 @@
 set -euo pipefail
 
 # Try task context first, then plan context
-TASK_CTX=$(cast task context --current 2>/dev/null) || true
-PLAN_CTX=$(cast plan context --current 2>/dev/null) || true
+TASK_CTX=$(swarm task context --current 2>/dev/null) || true
+PLAN_CTX=$(swarm plan context --current 2>/dev/null) || true
 
 if [ -z "$TASK_CTX" ] && [ -z "$PLAN_CTX" ]; then
   exit 0  # No binding, nothing to inject

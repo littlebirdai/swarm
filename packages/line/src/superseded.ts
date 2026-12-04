@@ -143,7 +143,7 @@ export interface GateVersionFacts {
  * written still asks a question its run routes on, and the graph read as
  * current is the one the newest run recorded, on whichever machine it ran, so a
  * presenter edited in one checkout hid every card asked from the others (the
- * whole Line inbox emptied on Oct 22). `cast workflow reask` refreshes a card
+ * whole Line inbox emptied on Oct 22). `swarm workflow reask` refreshes a card
  * on the new presenter. Unknown facts never hide anything.
  */
 export function gateOutdated(f: GateVersionFacts): boolean {

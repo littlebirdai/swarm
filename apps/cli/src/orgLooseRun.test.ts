@@ -3,7 +3,7 @@ import { looseGate } from "./orgLooseRun";
 
 // The daily look's precheck (org-staffing.md S43): it runs the Head of
 // People only when a loose session is new since its last look.
-describe("cast org loose --new", () => {
+describe("swarm org loose --new", () => {
   const answer = (fresh: string[]) => ({
     count: 3,
     rows: [],

@@ -70,7 +70,7 @@ export function buildCodexImportContext(
     `[Codecast import] The full conversation is preserved in the transcript. ` +
       "Only a bounded selection is in model context: the original request, earlier user messages that fit, and recent activity. " +
       "Historical tool activity is quoted as text and is not a pending tool call. Some large entries may be shortened. " +
-      `Read omitted history before relying on past decisions: cast read ${conversationId} <from>:<to>.`,
+      `Read omitted history before relying on past decisions: swarm read ${conversationId} <from>:<to>.`,
   );
   const selected = new Map<number, CodexImportItem>();
   let remaining = CODEX_IMPORT_MAX_BYTES - 1 - size(notice);

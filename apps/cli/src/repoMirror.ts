@@ -957,7 +957,7 @@ async function blameRanges(
   };
 }
 
-/** Each commit's Codecast-Session trailer, read from its full message (blame
+/** Each commit's Swarm-Session trailer, read from its full message (blame
  *  gives only the subject), in one git call. A failure costs only the trailers. */
 async function sessionTrailers(
   run: GitRunner,

@@ -180,7 +180,7 @@ test("release updates a download pointer behind the package version", () => {
       (line) => line.startsWith("sed -i") && line.includes('"$WEB_SERVER"'),
     );
   let text =
-    'const MAC_DMG_URL = "https://dl.codecast.sh/desktop/Codecast-1.1.111-arm64.dmg";\nconst MAC_DMG_VERSION = "1.1.111";\n';
+    'const MAC_DMG_URL = "https://dl.swarm.littlebird.ai/desktop/Codecast-1.1.111-arm64.dmg";\nconst MAC_DMG_VERSION = "1.1.111";\n';
   for (const edit of edits) {
     const command = edit
       .replace("sed -i ''", "sed")

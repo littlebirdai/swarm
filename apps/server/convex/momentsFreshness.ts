@@ -1,4 +1,4 @@
-// How current a source's judge findings are (`cast line moments ls
+// How current a source's judge findings are (`swarm line moments ls
 // --freshness` and `--stale`), counted a page at a time.
 import { v } from "convex/values";
 import { query } from "./functions";
@@ -8,7 +8,7 @@ import { scopeOf, sourceByRef } from "./lib/ingestScope";
 import { publishedOf } from "./moments";
 
 /**
- * One page of a source's judge findings, counted for freshness (`cast line
+ * One page of a source's judge findings, counted for freshness (`swarm line
  * moments ls --freshness` and `--stale` add the pages up): the projects its
  * judges file into hold tens of thousands of findings, more than one read can
  * hold (the listing that counted them all at once ran out of memory, Oct 26).
@@ -62,7 +62,7 @@ export const freshnessPage = query({
  * came from, or another showing the same evidence whose newest run still files
  * it) was read by an extractor that is not its kind's published one. Stale findings make a
  * board that shows what an older extractor or judge believed; `stale_moments`
- * are the moments to read again (`cast line moments retry --again`).
+ * are the moments to read again (`swarm line moments retry --again`).
  */
 async function findingFreshness(
   ctx: any,

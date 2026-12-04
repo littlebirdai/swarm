@@ -1958,7 +1958,7 @@ const APP_SERVER_THREADS_FILE = path.join(
 );
 const PID_FILE_STALE_GRACE_MS = 2_000;
 
-// `Config` (the ~/.codecast/config.json shape) is unified in ./config/types.ts —
+// `Config` (the ~/.swarm/config.json shape) is unified in ./config/types.ts —
 // the faithful union of every field the daemon, the CLI (index.ts), and the claude
 // wrapper read/write into the same file. Imported above.
 
@@ -2313,7 +2313,7 @@ bindHeartbeatHost({
 
 // Home mirror fan-out (cloud/mirror): this laptop's instruction files and
 // agent config to every reachable host. It runs in its own process
-// (`cast cloud mirror-run`, supervised by startMirrorProcess): a build walks,
+// (`swarm cloud mirror-run`, supervised by startMirrorProcess): a build walks,
 // reads and credential-scans every context file, and in-process that froze
 // this loop for 10 to 18 seconds a minute (2026-09-22). The runner keeps the
 // credential loop's cadence: a hash-gated tick every minute, a stamp-verified
@@ -2612,7 +2612,7 @@ export function setActiveConfigForTests(config: Config | null): void {
 }
 const platform = process.platform;
 
-// A workflow run executes in a tmux pane of its own (`cast workflow run-daemon`,
+// A workflow run executes in a tmux pane of its own (`swarm workflow run-daemon`,
 // which resumes a row a runner already took past its start). Both a
 // run_workflow command and the resume sweep start one here. A run a live
 // runner holds is left alone, and so is a pane still starting its runner
@@ -2855,8 +2855,8 @@ export { isSafeStatusSessionId };
 
 // --- HTTP Hook Server ---
 // Provides a push endpoint for agent status events at localhost:{port}/hook/status.
-// The hook script (codecast-status.sh) sends events here via curl for instant delivery.
-// The file-based chokidar watcher on ~/.codecast/agent-status/ remains as a fallback
+// The hook script (swarm-status.sh) sends events here via curl for instant delivery.
+// The file-based chokidar watcher on ~/.swarm/agent-status/ remains as a fallback
 // when the HTTP server is unreachable (e.g. daemon restart, port contention).
 //
 // Permission flow via HTTP: when status=permission_blocked arrives, handleStatusData
@@ -2897,7 +2897,7 @@ const HEALTH_REPORT_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
 // The one write that repoints conversations.session_id at the live session
 // uuid. It historically fired once, fire-and-forget, at link/resume time — and
 // a lost call permanently stranded the conversation on its spawn-time stub id:
-// every session-bound `cast` write from the agent then failed "Conversation
+// every session-bound `swarm` write from the agent then failed "Conversation
 // not found" while message sync (keyed by conversation _id) stayed healthy, so
 // nothing surfaced the break (union-mobile fleet, 2026-08-29). Ride the durable
 // retry queue instead: never rejects, so callers may await it or drop it.
@@ -3106,7 +3106,7 @@ function isAutostartEnabled(): boolean {
       home,
       "Library",
       "LaunchAgents",
-      "sh.codecast.daemon.plist",
+      "ai.littlebird.swarm.daemon.plist",
     );
     return fs.existsSync(plistPath);
   } else if (platform === "linux") {
@@ -3122,7 +3122,7 @@ function isAutostartEnabled(): boolean {
   return false;
 }
 
-// `cast cloud start` children in flight, by conversation. The poll, the
+// `swarm cloud start` children in flight, by conversation. The poll, the
 // heartbeat and the subscription each run their own command batch, so two
 // cloud_spawns for one row (a re-park after the first child's poll TTL
 // lapsed) would otherwise prepare the same host concurrently — both
@@ -3445,7 +3445,7 @@ function republishLineProfileSoon(
         entry.again = false;
         const res = await runCastCommand(
           ["line", "profile", "--publish", "--json"],
-          { env: { CODECAST_CWD: root }, timeoutMs: 120_000 },
+          { env: { SWARM_CWD: root }, timeoutMs: 120_000 },
         );
         outcome =
           res.code === 0
@@ -3924,7 +3924,7 @@ async function switchConversationBackend(
 }
 
 /**
- * Run a `cast <args...>` subcommand in a child process WITHOUT blocking the
+ * Run a `swarm <args...>` subcommand in a child process WITHOUT blocking the
  * daemon's event loop. Critical for long, I/O-heavy subcommands (e.g. a remote
  * move that scp's a multi-GB git bundle): a synchronous execFileSync would
  * freeze the single-threaded event loop, the `startEventLoopMonitor` tick would
@@ -3935,7 +3935,7 @@ async function switchConversationBackend(
 // Team-gated snippets (chat, calls) follow their team feature flag. The
 // heartbeat carries, per gated slug, whether ANY of the user's teams has the
 // feature on; planGatedSnippets (gatedSnippets.ts) decides what changed and
-// this runs each change through the same `cast install` the web toggle and a
+// this runs each change through the same `swarm install` the web toggle and a
 // human use — install on the way up, disable on the way down.
 let gatedReconcileInFlight = false;
 async function reconcileGatedSnippets(
@@ -3971,7 +3971,7 @@ async function reconcileGatedSnippets(
       if (res.code !== 0) {
         // Left unrecorded on purpose: the next beat retries it.
         log(
-          `[SNIPPET] cast ${cliArgs.join(" ")} failed (exit ${res.code}): ${(res.stderr || res.stdout || "").trim().slice(-200)}`,
+          `[SNIPPET] swarm ${cliArgs.join(" ")} failed (exit ${res.code}): ${(res.stderr || res.stdout || "").trim().slice(-200)}`,
         );
         if (prev[slug] === undefined) delete next[slug];
         else next[slug] = prev[slug];
@@ -3987,7 +3987,7 @@ async function reconcileGatedSnippets(
   }
 }
 
-// One detached `cast migrate run` per batch on this machine; a second
+// One detached `swarm migrate run` per batch on this machine; a second
 // migrate_sessions for the same batch (a retry that re-woke us while the
 // first runner is still going) must not start a competing runner — the two
 // would race the same rows. Dead pids drop out on the next check.
@@ -4002,7 +4002,7 @@ export function startMigrationRunner(batchId: string): {
   return startMigrateChild(batchId, ["migrate", "run", batchId]);
 }
 
-/** A detached `cast migrate …` child keyed by its batch or request id, logging to ~/.codecast/migrations/<key>.log. */
+/** A detached `swarm migrate …` child keyed by its batch or request id, logging to ~/.swarm/migrations/<key>.log. */
 function startMigrateChild(
   key: string,
   args: string[],
@@ -4057,7 +4057,7 @@ function startMigrateChild(
   }
 }
 
-/** Run a `cast decide --run` command a person approved, and report it. */
+/** Run a `swarm decide --run` command a person approved, and report it. */
 async function runApprovedCast(
   decisionId: string,
   argv: string[],
@@ -4075,8 +4075,8 @@ async function runApprovedCast(
   await report("running");
   // A person's shell, so the CLI sends no from_session and the act is theirs.
   const env = personEnv();
-  if (cwd) env.CODECAST_CWD = cwd;
-  log(`[RUN] ${decisionId}: cast ${argv.join(" ").slice(0, 200)}`);
+  if (cwd) env.SWARM_CWD = cwd;
+  log(`[RUN] ${decisionId}: swarm ${argv.join(" ").slice(0, 200)}`);
   const res = await runCastCommand(argv, {
     env,
     cwd,
@@ -4131,7 +4131,7 @@ export function runCastCommand(
     let child: ReturnType<typeof spawn>;
     try {
       child = spawn(cmd, [...prefixArgs, ...args], {
-        // The daemon's launchd PATH has no node/bun/homebrew; the cast shim and
+        // The daemon's launchd PATH has no node/bun/homebrew; the swarm shim and
         // anything it execs (a browser driver, claude) need the agent PATH.
         env: {
           ...(opts.inheritEnv === false ? {} : process.env),
@@ -4426,7 +4426,7 @@ function diagnoseConfig(): ConfigDiagnosis {
   if (!fs.existsSync(CONFIG_FILE)) {
     return {
       ok: false,
-      reason: "Waiting for configuration... (run 'cast auth' to set up)",
+      reason: "Waiting for configuration... (run 'swarm auth' to set up)",
     };
   }
   let raw: string;
@@ -4444,7 +4444,7 @@ function diagnoseConfig(): ConfigDiagnosis {
   } catch (err) {
     return {
       ok: false,
-      reason: `[ERROR] ${CONFIG_FILE} is not valid JSON: ${err instanceof Error ? err.message : String(err)} — run 'cast auth' to recreate`,
+      reason: `[ERROR] ${CONFIG_FILE} is not valid JSON: ${err instanceof Error ? err.message : String(err)} — run 'swarm auth' to recreate`,
     };
   }
   if (config.auth_token) {
@@ -4454,7 +4454,7 @@ function diagnoseConfig(): ConfigDiagnosis {
       if (err instanceof TokenDecryptError) {
         return {
           ok: false,
-          reason: `[ERROR] Auth token cannot be decrypted on this machine (${err.message}) — run 'cast auth' to re-encrypt`,
+          reason: `[ERROR] Auth token cannot be decrypted on this machine (${err.message}) — run 'swarm auth' to re-encrypt`,
         };
       }
       throw err;
@@ -4463,14 +4463,14 @@ function diagnoseConfig(): ConfigDiagnosis {
   if (!config.user_id) {
     return {
       ok: false,
-      reason: `[ERROR] ${CONFIG_FILE} is missing user_id — run 'cast auth' to fix`,
+      reason: `[ERROR] ${CONFIG_FILE} is missing user_id — run 'swarm auth' to fix`,
     };
   }
   const convexUrl = config.convex_url || process.env.CONVEX_URL;
   if (!convexUrl) {
     return {
       ok: false,
-      reason: `[ERROR] ${CONFIG_FILE} is missing convex_url and CONVEX_URL is not set — run 'cast auth' to fix`,
+      reason: `[ERROR] ${CONFIG_FILE} is missing convex_url and CONVEX_URL is not set — run 'swarm auth' to fix`,
     };
   }
   return { ok: true, config, convexUrl };
@@ -4677,7 +4677,7 @@ function resetAuthFailureCount(): void {
 
 // Sync-scope rules (test-scratch exclusion, excluded-paths, selected-projects
 // allowlist) live in their own leaf module (./syncScope.js) so the
-// reconciliation loop and `cast doctor` can share the EXACT same rules without
+// reconciliation loop and `swarm doctor` can share the EXACT same rules without
 // importing this giant daemon module. Imported at the top and re-exported here
 // for backward compatibility with tests that import them from "./daemon.js".
 export { TEST_SCRATCH_DIRNAME, isTestArtifactPath, isProjectAllowedToSync };
@@ -4814,7 +4814,7 @@ export function managedWorktreeName(projectPath: string): string | undefined {
   const codex = projectPath.match(/\.codex\/worktrees\/([^/]+)\/[^/]+/);
   if (codex) return codex[1];
   const named = projectPath.match(
-    /(?:\.codecast\/worktrees|\.claude\/worktrees|\.conductor|\.claude-worktrees\/[^/]+)\/([^/]+)/,
+    /(?:\.(?:swarm|codecast)\/worktrees|\.claude\/worktrees|\.conductor|\.claude-worktrees\/[^/]+)\/([^/]+)/,
   );
   return named ? named[1] : undefined;
 }
@@ -4823,7 +4823,7 @@ export function managedWorktreeName(projectPath: string): string | undefined {
 // Warm worktree pools
 // --------------------------------------------------------------------------
 // A worktree create on a real repo costs a checkout plus a full install — 51
-// seconds on codecast — and it happens while a human waits for `cast spawn` to
+// seconds on codecast — and it happens while a human waits for `swarm spawn` to
 // answer. The pool module builds those trees ahead of time; this is what
 // starts it. One maintainer per repo the daemon has actually created a
 // worktree in, remembered across restarts, so the pool follows the machine's
@@ -4845,7 +4845,7 @@ const worktreePoolMaintainers = new Map<string, PoolMaintainerHandle>();
 async function registerWorktreePool(repoRoot: string): Promise<void> {
   if (worktreePoolMaintainers.has(repoRoot)) return;
   try {
-    await fs.promises.access(path.join(repoRoot, ".codecast/workspace.toml"));
+    await fs.promises.access(path.join(repoRoot, ".swarm/workspace.toml"));
   } catch {
     return;
   }
@@ -4883,7 +4883,7 @@ async function stopWorktreePools(): Promise<void> {
  * Create or attach to a worktree.
  *
  * Two paths:
- *   1. NEW: if .codecast/workspace.toml exists, delegate to the workspace
+ *   1. NEW: if .swarm/workspace.toml exists, delegate to the workspace
  *      module (full manifest-driven setup: copy, install, hooks, contract).
  *      Project the resulting Workspace to the legacy WorktreeResult shape.
  *   2. LEGACY: minimal git worktree + .wt-setup-files copy. Preserved
@@ -4900,7 +4900,7 @@ async function createWorktree(
     return await (
       await import("./execution/owned-worktree.js")
     ).withCliWorktreeClaim(repoRoot, name, async (worktreeHolder) => {
-      if (!fs.existsSync(path.join(repoRoot, ".codecast/workspace.toml")))
+      if (!fs.existsSync(path.join(repoRoot, ".swarm/workspace.toml")))
         return createWorktreeLegacy(repoRoot, name, log);
       void registerWorktreePool(repoRoot).catch(() => {});
       const ws = await import("./workspace/index.js");
@@ -5264,7 +5264,7 @@ export {
 // A real AskUserQuestion's full tool_input (every question, header, option label AND
 // description, multiSelect) is handed to us by the PreToolUse/PermissionRequest hook —
 // the one place it exists while the turn is buffered. The hook drops it in a per-session
-// sidecar (codecast-status.sh) because it's too large to ride the status URL. Read it so
+// sidecar (swarm-status.sh) because it's too large to ride the status URL. Read it so
 // the card is full-fidelity instead of a box-art-stripped scrape. Stale files (>5min, or
 // from a prior question) are ignored; the live menu's question is the cross-check.
 function readAskUserQuestionInput(
@@ -7318,7 +7318,7 @@ function resumeStartedSessionDiscovery(): void {
 }
 
 // The resume tmux name is built in resumeCommand.ts (resumeTmuxName /
-// resumeShortId), where `cast restart --tmux` can match what this daemon
+// resumeShortId), where `swarm restart --tmux` can match what this daemon
 // builds. Re-exported here for the callers and tests that already import it
 // from the daemon.
 export { resumeShortId };
@@ -7352,7 +7352,7 @@ function remapConversationSession(
 // A session that came back under a new uuid (a rebuilt transcript, a
 // non-UUID copy, a fresh materialization) is the same conversation: map the
 // new id locally AND repoint conversations.session_id at it. Doing only the
-// local half keeps message sync healthy while every session-bound `cast`
+// local half keeps message sync healthy while every session-bound `swarm`
 // write from the agent fails "Session not found" (Agent Quality lead, Nov 3
 // 2026), so every rebuild site goes through this one call.
 function rebindConversationSession(
@@ -7791,10 +7791,7 @@ async function readableImage(file: string, base: string): Promise<string> {
 }
 
 function isSyncPaused(): boolean {
-  return (
-    process.env.CODE_CHAT_SYNC_PAUSED === "1" ||
-    process.env.CODECAST_PAUSED === "1"
-  );
+  return process.env.SWARM_PAUSED === "1";
 }
 
 const PLAN_MODE_BACKFILL_FILE = path.join(
@@ -7925,7 +7922,7 @@ async function agentProcessVerdict(pid: number): Promise<boolean | null> {
 
 let skipRespawn = false;
 
-const DAEMON_LAUNCHD_LABEL = "sh.codecast.daemon";
+const DAEMON_LAUNCHD_LABEL = "ai.littlebird.swarm.daemon";
 // History import pacing: no age cap, and 250 ms between files (about 4 a
 // second, 14k an hour), sequential.
 const HISTORY_IMPORT_MAX_AGE_MS = Number.POSITIVE_INFINITY;
@@ -7997,7 +7994,7 @@ async function isManagedByLaunchdAsync(): Promise<boolean> {
 
 // Mutual supervision: the launchd watchdog revives the daemon, and the daemon
 // (here) revives the watchdog. As long as either is alive it restores the other,
-// so the pair survives sleep, crashes, `cast stop`, and the upgrade/login races
+// so the pair survives sleep, crashes, `swarm stop`, and the upgrade/login races
 // that can boot one of them out of launchd. Without this the watchdog had no
 // backstop — once it was booted out nothing brought it back, and a daemon that
 // then died stayed dead (the 30-min outage we hit). Throttled so the periodic
@@ -8039,7 +8036,7 @@ function migrateDaemonPlist(): void {
       home,
       "Library",
       "LaunchAgents",
-      "sh.codecast.daemon.plist",
+      "ai.littlebird.swarm.daemon.plist",
     );
     let content: string;
     try {
@@ -8138,7 +8135,7 @@ export async function ensureWatchdogSupervised(force = false): Promise<void> {
     migrateDaemonPlist();
     const uid = process.getuid();
     const domain = `gui/${uid}`;
-    const label = "sh.codecast.watchdog";
+    const label = "ai.littlebird.swarm.watchdog";
     const launchctl = (args: string[]): Promise<boolean> =>
       _execFileAsync("launchctl", args, { timeout: 10_000 }).then(
         () => true,
@@ -8184,7 +8181,7 @@ export async function ensureWatchdogSupervised(force = false): Promise<void> {
     switch (action) {
       case "plist_missing":
         log(
-          `Watchdog plist missing (${plistPath}): run 'cast setup' to restore supervision`,
+          `Watchdog plist missing (${plistPath}): run 'swarm setup' to restore supervision`,
         );
         return;
       case "bootstrap":
@@ -8225,7 +8222,7 @@ export async function ensureWatchdogSupervised(force = false): Promise<void> {
 // marker: the child is NOT the supervised instance, and inheriting the variable is
 // how self-spawned daemons used to believe they were.
 function replacementEnv(): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = { ...process.env, CODECAST_RESTART: "1" };
+  const env: NodeJS.ProcessEnv = { ...process.env, SWARM_RESTART: "1" };
   delete env.XPC_SERVICE_NAME;
   return env;
 }
@@ -8587,7 +8584,7 @@ function acquireLock(): boolean {
 // no live daemon does. A second daemon on its way out used to erase the running
 // one's version and build id, and an absent build id turns the restart veto
 // off, which bounces a daemon nobody needed to bounce. The guard cannot be "do
-// I own the pid file": `cast stop` unlinks the pid file before the daemon gets
+// I own the pid file": `swarm stop` unlinks the pid file before the daemon gets
 // here, so ownership alone would leave the stamps behind after every stop.
 // Both exit paths call this, the graceful one and the hard exit timer.
 function clearDaemonStampsIfUnheld(): void {
@@ -8654,7 +8651,7 @@ async function sweepOrphanDaemons(): Promise<void> {
  * When the default socket file is replaced, the previous server keeps running
  * unreachable, holding every pane and agent of its generation — invisible to
  * `tmux list-sessions`, so the daemon re-resumes the same session ids on the
- * new server and doubles every agent. `cast doctor` has found these for a while
+ * new server and doubles every agent. `swarm doctor` has found these for a while
  * behind --reap-tmux; this is the same detector, run automatically.
  *
  * Every guard lives in staleTmuxServerKillPlan so it can be tested without a
@@ -8786,7 +8783,7 @@ export function shouldTreatClaudeFileAsStale(
   return fileStat.size > syncRecord.lastSyncedPosition;
 }
 
-// Defined in codexWatcher.ts so the `cast status` stuck-sync report (index.ts) can
+// Defined in codexWatcher.ts so the `swarm status` stuck-sync report (index.ts) can
 // share it without importing the whole daemon module. Re-exported here for existing
 // importers of "./daemon.js" (e.g. daemon.stale.test.ts).
 export { isAppServerManagedCodexSessionHead };
@@ -9052,17 +9049,17 @@ async function main(): Promise<void> {
 
   // Config error 1: no HOME. CONFIG_DIR is built from it, so an unset HOME sends
   // the pid file, the config and the state file to a relative
-  // "undefined/.codecast" that nothing else reads. Every launcher we ship sets
+  // "undefined/.swarm" that nothing else reads. Every launcher we ship sets
   // HOME (launchd's gui domain, the systemd unit in provisionLinux.ts, any login
   // shell), so an unset one is a broken unit — and a restart cannot set it.
   if (!process.env.HOME) {
     exitDoNotRestart(
-      "HOME is not set, so the daemon cannot locate ~/.codecast — set HOME in the launchd or systemd job that starts it",
+      "HOME is not set, so the daemon cannot locate ~/.swarm — set HOME in the launchd or systemd job that starts it",
     );
   }
 
-  // Config error 2: ~/.codecast cannot be created or written (a read-only home,
-  // an ownership mismatch after a restore, a CODECAST_DIR pointing at a file).
+  // Config error 2: ~/.swarm cannot be created or written (a read-only home,
+  // an ownership mismatch after a restore, a SWARM_DIR pointing at a file).
   // Without it the daemon can neither read its config nor write its pid, and
   // every restart meets the same filesystem — today that is a launchd and
   // watchdog hot loop with the reason buried in launchd.err.log.
@@ -9102,9 +9099,9 @@ async function main(): Promise<void> {
 
   // Refresh the session-start hooks on boot when stable mode is enabled: the
   // scripts and the opencode plugin ship with the CLI (they delegate to
-  // `codecast stable-context`), so installed copies from an older CLI must be
-  // rewritten without waiting for the user to re-run `cast stable`. Also
-  // covers a client installed after `cast stable` ran. Idempotent.
+  // `swarm stable-context`), so installed copies from an older CLI must be
+  // rewritten without waiting for the user to re-run `swarm stable`. Also
+  // covers a client installed after `swarm stable` ran. Idempotent.
   try {
     if (readConfig()?.stable_mode) {
       const { installAllStableHooks } = await import("./stableContext.js");
@@ -9215,7 +9212,7 @@ async function main(): Promise<void> {
   }
 
   // A version change since the last boot means a self-update restarted us —
-  // the interactive `cast update` paths (which refresh snippets) never ran, so
+  // the interactive `swarm update` paths (which refresh snippets) never ran, so
   // shell out to `snippets-refresh` to bring every enabled snippet's text to
   // this binary's versions. Detected BEFORE the version file is overwritten.
   let bootedNewVersion = false;
@@ -9273,7 +9270,7 @@ async function main(): Promise<void> {
   }
   clearCrashCount();
 
-  const isRestart = process.env.CODECAST_RESTART === "1";
+  const isRestart = process.env.SWARM_RESTART === "1";
   const startMsg = `v${daemonVersion} PID=${process.pid}${isRestart ? " (restart after update)" : ""}${crashRecoveryInfo}`;
   logLifecycle("daemon_start", startMsg);
   sendLogImmediate("info", `[LIFECYCLE] daemon_start: ${startMsg}`, {
@@ -9283,7 +9280,7 @@ async function main(): Promise<void> {
 
   try {
     if (getMachineKey().rotated) {
-      const msg = `machine key rotated: ~/.codecast/.machine_key was cloned from different hardware (Migration Assistant / disk clone) — this machine now has device_id ${deviceId()}`;
+      const msg = `machine key rotated: ~/.swarm/.machine_key was cloned from different hardware (Migration Assistant / disk clone) — this machine now has device_id ${deviceId()}`;
       logLifecycle("machine_key_rotated", msg);
       sendLogImmediate("info", `[LIFECYCLE] machine_key_rotated: ${msg}`, {
         error_code: "machine_key_rotated",
@@ -9292,9 +9289,7 @@ async function main(): Promise<void> {
   } catch {}
 
   if (isSyncPaused()) {
-    log(
-      "⚠️  Sync is PAUSED via environment variable (CODE_CHAT_SYNC_PAUSED or CODECAST_PAUSED)",
-    );
+    log("⚠️  Sync is PAUSED via environment variable (SWARM_PAUSED)");
   }
 
   saveDaemonState({
@@ -9590,7 +9585,7 @@ async function main(): Promise<void> {
 
   // Open the Convex WebSocket now, before the tmux warm restart. That scan
   // awaits every managed pane (133s for 135 sessions on 2026-09-15) and used
-  // to be the first moment ConvexClient was constructed, so `cast status`
+  // to be the first moment ConvexClient was constructed, so `swarm status`
   // read connected:false for the whole blackout even while HTTP heartbeats
   // succeeded. Tracking here lets the socket come up in parallel with the
   // scan; the live query subscriptions still attach later, once their
@@ -9767,7 +9762,7 @@ async function main(): Promise<void> {
 
   // Fan the provider-key store out to remotes on the same cadence (pl-207): once at
   // start (backfill a new remote), and a hash-gated fast tick that propagates a
-  // `cast keys` change within ~a minute. A watch on the store file (below) makes the
+  // `swarm keys` change within ~a minute. A watch on the store file (below) makes the
   // common case near-instant; this tick is the backfill/safety net.
   setTimeout(() => {
     pushProviderKeysToRemoteHosts("daemon start").catch(() => {});
@@ -9933,7 +9928,7 @@ async function main(): Promise<void> {
       }
     }
   }
-  // Near-instant sync: when the local store file changes (a `cast keys set/rm`, or a
+  // Near-instant sync: when the local store file changes (a `swarm keys set/rm`, or a
   // web edit the daemon applied), push immediately. fs.watch can double-fire, so the
   // in-flight lock + hash gate keep it to one real push.
   try {
@@ -10056,7 +10051,7 @@ async function main(): Promise<void> {
         ) {
           notifiedPlanWorkflows.add(plan.short_id);
           log(
-            `[AUTO-DISPATCH] Plan ${plan.short_id} has workflow ready — start from web UI or: cast workflow run --plan ${plan.short_id}`,
+            `[AUTO-DISPATCH] Plan ${plan.short_id} has workflow ready — start from web UI or: swarm workflow run --plan ${plan.short_id}`,
           );
         }
       }
@@ -10447,7 +10442,7 @@ async function main(): Promise<void> {
     saveDaemonState({
       lastSyncTime: Date.now(),
       pendingQueueSize: health.pending,
-      // Honest backlog summary for `cast status` so "synced" stops lying while
+      // Honest backlog summary for `swarm status` so "synced" stops lying while
       // messages sit in the retry queue. One cheap pass over the queued ops.
       pendingSyncMessages: health.messages,
       pendingSyncConversations: health.conversations,
@@ -11250,7 +11245,7 @@ async function main(): Promise<void> {
   // and a canUseTool prompt opens the same web card and waits in the same
   // waiter the PermissionRequest hook does, whose decision is the shape
   // canUseTool returns. The status hook stands down in these sessions
-  // (CODECAST_SDK_SESSION), so nothing is reported twice.
+  // (SWARM_SDK_SESSION), so nothing is reported twice.
   claudeSdkBackend = new ClaudeSdkBackend({
     log: (line) => log(line),
     castArgv: () => {
@@ -11771,7 +11766,7 @@ async function main(): Promise<void> {
   // minutes after the first has a freshly-restarted watcher and a just-swept
   // backlog, so re-running the full recovery only adds load at the worst time.
   pushUnsyncedFilesHandler = syncUnsyncedFiles;
-  // `cast sync` asks for this sweep with SIGUSR2, so a manual sync runs the
+  // `swarm sync` asks for this sweep with SIGUSR2, so a manual sync runs the
   // daemon's own ingest (subagent parenting, redaction, the shared cache)
   // instead of a second uploader racing it.
   process.on("SIGUSR2", () => {
@@ -11963,7 +11958,7 @@ async function main(): Promise<void> {
   cursorWatcher.on("denied", () => {
     saveDaemonState({ cursorAccess: "denied" });
     log(
-      "Cursor sync stopped: macOS denied access to Cursor's data — run `cast doctor` for fix steps",
+      "Cursor sync stopped: macOS denied access to Cursor's data — run `swarm doctor` for fix steps",
     );
   });
 
@@ -11979,7 +11974,7 @@ async function main(): Promise<void> {
       if (probe === "denied") {
         saveDaemonState({ cursorAccess: "denied" });
         log(
-          "Cursor sync unavailable: macOS denied access to Cursor's data — run `cast doctor` for fix steps",
+          "Cursor sync unavailable: macOS denied access to Cursor's data — run `swarm doctor` for fix steps",
         );
       } else {
         if (process.platform === "darwin" && probe === "ok") {
@@ -11993,7 +11988,7 @@ async function main(): Promise<void> {
     fs.existsSync(defaultCursorPath())
   ) {
     log(
-      "Cursor detected but not synced — run `cast cursor on` to enable (macOS will ask to allow access once)",
+      "Cursor detected but not synced — run `swarm cursor on` to enable (macOS will ask to allow access once)",
     );
   }
 

@@ -102,9 +102,9 @@ test("the limit: declared in climb.toml at the base, else twice the longest gate
     s: 2 * 60 * 60,
     from: "recent",
   });
-  fs.mkdirSync(path.join(repo, ".codecast"));
+  fs.mkdirSync(path.join(repo, ".swarm"));
   fs.writeFileSync(
-    path.join(repo, ".codecast/climb.toml"),
+    path.join(repo, ".swarm/climb.toml"),
     "[guard]\ntimeout_s = 5400\n",
   );
   g("add", "-A");

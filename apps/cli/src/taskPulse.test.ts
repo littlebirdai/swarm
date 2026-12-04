@@ -22,13 +22,13 @@ import { runTaskSpawnForStart } from "./task-claim-commands.js";
 
 function withConfigDir(fn: () => void) {
   const dir = mkdtempSync(join(tmpdir(), "task-pulse-"));
-  const prev = process.env.CODECAST_DIR;
-  process.env.CODECAST_DIR = dir;
+  const prev = process.env.SWARM_DIR;
+  process.env.SWARM_DIR = dir;
   try {
     fn();
   } finally {
-    if (prev === undefined) delete process.env.CODECAST_DIR;
-    else process.env.CODECAST_DIR = prev;
+    if (prev === undefined) delete process.env.SWARM_DIR;
+    else process.env.SWARM_DIR = prev;
     rmSync(dir, { recursive: true, force: true });
   }
 }
@@ -82,8 +82,8 @@ describe("task claim tokens in taskPulse", () => {
     let lease: number | undefined;
     await (async () => {
       const dir = mkdtempSync(join(tmpdir(), "task-pulse-claim-"));
-      const prev = process.env.CODECAST_DIR;
-      process.env.CODECAST_DIR = dir;
+      const prev = process.env.SWARM_DIR;
+      process.env.SWARM_DIR = dir;
       try {
         await recordTaskStart("s1", "ct-1", "pl-1", async () => {}, {
           claim_token: 7,
@@ -236,8 +236,8 @@ describe("task claim tokens in taskPulse", () => {
         expect(calls[0]?.payload.claim_token).toBeUndefined();
         expect(routeOpts.claimToken).toBe(10);
       } finally {
-        if (prev === undefined) delete process.env.CODECAST_DIR;
-        else process.env.CODECAST_DIR = prev;
+        if (prev === undefined) delete process.env.SWARM_DIR;
+        else process.env.SWARM_DIR = prev;
         rmSync(dir, { recursive: true, force: true });
       }
     })();

@@ -7,11 +7,11 @@
  * app has its own lane and an unanswered app fails fast.
  *
  * Needs a helper with Accessibility. By default that is the installed one;
- * `CODECAST_COMPUTER_TEST_HELPER=<exe>` runs a build in place instead, which
+ * `SWARM_COMPUTER_TEST_HELPER=<exe>` runs a build in place instead, which
  * borrows the grants of the terminal that launched the test. It self-skips off
  * macOS, without a helper, and without the grant.
  *
- *   CODECAST_COMPUTER_TEST_HELPER=native/computer-use-macos/.build/release/codecast-computer \
+ *   SWARM_COMPUTER_TEST_HELPER=native/computer-use-macos/.build/release/swarm-computer \
  *     bun test ./src/computer/concurrency.e2e.test.ts --isolate --path-ignore-patterns=''
  */
 
@@ -27,7 +27,7 @@ import {
 import { pollUntil } from "../test-helpers/pollUntil.js";
 import type { ComputerClient } from "./client.js";
 
-const inPlace = process.env.CODECAST_COMPUTER_TEST_HELPER;
+const inPlace = process.env.SWARM_COMPUTER_TEST_HELPER;
 
 let client: ComputerClient;
 let cleanupClient: (() => void) | undefined;

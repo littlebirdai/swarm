@@ -35,8 +35,8 @@ const sessions = Array.from(
 );
 beforeAll(() => {
   home = mkdtempSync(join(tmpdir(), "fakes-grow-"));
-  before = process.env.CODECAST_EVALS_HOME;
-  process.env.CODECAST_EVALS_HOME = home;
+  before = process.env.SWARM_EVALS_HOME;
+  process.env.SWARM_EVALS_HOME = home;
   const at = new Date().toISOString();
   for (const s of sessions)
     writeCaptures(capturesDir(home), s, [
@@ -51,8 +51,8 @@ beforeAll(() => {
     ]);
 });
 afterAll(() => {
-  if (before === undefined) delete process.env.CODECAST_EVALS_HOME;
-  else process.env.CODECAST_EVALS_HOME = before;
+  if (before === undefined) delete process.env.SWARM_EVALS_HOME;
+  else process.env.SWARM_EVALS_HOME = before;
   rmSync(home, { recursive: true, force: true });
 });
 

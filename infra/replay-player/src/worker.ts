@@ -1,4 +1,4 @@
-// replay.codecast.sh: the replay player and the frame renderer
+// replay.swarm.littlebird.ai: the replay player and the frame renderer
 // (docs/architecture/external-data.md X5, "Playing a replay";
 // packages/replay/src/replayPlayer.ts).
 //
@@ -7,7 +7,7 @@
 //   POST /frame { cap, times_ms }                          frames as PNG, rendered in Cloudflare's browser
 //
 // Its own origin on purpose: the player draws a customer's DOM, and that
-// markup must never share an origin with codecast.sh (nor with a.codecast.sh,
+// markup must never share an origin with swarm.littlebird.ai (nor with a.swarm.littlebird.ai,
 // where anyone's published HTML runs). The page holds no session. It trades
 // the capability in its path for signed chunk URLs at Convex, which checks
 // the capability and the person it was minted for; this worker never
@@ -55,9 +55,9 @@ export interface Env {
   BROWSER: BrowserWorker;
   /** Static assets (player.js, player.css). */
   ASSETS?: Fetcher;
-  /** Where the page reads its manifest. Defaults to convex.codecast.sh. */
+  /** Where the page reads its manifest. Defaults to convex.swarm.littlebird.ai. */
   CONVEX_ORIGIN?: string;
-  /** This worker's own public origin, which the renderer loads the page from. Defaults to replay.codecast.sh. */
+  /** This worker's own public origin, which the renderer loads the page from. Defaults to replay.swarm.littlebird.ai. */
   PLAYER_ORIGIN?: string;
   /**
    * The replays bucket, path style: `https://<account>.r2.cloudflarestorage.com/<bucket>/`,
@@ -310,10 +310,10 @@ async function renderFrames(
       { waitUntil: "load", timeout: 30_000 },
     );
     await page.waitForFunction(
-      "window.__codecastReplay && window.__codecastReplay.state !== 'loading'",
+      "window.__swarmReplay && window.__swarmReplay.state !== 'loading'",
       { timeout: 60_000 },
     );
-    const first = (await page.evaluate("window.__codecastReplay")) as PageState;
+    const first = (await page.evaluate("window.__swarmReplay")) as PageState;
     if (first.state === "error") throw new FrameError(first.message, 422);
     const frames: ReplayFrame[] = [];
     for (let i = 0; i < req.times_ms.length; i++) {
@@ -323,7 +323,7 @@ async function renderFrames(
           i === 0
             ? first
             : await page.evaluate(
-                `window.__codecastReplaySeek(${JSON.stringify(t)})`,
+                `window.__swarmReplaySeek(${JSON.stringify(t)})`,
               )
         ) as PageState;
         if (s.state !== "ready")

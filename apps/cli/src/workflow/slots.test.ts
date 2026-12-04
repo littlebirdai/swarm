@@ -25,11 +25,11 @@ const SPINE = `digraph spine {
   review -> exit
 }`;
 
-const REPO = { "/r/.codecast/flows/spine.cast": SPINE };
+const REPO = { "/r/.swarm/flows/spine.swarm": SPINE };
 
 describe("a backbone with a slot", () => {
   test("parses, names its empty slot, and does not run", () => {
-    const g = parseWorkflowFile("/r/.codecast/flows/spine.cast", {
+    const g = parseWorkflowFile("/r/.swarm/flows/spine.swarm", {
       read: files(REPO),
     });
     expect(validateWorkflow(g)).toEqual([]);
@@ -51,10 +51,10 @@ describe("a backbone with a slot", () => {
   });
 
   test("a variant extends it by name and fills the slot with steps it writes", () => {
-    const g = parseWorkflowFile("/r/session/fix.cast", {
+    const g = parseWorkflowFile("/r/session/fix.swarm", {
       read: files({
         ...REPO,
-        "/r/session/fix.cast": `digraph fix {
+        "/r/session/fix.swarm": `digraph fix {
           graph [extends="spine", label="Spine, flaky test"]
           subgraph implement {
             reproduce [prompt="Reproduce the flake 20 times."]
@@ -103,10 +103,10 @@ describe("a backbone with a slot", () => {
   });
 
   test("a fill that writes its own start and exit is read as written", () => {
-    const g = parseWorkflowFile("/r/v.cast", {
+    const g = parseWorkflowFile("/r/v.swarm", {
       read: files({
         ...REPO,
-        "/r/v.cast": `digraph v { graph [extends=".codecast/flows/spine.cast"] subgraph implement { s [shape=Mdiamond] e [shape=Msquare] a [prompt="x"] s -> a -> e } }`,
+        "/r/v.swarm": `digraph v { graph [extends=".swarm/flows/spine.swarm"] subgraph implement { s [shape=Mdiamond] e [shape=Msquare] a [prompt="x"] s -> a -> e } }`,
       }),
     });
     expect(emptySlots(g)).toEqual([]);
@@ -123,10 +123,10 @@ describe("a backbone with a slot", () => {
 
   test("it refuses a fill of a station that is not a slot, a slot that is not there, and a fill with two first steps", () => {
     const run = (body: string) => () =>
-      parseWorkflowFile("/r/v.cast", {
+      parseWorkflowFile("/r/v.swarm", {
         read: files({
           ...REPO,
-          "/r/v.cast": `digraph v { graph [extends="spine"] ${body} }`,
+          "/r/v.swarm": `digraph v { graph [extends="spine"] ${body} }`,
         }),
       });
     expect(run(`subgraph review { a [prompt="x"] }`)).toThrow(
@@ -143,8 +143,8 @@ describe("a backbone with a slot", () => {
 
   test("extends by a name the pool lacks says so", () => {
     expect(() =>
-      parseWorkflowFile("/r/v.cast", {
-        read: files({ "/r/v.cast": `digraph v { graph [extends="nope"] }` }),
+      parseWorkflowFile("/r/v.swarm", {
+        read: files({ "/r/v.swarm": `digraph v { graph [extends="nope"] }` }),
       }),
     ).toThrow(/no flow of that name in the pool/);
   });
@@ -165,10 +165,10 @@ describe("a backbone with a slot", () => {
 
 describe("a station placed after a filled slot", () => {
   test("follows the slot's steps on the passing path, and the slot's failure end stays the slot's", () => {
-    const g = parseWorkflowFile("/r/session/fix.cast", {
+    const g = parseWorkflowFile("/r/session/fix.swarm", {
       read: files({
         ...REPO,
-        "/r/session/fix.cast": `digraph fix {
+        "/r/session/fix.swarm": `digraph fix {
           graph [extends="spine"]
           lint [after="implement", label="Lint", shape=parallelogram, script="bun lint"]
           subgraph implement { patch [prompt="Patch it."] }

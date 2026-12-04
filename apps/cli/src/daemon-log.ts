@@ -12,7 +12,7 @@ const CONFIG_DIR = defaultConfigDir();
 // "Injected via tmux" / "[TEST]" lines misled the 2026-08-15 stall hunt).
 export const LOG_FILE =
   process.env.NODE_ENV === "test"
-    ? path.join(process.env.TMPDIR || "/tmp", "codecast-test-daemon.log")
+    ? path.join(process.env.TMPDIR || "/tmp", "swarm-test-daemon.log")
     : path.join(CONFIG_DIR, "daemon.log");
 
 const MAX_LOG_QUEUE_SIZE = 500;
@@ -67,7 +67,7 @@ export let lastLogLine = "";
 // Debug-level lines (per-session resource dumps, per-pane "no prompt found"
 // probes) are the bulk of daemon.log by bytes — ~70% on 2026-08-15 — and only
 // useful when chasing one specific session. They are dropped unless enabled.
-const DEBUG_LOG_ENABLED = process.env.CODECAST_DAEMON_DEBUG === "1";
+const DEBUG_LOG_ENABLED = process.env.SWARM_DAEMON_DEBUG === "1";
 
 // info/debug lines are buffered and flushed on a short timer; warn/error still
 // write synchronously. At ~4k lines/hour, one appendFileSync per line was a

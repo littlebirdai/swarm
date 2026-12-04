@@ -25,7 +25,7 @@ const modules = {
 const ORIGIN = (h: string) => ({
   device_id: "dev-ana",
   root: "/Users/ana/src/union",
-  file: "outreach/line/agentwatch.cast",
+  file: "outreach/line/agentwatch.swarm",
   files: [
     { node: "investigate", prompt: "outreach/line/agentwatch/investigate.md" },
   ],
@@ -195,7 +195,7 @@ describe("a pushed graph's origin and versions", () => {
     await push("tok-ana", "i2");
     await push("tok-ana", "i2", false);
     const row: any = await t.run((ctx) => ctx.db.get(id));
-    expect(row.origin.file).toBe("outreach/line/agentwatch.cast");
+    expect(row.origin.file).toBe("outreach/line/agentwatch.swarm");
     expect(row.origin.graph_hash).toBe("g-i2");
     const versions = await t.run((ctx) =>
       ctx.db.query("workflow_versions").collect(),
@@ -245,7 +245,7 @@ describe("saving a step", () => {
     });
     expect(JSON.parse(cmd.args)).toEqual({
       root: "/Users/ana/src/union",
-      file: "outreach/line/agentwatch.cast",
+      file: "outreach/line/agentwatch.swarm",
       node: "investigate",
       field: "prompt",
       text: "New text.",
@@ -307,7 +307,7 @@ describe("saving a step", () => {
         },
       });
     // Bo's "agentwatch" is another repo's graph that happens to share the name: Save would write that repo's file.
-    await boPush("bots/agentwatch.cast");
+    await boPush("bots/agentwatch.swarm");
     await expect(
       s.dispatch(String(s.bo), "editLineGraph", [
         "req-4",
@@ -321,7 +321,7 @@ describe("saving a step", () => {
         .query(api.lineActions.editability, { workflow_id: id }),
     ).toMatchObject({ editable: false });
     // The same .cast, pushed from Bo's own checkout of the repo: his machine edits it.
-    await boPush("outreach/line/agentwatch.cast");
+    await boPush("outreach/line/agentwatch.swarm");
     await s.dispatch(String(s.bo), "editLineGraph", [
       "req-5",
       String(id),
@@ -345,7 +345,7 @@ describe("saving a step", () => {
         String(id),
         { node: "investigate", text: "x" },
       ]),
-    ).rejects.toThrow(/cast workflow push/);
+    ).rejects.toThrow(/swarm workflow push/);
   });
 });
 

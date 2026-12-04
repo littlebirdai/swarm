@@ -19,7 +19,7 @@ const watchQuery = spyOn(client, "watchQuery").mockImplementation((() => ({
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
-  url: "https://codecast.sh/inbox",
+  url: "https://swarm.littlebird.ai/inbox",
 });
 // jsdom has no Element.moveBefore; a move that keeps the node is all the pool needs from it.
 (dom.window.Element.prototype as any).moveBefore = function (

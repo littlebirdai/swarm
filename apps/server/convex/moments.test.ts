@@ -60,7 +60,7 @@ describe("moments", () => {
       extractors: [
         {
           kind: "conversation",
-          path: ".codecast/moments/conversation.ts",
+          path: ".swarm/moments/conversation.ts",
           version: "b".repeat(40),
           quiet_ms: 600_000,
           timeout_ms: 30_000,
@@ -180,7 +180,7 @@ describe("moments", () => {
       extractors: [
         {
           kind: "conversation",
-          path: ".codecast/moments/conversation.ts",
+          path: ".swarm/moments/conversation.ts",
           version: "b".repeat(40),
           quiet_ms: 0,
           timeout_ms: 30_000,
@@ -243,7 +243,7 @@ describe("moments", () => {
       extractors: [
         {
           kind: "conversation",
-          path: ".codecast/moments/conversation.ts",
+          path: ".swarm/moments/conversation.ts",
           version: "b".repeat(40),
           quiet_ms: 300_000,
           timeout_ms: 30_000,
@@ -336,7 +336,7 @@ describe("moments", () => {
       extractors: [
         {
           kind: "conversation",
-          path: ".codecast/moments/conversation.ts",
+          path: ".swarm/moments/conversation.ts",
           version: "b".repeat(40),
           quiet_ms: 0,
           timeout_ms: 30_000,
@@ -516,7 +516,7 @@ describe("moments", () => {
       extractors: [
         {
           kind: "conversation",
-          path: ".codecast/moments/conversation.ts",
+          path: ".swarm/moments/conversation.ts",
           version: "b".repeat(40),
           quiet_ms: 0,
           timeout_ms: 30_000,
@@ -627,7 +627,7 @@ describe("moments", () => {
       extractors: [
         {
           kind: "conversation",
-          path: ".codecast/moments/conversation.ts",
+          path: ".swarm/moments/conversation.ts",
           version: "b".repeat(40),
           quiet_ms: 0,
           timeout_ms: 30_000,
@@ -711,7 +711,7 @@ describe("moments", () => {
       extractors: [
         {
           kind: "conversation",
-          path: ".codecast/moments/conversation.ts",
+          path: ".swarm/moments/conversation.ts",
           version: "b".repeat(40),
           quiet_ms: 0,
           timeout_ms: 30_000,
@@ -769,7 +769,7 @@ describe("moments", () => {
         extractors: [
           {
             kind: "conversation",
-            path: ".codecast/moments/conversation.ts",
+            path: ".swarm/moments/conversation.ts",
             version: extractor,
             quiet_ms: 0,
             timeout_ms: 30_000,
@@ -788,7 +788,7 @@ describe("moments", () => {
       '{"deviations": [{"expectation": "ex-aq-1", "severity": 7, "what_happened": "A broker waited two days for a reply.", "quote": "Can we talk Tuesday?", "markers": []}]}';
     s.state.vectors.push(vec(12));
     await complete(c.moment, "t_1");
-    // The CLI adds a source's pages up (cast line moments ls --freshness), and so does this.
+    // The CLI adds a source's pages up (swarm line moments ls --freshness), and so does this.
     const freshness = async () => {
       const sum = {
         source: "app",
@@ -893,7 +893,7 @@ describe("moments", () => {
         extractors: [
           {
             kind: "conversation",
-            path: ".codecast/moments/conversation.ts",
+            path: ".swarm/moments/conversation.ts",
             version: "b".repeat(40),
             quiet_ms: 0,
             timeout_ms: 30_000,
@@ -1043,7 +1043,7 @@ describe("moments", () => {
       extractors: [
         {
           kind: "conversation",
-          path: ".codecast/moments/conversation.ts",
+          path: ".swarm/moments/conversation.ts",
           version: "b".repeat(40),
           quiet_ms: 0,
           timeout_ms: 30_000,
@@ -1148,7 +1148,7 @@ describe("moments", () => {
       extractors: [
         {
           kind: "conversation",
-          path: ".codecast/moments/conversation.ts",
+          path: ".swarm/moments/conversation.ts",
           version: "b".repeat(40),
           quiet_ms: 0,
           timeout_ms: 30_000,
@@ -1288,7 +1288,7 @@ describe("moments", () => {
       extractors: [
         {
           kind: "conversation",
-          path: ".codecast/moments/conversation.ts",
+          path: ".swarm/moments/conversation.ts",
           version: "b".repeat(40),
           quiet_ms: 0,
           timeout_ms: 30_000,
@@ -1347,7 +1347,7 @@ describe("moments", () => {
       extractors: [
         {
           kind: "conversation",
-          path: ".codecast/moments/conversation.ts",
+          path: ".swarm/moments/conversation.ts",
           version: "b".repeat(40),
           quiet_ms: 0,
           timeout_ms: 30_000,
@@ -1394,7 +1394,7 @@ describe("moments", () => {
       extractors: [
         {
           kind: "conversation",
-          path: ".codecast/moments/conversation.ts",
+          path: ".swarm/moments/conversation.ts",
           version: "b".repeat(40),
           quiet_ms: 0,
           timeout_ms: 30_000,
@@ -1516,7 +1516,7 @@ describe("moments", () => {
         extractors: [
           {
             kind: "conversation",
-            path: ".codecast/moments/conversation.ts",
+            path: ".swarm/moments/conversation.ts",
             version: "b".repeat(40),
             quiet_ms: 0,
             timeout_ms: 30_000,
@@ -1600,7 +1600,7 @@ describe("moments", () => {
         extractors: [
           {
             kind: "conversation",
-            path: ".codecast/moments/conversation.ts",
+            path: ".swarm/moments/conversation.ts",
             version: "b".repeat(40),
             quiet_ms: 0,
             timeout_ms: 30_000,
@@ -1732,7 +1732,7 @@ describe("moments", () => {
       extractors: [
         {
           kind: "conversation",
-          path: ".codecast/moments/conversation.ts",
+          path: ".swarm/moments/conversation.ts",
           version: "b".repeat(40),
           quiet_ms: 0,
           timeout_ms: 30_000,

@@ -811,7 +811,7 @@ export function classifyUserMessage(
   if (STICKY_NOISE_PREFIXES.some((p) => displayable.startsWith(p))) {
     return { kind: "noise" };
   }
-  // `cast send --raw` drops the session-message wrapper (the flag is for
+  // `swarm send --raw` drops the session-message wrapper (the flag is for
   // slash commands). The body still arrives as a user-role turn, so without
   // this it renders under the human's name and avatar.
   const unwrappedReport = parseUnwrappedSessionReport(t);
@@ -929,14 +929,14 @@ export function isAlwaysVisibleToolCall(
   // (a watch, a detached command, a running multi-agent fleet, a loop's next
   // fire), not a transient tool step. A sent file is here for a different
   // reason: it is addressed to the reader. Folding a delivery into a receipt
-  // chip is how the file went unseen in the first place. `cast decide` is the
+  // chip is how the file went unseen in the first place. `swarm decide` is the
   // authored twin of AskUserQuestion — the card is the ask, not a command.
   // A command whose output carries the setup marker holds a card the person
   // must act on (AgentToolSetupCard), so it stays out of the receipt too.
-  // A `cast say` is the agent talking to the reader, so it reads as prose.
-  // A `cast flow` command that draws a flow object (a run its card follows
+  // A `swarm say` is the agent talking to the reader, so it reads as prose.
+  // A `swarm flow` command that draws a flow object (a run its card follows
   // live, a flow the session defined) stays visible like a running workflow.
-  // A `cast vault request` card holds the field the person fills. A workflow
+  // A `swarm vault request` card holds the field the person fills. A workflow
   // agent's StructuredOutput is what its whole session was run to produce.
   if (hasAgentSetupMarker(result?.content)) return true;
   return (
@@ -957,12 +957,12 @@ export function isAlwaysVisibleToolCall(
   );
 }
 
-/** A `cast say`: the agent's words to the person, carried by the command line. */
+/** A `swarm say`: the agent's words to the person, carried by the command line. */
 export function isSayToolCall(tc: ToolCall): boolean {
   return sayTextOf(parseCastCommand(tc)) !== null;
 }
 
-// What a clean thread keeps of an agent's tool calls beside its `cast say`s:
+// What a clean thread keeps of an agent's tool calls beside its `swarm say`s:
 // the ones addressed to the person or waiting on them (a question, a
 // decision, a field to fill, a delivered file, a setup card to act on).
 export function isCleanVisibleToolCall(
@@ -993,7 +993,7 @@ export function isToolReceiptRow(msg: Message, showThinking: boolean): boolean {
 
 // The decision this row's own CLI output named: its Convex id when printed,
 // else its short id (`sd-N`). Verb-specific: a compound command
-// (`cast decide cancel; cast decide "…"`) prints several ids, and the ask's
+// (`swarm decide cancel; swarm decide "…"`) prints several ids, and the ask's
 // `id:` line must not be read as the cancel's target. An ask piped through
 // `tail` loses its `id:` line, so the listing line that pairs a short id with
 // the question (`● sd-12  <question>`) names it too.

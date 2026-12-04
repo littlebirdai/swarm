@@ -1,10 +1,10 @@
 /**
  * The bridge host: a loopback server that presents the user's REAL Chrome as
- * an ordinary Chrome DevTools endpoint, with the cast extension doing the
+ * an ordinary Chrome DevTools endpoint, with the swarm extension doing the
  * actual driving through chrome.debugger.
  *
  * Why this process exists at all: the extension must connect OUT (an extension
- * cannot listen), and each `cast browser` invocation is a fresh process that
+ * cannot listen), and each `swarm browser` invocation is a fresh process that
  * exits in seconds — so something long-lived has to hold the extension's
  * socket. That is this.
  *
@@ -256,7 +256,7 @@ export function defaultPort(
   remote = isRemoteDevice(),
   uid = process.getuid?.() ?? 0,
 ): number {
-  const fromEnv = parseInt(env.CAST_BRIDGE_PORT ?? "", 10);
+  const fromEnv = parseInt(env.SWARM_BRIDGE_PORT ?? "", 10);
   if (Number.isFinite(fromEnv) && fromEnv > 0) return fromEnv;
   return remote
     ? REMOTE_BRIDGE_PORT_BASE + (uid % REMOTE_BRIDGE_PORT_SPAN)
@@ -341,11 +341,11 @@ export type ProvenBridge = BridgeState & { readonly proven: true };
 
 /**
  * The Chrome profile this invocation asked for (`--browser <id>`, or
- * CAST_BROWSER_PROFILE): every endpoint built from here on carries it, and
+ * SWARM_BROWSER_PROFILE): every endpoint built from here on carries it, and
  * the host opens the session's new tabs there and keeps the session in it.
  */
 let requestedProfile: string | null =
-  process.env.CAST_BROWSER_PROFILE?.trim() || null;
+  process.env.SWARM_BROWSER_PROFILE?.trim() || null;
 export function requestBrowserProfile(id: string | null | undefined): void {
   requestedProfile = id?.trim() || null;
 }
@@ -489,7 +489,7 @@ const retireAsked = new Set<number>();
 
 /**
  * "The host on this port is busy; do not ask it to retire before `until`",
- * shared by every cast process: with a live engine socket a host stays busy
+ * shared by every swarm process: with a live engine socket a host stays busy
  * for hours, and each new process asking again would be a request per
  * command for nothing. The swap happens on the first command after the TTL
  * that finds the host idle.
@@ -553,7 +553,7 @@ export async function retireOlderHost(
   note?: (line: string) => void,
 ): Promise<"retired" | "busy" | "kept"> {
   const theirs = probedBuilds.get(state.port);
-  if (process.env.CAST_BRIDGE_NO_SWAP === "1" || !shouldReplaceHost(theirs))
+  if (process.env.SWARM_BRIDGE_NO_SWAP === "1" || !shouldReplaceHost(theirs))
     return "kept";
   // Once per process: a command looks the bridge up several times, and a
   // busy host would cost it the drain on every lookup. The next command asks again.
@@ -604,7 +604,7 @@ function unprovenHostError(
   return new Error(
     probe === "impostor"
       ? `something on 127.0.0.1:${state.port} answers like a bridge host but cannot prove it holds the token — ` +
-          `stop it, or set CAST_BRIDGE_PORT to move the bridge`
+          `stop it, or set SWARM_BRIDGE_PORT to move the bridge`
       : probe === "busy"
         ? `the bridge host on 127.0.0.1:${state.port} is up but did not answer within ${Math.round(waitedMs / 1000)}s — ` +
           `it is busy (the machine is loaded, or a tab is streaming heavy traffic; its log names the traffic: ${bridgeHostLogPath()}). ` +
@@ -648,7 +648,7 @@ export const bridgeHostPlistXml = launchdJobPlistXml;
 /**
  * Respawn ourselves as the host, detached, writing to bridgeHostLogPath().
  * Under bun/node the entry script must be repeated; in the compiled binary
- * process.execPath IS the cast binary.
+ * process.execPath IS the swarm binary.
  */
 const respawnDetached: BridgeHostStarter = (state) => {
   const base = path.basename(process.execPath).toLowerCase();
@@ -659,7 +659,7 @@ const respawnDetached: BridgeHostStarter = (state) => {
   fs.mkdirSync(browserHome(), { recursive: true, mode: 0o700 });
   if (
     startLaunchdJob({
-      label: `sh.codecast.bridge-host.${state.port}`,
+      label: `ai.littlebird.swarm.bridge-host.${state.port}`,
       argv: [process.execPath, ...args],
       plistPath: path.join(browserHome(), "bridge-host.plist"),
       logPath: bridgeHostLogPath(),
@@ -709,7 +709,7 @@ export async function ensureBridgeHost(
   if (probe === "impostor") {
     // A bridge host of ours that holds another token: left behind by a
     // config this machine no longer has (a removed state file, a test that
-    // ran against the real home, a second CODECAST_DIR on the default port).
+    // ran against the real home, a second SWARM_DIR on the default port).
     // It is our own program on our own port, so it is stopped and replaced
     // rather than reported for a person to hunt down. Anything else on the
     // port is not ours to touch and is named as before.
@@ -755,13 +755,13 @@ export async function ensureBridgeHost(
     if (!noted && deps.note && Date.now() - startedAt > 5_000) {
       noted = true;
       deps.note(
-        `waiting for the bridge host to start (a fresh cast process, slow on a loaded machine; up to ${HOST_START_WAIT_MS / 1000}s)…`,
+        `waiting for the bridge host to start (a fresh swarm process, slow on a loaded machine; up to ${HOST_START_WAIT_MS / 1000}s)…`,
       );
     }
   }
   throw new Error(
     `the bridge host did not come up on 127.0.0.1:${state.port} within ${HOST_START_WAIT_MS / 1000}s — ` +
-      `its log is ${bridgeHostLogPath()}; is another process on that port? Set CAST_BRIDGE_PORT to move it.`,
+      `its log is ${bridgeHostLogPath()}; is another process on that port? Set SWARM_BRIDGE_PORT to move it.`,
   );
 }
 
@@ -844,7 +844,7 @@ export async function bridgeStatus(
   );
   if (!res.ok)
     throw new Error(
-      `bridge host answered ${res.status} — token mismatch? re-run \`cast browser extension setup\``,
+      `bridge host answered ${res.status} — token mismatch? re-run \`swarm browser extension setup\``,
     );
   return (await res.json()) as BridgeHostStatus;
 }
@@ -869,7 +869,7 @@ export async function reloadExtension(state: ProvenBridge): Promise<void> {
   } catch {}
   if (res.status === 404)
     detail =
-      "this bridge host predates the reload route — stop it (cast browser extension revoke rotates the token; or kill the hostPid in bridge.json) and run any verb to start a fresh one";
+      "this bridge host predates the reload route — stop it (swarm browser extension revoke rotates the token; or kill the hostPid in bridge.json) and run any verb to start a fresh one";
   throw new Error(
     `bridge host answered ${res.status}${detail ? ` — ${detail}` : ""}`,
   );
@@ -941,7 +941,7 @@ export interface RunningHost {
   profiles(): string[];
 }
 
-/** One CDP client (a `cast` process, an agent-browser daemon…). */
+/** One CDP client (a `swarm` process, an agent-browser daemon…). */
 interface Client {
   ws: BridgeSocket;
   /** sessionId → tabId for the tabs this client has attached. */
@@ -949,8 +949,8 @@ interface Client {
   discover: boolean;
   /** The group of the last tab this client created with one or attached to; later creates join it. */
   group: BridgeGroup | null;
-  /** The cast session on this socket (`?session=` on the upgrade). A socket
-   *  with none is a tool of the human's or of cast itself and sees every
+  /** The swarm session on this socket (`?session=` on the upgrade). A socket
+   *  with none is a tool of the human's or of swarm itself and sees every
    *  agent tab; a session's socket sees only the tabs granted to it. */
   session: string | null;
   /** `?raise=1` on the upgrade: this socket brings tabs to the front on
@@ -1164,7 +1164,7 @@ export async function startBridgeHost(opts: {
     links.default(opts.pinnedProfile?.());
   const notConnected = (): Error =>
     new Error(
-      `the cast bridge extension is not connected (Codecast, ${BRIDGE_STORE_URL}): \`cast browser extension status\` puts the pairing card in front of the person when it is missing`,
+      `the swarm bridge extension is not connected (Codecast, ${BRIDGE_STORE_URL}): \`swarm browser extension status\` puts the pairing card in front of the person when it is missing`,
     );
 
   const sendJson = (ws: BridgeSocket, msg: unknown): void => {
@@ -1265,8 +1265,8 @@ export async function startBridgeHost(opts: {
     return r;
   };
 
-  // Every tab in the human's Chrome, cast tabs first. `/json/list` serves this
-  // whole list so `cast browser tabs` can name where a session's tabs sit.
+  // Every tab in the human's Chrome, swarm tabs first. `/json/list` serves this
+  // whole list so `swarm browser tabs` can name where a session's tabs sit.
   // Tabs this host created for a client, known the moment tabs.create answers:
   // the extension stamps ownership a beat after Chrome fires the created event,
   // so the event alone can arrive looking like the human's.
@@ -1370,7 +1370,7 @@ export async function startBridgeHost(opts: {
   // the working directory its CLI names on every /grant, so an edit to the
   // list binds from the next command. A tab answers to the policy of every
   // session it is granted to; a tab no session with a known policy holds
-  // answers to the machine's own list (~/.codecast/config.json).
+  // answers to the machine's own list (~/.swarm/config.json).
   const sessionPolicies = new Map<string, SitePolicy | null>();
   const policiesOf = (sessions: string[]): SitePolicy[] => {
     const known = sessions
@@ -1632,7 +1632,7 @@ export async function startBridgeHost(opts: {
     const at = tabIds.chrome(tabId);
     return at ? unlisted.get(at.link) : undefined;
   };
-  // What the CDP face discovers: cast tabs only. An engine that connects over
+  // What the CDP face discovers: swarm tabs only. An engine that connects over
   // CDP attaches to every page it is told about before it does anything else
   // (measured: agent-browser attached to 11 of 53 tabs in list order and died
   // on the twelfth), so telling it about the human's tabs put a debugger on
@@ -1895,7 +1895,7 @@ export async function startBridgeHost(opts: {
    *  ordinary work (a tab switch, a keypress), and so does an agent's own raw
    *  CDP script; in the human's Chrome each one pulls their window forward.
    *  Only a socket that asked with `?raise=1` raises: the focus route behind
-   *  the web's "open tab" link and `cast browser show`, and `tab --show`. */
+   *  the web's "open tab" link and `swarm browser show`, and `tab --show`. */
   const mayRaise = (client: Client): boolean => client.raise;
 
   /** Does this session hold a tab in that profile? Then it stays there. */
@@ -1934,7 +1934,7 @@ export async function startBridgeHost(opts: {
       const link = links.get(client.profile);
       if (!link)
         throw new Error(
-          `no connected Chrome profile "${client.profile}" (connected: ${connectedIds()}; \`cast browser extension status\` lists them)`,
+          `no connected Chrome profile "${client.profile}" (connected: ${connectedIds()}; \`swarm browser extension status\` lists them)`,
         );
       if (
         client.session &&
@@ -1973,7 +1973,7 @@ export async function startBridgeHost(opts: {
       case "Browser.getVersion":
         return {
           protocolVersion: "1.3",
-          product: `Chrome (cast bridge, extension ${defaultLink()?.meta.version ?? "?"})`,
+          product: `Chrome (swarm bridge, extension ${defaultLink()?.meta.version ?? "?"})`,
           revision: "",
           userAgent:
             (clientLink(client) ?? defaultLink())?.meta.userAgent ?? "",
@@ -2063,7 +2063,7 @@ export async function startBridgeHost(opts: {
           : null;
         if (off)
           throw new Error(
-            `the cast bridge refuses to open ${params.url}: ${off}`,
+            `the swarm bridge refuses to open ${params.url}: ${off}`,
           );
         const group = parseGroup(params?.castGroup) ?? client.group;
         const link = linkForCreate(client);
@@ -2155,7 +2155,7 @@ export async function startBridgeHost(opts: {
       case "Page.setDownloadBehavior":
         throw Object.assign(
           new Error(
-            `the cast bridge cannot set ${method}: downloads in the human's Chrome go to their own Downloads folder, where cast cannot choose or find the file`,
+            `the swarm bridge cannot set ${method}: downloads in the human's Chrome go to their own Downloads folder, where swarm cannot choose or find the file`,
           ),
           { code: -32000 },
         );
@@ -2166,14 +2166,14 @@ export async function startBridgeHost(opts: {
           const off = webHost(url) ? offPolicy(sessionsOf(tabId), url) : null;
           if (off)
             throw new Error(
-              `the cast bridge refuses ${method} in a frame at ${url}: ${off}`,
+              `the swarm bridge refuses ${method} in a frame at ${url}: ${off}`,
             );
         }
         if (method === "Page.navigate") {
           const off = offPolicy(sessionsOf(tabId), String(params?.url ?? ""));
           if (off)
             throw new Error(
-              `the cast bridge refuses to navigate to ${params?.url}: ${off}`,
+              `the swarm bridge refuses to navigate to ${params?.url}: ${off}`,
             );
         }
         let hosts: string[] | undefined;
@@ -2339,7 +2339,7 @@ export async function startBridgeHost(opts: {
         case "/json/version":
         case "/json/version/":
           return json(200, {
-            Browser: `Chrome (cast bridge, extension ${defaultLink()?.meta.version ?? "?"})`,
+            Browser: `Chrome (swarm bridge, extension ${defaultLink()?.meta.version ?? "?"})`,
             "Protocol-Version": "1.3",
             "User-Agent": defaultLink()?.meta.userAgent ?? "",
             webSocketDebuggerUrl: withSession(
@@ -2374,7 +2374,7 @@ export async function startBridgeHost(opts: {
                 title: t.title,
                 url: t.url,
                 // cast's own fields: an agent's tab, and the sessions it is
-                // granted to. `cast browser tabs --all` reads them.
+                // granted to. `swarm browser tabs --all` reads them.
                 cast: isCast(t),
                 sessions: visibleSessions(caller, sessionsOf(t.tabId)),
                 ...(t.profile ? { profile: t.profile } : {}),
@@ -2687,7 +2687,7 @@ export async function startBridgeHost(opts: {
       if (!isProfileKey(msg.key)) return refuse("bad hello");
       if (!hasPendingCodes())
         return refuse(
-          "no pairing code is pending; run `cast browser extension setup`",
+          "no pairing code is pending; run `swarm browser extension setup`",
         );
       const hostNonce = randomNonce();
       const answer = nextPreAuthMessage(ws);
@@ -2735,7 +2735,7 @@ export async function startBridgeHost(opts: {
       // whatever token its extension still holds.
       if (opts.revokedProfiles?.()?.[msg.key])
         return refuse(
-          "this Chrome profile was revoked; run `cast browser extension setup` to pair it again",
+          "this Chrome profile was revoked; run `swarm browser extension setup` to pair it again",
         );
       // A build that knows profiles: its own key from now on, handed over
       // masked, and it forgets the shared token. The pinned profile goes to
@@ -2880,7 +2880,7 @@ export async function startBridgeHost(opts: {
           extPending.delete(id);
           p.reject(
             new Error(
-              "the extension disconnected mid-command — check the cast bridge extension in Chrome",
+              "the extension disconnected mid-command — check the swarm bridge extension in Chrome",
             ),
           );
         }
@@ -3150,7 +3150,7 @@ async function remoteComputerFace(
             "osascript",
             [
               "-e",
-              `display notification "A session on cloud host ${id} is using this Mac's apps. cast computer remote revoke --host ${id} stops it." with title "codecast"`,
+              `display notification "A session on cloud host ${id} is using this Mac's apps. swarm computer remote revoke --host ${id} stops it." with title "codecast"`,
             ],
             () => {},
           );
@@ -3159,7 +3159,7 @@ async function remoteComputerFace(
   };
 }
 
-/** The `cast browser bridge-host` entry: run until told to stop. */
+/** The `swarm browser bridge-host` entry: run until told to stop. */
 export async function runBridgeHost(): Promise<void> {
   const state = ensureBridgeConfig();
   const standing = await probeHostPatiently(state);

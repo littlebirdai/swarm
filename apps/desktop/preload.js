@@ -25,7 +25,7 @@ const {
 } = require("./shellAuthority");
 const origins = shellOrigins({
   localDev: process.env[LOCAL_DEV_FLAG] === "1",
-  baseUrl: process.env.CODECAST_URL,
+  baseUrl: process.env.SWARM_URL,
 });
 if (process.isMainFrame && trustedShellUrl(globalThis.location.href, origins)) {
   const zoomArg = process.argv.find((a) => a.startsWith("--zoom-factor="));
@@ -98,7 +98,7 @@ if (process.isMainFrame && trustedShellUrl(globalThis.location.href, origins)) {
   // arrives while the page is still booting after the crash it describes.
   const onShellProcessGone = bufferedChannel(ipcRenderer, "shell-process-gone");
 
-  contextBridge.exposeInMainWorld("__CODECAST_ELECTRON__", {
+  contextBridge.exposeInMainWorld("__SWARM_ELECTRON__", {
     ...shared,
     // The argument marks candidates. Main knows whether this window was claimed
     // before a reload, and the store needs that answer before page scripts run.
@@ -115,7 +115,7 @@ if (process.isMainFrame && trustedShellUrl(globalThis.location.href, origins)) {
       ipcRenderer.invoke("request-os-permission", kind),
     openOsPermissionSettings: (kind) =>
       ipcRenderer.invoke("open-os-permission-settings", kind),
-    // The two grants that belong to the codecast computer helper
+    // The two grants that belong to the swarm computer helper
     // (computerPermissions.js): { computerAccessibility, computerScreen }, same
     // vocabulary. Kept out of getOsPermissions because one read runs the CLI and
     // takes seconds; `openOsPermissionSettings` covers both kinds too.

@@ -697,8 +697,8 @@ export type GrantableAction = Pick<
 
 /**
  * The writes a vendor source makes in the vendor's own product, granted the
- * same way a manifest's actions are. Sentry's: `cast events resolve` (and
- * reopening) is issue.resolve, `cast events ignore` is issue.ignore.
+ * same way a manifest's actions are. Sentry's: `swarm events resolve` (and
+ * reopening) is issue.resolve, `swarm events ignore` is issue.ignore.
  */
 export const VENDOR_ACTIONS: Readonly<
   Record<string, readonly GrantableAction[]>
@@ -707,14 +707,14 @@ export const VENDOR_ACTIONS: Readonly<
     {
       name: "issue.resolve",
       title: "Resolve or reopen an issue in Sentry",
-      description: "cast events resolve on a Sentry group",
+      description: "swarm events resolve on a Sentry group",
       risk: "low",
       idempotent: true,
     },
     {
       name: "issue.ignore",
       title: "Ignore an issue in Sentry",
-      description: "cast events ignore on a Sentry group",
+      description: "swarm events ignore on a Sentry group",
       risk: "low",
       idempotent: true,
     },

@@ -1,4 +1,4 @@
-// `cast flow run <flow> --task ct-N` from inside a session (ct-98626): a task
+// `swarm flow run <flow> --task ct-N` from inside a session (ct-98626): a task
 // with no branch here takes the session's own edits and the run binds to that
 // task, rather than refusing or binding a new task that loses the original's
 // description and requester. A task an earlier run left a branch for runs on it,

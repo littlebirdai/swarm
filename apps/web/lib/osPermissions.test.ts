@@ -64,15 +64,15 @@ describe("actions in a browser", () => {
   });
 });
 
-// The codecast computer grants. They live in the same registry and draw the
+// The swarm computer grants. They live in the same registry and draw the
 // same row, but they belong to a separate helper app — so the copy has to say
 // so, and a browser has nothing to show.
-describe("the codecast computer grants", () => {
+describe("the swarm computer grants", () => {
   test("both kinds carry a label and a paragraph, and neither gates setup", () => {
     for (const k of COMPUTER_PERMISSION_KINDS) {
       expect(OS_PERMISSIONS[k].kind).toBe(k);
       expect(OS_PERMISSIONS[k].label.length).toBeGreaterThan(0);
-      expect(OS_PERMISSIONS[k].why).toContain("codecast computer");
+      expect(OS_PERMISSIONS[k].why).toContain("swarm computer");
       expect(OS_PERMISSIONS[k].required).toBe(false);
     }
   });
@@ -88,7 +88,7 @@ describe("the codecast computer grants", () => {
     // The generic sentence would say "turned off for Codecast", which is the
     // one thing that is not true: the desktop app never holds these.
     for (const k of COMPUTER_PERMISSION_KINDS) {
-      expect(permissionHint(k, "off")).toContain("codecast computer");
+      expect(permissionHint(k, "off")).toContain("swarm computer");
       expect(permissionHint(k, "off")).not.toContain(
         "Codecast in System Settings",
       );

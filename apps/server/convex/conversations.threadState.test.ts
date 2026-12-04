@@ -4,7 +4,7 @@ import { setThreadState, getThreadState } from "./sessionThreadState";
 import { enqueuePendingMessage } from "./pendingMessages";
 import { makeFakeDb } from "./testDb";
 
-// The pinned thread state (`cast state`). Two things must hold or the feature
+// The pinned thread state (`swarm state`). Two things must hold or the feature
 // lies to the reader: a write stamps the message_count it was written at (that
 // gap is the whole staleness signal), and an empty write CLEARS rather than
 // pinning an empty line.

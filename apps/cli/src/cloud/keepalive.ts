@@ -36,7 +36,7 @@ export function createHostKeepalive(
       ?.isFile()
   ) {
     throw new Error(
-      "Run `cast hosts keepalive` on an existing cloud Linux host with /etc/cast-idle-minutes",
+      "Run `swarm hosts keepalive` on an existing cloud Linux host with /etc/cast-idle-minutes",
     );
   }
   const watchdog = options.idleWatchdogPath ?? "/usr/local/bin/cast-idle-check";
@@ -67,7 +67,7 @@ export function createHostKeepalive(
     (fs.existsSync(homePath) ? fs.readFileSync(homePath, "utf8").trim() : "") ||
     "/home/ubuntu";
   const dir = path.join(
-    options.configDir ?? path.join(home, ".codecast"),
+    options.configDir ?? path.join(home, ".swarm"),
     "host-keepalive",
   );
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });

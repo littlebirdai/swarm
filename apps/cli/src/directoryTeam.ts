@@ -1,4 +1,4 @@
-// The team a directory's work belongs to, from its directory mapping (`cast teams map`): the mapping whose path is
+// The team a directory's work belongs to, from its directory mapping (`swarm teams map`): the mapping whose path is
 // the longest prefix of the directory. A read that names no team defaults to it before the active team, so a
 // checkout mapped to one team reads that team's things whichever team is active (flows.md FL2: the pool).
 import * as path from "node:path";
@@ -26,7 +26,7 @@ export function teamForDirectory(
   return covering && !covering.private ? (covering.team_id ?? null) : null;
 }
 
-/** The directory mappings, read the way `cast teams mappings` reads them; none when the server cannot be reached. */
+/** The directory mappings, read the way `swarm teams mappings` reads them; none when the server cannot be reached. */
 export async function fetchMappedProjects(
   siteUrl: string,
   apiToken: string,

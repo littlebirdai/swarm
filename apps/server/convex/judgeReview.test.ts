@@ -266,7 +266,7 @@ describe("marking a finding wrong", () => {
       sentence: "The close note is the one the founder asked for.",
     });
     expect(review.waiting_on).toMatch(
-      /is a trial, so its flow never starts a diagnosis; the run that ruled it wrong records one with cast signal diagnosis\.$/,
+      /is a trial, so its flow never starts a diagnosis; the run that ruled it wrong records one with swarm signal diagnosis\.$/,
     );
     expect(
       await s.t.run(async (ctx) => await sweepJudgeReviews(ctx, Date.now())),

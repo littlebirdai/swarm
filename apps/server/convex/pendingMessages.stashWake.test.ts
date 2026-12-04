@@ -6,7 +6,7 @@ import { enqueuePendingMessage } from "./pendingMessages";
 // The stash wake rules at the enqueue choke point. A plain stash pops back
 // into the inbox on ANY send, a trigger wake (origin "scheduler") included —
 // something happened to the session, so the human sees it. A HIDDEN stash
-// (`cast stash --hide`, "Stash and hide") survives machine wakes and clears
+// (`swarm stash --hide`, "Stash and hide") survives machine wakes and clears
 // only on a human send. Dismissed and killed clear on every send regardless.
 //
 // The pinned thread state follows the same split the other way round: it is

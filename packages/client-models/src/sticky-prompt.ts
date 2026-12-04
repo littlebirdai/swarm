@@ -38,7 +38,7 @@ function isClientCommand(raw: string): boolean {
 
 // The text a sticky prompt header may show for a user message, or null when
 // the message is not the human's own ask: anything machinery delivered (a
-// trigger run, a cast send, a teammate broadcast), a spawned run's opening
+// trigger run, a swarm send, a teammate broadcast), a spawned run's opening
 // briefing, a bare nudge, a command aimed at the client, a decision answer
 // (a tap on a card, stored as "Decision: <label>", tagged or legacy), or the
 // line a filled Vault request wakes its session with. Every sticky

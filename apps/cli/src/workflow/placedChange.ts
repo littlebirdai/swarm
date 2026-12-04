@@ -1,11 +1,11 @@
-// A flow run placed on another of the user's machines (`cast flow run --device`,
+// A flow run placed on another of the user's machines (`swarm flow run --device`,
 // ct-98920). The whole run goes there: its runner, its worktree and every
 // station, in that machine's checkout of the same repository (the server maps
 // the folder: convex lib/runDevicePlace.ts). The change reaches it through git:
 // the asking machine pushes the change's branch to origin, the run row carries
-// the frozen change, and the target's `cast workflow run-daemon` fetches the
+// the frozen change, and the target's `swarm workflow run-daemon` fetches the
 // branch, makes the run's worktree on it and leaves change.json where the
-// runner reads it, as `cast flow run` does on the asking machine for a local run.
+// runner reads it, as `swarm flow run` does on the asking machine for a local run.
 import * as fs from "node:fs";
 import { spawnSync } from "../proc.js";
 import { normalizeGitOrigin } from "@swarm/capabilities/capabilityScopes";
@@ -199,7 +199,7 @@ export async function resolveOwnDevice(
 }
 
 /**
- * `cast flow refreeze <run>`, run by the subject session in its own checkout: its edits frozen again onto the placed
+ * `swarm flow refreeze <run>`, run by the subject session in its own checkout: its edits frozen again onto the placed
  * run's branch, cut the way the run's change was cut (freezeSessionChange: a commit on the checkout's HEAD, with the
  * shared tree, its index and HEAD untouched), and the branch pushed for the run's machine to fetch.
  */
@@ -228,7 +228,7 @@ export async function refreezePlacedChange(
 }
 
 /**
- * The machine `cast flow run` places the run on, or null to run here: --device, else the configured default. Exits
+ * The machine `swarm flow run` places the run on, or null to run here: --device, else the configured default. Exits
  * with why when the machine is offline, or when --foreground (which runs here) meets a placement.
  */
 export async function runDeviceFor(
@@ -257,7 +257,7 @@ export async function runDeviceFor(
   return { device_id: target.device_id, name: target.name, from: choice.from };
 }
 
-/** The change sent to the run's machine: its branch pushed to origin, and the change left in a file `cast workflow run --change` reads. Exits with why a push is refused. */
+/** The change sent to the run's machine: its branch pushed to origin, and the change left in a file `swarm workflow run --change` reads. Exits with why a push is refused. */
 export function handOffPlacedChange(
   top: string,
   runDir: string,
@@ -275,7 +275,7 @@ export function handOffPlacedChange(
   return file;
 }
 
-/** `cast flow refreeze <run>`: this session's edits frozen again onto a placed run's branch and pushed (refreezePlacedChange). */
+/** `swarm flow refreeze <run>`: this session's edits frozen again onto a placed run's branch and pushed (refreezePlacedChange). */
 export async function refreezeRunCommand(
   runId: string,
   cwd: string,
@@ -288,7 +288,7 @@ export async function refreezeRunCommand(
   ).trim();
   if (!top) {
     console.error(
-      "cast flow refreeze works inside the git checkout the session's edits are in",
+      "swarm flow refreeze works inside the git checkout the session's edits are in",
     );
     process.exit(1);
   }

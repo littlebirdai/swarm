@@ -175,7 +175,7 @@ function fixtures() {
           ]
         : [],
       setup(backend, store) {
-        localStorage.setItem("CAST_TERM_ENDPOINT", "42871:test-daemon");
+        localStorage.setItem("SWARM_TERM_ENDPOINT", "42871:test-daemon");
         syncViewer(store);
         backend.set(api.accountSwitch.listAccountProfiles, { devices: [] });
         backend.set(api.devices.listDevices, []);

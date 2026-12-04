@@ -5,7 +5,7 @@
 // enforce, so no agent station can bend them: the caps on what a card may
 // ask for, which levels can see one change, what counts as separating from
 // base, what a candidate may touch, and how long a production test needs.
-// The flow is apps/cli/src/workflow/templates/climb.cast; the commands
+// The flow is apps/cli/src/workflow/templates/climb.swarm; the commands
 // are apps/cli/src/climbCommand.ts.
 import {
   pairedDelta,
@@ -104,7 +104,7 @@ export function readClimbCard(
     if (!named)
       return {
         ok: false,
-        error: `${l.env} is not one of ${goal.short_id}'s environments (cast goal envs ${goal.short_id})`,
+        error: `${l.env} is not one of ${goal.short_id}'s environments (swarm goal envs ${goal.short_id})`,
       };
     if (!CLIMB_LEVELS.includes(named.level))
       return {
@@ -476,7 +476,7 @@ export function halve<T extends { delta: number }>(kept: readonly T[]): T[] {
  * shadow the packages a grader imports).
  */
 export const CLIMB_ALWAYS_PROTECTED = [
-  ".codecast/**",
+  ".swarm/**",
   "**/.gitattributes",
   ".gitmodules",
   "**/node_modules/**",
@@ -567,7 +567,7 @@ export function globMatch(glob: string, file: string): boolean {
   return new RegExp(`^${re}$`).test(file.replace(/^\.\//, ""));
 }
 
-/** The changed files a candidate may not touch: the graders, cases, held data and checks the envs protect, and `.codecast/`. */
+/** The changed files a candidate may not touch: the graders, cases, held data and checks the envs protect, and `.swarm/`. */
 export function protectedTouches(
   files: readonly string[],
   protects: readonly string[],

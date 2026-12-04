@@ -233,7 +233,7 @@ export async function resolveAssigneeStr(
     const anyone = await resolveAssigneeToUserId(ctx, handle, lookupTeam);
     if (!anyone)
       throw new Error(
-        `Nobody answers to @${handle} in this workspace: no teammate and no live role has that handle. Run cast role ls to see the roles here.`,
+        `Nobody answers to @${handle} in this workspace: no teammate and no live role has that handle. Run swarm role ls to see the roles here.`,
       );
     return anyone.toString();
   }

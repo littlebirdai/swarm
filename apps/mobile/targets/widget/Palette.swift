@@ -112,13 +112,13 @@ enum WireDate {
 extension CodecastActivityAttributes.ContentState {
     var stripStatus: StripStatus { StripStatus(wire: status) }
     var lead: CodecastActivitySession? { sessions.first }
-    var leadURL: URL? { lead.flatMap { URL(string: "codecast://session/\($0.id)") } }
+    var leadURL: URL? { lead.flatMap { URL(string: "swarm://session/\($0.id)") } }
     var hiddenCount: Int { overflow }
 }
 
 extension CodecastActivitySession {
     var stripStatus: StripStatus { StripStatus(wire: status) }
-    var url: URL? { URL(string: "codecast://session/\(id)") }
+    var url: URL? { URL(string: "swarm://session/\(id)") }
     var started: Date? { WireDate.parse(startedAt) }
     var mark: AgentMark { AgentMark(agent: agent) }
 }

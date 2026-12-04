@@ -1,6 +1,6 @@
 /**
  * Data sync: keeps the folders a person's repos declare ([host] data in
- * .codecast/workspace.toml) the same on every machine they use, through the
+ * .swarm/workspace.toml) the same on every machine they use, through the
  * index in convex/dataSync.ts.
  *
  * One pass, under a lock: read every change other machines committed since the
@@ -8,7 +8,7 @@
  * per file, the version this machine and the index last agreed on (the base).
  * A file that changed on one side only takes that side's version. A file that
  * changed on both takes the newer write, and the other version is kept in
- * ~/.codecast/data-sync/conflicts, never lost. A file being written right now
+ * ~/.swarm/data-sync/conflicts, never lost. A file being written right now
  * (modified in the last two seconds, or a `*.tmp`) waits for the next pass.
  */
 
@@ -78,7 +78,7 @@ interface SyncState {
 
 export interface SyncOptions {
   home: string;
-  /** Where the state, the lock and kept conflicts live (~/.codecast/data-sync). */
+  /** Where the state, the lock and kept conflicts live (~/.swarm/data-sync). */
   stateDir: string;
   api: DataSyncApi;
   now?: () => number;

@@ -68,7 +68,7 @@ export interface BrandOpts {
   // Absolute URL of the ?meta=1 JSON; absent disables version chip, history,
   // polling, comments, and manage (plain legacy bar).
   metaUrl?: string;
-  // Absolute origin base for API calls, e.g. https://convex.codecast.sh
+  // Absolute origin base for API calls, e.g. https://convex.swarm.littlebird.ai
   apiBase?: string;
   slug?: string;
   kind?: string;
@@ -131,7 +131,7 @@ function barHtml(o: BrandOpts): string {
   // The chip reads as the session's TITLE (a short id means nothing to a
   // viewer); the id stays in the tooltip and the href.
   const sessionLink = o.sessionShortId
-    ? `<a class="__cc_sess" href="https://codecast.sh/conversation/${escAttr(o.sessionConversationId || o.sessionShortId)}" target="_blank" rel="noopener noreferrer" title="Open the session that published this (${escAttr(o.sessionShortId)})">${escAttr(o.sessionTitle || `by ${o.sessionShortId}`)}</a>`
+    ? `<a class="__cc_sess" href="https://swarm.littlebird.ai/conversation/${escAttr(o.sessionConversationId || o.sessionShortId)}" target="_blank" rel="noopener noreferrer" title="Open the session that published this (${escAttr(o.sessionShortId)})">${escAttr(o.sessionTitle || `by ${o.sessionShortId}`)}</a>`
     : "";
   const commentsBtn =
     interactive && o.commentsEnabled !== false
@@ -536,7 +536,7 @@ function barHtml(o: BrandOpts): string {
   }
 </style>
 <div id="__cc_bar">
-  <a class="__cc_brand" href="https://codecast.sh" target="_blank" rel="noopener noreferrer" title="Published with codecast">${logoSvg(18)}</a>
+  <a class="__cc_brand" href="https://swarm.littlebird.ai" target="_blank" rel="noopener noreferrer" title="Published with codecast">${logoSvg(18)}</a>
   <span class="__cc_title">${escAttr(o.title)}</span>
   ${sessionLink}
   ${latestLink}<button id="__cc_new" type="button" hidden></button>
@@ -558,7 +558,7 @@ function barHtml(o: BrandOpts): string {
   var ownerKey=frag.get("o")||"";
   var editKey=frag.get("ed")||"";
   var gateEmail=frag.get("em")||"";
-  // Signed-in commenter identity, minted by codecast.sh/pages/auth and carried
+  // Signed-in commenter identity, minted by swarm.littlebird.ai/pages/auth and carried
   // back here in the fragment (the sandbox's opaque origin has no storage that
   // survives navigation, so the fragment IS the session).
   var idTok=frag.get("i")||"";
@@ -811,14 +811,14 @@ function barHtml(o: BrandOpts): string {
   var quoteSrc={sticky:true,hint:"Click anywhere to pin a note for the agent · Esc to stop",
     notes:function(){return qNotes;},editing:function(){return qEditing;},
     label:function(nt){return "Note "+nt.n+" · on your next message";},
-    add:function(pt,snip){toParent({type:"codecast:note-add",point:pt,snippet:snip||undefined});},
-    body:function(k,b){toParent({type:"codecast:note-body",id:k,body:b});},
-    edit:function(k){toParent({type:"codecast:note-edit",id:k});},
-    remove:function(k){toParent({type:"codecast:note-remove",id:k});},
-    pinMode:function(v){toParent({type:"codecast:pin-mode",on:v});}};
+    add:function(pt,snip){toParent({type:"swarm:note-add",point:pt,snippet:snip||undefined});},
+    body:function(k,b){toParent({type:"swarm:note-body",id:k,body:b});},
+    edit:function(k){toParent({type:"swarm:note-edit",id:k});},
+    remove:function(k){toParent({type:"swarm:note-remove",id:k});},
+    pinMode:function(v){toParent({type:"swarm:pin-mode",on:v});}};
   window.addEventListener("message",function(e){
     if(!framed||e.source!==window.parent)return;
-    var d=e.data;if(!d||d.type!=="codecast:notes")return;
+    var d=e.data;if(!d||d.type!=="swarm:notes")return;
     qNotes=(d.notes||[]).map(function(n){return{key:String(n.id),n:+n.n||0,x:+n.x||0,y:+n.y||0,body:String(n.body||""),snippet:n.snippet?String(n.snippet):""};});
     qEditing=d.editing?String(d.editing):null;
     if(!NL.is(quoteSrc))NL.use(quoteSrc);
@@ -847,7 +847,7 @@ function barHtml(o: BrandOpts): string {
   // decides the same thing again on every post.
   var steerRole=function(){if(!CC.hasAgent)return null;if(ownerKey)return "owner";return me&&me.steer?me.steer:null;};
   var signinUrl=function(){
-    var origin="https://codecast.sh";
+    var origin="https://swarm.littlebird.ai";
     try{origin=new URL(CC.shareUrl).origin;}catch(e){}
     return origin+"/pages/auth?slug="+encodeURIComponent(CC.slug)+"&back="+encodeURIComponent(location.href);
   };
@@ -1282,7 +1282,7 @@ function barHtml(o: BrandOpts): string {
       head.appendChild(mh);
     }else if(meLoaded){
       var sa=document.createElement("a");sa.className="__cc_signin";sa.href=signinUrl();
-      sa.textContent="Sign in";sa.title="Comment with your codecast profile \\u2014 hops to codecast.sh and comes right back";
+      sa.textContent="Sign in";sa.title="Comment with your codecast profile \\u2014 hops to swarm.littlebird.ai and comes right back";
       head.appendChild(sa);
     }
     cpanel.appendChild(head);
@@ -1875,7 +1875,7 @@ function topRow(
   backLabel = "← Back to page",
 ): string {
   return `<div class="top">
-  <a class="brand" href="https://codecast.sh" target="_blank" rel="noopener noreferrer">${logoSvg(22)}</a>
+  <a class="brand" href="https://swarm.littlebird.ai" target="_blank" rel="noopener noreferrer">${logoSvg(22)}</a>
   <span class="t">${escHtml(title)}</span>
   <a class="back" href="${escAttr(shareUrl)}">${escHtml(backLabel)}</a>
 </div>`;
@@ -1906,7 +1906,7 @@ export function passwordGatePage(o: {
 }): string {
   const body = `
 ${PAGE_GATE_SIGNAL}
-<div class="top"><a class="brand" href="https://codecast.sh" target="_blank" rel="noopener noreferrer">${logoSvg(22)}</a><span class="t">${escHtml(o.title)}</span></div>
+<div class="top"><a class="brand" href="https://swarm.littlebird.ai" target="_blank" rel="noopener noreferrer">${logoSvg(22)}</a><span class="t">${escHtml(o.title)}</span></div>
 <div class="card" style="max-width:420px;margin:12vh auto 0">
   <div class="glyph">${LOCK_SVG}</div>
   <h1 style="font-size:16px;color:var(--ink);margin:0 0 6px">This page is password protected</h1>
@@ -1944,7 +1944,7 @@ export function emailGatePage(o: {
 }): string {
   const body = `
 ${PAGE_GATE_SIGNAL}
-<div class="top"><a class="brand" href="https://codecast.sh" target="_blank" rel="noopener noreferrer">${logoSvg(22)}</a><span class="t">${escHtml(o.title)}</span></div>
+<div class="top"><a class="brand" href="https://swarm.littlebird.ai" target="_blank" rel="noopener noreferrer">${logoSvg(22)}</a><span class="t">${escHtml(o.title)}</span></div>
 <div class="card" style="max-width:420px;margin:12vh auto 0">
   <div class="glyph">${MAIL_SVG}</div>
   <h1 style="font-size:16px;color:var(--ink);margin:0 0 6px">Enter your email to view</h1>
@@ -1986,7 +1986,7 @@ export function teamGatePage(o: {
   teamName: string | null;
   shareUrl: string;
 }): string {
-  let origin = "https://codecast.sh";
+  let origin = "https://swarm.littlebird.ai";
   try {
     origin = new URL(o.shareUrl).origin;
   } catch {
@@ -1996,7 +1996,7 @@ export function teamGatePage(o: {
   const team = o.teamName ? escHtml(o.teamName) : "this team";
   const body = `
 ${PAGE_GATE_SIGNAL}
-<div class="top"><a class="brand" href="https://codecast.sh" target="_blank" rel="noopener noreferrer">${logoSvg(22)}</a></div>
+<div class="top"><a class="brand" href="https://swarm.littlebird.ai" target="_blank" rel="noopener noreferrer">${logoSvg(22)}</a></div>
 <div class="card" style="max-width:420px;margin:12vh auto 0">
   <div class="glyph">${LOCK_SVG}</div>
   <h1 style="font-size:16px;color:var(--ink);margin:0 0 6px">${team} members only</h1>
@@ -2010,7 +2010,7 @@ ${PAGE_GATE_SIGNAL}
 export function expiredPage(o: { title: string }): string {
   const body = `
 ${PAGE_GATE_SIGNAL}
-<div class="top"><a class="brand" href="https://codecast.sh" target="_blank" rel="noopener noreferrer">${logoSvg(22)}</a></div>
+<div class="top"><a class="brand" href="https://swarm.littlebird.ai" target="_blank" rel="noopener noreferrer">${logoSvg(22)}</a></div>
 <div class="card" style="max-width:420px;margin:16vh auto 0;text-align:center">
   <div class="glyph" style="margin:0 auto 14px">${CLOCK_SVG}</div>
   <h1 style="font-size:16px;color:var(--ink);margin:0 0 6px">This link has expired</h1>

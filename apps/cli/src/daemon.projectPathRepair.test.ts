@@ -127,7 +127,7 @@ describe("managedWorktreeName", () => {
 
   test("checkout-local layouts are named by the worktree folder", () => {
     expect(
-      managedWorktreeName("/Users/d/src/app/.codecast/worktrees/fix-auth"),
+      managedWorktreeName("/Users/d/src/app/.swarm/worktrees/fix-auth"),
     ).toBe("fix-auth");
     expect(
       managedWorktreeName(

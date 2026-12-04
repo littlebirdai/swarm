@@ -290,7 +290,7 @@ export function TemplateSections({
                           {instance.handle ? `@${instance.handle}` : "the role"}{" "}
                           for it, or run there:{" "}
                           <code style={{ fontFamily: "var(--font-mono)" }}>
-                            cast org template instructions {instance.instance}{" "}
+                            swarm org template instructions {instance.instance}{" "}
                             setup:{s.id}
                           </code>
                         </p>
@@ -831,7 +831,7 @@ function HostStep({
         ).filter((s) => purpose === "setup" || !s.bound);
   const typed = secrets.filter((s) => (values[s.key] ?? "").length > 0);
   const device = host?.device ?? null;
-  const cli = `cast org template bind ${instance.instance}${purpose === "update" ? ` --to ${instance.pending_upgrade?.to}` : secrets.length ? ` --secret ${secrets[0]!.key}=<path>` : ""}`;
+  const cli = `swarm org template bind ${instance.instance}${purpose === "update" ? ` --to ${instance.pending_upgrade?.to}` : secrets.length ? ` --secret ${secrets[0]!.key}=<path>` : ""}`;
   const run = async () => {
     if (!device || !host?.dir || busy) return;
     setBusy(true);

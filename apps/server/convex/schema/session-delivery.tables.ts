@@ -32,9 +32,9 @@ export const sessionDeliveryTables = {
     image_storage_id: v.optional(v.id("_storage")),
     image_storage_ids: v.optional(v.array(v.id("_storage"))),
     client_id: v.optional(v.string()),
-    // Who initiated the send. Absent = a person (web composer, cast send, team
+    // Who initiated the send. Absent = a person (web composer, swarm send, team
     // send) — those clear dismissed/stashed/killed so the session resurfaces.
-    // "scheduler" = the daemon's task scheduler firing a `cast trigger`
+    // "scheduler" = the daemon's task scheduler firing a `swarm trigger`
     // injection: a machine wake must not override the user's stash (stash =
     // "keep working out of my sight"), so enqueue skips the stash-clear.
     origin: v.optional(v.literal("scheduler")),
@@ -95,7 +95,7 @@ export const sessionDeliveryTables = {
     // Stamped by the daemon once it has SEEN its paste in the composer and the
     // Enter accepted. "injected" alone is the pre-paste mark; a status ack may
     // terminalize only a row that carries this stamp (a pre-paste mark acked by
-    // an unrelated working report lost a cast send on 2026-09-08).
+    // an unrelated working report lost a swarm send on 2026-09-08).
     paste_verified_at: v.optional(v.number()),
     // When the stuck-message healer re-pended this row for a session with no
     // live process, so the daemon would resume it. Set once: a row is revived
@@ -196,7 +196,7 @@ export const sessionDeliveryTables = {
       "queued",
     ])
     .index("by_conversation_client_id", ["conversation_id", "client_id"])
-    // `cast send --status`: one sender's sends into one target, newest first.
+    // `swarm send --status`: one sender's sends into one target, newest first.
     .index("by_from_conversation", ["from_conversation_id", "conversation_id"]),
 
   // Singleton storage for the stuck-message cron's current sweep.

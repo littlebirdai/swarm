@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { tallyInboxRows } from "./cliInbox";
 import { placeConversationRow, ownAsk } from "./lib/inboxLivenessPlacement";
 
-// The `cast sessions` tally. This logic has been wrong twice — a killed row
+// The `swarm sessions` tally. This logic has been wrong twice — a killed row
 // double-counted under a comment denying it, then `-a` zeroing the retirement
 // figures while still listing those rows — and both times adversarial review
 // caught it because nothing here was tested. These pin the contract so either
@@ -122,7 +122,7 @@ describe("tallyInboxRows — retirement figures are tallies, not a partition", (
     expect(rows).toHaveLength(1);
   });
 
-  // Precedence at the tally, not just in the classifier: cast kill writes both
+  // Precedence at the tally, not just in the classifier: swarm kill writes both
   // stamps, and the row must be reported once, as killed.
   test("a row with both kill and dismiss stamps counts once, as killed", () => {
     const { counts } = tally([
@@ -138,7 +138,7 @@ describe("tallyInboxRows — retirement figures are tallies, not a partition", (
     expect(rows).toHaveLength(0);
   });
 
-  // `cast sessions <id>` names a row on purpose. A subagent (cast spawn
+  // `swarm sessions <id>` names a row on purpose. A subagent (swarm spawn
   // --subagent, a Task-tool helper) is hidden from the top-level monitor, but an
   // explicitly requested id must still answer — it is the wait signal an
   // orchestrator watches for its worker. Other subagents stay hidden.

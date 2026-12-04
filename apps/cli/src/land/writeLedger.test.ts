@@ -1,5 +1,5 @@
-// Files a `cast` command writes for a session are that session's change (writeLedger.ts): `cast flow edit` writes the
-// project's flow and its prompt files, and `cast flow run` right after must find them as the session's own, with no
+// Files a `swarm` command writes for a session are that session's change (writeLedger.ts): `swarm flow edit` writes the
+// project's flow and its prompt files, and `swarm flow run` right after must find them as the session's own, with no
 // --only. The first dogfood run (jx7bckk) found "No uncommitted change ... was written by session" instead.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
@@ -14,7 +14,7 @@ import {
 import { attributeEdits } from "./attribute";
 import { applyFlowEdit, planFlowEdit } from "../flowEdit";
 import { previewSessionChange } from "../workflow/flowChange";
-import { isolateCodecastDirEachTest } from "../test-helpers/codecastDir";
+import { isolateCodecastDirEachTest } from "../test-helpers/swarmDir";
 isolateCodecastDirEachTest("cast-write-ledger-");
 
 const SESSION = "6f1c2d3e-aaaa-bbbb-cccc-000000000001";
@@ -56,7 +56,7 @@ afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
 
 describe("the session write ledger", () => {
   test("records a session's writes inside the checkout, under the session its env names, and nothing for a person's shell", () => {
-    const file = path.join(root, ".codecast/flows/change.cast");
+    const file = path.join(root, ".swarm/flows/change.swarm");
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, "x");
     expect(
@@ -65,17 +65,17 @@ describe("the session write ledger", () => {
         now: 5,
       }),
     ).toEqual([
-      { root, path: ".codecast/flows/change.cast", at: 5, session: SESSION },
+      { root, path: ".swarm/flows/change.swarm", at: 5, session: SESSION },
     ]);
     expect(recordSessionWrites(root, [file], { env: {} })).toEqual([]);
     expect(readSessionWrites(root, 0)).toEqual([
-      { root, path: ".codecast/flows/change.cast", at: 5, session: SESSION },
+      { root, path: ".swarm/flows/change.swarm", at: 5, session: SESSION },
     ]);
     expect(readSessionWrites(root, 6)).toEqual([]);
     expect(fs.existsSync(writeLedgerFile())).toBe(true);
   });
 
-  test("a session named by the caller (cast flow run's callingSession) wins over the env; a codecast id is its conversation", () => {
+  test("a session named by the caller (swarm flow run's callingSession) wins over the env; a codecast id is its conversation", () => {
     fs.writeFileSync(path.join(root, "b.ts"), "x");
     expect(
       recordSessionWrites(root, [path.join(root, "b.ts")], {
@@ -95,16 +95,16 @@ describe("the session write ledger", () => {
   });
 
   test("a deleted file is still credited, so an undo's removal is the session's too", () => {
-    const gone = path.join(root, ".codecast/flows/change/review.guide.md");
+    const gone = path.join(root, ".swarm/flows/change/review.guide.md");
     expect(
       recordSessionWrites(root, [gone], {
-        env: { ...AGENT, CODECAST_CONVERSATION_ID: "jx7abcdefg" },
+        env: { ...AGENT, SWARM_CONVERSATION_ID: "jx7abcdefg" },
         now: 9,
       }),
     ).toEqual([
       {
         root,
-        path: ".codecast/flows/change/review.guide.md",
+        path: ".swarm/flows/change/review.guide.md",
         at: 9,
         session: SESSION,
         conversation: "jx7abcdefg",
@@ -115,7 +115,7 @@ describe("the session write ledger", () => {
   test("attribution credits a ledgered write to its session, even with no transcript of it", () => {
     fs.writeFileSync(path.join(root, "a.ts"), "x");
     recordSessionWrites(root, [path.join(root, "a.ts")], {
-      env: { ...AGENT, CODECAST_CONVERSATION_ID: "jx7abcdefg" },
+      env: { ...AGENT, SWARM_CONVERSATION_ID: "jx7abcdefg" },
       now: Date.now(),
     });
     const a = attributeEdits(root, ["a.ts", "README.md"], { since: 0 });
@@ -127,7 +127,7 @@ describe("the session write ledger", () => {
   });
 });
 
-describe("cast flow run right after cast flow edit", () => {
+describe("swarm flow run right after swarm flow edit", () => {
   const edit = (req: Parameters<typeof planFlowEdit>[2]) =>
     applyFlowEdit(planFlowEdit(root, "change", req), { env: AGENT });
 
@@ -140,8 +140,8 @@ describe("cast flow run right after cast flow edit", () => {
     });
     const change = await previewSessionChange(root, SESSION);
     expect(change.paths).toEqual([
-      ".codecast/flows/change.cast",
-      ".codecast/flows/change/review.guide.md",
+      ".swarm/flows/change.swarm",
+      ".swarm/flows/change/review.guide.md",
     ]);
   });
 
@@ -166,8 +166,8 @@ describe("cast flow run right after cast flow edit", () => {
     edit({ op: "undo", station: "review" });
     const change = await previewSessionChange(root, SESSION);
     expect(change.paths).toEqual([
-      ".codecast/flows/change.cast",
-      ".codecast/flows/change/review.guide.md",
+      ".swarm/flows/change.swarm",
+      ".swarm/flows/change/review.guide.md",
     ]);
   });
 

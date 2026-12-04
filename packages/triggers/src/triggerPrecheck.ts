@@ -1,4 +1,4 @@
-// `cast trigger add --precheck "<shell command>"`: the gate a scheduled or
+// `swarm trigger add --precheck "<shell command>"`: the gate a scheduled or
 // recurring trigger runs BEFORE it spends a session.
 //
 // A trigger that should act only when something changed ("has main moved?",
@@ -23,7 +23,7 @@ export const TRIGGER_PRECHECK_OUTPUT_CHARS = 2_000;
  *   changes  runs when stdout differs from the previous firing's. The first
  *            firing records what it printed and skips; a non-zero exit skips
  *            and leaves the record alone.
- *   state    the command gets the previous state in CAST_PRECHECK_STATE (JSON,
+ *   state    the command gets the previous state in SWARM_PRECHECK_STATE (JSON,
  *            `null` at first) and prints `{"wake": bool, "state": any,
  *            "message": string}`. The state is kept for the next firing
  *            whether or not it wakes; the message goes into the run it wakes.
@@ -32,7 +32,7 @@ export const TRIGGER_PRECHECK_MODES = ["exit", "changes", "state"] as const;
 export type TriggerPrecheckMode = (typeof TRIGGER_PRECHECK_MODES)[number];
 
 /** The env var a `state` precheck reads its previous state from. */
-export const TRIGGER_PRECHECK_STATE_ENV = "CAST_PRECHECK_STATE";
+export const TRIGGER_PRECHECK_STATE_ENV = "SWARM_PRECHECK_STATE";
 
 /** Largest state a `state` precheck may keep, and the stdout read from any
  *  precheck: room for a cursor or a list of ids, not a database. */
@@ -171,7 +171,7 @@ export function triggerPrecheckPassed(result: TriggerPrecheckResult): boolean {
 }
 
 /** One line naming why a run was skipped — the reason stored on the trigger
- *  row and shown by `cast trigger log` and the trigger detail page. */
+ *  row and shown by `swarm trigger log` and the trigger detail page. */
 export function describeTriggerPrecheckFailure(
   result: TriggerPrecheckResult,
 ): string {
@@ -183,7 +183,7 @@ export function describeTriggerPrecheckFailure(
 }
 
 /** Why a trigger is firing right now. Three of the four come from its own
- *  schedule; `manual` is a person asking — `cast trigger run tr-42` or the web
+ *  schedule; `manual` is a person asking — `swarm trigger run tr-42` or the web
  *  Run now button. */
 export type TriggerFiringSource =
   | "manual"

@@ -2,7 +2,7 @@
 // an organization locks on this machine, from its MDM configuration profile and
 // from the team policy the daemon caches off the heartbeat (`team_policy` in
 // config.json). One resolver, so the config readers, the sync scope, the
-// command guards, `cast mdm` and the desktop app cannot disagree.
+// command guards, `swarm mdm` and the desktop app cannot disagree.
 //
 // The profile is read on every call but parsed only when its file changes: a
 // stat per path, and a plutil spawn only for a new mtime. The daemon reads
@@ -36,7 +36,7 @@ import { defaultConfigDir } from "./configDir.js";
 export type { RestrictionKey };
 
 /** Points the resolver at one profile file instead of the system paths (tests, a dry run). A .json file is read as JSON, anything else through plutil. */
-export const MANAGED_PREFS_ENV = "CODECAST_MANAGED_PREFS";
+export const MANAGED_PREFS_ENV = "SWARM_MANAGED_PREFS";
 
 /** The effective policy, written by the daemon for the desktop app, which reads it rather than merging again in JS. */
 export const EFFECTIVE_POLICY_FILE = "managed-policy.json";
@@ -313,7 +313,7 @@ export function stripManagedPolicy<T extends Config>(config: T): T {
   return out as T;
 }
 
-/** Config keys a policy key decides, for `cast config`. excluded_paths is absent: the person may add their own. */
+/** Config keys a policy key decides, for `swarm config`. excluded_paths is absent: the person may add their own. */
 const LOCKED_CONFIG_KEYS: Record<string, ManagedPolicyKey> = {
   convex_url: "convex_url",
   web_url: "web_url",
@@ -384,7 +384,7 @@ export function snippetPolicyRefusal(
   return key ? policyRefusal(key, config) : null;
 }
 
-/** Write ~/.codecast/managed-policy.json when it changed. Returns whether it wrote. */
+/** Write ~/.swarm/managed-policy.json when it changed. Returns whether it wrote. */
 export function writeEffectivePolicyFile(
   eff: EffectivePolicy = effectivePolicy(),
 ): boolean {

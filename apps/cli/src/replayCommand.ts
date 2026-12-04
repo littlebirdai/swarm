@@ -1,12 +1,12 @@
-// `cast replay` (docs/architecture/external-data.md X5, X10): a recording of
+// `swarm replay` (docs/architecture/external-data.md X5, X10): a recording of
 // what a person did before something broke, read as text and turned into a
 // repro.
 //
-//   cast replay ls [--url /book/intro] [--user a@b.c] [--since 30d] [--until 2026-11-01] [--errors] [--min-active 5] [--source s] [--group eg-N] [--live]
-//   cast replay show rp-N | <PostHog session id or Sentry replay id> [--at 1:23]
-//   cast replay snap rp-N@1:23 | rp-N@1:00-2:30 [--every 10s] [--out file.png]
-//   cast replay repro rp-N [--base-url https://app] [--out repro.spec.ts]
-//   cast replay import --source <posthog|sentry source> [--since 30d] [--status | --stop]
+//   swarm replay ls [--url /book/intro] [--user a@b.c] [--since 30d] [--until 2026-11-01] [--errors] [--min-active 5] [--source s] [--group eg-N] [--live]
+//   swarm replay show rp-N | <PostHog session id or Sentry replay id> [--at 1:23]
+//   swarm replay snap rp-N@1:23 | rp-N@1:00-2:30 [--every 10s] [--out file.png]
+//   swarm replay repro rp-N [--base-url https://app] [--out repro.spec.ts]
+//   swarm replay import --source <posthog|sentry source> [--since 30d] [--status | --stop]
 //
 // `ls` reads the imported store page by page (/cli/replays/search) until every
 // recording in scope has been looked at, so its count of matches is exact;
@@ -24,7 +24,7 @@
 // command starts it and follows the progress the source row carries.
 //
 // `snap` is what the page looked like at a moment, for an agent to Read, the
-// way `cast call snap` is for a call (packages/replay/src/replayPlayer.ts). The frame
+// way `swarm call snap` is for a call (packages/replay/src/replayPlayer.ts). The frame
 // is rendered server side: Convex mints a capability for the replay
 // (/cli/replays/player-link) and the replay player worker draws the page in
 // Cloudflare's browser (POST <frame_url>), so a cloud host sees exactly what
@@ -128,7 +128,7 @@ export interface RecordingRow {
   imported: boolean;
 }
 
-/** The keys every `cast replay ls --json` row carries, whether the rows are imported replays or a PostHog source's recordings. */
+/** The keys every `swarm replay ls --json` row carries, whether the rows are imported replays or a PostHog source's recordings. */
 export type ReplayListJsonRow = {
   short_id: string | null;
   external_id: string;
@@ -264,7 +264,7 @@ export function recordingMatches(
 /** How far before the newest stored recording `ls --live` asks the vendor from: recordings it lists late. */
 const LIVE_OVERLAP_MS = 2 * 3600_000;
 
-/** The count line under `cast replay ls`: how many matched, how many are shown, and what was looked through. */
+/** The count line under `swarm replay ls`: how many matched, how many are shown, and what was looked through. */
 export function formatSearchFooter(
   total: number,
   shown: number,
@@ -390,7 +390,7 @@ export function formatReplayDetail(
   if (d.dom_chunks)
     lines.push(
       fmt.muted(
-        `  page capture kept: cast replay snap ${d.short_id}@m:ss shows the page at a moment`,
+        `  page capture kept: swarm replay snap ${d.short_id}@m:ss shows the page at a moment`,
       ),
     );
   // The timeline is the product's page outline, console lines and click
@@ -404,14 +404,14 @@ export function formatReplayDetail(
   return lines.join("\n");
 }
 
-/** A source's import as `cast replay import` prints it while following. */
+/** A source's import as `swarm replay import` prints it while following. */
 export function formatReplayImport(
   source: { name: string; replay_backfill?: ReplayBackfill },
   now: number = Date.now(),
 ): string {
   const b = source.replay_backfill;
   if (!b)
-    return `${source.name}: no import yet. Recordings come over when opened; cast replay import --source ${source.name} brings them all.`;
+    return `${source.name}: no import yet. Recordings come over when opened; swarm replay import --source ${source.name} brings them all.`;
   return `${source.name}: ${replayBackfillLine(b, now)}`;
 }
 
@@ -425,7 +425,7 @@ export interface ReplayStored {
 const day = (at: number) => new Date(at).toISOString().slice(0, 10);
 
 /**
- * `cast replay import --status`: what the store holds (count and date
+ * `swarm replay import --status`: what the store holds (count and date
  * range), what the last run did and over which span, and each recording it
  * could not import with the vendor's reason.
  */
@@ -447,7 +447,7 @@ export function formatReplayImportStatus(
   const b = source.replay_backfill;
   if (!b) {
     lines.push(
-      `  no import yet; cast replay import --source ${source.name} brings every recording over`,
+      `  no import yet; swarm replay import --source ${source.name} brings every recording over`,
     );
     return lines.join("\n");
   }
@@ -470,7 +470,7 @@ export function formatReplayImportStatus(
     }
     lines.push(
       fmt.muted(
-        `  a new run retries them: cast replay import --source ${source.name}`,
+        `  a new run retries them: swarm replay import --source ${source.name}`,
       ),
     );
   }
@@ -919,13 +919,13 @@ export function registerReplayCommand(
           if (live.rows.length)
             out.push(
               fmt.muted(
-                "cast replay show <id> imports one of these and opens it.",
+                "swarm replay show <id> imports one of these and opens it.",
               ),
             );
         } else if (found.rows.length) {
           out.push(
             fmt.muted(
-              `Next: cast replay show ${found.rows[0].short_id}, then cast replay snap ${found.rows[0].short_id}@m:ss to see the page.`,
+              `Next: swarm replay show ${found.rows[0].short_id}, then swarm replay snap ${found.rows[0].short_id}@m:ss to see the page.`,
             ),
           );
         }
@@ -995,7 +995,7 @@ export function registerReplayCommand(
                   : fmt.muted("No events in this replay yet."),
                 detail.dom_chunks
                   ? fmt.muted(
-                      `cast replay snap ${momentRef} shows the page itself.`,
+                      `swarm replay snap ${momentRef} shows the page itself.`,
                     )
                   : "",
               ]
@@ -1117,7 +1117,7 @@ export function registerReplayCommand(
           console.log(formatReplayImport(res.source));
           console.log(
             fmt.muted(
-              `It runs on the server; cast replay import --source ${o.source} --status shows where it is.`,
+              `It runs on the server; swarm replay import --source ${o.source} --status shows where it is.`,
             ),
           );
           return;
@@ -1225,7 +1225,7 @@ export function registerReplayCommand(
           let file: string | null = null;
           if (frame?.png_base64) {
             file = o.out
-              ? path.resolve(process.env.CODECAST_CWD || process.cwd(), o.out)
+              ? path.resolve(process.env.SWARM_CWD || process.cwd(), o.out)
               : replayFramePath(detail.short_id, moment.at_ms);
             fs.writeFileSync(file, Buffer.from(frame.png_base64, "base64"), {
               mode: 0o600,
@@ -1348,7 +1348,7 @@ export function registerReplayCommand(
         }
         const events = await readReplayEvents(detail.chunk_urls);
         const file = path.resolve(
-          process.env.CODECAST_CWD || process.cwd(),
+          process.env.SWARM_CWD || process.cwd(),
           o.out ?? `repro-${detail.short_id}.spec.ts`,
         );
         fs.writeFileSync(file, toRepro(events, { baseUrl }));

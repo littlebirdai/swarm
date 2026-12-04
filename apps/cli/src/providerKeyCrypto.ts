@@ -91,7 +91,7 @@ export function decryptProviderKeyPayload(
 }
 
 /** Encrypt a key to a device public key — the exact operations SubtleCrypto performs
- *  on the web, in node. `cast devices key` seals with it, and the round-trip tests
+ *  on the web, in node. `swarm devices key` seals with it, and the round-trip tests
  *  run it against the real decrypt path with the real parameters. */
 export function encryptProviderKey(
   devicePublicKeyB64: string,

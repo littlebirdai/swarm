@@ -26,11 +26,11 @@ function write(rel: string, text: string) {
 
 test("the repo's [host] and the person's own merge; a zsh laptop asks for zsh", () => {
   write(
-    "repo/.codecast/workspace.toml",
+    "repo/.swarm/workspace.toml",
     '[host]\npackages = ["postgresql", "redis-server"]\nservices = ["redis-server"]\nrun = ["make db"]\n',
   );
   write(
-    "home/.codecast/host.toml",
+    "home/.swarm/host.toml",
     '[host]\npackages = ["redis-server", "jq"]\nrun = ["echo mine"]\n',
   );
   const spec = resolveHostSpec({
@@ -53,8 +53,8 @@ test("the repo's [host] and the person's own merge; a zsh laptop asks for zsh", 
 });
 
 test("[host] simulators merge from both files; an unknown platform is refused", () => {
-  write("repo/.codecast/workspace.toml", '[host]\nsimulators = ["iOS"]\n');
-  write("home/.codecast/host.toml", '[host]\nsimulators = ["iOS"]\n');
+  write("repo/.swarm/workspace.toml", '[host]\nsimulators = ["iOS"]\n');
+  write("home/.swarm/host.toml", '[host]\nsimulators = ["iOS"]\n');
   expect(
     resolveHostSpec({
       repoRoot: path.join(dir, "repo"),
@@ -62,7 +62,7 @@ test("[host] simulators merge from both files; an unknown platform is refused", 
       shell: "/bin/bash",
     }).simulators,
   ).toEqual(["iOS"]);
-  write("bad/.codecast/workspace.toml", '[host]\nsimulators = ["Android"]\n');
+  write("bad/.swarm/workspace.toml", '[host]\nsimulators = ["Android"]\n');
   expect(() =>
     resolveHostSpec({ repoRoot: path.join(dir, "bad"), home: dir }),
   ).toThrow(/must be one of iOS/);
@@ -70,7 +70,7 @@ test("[host] simulators merge from both files; an unknown platform is refused", 
 
 test("a [host] entry that is not a package or unit name is refused", () => {
   write(
-    "repo/.codecast/workspace.toml",
+    "repo/.swarm/workspace.toml",
     '[host]\npackages = ["redis; rm -rf /"]\n',
   );
   expect(() =>
@@ -141,15 +141,12 @@ test("the script applies once per spec, re-applies when forced, and reports the 
   expect(failed.out?.error).toContain("Unable to locate package bad");
   expect(
     JSON.parse(
-      fs.readFileSync(
-        path.join(dir, "home/.codecast/host-setup.json"),
-        "utf-8",
-      ),
+      fs.readFileSync(path.join(dir, "home/.swarm/host-setup.json"), "utf-8"),
     ).hash,
   ).toBe("h1");
   const last = JSON.parse(
     fs.readFileSync(
-      path.join(dir, "home/.codecast/host-setup-last.json"),
+      path.join(dir, "home/.swarm/host-setup-last.json"),
       "utf-8",
     ),
   );
@@ -165,7 +162,7 @@ test("the script applies once per spec, re-applies when forced, and reports the 
 
 test("every login shell on a host names the host and keeps the host's tool directories", () => {
   const text = hostProfileScript();
-  expect(text).toContain("export CODECAST_CLOUD=1");
+  expect(text).toContain("export SWARM_CLOUD=1");
   const r = spawnSync("sh", ["-c", `${text}\nprintf '%s' "$PATH"`], {
     encoding: "utf-8",
     env: { HOME: dir, PATH: "/usr/bin:/bin" },

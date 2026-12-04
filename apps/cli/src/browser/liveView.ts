@@ -151,7 +151,7 @@ export async function ensureHostTunnel(
     timeout: 5_000,
   });
   throw new Error(
-    `the ${kind} tunnel opened but nothing answered — re-run \`cast hosts provision\` to install the ${kind} service`,
+    `the ${kind} tunnel opened but nothing answered — re-run \`swarm hosts provision\` to install the ${kind} service`,
   );
 }
 

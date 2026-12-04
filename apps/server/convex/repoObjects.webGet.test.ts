@@ -3,7 +3,7 @@ import { webGet as prWebGet } from "./pull_requests";
 import { webGet as commitWebGet } from "./commits";
 import { makeFakeDb } from "./testDb";
 
-// The reference surfaces (pills, cards, `cast link`) resolve a pull request or
+// The reference surfaces (pills, cards, `swarm link`) resolve a pull request or
 // a commit by the two halves of its text reference — repository + number, or
 // repository + sha — and must answer null, never throw, for anything the
 // caller may not read. Same rules as every other reader of these tables.

@@ -5,7 +5,7 @@
  *
  *   bun scripts/reach-e2e.ts [--host <id>] [--skip-hang]
  *
- * It approves a scratch folder with `cast hosts reach` and checks, over ssh on
+ * It approves a scratch folder with `swarm hosts reach` and checks, over ssh on
  * the host: reads, writes, in-place edits and grep through the mount; a laptop
  * edit showing up on the host; the idle watchdog not counting the reach's
  * connection; a dropped connection showing the offline note, refusing writes
@@ -120,7 +120,7 @@ try {
   const t0 = Date.now();
   const add = cast("hosts", "reach", cloud.id, folder);
   check(
-    "cast hosts reach mounts the folder",
+    "swarm hosts reach mounts the folder",
     /mounted on the host/.test(add.out),
     add.out,
   );

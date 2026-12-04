@@ -628,7 +628,7 @@ export function assemble(rows: RepoChangeRows): AssembledChange[] {
 
 /**
  * Whether a checkout is a worktree rather than its device's main checkout: another checkout of the repository on the
- * same device holds it (`.codecast/worktrees/x` under the main one), or it sits in a `worktrees` folder.
+ * same device holds it (`.swarm/worktrees/x` under the main one), or it sits in a `worktrees` folder.
  */
 function isWorktree(
   row: CheckoutRow,

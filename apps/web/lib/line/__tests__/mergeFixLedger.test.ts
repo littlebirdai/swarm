@@ -13,7 +13,7 @@ const plan = (o: Partial<ShipPlan> = {}): ShipPlan => ({
   branch: "codecast/line-ct-57509",
   newBranch: false,
   base: "main",
-  checks: ["cast ws check"],
+  checks: ["swarm ws check"],
   command: null,
   pr: { action: "open" },
   merge: { will: false, method: "squash", why: "", via: null },

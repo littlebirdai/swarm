@@ -10,7 +10,10 @@ import { closeDomWindow } from "../../../../test-helpers/domGlobals";
 
 const dom = new JSDOM(
   "<!doctype html><html><body><div id='root'></div></body></html>",
-  { url: "https://local.codecast.sh/line/pr-1", pretendToBeVisual: true },
+  {
+    url: "https://local.swarm.littlebird.ai/line/pr-1",
+    pretendToBeVisual: true,
+  },
 );
 const matchMedia = (q: string) => ({
   matches: false,

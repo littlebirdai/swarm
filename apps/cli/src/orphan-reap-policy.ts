@@ -24,7 +24,7 @@ const CONFIG_DIR = defaultConfigDir();
 //   - cc-resume-* / cx-resume-*: a warm re-resume shell. Reaped on the idle
 //     signals once it waits on nothing (reapPaneEligibility) — clicking the
 //     session cold-resumes it, so nothing is lost.
-//   - any other codecast-stamped pane (@codecast_session_id /
+//   - any other swarm-stamped pane (@codecast_session_id /
 //     @codecast_conversation_id): the session's PRIMARY terminal. Reaped only
 //     when its conversation is already out of the inbox — stashed, dismissed or
 //     killed. A conversation VISIBLE in the inbox is never auto-reaped, however
@@ -50,7 +50,7 @@ const CONFIG_DIR = defaultConfigDir();
 // pane died.
 const REAPER_LOG_FILE =
   process.env.NODE_ENV === "test"
-    ? path.join(process.env.TMPDIR || "/tmp", "codecast-test-reaper.log")
+    ? path.join(process.env.TMPDIR || "/tmp", "swarm-test-reaper.log")
     : path.join(CONFIG_DIR, "reaper.log");
 
 const REAPER_LOG_MAX_BYTES = 1_000_000;
@@ -144,7 +144,7 @@ export type ReapPaneFacts = {
 
 // One `tmux list-sessions` row: the two codecast stamps + name (see
 // REAP_LIST_FORMAT). Returns null for a pane this daemon has no business
-// touching — neither a resume shell nor codecast-stamped. Unset user options
+// touching — neither a resume shell nor swarm-stamped. Unset user options
 // expand to the empty string; a tmux too old to expand `#{@opt}` hands the
 // placeholder back verbatim, or emits the bare name with no separators at all.
 // Both read as "no stamps", so a pane goes uncollected rather than misidentified.
@@ -398,7 +398,7 @@ export function danglingUserTurnIsReapable(input: {
   turn: TranscriptTurnState;
   lastRealRole: "user" | "assistant" | null;
   lastRealTimestampMs: number | null;
-  /** mtime of ~/.codecast/ask-input/<session>.json, or null when absent. */
+  /** mtime of ~/.swarm/ask-input/<session>.json, or null when absent. */
   askSidecarMtimeMs: number | null;
   paneIdle: boolean;
   now: number;
@@ -436,7 +436,7 @@ export function danglingUserTurnIsReapable(input: {
  *
  * KNOWN INERT SHAPES — strictly better than the pane regex alone, but not total:
  *   - a stale sidecar from an ANSWERED earlier question masks a LATER pending one
- *     whose own write never happened: codecast-status.sh skips the write when the
+ *     whose own write never happened: swarm-status.sh skips the write when the
  *     tool_input carries an empty `questions` array (statusHook.ts), and the hook
  *     can also lose it to its own timeout. The mask reads as "pending" — the SAFE
  *     direction (we decline to reap), so it costs a leaked pane, not a killed

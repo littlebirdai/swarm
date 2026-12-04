@@ -1,4 +1,4 @@
-// One entry point for `cast integrations connect|disconnect <provider>`.
+// One entry point for `swarm integrations connect|disconnect <provider>`.
 //
 // Every provider already has a connect flow and a revoke path; what none of
 // them had was a way in that authenticates with an api_token instead of a
@@ -87,7 +87,7 @@ export const cliConnectUrl = action({
     if (APP_DESCRIPTORS[provider].connectKind === "token-paste") {
       return {
         ok: false,
-        error: `${APP_DESCRIPTORS[provider].name} connects with a token: cast integrations connect ${provider} reads it from stdin`,
+        error: `${APP_DESCRIPTORS[provider].name} connects with a token: swarm integrations connect ${provider} reads it from stdin`,
       };
     }
     if (provider === "linear" || provider === "notion") {
@@ -119,7 +119,7 @@ export const cliConnectUrl = action({
   },
 });
 
-/** `cast integrations connect sentry|posthog|app`: the token arrives in the
+/** `swarm integrations connect sentry|posthog|app`: the token arrives in the
  *  body (the CLI reads it from stdin or a hidden prompt, never argv) and goes
  *  through the same validate-and-store the web form runs. */
 export const cliConnectToken = action({
@@ -141,7 +141,7 @@ export const cliConnectToken = action({
     if (APP_DESCRIPTORS[provider].connectKind !== "token-paste") {
       return {
         ok: false,
-        error: `${APP_DESCRIPTORS[provider].name} connects in the browser: cast integrations connect ${provider}`,
+        error: `${APP_DESCRIPTORS[provider].name} connects in the browser: swarm integrations connect ${provider}`,
       };
     }
     const scope = scopeArg(args.scope, provider);

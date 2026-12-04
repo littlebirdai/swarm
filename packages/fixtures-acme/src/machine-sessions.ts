@@ -213,7 +213,7 @@ const BROWSER = (now: number): Msg[] => {
       tool_calls: [
         sh(
           "hero-mb-tc1",
-          "cast browser open https://staging.acme.dev/settings/webhooks && cast browser shot",
+          "swarm browser open https://staging.acme.dev/settings/webhooks && swarm browser shot",
         ),
       ],
       tool_results: [
@@ -232,7 +232,7 @@ const BROWSER = (now: number): Msg[] => {
       tool_calls: [
         sh(
           "hero-mb-tc2",
-          'cast browser click "a[href$=\\"/stripe\\"]" && cast browser shot',
+          'swarm browser click "a[href$=\\"/stripe\\"]" && swarm browser shot',
         ),
       ],
       tool_results: [
@@ -271,7 +271,7 @@ const BROWSER_SETUP = (now: number): Msg[] => {
       tool_calls: [
         sh(
           "hero-ms-tc1",
-          "cast browser open https://staging.acme.dev/webhooks/deliveries",
+          "swarm browser open https://staging.acme.dev/webhooks/deliveries",
         ),
       ],
       tool_results: [
@@ -310,7 +310,7 @@ const WATCH = (now: number): Msg[] => {
       tool_calls: [
         sh(
           "hero-mw-tc1",
-          'cast browser open https://staging.acme.dev/webhooks/deliveries && cast browser click "button[data-retry=evt_1Q8]" && cast browser shot',
+          'swarm browser open https://staging.acme.dev/webhooks/deliveries && swarm browser click "button[data-retry=evt_1Q8]" && swarm browser shot',
         ),
       ],
       tool_results: [
@@ -349,7 +349,7 @@ const COMPUTER = (now: number): Msg[] => {
       tool_calls: [
         sh(
           "hero-mc-tc1",
-          'cast computer type-text --app com.apple.calculator "1284*0.96="',
+          'swarm computer type-text --app com.apple.calculator "1284*0.96="',
         ),
       ],
       tool_results: [
@@ -365,11 +365,11 @@ const COMPUTER = (now: number): Msg[] => {
       tool_calls: [
         sh(
           "hero-mc-tc2",
-          'cast computer find --app com.apple.systempreferences "Bluetooth"',
+          'swarm computer find --app com.apple.systempreferences "Bluetooth"',
         ),
         sh(
           "hero-mc-tc3",
-          'cast computer find --app com.apple.systempreferences "Output"',
+          'swarm computer find --app com.apple.systempreferences "Output"',
         ),
       ],
       tool_results: [
@@ -399,14 +399,14 @@ const SKILLS = (now: number): Msg[] => {
       _id: "hero-mo-1",
       role: "user",
       content:
-        "<command-message>cast-second-opinion</command-message>\n<command-name>/cast-second-opinion</command-name>\n<command-args>the retry backoff change</command-args>",
+        "<command-message>swarm-second-opinion</command-message>\n<command-name>/swarm-second-opinion</command-name>\n<command-args>the retry backoff change</command-args>",
       timestamp: t(9),
     },
     {
       _id: "hero-mo-2",
       role: "user",
       content:
-        "Base directory for this skill: /Users/sarah/.claude/skills/cast-second-opinion\n\n# Second opinion\n\nSend the current change to a different model in a fresh context, verify each finding against the code, and fix the real ones.",
+        "Base directory for this skill: /Users/sarah/.claude/skills/swarm-second-opinion\n\n# Second opinion\n\nSend the current change to a different model in a fresh context, verify each finding against the code, and fix the real ones.",
       timestamp: t(9),
     },
     {
@@ -416,7 +416,7 @@ const SKILLS = (now: number): Msg[] => {
       tool_calls: [
         sh(
           "hero-mo-tc1",
-          'git diff | cast exec --agent codex "review this diff for bugs"',
+          'git diff | swarm exec --agent codex "review this diff for bugs"',
         ),
       ],
       tool_results: [
@@ -489,7 +489,7 @@ const CHECK = (now: number): Msg[] => {
       _id: "hero-mk-2",
       role: "assistant",
       content: "",
-      tool_calls: [sh("hero-mk-tc1", "cast check webhooks")],
+      tool_calls: [sh("hero-mk-tc1", "swarm check webhooks")],
       tool_results: [
         result(
           "hero-mk-tc1",
@@ -532,7 +532,7 @@ const CHECK = (now: number): Msg[] => {
       _id: "hero-mk-4",
       role: "assistant",
       content: "Checking again.",
-      tool_calls: [sh("hero-mk-tc5", "cast check webhooks")],
+      tool_calls: [sh("hero-mk-tc5", "swarm check webhooks")],
       tool_results: [
         result("hero-mk-tc5", "webhooks  ✓ typecheck passed, 0 errors (1.8s)"),
       ],
@@ -567,7 +567,7 @@ const VAULT = (now: number): Msg[] => {
       tool_calls: [
         sh(
           "hero-mv-tc1",
-          'cast vault request stripe-test --kind key --env STRIPE_SECRET_KEY --why "run webhook retry tests"',
+          'swarm vault request stripe-test --kind key --env STRIPE_SECRET_KEY --why "run webhook retry tests"',
         ),
       ],
       tool_results: [
@@ -704,7 +704,7 @@ const mirror = (now: number) => ({
   device_id: LAPTOP_ID,
   status: "live",
   mode: "two_way",
-  path: "/Users/alex/src/billing/.codecast/worktrees/webhook-replay",
+  path: "/Users/alex/src/billing/.swarm/worktrees/webhook-replay",
   last_landed_at: now - 12_000,
   to_laptop: 3,
   at: now - 12_000,
@@ -987,7 +987,7 @@ const SECRET_EVENTS = (ref: string, now: number) =>
           now,
           PEOPLE.me,
           SESSIONS.lead,
-          "cast vault run",
+          "swarm vault run",
         ),
         event(
           "sdb2",
@@ -996,7 +996,7 @@ const SECRET_EVENTS = (ref: string, now: number) =>
           now,
           PEOPLE.maya,
           SESSIONS.ui,
-          "cast vault get",
+          "swarm vault get",
         ),
         event(
           "sdb3",
@@ -1005,7 +1005,7 @@ const SECRET_EVENTS = (ref: string, now: number) =>
           now,
           PEOPLE.me,
           SESSIONS.api,
-          "cast vault run",
+          "swarm vault run",
         ),
         event("sdb4", "rotated", 2 * DAY, now, PEOPLE.sarah),
         event("sdb5", "created", 30 * DAY, now, PEOPLE.me),
@@ -1076,27 +1076,27 @@ const ACCOUNT_PROFILES = (now: number) => ({
 const SKILL_CATALOG = JSON.stringify({
   global: [
     {
-      name: "cast-pickup",
+      name: "swarm-pickup",
       description:
         "Rehydrate before working: the bound task, pinned state and recent team work, then the next three actions",
     },
     {
-      name: "cast-handoff",
+      name: "swarm-handoff",
       description:
         "Package the current work so the next session or a teammate can continue without reading this thread",
     },
     {
-      name: "cast-second-opinion",
+      name: "swarm-second-opinion",
       description:
         "Get an independent review from a different model, verify its findings and fold the real ones in",
     },
     {
-      name: "cast-ship",
+      name: "swarm-ship",
       description:
         "Take finished work through to merge: topical commits, the pull request, and its review comments",
     },
     {
-      name: "cast-verify",
+      name: "swarm-verify",
       description:
         "Check the change does what it claims, end to end, before calling it done",
     },
@@ -1183,8 +1183,8 @@ function installScenes() {
         { backfilledAt: Date.now() },
       );
       const w = globalThis as any;
-      w.__CODECAST_ELECTRON__ = {
-        ...w.__CODECAST_ELECTRON__,
+      w.__SWARM_ELECTRON__ = {
+        ...w.__SWARM_ELECTRON__,
         getDaemonSetup: async () => ({
           supported: true,
           installed: false,

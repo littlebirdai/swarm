@@ -241,7 +241,7 @@ describe("starting a Devbox", () => {
   test("a deleted box is gone, with the way to forget it", async () => {
     fake.set("devbox-list", "[]");
     await expect(bootNamespace(host, hooks() as any)).rejects.toThrow(
-      "cast hosts rm box123",
+      "swarm hosts rm box123",
     );
   });
 });

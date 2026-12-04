@@ -1,6 +1,6 @@
 // /connect/whisk: where Whisk sends the browser back after the person
 // approves (or declines) connecting their mail and calendar. Whisk registers
-// exactly this path on codecast.sh, and its query carries a one-time code
+// exactly this path on swarm.littlebird.ai, and its query carries a one-time code
 // (`whisk_code`) and our signed `state`. This page reads them once, clears
 // them from the address bar (the code is a credential), and hands them to
 // whisk.finishConnect from the signed-in session, which checks the state
@@ -24,7 +24,7 @@ import { returnStash, type StashedReturn } from "../../../lib/returnStash";
 import { settingsPathFor } from "../../../lib/settingsSections";
 import { AppLoader } from "../../../components/AppLoader";
 
-const stash = returnStash("codecast-whisk-return", "Whisk");
+const stash = returnStash("swarm-whisk-return", "Whisk");
 
 /** Sign-in that comes back here to finish. */
 export const WHISK_SIGN_IN_URL = `/login?reason=whisk&return_to=${encodeURIComponent(WHISK_RETURN_PATH)}`;

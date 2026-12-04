@@ -449,10 +449,10 @@ describe("non-tab routes (tabRouting.ts) are NOT tagged tab-routable in the mani
 export type { RouteEntry };
 
 // (e) The CLI's surface list (@swarm/entities/appSurfaces) is what
-// `cast app goto` resolves and `cast app sweep` walks. It must name every
+// `swarm app goto` resolves and `swarm app sweep` walks. It must name every
 // signed-in page a URL alone can reach, and nothing the router no longer serves.
 // A splat (`*`) is a parameter too: it names no one page.
-describe("(e) every param-free signed-in route is a cast app surface", () => {
+describe("(e) every param-free signed-in route is a swarm app surface", () => {
   const signedIn = ROUTES.filter(
     (r) =>
       !/[:*]/.test(r.path) &&

@@ -234,7 +234,7 @@ describe("matcher", () => {
 describe("store", () => {
   test("collects from HOME files, codecast config, env and a tracked cwd's .env; refreshes on change", () => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), "kv-home-"));
-    const configDir = path.join(home, ".codecast");
+    const configDir = path.join(home, ".swarm");
     const repo = path.join(home, "repo");
     fs.mkdirSync(configDir);
     fs.mkdirSync(path.join(repo, ".git"), { recursive: true });
@@ -300,7 +300,7 @@ describe("store", () => {
   // (2026-11-02, readdirSync under files()).
   test("tracking many cwds lists each directory once, and the periodic relist never blocks the loop", async () => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), "kv-many-"));
-    const configDir = path.join(home, ".codecast");
+    const configDir = path.join(home, ".swarm");
     fs.mkdirSync(configDir);
     const cwds = Array.from({ length: 300 }, (_, i) =>
       path.join(home, `wt-${i}`),
@@ -349,7 +349,7 @@ describe("store", () => {
 describe("vault values", () => {
   const emptyHome = () => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), "kv-vault-"));
-    return { home, configDir: path.join(home, ".codecast") };
+    return { home, configDir: path.join(home, ".swarm") };
   };
   const fixedVault = (list: Array<{ name: string; value: string }>) => ({
     values: () => list,
@@ -605,7 +605,7 @@ describe("a session folder that hangs on open", () => {
       fs.writeFileSync(path.join(d, ".env"), `SERVICE_PASSWORD=${secret}\n`);
       return d;
     };
-    return { home, configDir: path.join(home, ".codecast"), dir };
+    return { home, configDir: path.join(home, ".swarm"), dir };
   };
   const hang = (ms: number) => {
     const until = Date.now() + ms;

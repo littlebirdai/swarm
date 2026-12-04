@@ -3,7 +3,7 @@
 // S24): what a person would otherwise type a slash command for, as the role's
 // own next step. "Set up the org" before any proposal exists and "Review the
 // org now" after, both the Company review trigger run now (the same run the
-// Triggers tab and `cast trigger run` start, so it stays one trigger the
+// Triggers tab and `swarm trigger run` start, so it stays one trigger the
 // person controls); "Plan the goal tree", that run with a focus; and "Open
 // the proposal" while one waits. While a run is in flight the row says so and
 // offers nothing that would start a second one; the proposal's card lands in

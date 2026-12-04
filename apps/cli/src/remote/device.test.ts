@@ -20,7 +20,7 @@ test.each([
   ["does not wait for an unreadable binding file", "read-denied"],
   ["keeps the fallback ID temporary when reading the key fails", "key-failed"],
 ])("%s", (_name, scenario) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "codecast-device-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "swarm-device-"));
   const bindingFile = path.join(dir, ".device_binding.json");
   const binding = { hw: "test-hardware", id: "fedcba9876543210" };
   const script = `
@@ -110,7 +110,7 @@ test.each([
       ],
       {
         cwd: path.resolve(import.meta.dir, "../.."),
-        env: { ...process.env, CODECAST_DIR: dir },
+        env: { ...process.env, SWARM_DIR: dir },
         timeout: 5_000,
         stderr: "inherit",
       },
@@ -225,7 +225,7 @@ describe("resolveStableHostname", () => {
 
 /**
  * Regression for the duplicate-reply / split-brain bug: Migration Assistant
- * copies ~/.codecast (machine key included) to a new Mac, both machines derive
+ * copies ~/.swarm (machine key included) to a new Mac, both machines derive
  * the same device_id, and every conversation-ownership guard passes on both.
  * The binding file records which hardware an identity belongs to; a mismatch
  * means "this directory was disk-copied here" and the clone mints its own id.
@@ -258,7 +258,7 @@ describe("resolveDeviceIdentity", () => {
     ).toEqual({ id: "legacy00deadbeef", persist: null });
   });
 
-  test("a disk-copied ~/.codecast mints a fresh id instead of impersonating the source", () => {
+  test("a disk-copied ~/.swarm mints a fresh id instead of impersonating the source", () => {
     expect(
       resolveDeviceIdentity({
         hardwareUUID: "HW-B", // new Mac
@@ -327,7 +327,7 @@ describe("resolveDeviceIdentity", () => {
 /**
  * A provisioned box's hostname is not a name a human chose. A Scaleway Mac's is
  * its UUID, so the derived label reads "macOS - 36563bd2-ab96-4045-8aec-894b84a2f66c"
- * in the device chip, in `cast remote hosts`, and in the reorientation notice a
+ * in the device chip, in `swarm remote hosts`, and in the reorientation notice a
  * moved agent reads. An explicit label fixes it at the source.
  */
 describe("resolveDeviceLabel", () => {
@@ -435,8 +435,8 @@ test("a daemon launched as a remote device leaves the marker, so a later start w
     Bun.spawnSync(["bun", "-e", probe], {
       env: {
         ...process.env,
-        CODECAST_REMOTE_DEVICE: "",
-        CODECAST_DIR: dir,
+        SWARM_REMOTE_DEVICE: "",
+        SWARM_DIR: dir,
         ...env,
       },
     })
@@ -448,10 +448,10 @@ test("a daemon launched as a remote device leaves the marker, so a later start w
     );
   expect(run(read, {})).toBe("false");
   // A test (or any command) that sets the variable reads remote, and marks nothing.
-  expect(run(read, { CODECAST_REMOTE_DEVICE: "1" })).toBe("true");
+  expect(run(read, { SWARM_REMOTE_DEVICE: "1" })).toBe("true");
   expect(marker()).toBe(false);
   expect(run(read, {})).toBe("false");
-  expect(run(launch, { CODECAST_REMOTE_DEVICE: "1" })).toBe("true");
+  expect(run(launch, { SWARM_REMOTE_DEVICE: "1" })).toBe("true");
   expect(marker()).toBe(true);
   expect(run(read, {})).toBe("true");
 });

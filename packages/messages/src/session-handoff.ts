@@ -81,7 +81,7 @@ export function parseSessionHandoff(
   );
   const brief = text.slice(briefHeading.end, readHeading.start).trim();
   const readMore = text.slice(readHeading.end, directionHeading?.start).trim();
-  if (!brief || !readMore.includes(`cast read ${header[1]} `)) return null;
+  if (!brief || !readMore.includes(`swarm read ${header[1]} `)) return null;
   return {
     sourceId: header[1],
     sourceTitle: header[2].trim(),

@@ -47,7 +47,7 @@ import { loadTeamTaskStatuses } from "./lib/taskStatuses";
 const listArgs = {
   api_token: v.string(),
   project_id: v.optional(v.string()),
-  // `cast task ls --initiative in-N`: the tasks of the initiative's projects.
+  // `swarm task ls --initiative in-N`: the tasks of the initiative's projects.
   initiative: v.optional(v.string()),
   status: v.optional(v.string()),
   execution_status: v.optional(v.string()),
@@ -56,7 +56,7 @@ const listArgs = {
   include_subtasks: v.optional(v.boolean()),
   limit: v.optional(v.number()),
   team: v.optional(v.boolean()),
-  // An explicit workspace (`cast task ls --team <name>|personal`): a named
+  // An explicit workspace (`swarm task ls --team <name>|personal`): a named
   // team, or the personal workspace as a positive value, whatever the
   // active team pointer or the directory mapping says.
   workspace: v.optional(v.union(v.literal("personal"), v.literal("team"))),
@@ -67,7 +67,7 @@ const listArgs = {
   query: v.optional(v.string()),
   assignee: v.optional(v.string()),
   // A person ("me", a name, a handle): their tasks plus the tasks of every
-  // role that reports up to them (`cast task ls --chain me`). The chain is
+  // role that reports up to them (`swarm task ls --chain me`). The chain is
   // read from the roles' reports_to at query time, never stored on a task
   // (org-roles-run-work.md R5).
   chain: v.optional(v.string()),
@@ -76,7 +76,7 @@ const listArgs = {
   label: v.optional(v.string()),
   // Ephemeral bookkeeping (TG9) is left out unless asked for; the ready
   // frontier keeps the caller's own: the asking session's (conversation_id,
-  // as `cast task ready` sends it), else the person's.
+  // as `swarm task ready` sends it), else the person's.
   include_ephemeral: v.optional(v.boolean()),
   conversation_id: v.optional(v.string()),
 };
@@ -102,7 +102,7 @@ const NOT_DERIVED = [undefined, "active"] as const;
 const SEARCH_TAKE = 120;
 const RECENT_SCAN = 300;
 
-// `cast task ls -q`: one workspace's tasks matching the words, read in bounded
+// `swarm task ls -q`: one workspace's tasks matching the words, read in bounded
 // slices. Collecting a large team's open set to filter it in memory ran out of
 // the server's 64 MB (Union, 2026-11). Titles come from the search index; a
 // short id is looked up directly; descriptions are matched over the most
@@ -170,7 +170,7 @@ async function listTasksCore(
   // A listing (a plain list or a page) is the workspace's: the CLI's working
   // directory picks the workspace through its mapping and narrows nothing,
   // the same rows the search, assignee and project branches read. The ready
-  // frontier stays in this checkout, because `cast task ready --claim` and the
+  // frontier stays in this checkout, because `swarm task ready --claim` and the
   // claim frontier must not hand a session work filed from another repo.
   const db = await createDataContext(ctx, {
     userId: auth.userId,
@@ -296,7 +296,7 @@ async function listTasksCore(
   } else if (args.project_id || args.initiative) {
     // A task reaches an initiative through its project. With both flags the
     // project must be one the initiative names. projectTasks decides access
-    // from each row's workspace stamp, the way `cast initiative show`
+    // from each row's workspace stamp, the way `swarm initiative show`
     // counts, so a task routed to a team but readable by its owner only is
     // not listed to the team.
     const inInitiative = args.initiative
@@ -536,7 +536,7 @@ export const list = query({
 });
 
 // A page of the whole board, newest touched first, and where the next one
-// starts (`cast task ls --all`): one call holding every task of a large team
+// starts (`swarm task ls --all`): one call holding every task of a large team
 // ran out of memory (Union, Oct 26).
 export const listPage = query({
   args: {

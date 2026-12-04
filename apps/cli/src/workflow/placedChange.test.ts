@@ -1,6 +1,6 @@
-// cast flow run --device (ct-98920): which machine a run goes to, and how its
+// swarm flow run --device (ct-98920): which machine a run goes to, and how its
 // change gets there. Real git: an origin, the asking machine's clone and the
-// run machine's clone; the run machine's `cast ws` is a stand-in that makes a
+// run machine's clone; the run machine's `swarm ws` is a stand-in that makes a
 // plain git worktree.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
@@ -98,7 +98,7 @@ const git = (cwd: string, ...args: string[]) =>
     env: { ...process.env, ...ENV },
   }).trim();
 
-/** The run machine's `cast ws`: path answers where an earlier worktree is, acquire makes one on the branch. */
+/** The run machine's `swarm ws`: path answers where an earlier worktree is, acquire makes one on the branch. */
 function fakeCast(worktrees: string): CastRun {
   return async (args, cwd) => {
     const dir = path.join(worktrees, args[2] ?? "");
@@ -108,7 +108,7 @@ function fakeCast(worktrees: string): CastRun {
       if (!fs.existsSync(dir)) git(cwd, "worktree", "add", "-q", dir, args[4]);
       return { code: 0, out: JSON.stringify({ path: dir }), err: "" };
     }
-    return { code: 1, out: "", err: `unexpected cast ${args.join(" ")}` };
+    return { code: 1, out: "", err: `unexpected swarm ${args.join(" ")}` };
   };
 }
 
@@ -147,7 +147,7 @@ describe("a change placed on another machine", () => {
     };
     expect(pushChangeBranch(laptop, change)).toBeNull();
 
-    const runDir = path.join(box, ".git", "codecast-runs", change.worktree);
+    const runDir = path.join(box, ".git", "swarm-runs", change.worktree);
     const worktrees = path.join(sandbox, "box-worktrees");
     const ready = await preparePlacedChange(
       box,
@@ -165,10 +165,10 @@ describe("a change placed on another machine", () => {
     const wt = path.join(worktrees, change.worktree);
     expect(fs.readFileSync(path.join(wt, "a.ts"), "utf-8")).toBe("two\n");
 
-    // The subject freezes its fix on the laptop with cast flow refreeze, which never touches the shared tree, and pushes
+    // The subject freezes its fix on the laptop with swarm flow refreeze, which never touches the shared tree, and pushes
     // (the commit below stands in for that freeze); the run fetches, never freezes the box's tree.
     expect(changeReturnWords(ready)).toContain(
-      "`cast flow refreeze run1` in this checkout",
+      "`swarm flow refreeze run1` in this checkout",
     );
     expect(changeReturnWords(ready)).not.toMatch(/git (checkout|switch|stash)/);
     expect(changeReturnWords({ ...ready, source: "branch" })).toContain(

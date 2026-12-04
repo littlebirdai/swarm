@@ -29,7 +29,7 @@ import {
 } from "./runner.js";
 import { BUILTIN_WORKFLOW_TEMPLATES } from "./templates.js";
 import { handTimeouts } from "./handWatch.js";
-import { isolateCodecastDirEachTest } from "../test-helpers/codecastDir.js";
+import { isolateCodecastDirEachTest } from "../test-helpers/swarmDir.js";
 isolateCodecastDirEachTest("cast-wf-state-");
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -595,7 +595,7 @@ describe("workflow/graphToPushPayload", () => {
 describe("plan-to-polish workflow (file parse + dry-run)", () => {
   const WORKFLOW_FILE = path.resolve(
     __dirname,
-    "../../../../workflows/plan-to-polish/workflow.cast",
+    "../../../../workflows/plan-to-polish/workflow.swarm",
   );
 
   test("workflow file exists and parses without error", () => {
@@ -943,9 +943,9 @@ describe("workflow/runner (LE14: json vars, graph hash, plan ready_tasks)", () =
   });
 
   test("a run whose line profile cannot be read fails with the profile's own error", async () => {
-    fs.mkdirSync(path.join(tmpDir, ".codecast"));
+    fs.mkdirSync(path.join(tmpDir, ".swarm"));
     fs.writeFileSync(
-      path.join(tmpDir, ".codecast", "line.toml"),
+      path.join(tmpDir, ".swarm", "line.toml"),
       `[[line.finders]]\nid = "a"\nsource = "s"\nkind = "bug"\nfingerprint = "f"\nnewer_key = true\n`,
     );
     const g = parseWorkflowSource(
@@ -978,7 +978,7 @@ describe("workflow/runner (LE14: json vars, graph hash, plan ready_tasks)", () =
     const g = parseWorkflowFile(
       path.resolve(
         import.meta.dir,
-        "../../workflows/plan-autopilot/workflow.cast",
+        "../../workflows/plan-autopilot/workflow.swarm",
       ),
     );
     // Stub the scripts: the routing under test is the check node's.
@@ -1944,7 +1944,7 @@ describe("workflow/runner (a station whose edges route on the handoff)", () => {
     expect(asks[0]!.body.client_id).toMatch(
       /^run:run-1:handoff:implement:\d+:conv_hand$/,
     );
-    expect(asks[0]!.body.body).toContain("cast task handoff ct-9");
+    expect(asks[0]!.body.body).toContain("swarm task handoff ct-9");
   }, 30000);
 
   test("a hand that settles again without a handoff fails the station instead of routing", async () => {

@@ -60,7 +60,7 @@ export const TEAM_FEATURES: TeamFeatureDescriptor[] = [
   {
     key: "chat",
     name: "Team chat",
-    desc: "Channels, DMs and threads for the team; agents can post with cast chat.",
+    desc: "Channels, DMs and threads for the team; agents can post with swarm chat.",
     short: "Channels, DMs and threads, agents included",
     onByDefault: true,
     snippets: ["chat"],

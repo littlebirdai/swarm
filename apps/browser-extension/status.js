@@ -4,9 +4,9 @@
  * reports a state name and the tabs it holds; this turns that into a class
  * for the dot, a title, a short line when one helps, and `pair` when the
  * next step is the Pair button (it opens codecast's setup page, which pairs
- * this profile through the Codecast app on this machine).
+ * this profile through the Swarm app on this machine).
  */
-const CAST_DEFAULT_PORT = 41729;
+const SWARM_DEFAULT_PORT = 41729;
 
 /** Hex for chrome.tabGroups.Color, matched by eye to Chrome's own group swatches. */
 const GROUP_COLOR_HEX = {
@@ -41,14 +41,14 @@ function describeBridge(s, port) {
     case "disconnected":
       return {
         cls: "state-wait",
-        title: "Paired, waiting for Codecast",
+        title: "Paired, waiting for Swarm",
         text: "Connects when an agent on this computer next uses the browser.",
       };
     case "standby":
       return {
         cls: "state-wait",
         title: "Standby",
-        text: "Agents use another Chrome profile where Codecast is connected. This profile takes over if that one closes.",
+        text: "Agents use another Chrome profile where Swarm is connected. This profile takes over if that one closes.",
       };
     case "bad-token":
       return {
@@ -159,7 +159,7 @@ function renderBridgeStatus(root, s, port) {
   return d;
 }
 
-/** Pair: codecast's setup page pairs this profile through the Codecast app, no terminal. */
+/** Pair: codecast's setup page pairs this profile through the Swarm app, no terminal. */
 async function openSetupPage() {
   await askWorker({ op: "open-setup" });
 }

@@ -1,6 +1,6 @@
 /**
  * The order of the ready frontier (docs/architecture/task-graph.md TG7): what
- * `cast task ready` lists first and what `--claim` takes. Pure; the caller
+ * `swarm task ready` lists first and what `--claim` takes. Pure; the caller
  * passes each task's place in its plan and the clock.
  */
 

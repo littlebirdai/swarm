@@ -1,5 +1,5 @@
 /**
- * `cast computer` end to end: the real argv, through the real `index.ts`
+ * `swarm computer` end to end: the real argv, through the real `index.ts`
  * registration, in a real process.
  *
  * Two halves, and both matter.
@@ -11,14 +11,14 @@
  * behind. This is also the exact shape of a Linux build, where the embedded
  * payload is empty by design.
  *
- * The **granted half is skipped** unless `CODECAST_COMPUTER_HELPER_APP` names a
+ * The **granted half is skipped** unless `SWARM_COMPUTER_HELPER_APP` names a
  * built bundle (the Swift helper is another workstream, and it needs a macOS
  * machine with Accessibility granted to it):
  *
- *   CODECAST_COMPUTER_HELPER_APP="$HOME/.codecast/computer/codecast computer.app" \
+ *   SWARM_COMPUTER_HELPER_APP="$HOME/.swarm/computer/swarm computer.app" \
  *     bun test src/computer/cli.e2e.test.ts
  *
- * Every run uses its own HOME and CODECAST_DIR, so it never touches the
+ * Every run uses its own HOME and SWARM_DIR, so it never touches the
  * machine's own grant, its instance file or its daemon.
  */
 
@@ -28,7 +28,7 @@ import * as path from "node:path";
 import { spawnSync } from "../proc.js";
 
 const ENTRY = path.join(import.meta.dir, "..", "index.ts");
-const HELPER_APP = process.env.CODECAST_COMPUTER_HELPER_APP;
+const HELPER_APP = process.env.SWARM_COMPUTER_HELPER_APP;
 const withHelper =
   process.platform === "darwin" && !!HELPER_APP && fs.existsSync(HELPER_APP);
 
@@ -73,7 +73,7 @@ function runCli(args: string[]): CliRun {
   // that is too long, which is correct and not what these tests are asking.
   const home = fs.mkdtempSync(path.join("/tmp", "cast-computer-e2e-"));
   cleanups.push(() => fs.rmSync(home, { recursive: true, force: true }));
-  const codecastDir = path.join(home, ".codecast");
+  const codecastDir = path.join(home, ".swarm");
   fs.mkdirSync(codecastDir, { recursive: true, mode: 0o700 });
   if (withHelper) {
     fs.mkdirSync(path.join(codecastDir, "computer"), {
@@ -82,7 +82,7 @@ function runCli(args: string[]): CliRun {
     });
     fs.cpSync(
       HELPER_APP!,
-      path.join(codecastDir, "computer", "codecast computer.app"),
+      path.join(codecastDir, "computer", "swarm computer.app"),
       {
         recursive: true,
         verbatimSymlinks: true,
@@ -100,7 +100,7 @@ function runCli(args: string[]): CliRun {
     env: {
       ...process.env,
       HOME: home,
-      CODECAST_DIR: codecastDir,
+      SWARM_DIR: codecastDir,
       TMPDIR: tmpdir,
       NO_COLOR: "1",
     },
@@ -117,13 +117,13 @@ function runCli(args: string[]): CliRun {
 beforeAll(() => {
   if (!withHelper) {
     console.log(
-      "computer cli e2e: helper half skipped — set CODECAST_COMPUTER_HELPER_APP to a built `codecast computer.app`",
+      "computer cli e2e: helper half skipped — set SWARM_COMPUTER_HELPER_APP to a built `swarm computer.app`",
     );
   }
 });
 
 describe("the verb group is registered and answers without a helper", () => {
-  cliTest("`cast computer --help` lists every verb the design names", () => {
+  cliTest("`swarm computer --help` lists every verb the design names", () => {
     const run = runCli(["computer", "--help"]);
     expect(run.status).toBe(0);
     const help = `${run.stdout}${run.stderr}`;

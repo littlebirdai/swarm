@@ -230,7 +230,7 @@ type SeatMachine = {
 };
 
 /** The seat's account is parked on a usage limit (R7): what codecast does
- *  about it on that machine, in the sentence `cast usage` prints there, and
+ *  about it on that machine, in the sentence `swarm usage` prints there, and
  *  what a person can do. The roster carries only the viewer's machines, so a
  *  seat on someone else's machine gets the general sentence. */
 function SeatLimitNote({

@@ -9,7 +9,7 @@
 // in this file may construct a filesystem path any other way. The one route
 // that takes a machine path rather than a vault-relative one, /vault/locate,
 // hands it whole to vaultRegistry.locateVault — it names a directory to
-// register, the same thing `cast files add <dir>` accepts, and the token that
+// register, the same thing `swarm files add <dir>` accepts, and the token that
 // reaches it already spawns shells on /term/*.
 
 import { spawn } from "child_process";
@@ -71,7 +71,7 @@ const MAX_WRITE_BYTES = 25 * 1024 * 1024;
 const MAX_OP_BYTES = 256 * 1024;
 
 export interface VaultServerOptions extends TerminalServerOptions {
-  /** ~/.codecast — where the vault registry lives inside config.json. */
+  /** ~/.swarm — where the vault registry lives inside config.json. */
   configDir: string;
   /** Watch/reconcile intervals, for tests that can't wait a minute. */
   watch?: VaultWatchHubOptions;

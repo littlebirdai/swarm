@@ -151,7 +151,7 @@ class Server {
     }),
     workspaceArgs: (ws) => (ws.kind === "team" ? { team_id: ws.teamId } : {}),
     workspaceLabel: (ws) => ws.kind,
-    webUrl: () => "https://codecast.sh/",
+    webUrl: () => "https://swarm.littlebird.ai/",
     callingSession: () => undefined,
     realCwd: () => this.dir,
     // Blob traffic outside the API: the snapshot upload and its download.
@@ -621,7 +621,7 @@ describe("folder validation and pinning", () => {
     ).toBe(false);
     fs.writeFileSync(path.join(f.root, "INSTANCES.toml"), "changed");
     expect(readArtifact(f.root).hash).toBe(receipt.template.hash);
-    fs.mkdirSync(path.join(f.root, ".codecast"));
+    fs.mkdirSync(path.join(f.root, ".swarm"));
     expect(() => readArtifact(f.root)).toThrow("Mutable state");
   });
   test("source edits do not alter frozen copy; corrupt snapshot fails all runtime reads", async () => {
@@ -664,7 +664,7 @@ describe("proposal and lifecycle fake API", () => {
       dryRun: true,
     });
     expect(r.proposal.scope?.projects).toEqual(["pr-1"]);
-    expect(fs.existsSync(path.join(f.dir, ".codecast"))).toBe(false);
+    expect(fs.existsSync(path.join(f.dir, ".swarm"))).toBe(false);
     expect(f.server.writes()).toHaveLength(0);
     await expect(
       installTemplate(f.server.deps, f.root, "product", {
@@ -835,7 +835,7 @@ describe("proposal and lifecycle fake API", () => {
     await f.install();
     expect(f.server.stacks).toHaveLength(1);
     fs.writeFileSync(lock, JSON.stringify({ pid: process.pid, at: 1 }));
-    await expect(f.install()).rejects.toThrow("another `cast org template`");
+    await expect(f.install()).rejects.toThrow("another `swarm org template`");
     expect(fs.existsSync(lock)).toBe(true);
     fs.unlinkSync(lock);
   });
@@ -1557,7 +1557,7 @@ describe("cutover", () => {
     );
     expect(structuredClone(made)).toMatchObject({
       prompt: expect.stringContaining(
-        "cast org template instructions 'product' 'ads'",
+        "swarm org template instructions 'product' 'ads'",
       ),
       originating_conversation_id: "standing-1",
       project_path: f.dir,
@@ -1784,7 +1784,7 @@ describe("manifest v2 hires", () => {
       ...manifest(),
       schemaVersion: 2,
       version: "2.0.0",
-      instance_file: ".codecast/packs/growth.toml",
+      instance_file: ".swarm/packs/growth.toml",
       inputs: [
         {
           key: "product.slug",
@@ -1863,7 +1863,7 @@ describe("manifest v2 hires", () => {
     expect(receiptText).not.toContain("never-copied");
     expect(receiptText).not.toContain(secret);
     const instanceFile = fs.readFileSync(
-      path.join(server.dir, ".codecast/packs/growth.toml"),
+      path.join(server.dir, ".swarm/packs/growth.toml"),
       "utf8",
     );
     expect(Bun.TOML.parse(instanceFile)).toEqual({
@@ -2127,7 +2127,7 @@ describe("instance record, readiness and the loader", () => {
     await evidenceTemplate(server.deps, "acme", "technical", {
       ...options,
       status: "pass",
-      source: "https://codecast.sh/t/ct-48700",
+      source: "https://swarm.littlebird.ai/t/ct-48700",
       detail: ["routes=38"],
     });
     await reportTemplate(server.deps, "acme", ["primary_events_7d=7"], {
@@ -2334,7 +2334,7 @@ describe("the host step for a hire accepted on the web (org-hire.md H1, H3)", ()
     ...manifest(),
     schemaVersion: 2,
     version: "2.0.0",
-    instance_file: ".codecast/packs/growth.toml",
+    instance_file: ".swarm/packs/growth.toml",
     inputs: [
       {
         key: "product.slug",
@@ -2430,7 +2430,7 @@ describe("the host step for a hire accepted on the web (org-hire.md H1, H3)", ()
     expect(bound.template.root).toBe(
       path.join(
         server.dir,
-        ".codecast/org-templates/releases/growth",
+        ".swarm/org-templates/releases/growth",
         `2.0.0-${published.digest}`,
       ),
     );
@@ -2487,7 +2487,7 @@ describe("the host step for a hire accepted on the web (org-hire.md H1, H3)", ()
     expect(bound.instanceId).toBe("inst-1");
     expect(
       fs.readFileSync(
-        path.join(server.dir, ".codecast/packs/growth.toml"),
+        path.join(server.dir, ".swarm/packs/growth.toml"),
         "utf8",
       ),
     ).toContain(secret);
@@ -2636,7 +2636,7 @@ describe("the host step for a hire accepted on the web (org-hire.md H1, H3)", ()
       project: "project-1",
       team: "team-1",
     };
-    const pack = path.join(server.dir, ".codecast/packs/growth.toml");
+    const pack = path.join(server.dir, ".swarm/packs/growth.toml");
     const first: any = await publishTemplate(server.deps, source, {
       team: "team-1",
       status: "stable",
@@ -2696,7 +2696,7 @@ describe("the host step for a hire accepted on the web (org-hire.md H1, H3)", ()
       options,
     );
     expect(preview.drift).toEqual({
-      file: ".codecast/packs/growth.toml",
+      file: ".swarm/packs/growth.toml",
       values: [{ key: "budget.ads_daily_usd", file: 20, receipt: 10 }],
     });
     expect(fs.readFileSync(pack, "utf8")).toContain("ads_daily_usd = 20");
@@ -2767,8 +2767,8 @@ describe("the host step for a hire accepted on the web (org-hire.md H1, H3)", ()
     // The session this test runs inside must not reach the server as the caller.
     const env = {
       CLAUDE_CODE_SESSION_ID: process.env.CLAUDE_CODE_SESSION_ID,
-      CODECAST_SESSION_ID: process.env.CODECAST_SESSION_ID,
-      CODECAST_MANAGED_SESSION: process.env.CODECAST_MANAGED_SESSION,
+      SWARM_SESSION_ID: process.env.SWARM_SESSION_ID,
+      SWARM_MANAGED_SESSION: process.env.SWARM_MANAGED_SESSION,
     };
     for (const key of Object.keys(env)) delete process.env[key];
     try {
@@ -2974,7 +2974,7 @@ describe("tools a template ships", () => {
     // A tool file runs as published: braces in it are code, never tokens.
     fs.writeFileSync(
       path.join(root, "scripts/hello.sh"),
-      'echo "v1 $CODECAST_TEMPLATE_INSTANCE $1 ${HOME:+x}" > "$CODECAST_PROJECT_DIR/out.txt"\n',
+      'echo "v1 $SWARM_TEMPLATE_INSTANCE $1 ${HOME:+x}" > "$SWARM_PROJECT_DIR/out.txt"\n',
     );
     fs.writeFileSync(
       path.join(root, "skills/kickoff/SKILL.md"),
@@ -3080,7 +3080,7 @@ describe("tools a template ships", () => {
       "charter",
       options,
     );
-    const run = `cast org template run 'acme-growth' 'hello' --dir '${server.dir}' --`;
+    const run = `swarm org template run 'acme-growth' 'hello' --dir '${server.dir}' --`;
     expect(charter).toContain("Tools this template ships.");
     expect(charter).toContain(
       `- hello (command): Say which version ran\n  Run: ${run} <args>`,
@@ -3128,7 +3128,7 @@ describe("tools a template ships", () => {
     expect(diffTemplate("acme-growth", options)).toMatchObject({ class: null });
     fs.writeFileSync(
       path.join(draft.draft, "scripts/hello.sh"),
-      'echo "v2 $1" > "$CODECAST_PROJECT_DIR/out.txt"\n',
+      'echo "v2 $1" > "$SWARM_PROJECT_DIR/out.txt"\n',
     );
     // The draft runs on request; the pin keeps running until a release moves it.
     runTool("acme-growth", "hello", ["draft"], { ...options, draft: true });
@@ -3247,7 +3247,7 @@ describe("a hire that left an answer blank, and a bind run from the wrong folder
     ...manifest(),
     schemaVersion: 2,
     version: "2.0.0",
-    instance_file: ".codecast/packs/growth.toml",
+    instance_file: ".swarm/packs/growth.toml",
     inputs: [
       {
         key: "product.slug",
@@ -3342,7 +3342,7 @@ describe("a hire that left an answer blank, and a bind run from the wrong folder
     });
     expect(
       fs.readFileSync(
-        path.join(server.dir, ".codecast/packs/growth.toml"),
+        path.join(server.dir, ".swarm/packs/growth.toml"),
         "utf8",
       ),
     ).toContain('domain = "acme.io"');
@@ -3354,13 +3354,11 @@ describe("a hire that left an answer blank, and a bind run from the wrong folder
       bindTemplate(server.deps, "acme-growth", { ...options, dir: parent }),
     ).rejects.toThrow(
       new RegExp(
-        `acme-growth works on Product, whose checkout on this machine is ${server.dir}, not ${parent}\\. Run: cast org template bind 'acme-growth' --dir '${server.dir}'`,
+        `acme-growth works on Product, whose checkout on this machine is ${server.dir}, not ${parent}\\. Run: swarm org template bind 'acme-growth' --dir '${server.dir}'`,
       ),
     );
     expect(
-      fs.existsSync(
-        path.join(parent, ".codecast/org-templates/acme-growth.json"),
-      ),
+      fs.existsSync(path.join(parent, ".swarm/org-templates/acme-growth.json")),
     ).toBe(false);
     // Run in the project's folder, it binds.
     expect(

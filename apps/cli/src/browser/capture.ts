@@ -14,7 +14,7 @@
  * bounded by a deadline and collapses to a one-line note when the page cannot
  * answer.
  *
- * Two engines drive `cast browser` — the built-in CDP driver and the
+ * Two engines drive `swarm browser` — the built-in CDP driver and the
  * agent-browser engine — and both report failures through the ONE function
  * here. What differs is only where the evidence comes from, so that is the
  * only thing that is pluggable: a `FailureSource` yields a `Recording` and a
@@ -24,7 +24,7 @@
  * normalises them into the same `Recording` shape.
  *
  * Opt-out: `--no-capture` on a command for one invocation, or persistently with
- * `cast config browser_capture off`.
+ * `swarm config browser_capture off`.
  */
 
 import * as fs from "node:fs";
@@ -87,7 +87,7 @@ export function classifyFailure(message: string): FailureKind {
   // so nothing touched the page. "Unknown ref"/"Unknown selector" stay
   // capturable — those DID ask the page and a screenshot shows why they missed.
   if (
-    /^(Unknown command:|Unknown option\b|Unknown \w+ subcommand:|Skill not found:|Missing arguments? for:|Unexpected [\w-]+ argument|Usage: (agent-browser|cast browser)|Invalid [\w ]{1,24}:)/.test(
+    /^(Unknown command:|Unknown option\b|Unknown \w+ subcommand:|Skill not found:|Missing arguments? for:|Unexpected [\w-]+ argument|Usage: (agent-browser|swarm browser)|Invalid [\w ]{1,24}:)/.test(
       message,
     )
   ) {
@@ -173,7 +173,7 @@ export function formatFailureContext(rec: Recording): FailureContextText {
   return { lines, hasSignal };
 }
 
-/** Persistent opt-out, read from the same config file `cast config` writes. */
+/** Persistent opt-out, read from the same config file `swarm config` writes. */
 export function captureConfigOff(configDir = defaultConfigDir()): boolean {
   try {
     const cfg = JSON.parse(

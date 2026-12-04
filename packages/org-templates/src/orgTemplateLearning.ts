@@ -348,6 +348,7 @@ export function lessonLeaks(text: string, terms: string[] = []): LeakKind[] {
 
 /** Words that belong to the platform, not to any workspace. */
 const PLATFORM_WORDS = [
+  "swarm",
   "codecast",
   "cast",
   "template",

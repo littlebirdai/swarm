@@ -1,6 +1,6 @@
 // Whether a runner ever took a workflow run past its start, read from the
 // stations it reported on. A runner continues a live run it took that far,
-// where it stands, and starts only a pending run afresh (cast workflow
+// where it stands, and starts only a pending run afresh (swarm workflow
 // run-daemon). So a run no runner ever took past its start has nothing to
 // continue: a resume puts it back to pending (workflow_runs.resumeRunAt).
 // Marked running, every runner reads it as a run another runner drives and

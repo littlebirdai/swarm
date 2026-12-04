@@ -37,7 +37,7 @@ async function station(gh: Gh) {
   });
 }
 
-describe("cast flow ci: job logs carry terminal escapes", () => {
+describe("swarm flow ci: job logs carry terminal escapes", () => {
   // As Actions serves it: bun's colours around the markers the parser reads.
   const colouredLog = BUN_LOG.replace(
     /\(fail\)/g,

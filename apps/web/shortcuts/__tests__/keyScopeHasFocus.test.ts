@@ -4,7 +4,7 @@ import { replaceGlobals } from "../../test-helpers/globals";
 import { closeDomWindow } from "../../test-helpers/domGlobals";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
-  url: "https://codecast.sh/",
+  url: "https://swarm.littlebird.ai/",
 });
 const restoreGlobals = replaceGlobals({
   window: dom.window,

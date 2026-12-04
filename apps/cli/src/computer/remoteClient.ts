@@ -1,6 +1,6 @@
 /**
- * The host end of `cast computer --on laptop` (docs/architecture/computer-remote.md):
- * the laptop's apps, reached through the laptop link `cast browser` already
+ * The host end of `swarm computer --on laptop` (docs/architecture/computer-remote.md):
+ * the laptop's apps, reached through the laptop link `swarm browser` already
  * uses. One socket for the life of the process, opened on the first request.
  * The laptop decides what is allowed; this side only says plainly why not.
  */
@@ -71,7 +71,7 @@ export function laptopError(laptop: string, wire: unknown): ComputerError {
   if (e.code === "remote_refused") return e;
   if (grantSetupLines(e).length)
     return refused(
-      `${laptop}'s computer helper: ${e.message}. Only your person can grant it, on ${laptop}: cast devices setup ${laptop} computer --start`,
+      `${laptop}'s computer helper: ${e.message}. Only your person can grant it, on ${laptop}: swarm devices setup ${laptop} computer --start`,
     );
   return new ComputerError(e.code, `on ${laptop}: ${e.message}`);
 }
@@ -200,7 +200,7 @@ export class RemoteComputerClient implements ComputerClientLike {
         reject(
           refused(
             res.statusCode === 403
-              ? `${link.laptop} runs a cast too old to share its apps: cast devices update ${link.laptop}`
+              ? `${link.laptop} runs a swarm too old to share its apps: swarm devices update ${link.laptop}`
               : `${link.laptop} refused the apps socket (HTTP ${res.statusCode})`,
           ),
         );

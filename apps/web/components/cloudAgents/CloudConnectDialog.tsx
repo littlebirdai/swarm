@@ -62,12 +62,12 @@ export function CloudConnectDialog({
         {!device ? (
           <p className="rounded-md border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-amber-500">
             None of your computers is online. Start codecast on one (
-            <code className="font-mono">cast start</code>), then come back.
+            <code className="font-mono">swarm start</code>), then come back.
           </p>
         ) : !device.online ? (
           <p className="rounded-md border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-amber-500">
             {machine} is offline. Start codecast there (
-            <code className="font-mono">cast start</code>), then come back.
+            <code className="font-mono">swarm start</code>), then come back.
           </p>
         ) : outdated || (needsPubkey && !pubkey) ? (
           <p className="rounded-md border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-amber-500">

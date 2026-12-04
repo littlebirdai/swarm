@@ -1,4 +1,4 @@
-// The work behind `cast cap promote` (promote.ts registers the verb): move guidance out of a person's own instruction file to
+// The work behind `swarm cap promote` (promote.ts registers the verb): move guidance out of a person's own instruction file to
 // where it belongs, a repository's CLAUDE.md or a team instructions item.
 //
 // A model reads the personal file beside both destinations and proposes which
@@ -7,10 +7,10 @@
 // declines each proposal, and only accepted lines are written: repository
 // lines into the repo file under the section the model named, team lines as a
 // new version of a team instructions item, published through
-// `cast cap publish --instructions`. Removing the moved lines from the
+// `swarm cap publish --instructions`. Removing the moved lines from the
 // personal file is a separate question asked once at the end.
 //
-// The personal file's codecast-owned sections (builtin snippets and installed
+// The personal file's swarm-owned sections (builtin snippets and installed
 // team kit items) are not the person's lines: they are never proposed, and
 // the team items among them are what the model reads as the team destination.
 
@@ -96,7 +96,7 @@ const SCHEMA = {
   required: ["moves"],
 };
 
-/** Line numbers (1-based) that sit inside a codecast-owned region. */
+/** Line numbers (1-based) that sit inside a swarm-owned region. */
 function ownedLines(text: string): Set<number> {
   const blocks = [
     ...[
@@ -370,7 +370,7 @@ export async function runPromote(deps: PromoteDeps): Promise<PromoteReport> {
       .join("\n\n");
     const file = path.join(
       deps.home,
-      ".codecast",
+      ".swarm",
       "capabilities",
       "promote",
       `${headingSlug(heading) || "guidance"}.md`,

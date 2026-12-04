@@ -13,7 +13,7 @@
     "prebuild:dir": "npm run native",
     "prebuild:local": "npm run native",
     "start": "electron .",
-    "dev": "CODECAST_URL=https://local.codecast.sh electron .",
+    "dev": "SWARM_URL=https://local.swarm.littlebird.ai electron .",
     "test": "node --test *.test.js",
     "build": "NOTARIZE_KEYCHAIN_PROFILE=codecast electron-builder -m",
     "build:dir": "electron-builder -m --config.mac.target=dir",
@@ -30,7 +30,7 @@
     "electron-builder": "^25.0.0"
   },
   "build": {
-    "appId": "sh.codecast.desktop",
+    "appId": "ai.littlebird.swarm.desktop",
     "productName": "Codecast",
     "files": [
       "main.js",
@@ -95,15 +95,15 @@
     },
     "protocols": [
       {
-        "name": "Codecast",
+        "name": "Swarm",
         "schemes": [
-          "codecast"
+          "swarm"
         ]
       }
     ],
     "publish": {
       "provider": "generic",
-      "url": "https://dl.codecast.sh/desktop"
+      "url": "https://dl.swarm.littlebird.ai/desktop"
     }
   }
 }

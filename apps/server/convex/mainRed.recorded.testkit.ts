@@ -98,7 +98,7 @@ export const FLAKE_JOBS_A1 = {
       id: 136247462991,
       run_id: 44724188032,
       run_attempt: 1,
-      name: "cast computer + macOS-only cli tests (macOS, advisory)",
+      name: "swarm computer + macOS-only cli tests (macOS, advisory)",
       status: "completed",
       conclusion: "success",
       html_url:
@@ -235,7 +235,7 @@ export const FLAKE_JOBS_A2 = {
       id: 136255644192,
       run_id: 44724188032,
       run_attempt: 2,
-      name: "cast computer + macOS-only cli tests (macOS, advisory)",
+      name: "swarm computer + macOS-only cli tests (macOS, advisory)",
       status: "completed",
       conclusion: "success",
       html_url:
@@ -512,7 +512,7 @@ export const RED_JOBS_A1 = {
       id: 136759860708,
       run_id: 44875687644,
       run_attempt: 1,
-      name: "cast computer + macOS-only cli tests (macOS, advisory)",
+      name: "swarm computer + macOS-only cli tests (macOS, advisory)",
       status: "completed",
       conclusion: "success",
       html_url:
@@ -661,7 +661,7 @@ export const RED_JOBS_A2 = {
       id: 136763462775,
       run_id: 44875687644,
       run_attempt: 2,
-      name: "cast computer + macOS-only cli tests (macOS, advisory)",
+      name: "swarm computer + macOS-only cli tests (macOS, advisory)",
       status: "completed",
       conclusion: "success",
       html_url:

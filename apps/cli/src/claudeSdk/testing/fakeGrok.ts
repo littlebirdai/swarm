@@ -118,7 +118,7 @@ rl.on("line", (line) => {
     method: msg.method,
     params: msg.params,
     argv: process.argv.slice(2),
-    sdkSession: process.env.CODECAST_SDK_SESSION ?? null,
+    sdkSession: process.env.SWARM_SDK_SESSION ?? null,
   });
   switch (msg.method) {
     case "initialize":

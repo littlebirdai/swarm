@@ -1,4 +1,4 @@
-// Which account this machine last synced as. When `cast auth` signs the box
+// Which account this machine last synced as. When `swarm auth` signs the box
 // into a different account, the running daemon still holds the old token
 // until it restarts. The stamp is the previous account, so the next boot can
 // move the sessions this device already owns onto the new one.

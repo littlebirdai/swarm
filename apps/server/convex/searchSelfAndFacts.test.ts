@@ -1,4 +1,4 @@
-// cast search from inside a session: the session and its workers leave the
+// swarm search from inside a session: the session and its workers leave the
 // results (and the reply says so), a long query whose words no session holds
 // together is announced as partial before the rows, and each row says what its
 // session did (commits, pull requests, failed tool calls).
@@ -247,7 +247,7 @@ describe("self-exclusion", () => {
     expect(r.excluded_self?.sessions).toBe(2);
   });
 
-  test("cast context file matches leave the caller out", async () => {
+  test("swarm context file matches leave the caller out", async () => {
     const { t, self, worker, unrelated, viewer } = await seed();
     await t.run(async (ctx) => {
       for (const conversation_id of [self, worker, unrelated]) {

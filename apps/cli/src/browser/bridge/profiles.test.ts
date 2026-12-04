@@ -6,7 +6,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { isolateCodecastDir } from "../../test-helpers/codecastDir.js";
+import { isolateCodecastDir } from "../../test-helpers/swarmDir.js";
 import { freePort } from "../instance.js";
 import { CdpConnection } from "../cdp.js";
 import {
@@ -466,9 +466,9 @@ describe("retire for a newer build", () => {
     expect(retired).toBe(0);
 
     // A newer CLI meets the busy host: it is told at once, and the stamp tells
-    // every other cast process not to ask again for a while.
-    const prev = process.env.CAST_BRIDGE_BUILD;
-    process.env.CAST_BRIDGE_BUILD = "9.0.0";
+    // every other swarm process not to ask again for a while.
+    const prev = process.env.SWARM_BRIDGE_BUILD;
+    process.env.SWARM_BRIDGE_BUILD = "9.0.0";
     try {
       const state = { port: h.port, token: TEST_TOKEN } as BridgeState;
       expect(await probeHost(state)).toBe("alive");
@@ -480,8 +480,8 @@ describe("retire for a newer build", () => {
       expect(retireBusyNow(h.port, "1.0.0", Date.now() + 61_000)).toBe(false);
       expect(retireBusyNow(h.port, "1.0.1")).toBe(false);
     } finally {
-      if (prev === undefined) delete process.env.CAST_BRIDGE_BUILD;
-      else process.env.CAST_BRIDGE_BUILD = prev;
+      if (prev === undefined) delete process.env.SWARM_BRIDGE_BUILD;
+      else process.env.SWARM_BRIDGE_BUILD = prev;
     }
     expect(retired).toBe(0);
     s.close();
@@ -564,16 +564,16 @@ describe("build ordering", () => {
   });
 
   test("this process against a host stamped older or newer", () => {
-    const prev = process.env.CAST_BRIDGE_BUILD;
-    process.env.CAST_BRIDGE_BUILD = "2.0.0+cccccccccccc.500";
+    const prev = process.env.SWARM_BRIDGE_BUILD;
+    process.env.SWARM_BRIDGE_BUILD = "2.0.0+cccccccccccc.500";
     try {
       expect(shouldReplaceHost("2.0.0+dddddddddddd.400")).toBe(false);
       expect(shouldReplaceHost("2.0.0+cccccccccccc.500")).toBe(false);
       expect(shouldReplaceHost("2.0.0+eeeeeeeeeeee.600")).toBe(false);
       expect(shouldReplaceHost("1.9.0")).toBe(true);
     } finally {
-      if (prev === undefined) delete process.env.CAST_BRIDGE_BUILD;
-      else process.env.CAST_BRIDGE_BUILD = prev;
+      if (prev === undefined) delete process.env.SWARM_BRIDGE_BUILD;
+      else process.env.SWARM_BRIDGE_BUILD = prev;
     }
   });
 });

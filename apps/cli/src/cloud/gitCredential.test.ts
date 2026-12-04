@@ -1,4 +1,4 @@
-// `cast git-credential`: the protocol git speaks, and the silence it expects.
+// `swarm git-credential`: the protocol git speaks, and the silence it expects.
 //
 // Two contracts meet here. git's: key=value lines in, username/password lines
 // out, a blank line ends the request, and a helper with nothing to say prints
@@ -213,16 +213,16 @@ describe("git's invocation goes through the fast path", () => {
   test("the three operations git spells are claimed; a human's flags are not", () => {
     for (const op of ["get", "store", "erase"]) {
       expect(
-        isCredentialHelperFastPath(["bun", "cast", "git-credential", op]),
+        isCredentialHelperFastPath(["bun", "swarm", "git-credential", op]),
       ).toBe(true);
     }
-    expect(isCredentialHelperFastPath(["bun", "cast", "git-credential"])).toBe(
+    expect(isCredentialHelperFastPath(["bun", "swarm", "git-credential"])).toBe(
       false,
     );
     expect(
       isCredentialHelperFastPath([
         "bun",
-        "cast",
+        "swarm",
         "git-credential",
         "--why",
         "get",
@@ -231,13 +231,13 @@ describe("git's invocation goes through the fast path", () => {
     expect(
       isCredentialHelperFastPath([
         "bun",
-        "cast",
+        "swarm",
         "git-credential",
         "get",
         "--why",
       ]),
     ).toBe(false);
-    expect(isCredentialHelperFastPath(["bun", "cast", "hosts", "get"])).toBe(
+    expect(isCredentialHelperFastPath(["bun", "swarm", "hosts", "get"])).toBe(
       false,
     );
   });
@@ -248,7 +248,7 @@ describe("git's invocation goes through the fast path", () => {
     expect(
       isCredentialHelperFastPath([
         "bun",
-        "cast",
+        "swarm",
         CREDENTIAL_HELPER_VERB,
         "get",
       ]),

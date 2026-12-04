@@ -46,7 +46,7 @@ export interface SimSession {
   startedAt: string;
   finishedAt: string | null;
   exit: number | null;
-  /** A legacy $TMPDIR/codecast-sim folder with no session: shown read-only. */
+  /** A legacy $TMPDIR/swarm-sim folder with no session: shown read-only. */
   unsessioned?: boolean;
 }
 

@@ -5,8 +5,8 @@
  * These are the three claims the security fix rests on (ct-49556) — a 0700
  * directory under the CLI state dir, 0600 files, and a sweep that removes a
  * day-old capture without scanning the directory on every shot. Every case
- * runs with CODECAST_DIR pointed at a throwaway directory, so the suite never
- * reads or writes the real ~/.codecast (bridge.json included).
+ * runs with SWARM_DIR pointed at a throwaway directory, so the suite never
+ * reads or writes the real ~/.swarm (bridge.json included).
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
@@ -27,14 +27,14 @@ let home: string;
 let priorDir: string | undefined;
 
 beforeEach(() => {
-  priorDir = process.env.CODECAST_DIR;
+  priorDir = process.env.SWARM_DIR;
   home = fs.mkdtempSync(path.join(os.tmpdir(), "cast-temp-test-"));
-  process.env.CODECAST_DIR = path.join(home, ".codecast");
+  process.env.SWARM_DIR = path.join(home, ".swarm");
 });
 
 afterEach(() => {
-  if (priorDir === undefined) delete process.env.CODECAST_DIR;
-  else process.env.CODECAST_DIR = priorDir;
+  if (priorDir === undefined) delete process.env.SWARM_DIR;
+  else process.env.SWARM_DIR = priorDir;
   fs.rmSync(home, { recursive: true, force: true });
 });
 
@@ -43,7 +43,7 @@ const mode = (p: string): number => fs.statSync(p).mode & 0o777;
 describe("agentTempDir", () => {
   test("lives under the CLI state directory, at 0700", () => {
     const dir = agentTempDir("shots");
-    expect(dir).toBe(path.join(process.env.CODECAST_DIR!, "tmp", "shots"));
+    expect(dir).toBe(path.join(process.env.SWARM_DIR!, "tmp", "shots"));
     expect(mode(dir)).toBe(0o700);
   });
 
@@ -57,12 +57,12 @@ describe("agentTempDir", () => {
     const elsewhere = fs.mkdtempSync(
       path.join(os.tmpdir(), "cast-temp-decoy-"),
     );
-    fs.mkdirSync(path.join(process.env.CODECAST_DIR!, "tmp"), {
+    fs.mkdirSync(path.join(process.env.SWARM_DIR!, "tmp"), {
       recursive: true,
     });
     fs.symlinkSync(
       elsewhere,
-      path.join(process.env.CODECAST_DIR!, "tmp", "shots"),
+      path.join(process.env.SWARM_DIR!, "tmp", "shots"),
     );
     expect(() => agentTempDir("shots")).toThrow(/not a directory/);
     fs.rmSync(elsewhere, { recursive: true, force: true });

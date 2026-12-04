@@ -1,6 +1,6 @@
 "use client";
 
-// "The agent found you a page." `cast browser pane <url>` writes one offer onto
+// "The agent found you a page." `swarm browser pane <url>` writes one offer onto
 // the session; this is where the reader meets it — a chip beside the session
 // title that opens the page in a pane next to the conversation, and a small
 // globe on the inbox card so an unread session says it has one waiting.

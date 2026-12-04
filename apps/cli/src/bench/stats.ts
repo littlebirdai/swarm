@@ -1,4 +1,4 @@
-// Pure percentile and histogram math for `cast bench daemon`. No I/O.
+// Pure percentile and histogram math for `swarm bench daemon`. No I/O.
 
 export interface LatencySummary {
   n: number;

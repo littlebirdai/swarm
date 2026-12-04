@@ -330,7 +330,7 @@ async function requireSessionMayRead(
   );
 }
 
-// The CLI prints a message as a short prefix of its id (`cast chat read`), so
+// The CLI prints a message as a short prefix of its id (`swarm chat read`), so
 // every verb that takes a message id also takes that prefix. A full id passes
 // through untouched; a prefix resolves by a range read on the system `by_id`
 // index to the one message the caller can read. Unreadable matches are dropped
@@ -473,7 +473,7 @@ export const seedCommunityPost = internalMutation({
 // READS MAY DEFAULT, WRITES MUST BE EXPLICIT. Defaulting is fine for "list my
 // channels": guess wrong and the user sees the wrong list and re-runs it.
 // Guess wrong on a WRITE and the channel exists in a team the caller was not
-// even looking at — `cast chat new` put a channel in team Union while the
+// even looking at — `swarm chat new` put a channel in team Union while the
 // shell context said codecast, because the server resolved
 // users.active_team_id. So a write resolves the caller's explicit team or
 // fails with an instruction; only a read falls back to the pointer.
@@ -532,7 +532,7 @@ async function requireTeamForWrite(
   if (!fallback) {
     chatFail(
       "FORBIDDEN",
-      "No team named and no active team: pass --team <id> (cast chat channels lists them)",
+      "No team named and no active team: pass --team <id> (swarm chat channels lists them)",
     );
   }
   return {
@@ -953,7 +953,7 @@ export const listMessages = query({
       userId,
       channel,
       args,
-      `cast chat read --channel ${channel._id}${args.limit ? ` -n ${args.limit}` : ""}`,
+      `swarm chat read --channel ${channel._id}${args.limit ? ` -n ${args.limit}` : ""}`,
     );
 
     return answerWithEtag(
@@ -1040,7 +1040,7 @@ export const getThread = query({
       userId,
       channel,
       args,
-      `cast chat thread ${root._id}`,
+      `swarm chat thread ${root._id}`,
       { thread: root._id },
     );
 
@@ -1112,7 +1112,7 @@ export const getMessage = query({
       userId,
       channel,
       args,
-      `cast chat thread ${thread}`,
+      `swarm chat thread ${thread}`,
       { thread },
     );
     return {
@@ -1163,7 +1163,7 @@ export const searchMessages = query({
         userId,
         channel,
         args,
-        `cast chat read --channel ${channel._id}`,
+        `swarm chat read --channel ${channel._id}`,
         { scope },
       );
     }
@@ -1509,7 +1509,7 @@ export const openDm = mutation({
   args: {
     api_token: v.optional(v.string()),
     team_id: v.optional(v.id("teams")),
-    // The OTHER parties, by id or by handle (`cast chat dm alice`). The
+    // The OTHER parties, by id or by handle (`swarm chat dm alice`). The
     // speaker is always included.
     member_ids: v.optional(v.array(v.id("users"))),
     handles: v.optional(v.array(v.string())),
@@ -1730,7 +1730,7 @@ async function dmOthers(
   return { others, namedSelf };
 }
 
-/** The team's people and the handle each answers to: what `cast chat dm` and
+/** The team's people and the handle each answers to: what `swarm chat dm` and
  *  an @mention accept. */
 export const listPeople = query({
   args: {
@@ -2566,7 +2566,7 @@ export async function channelForRoom(
 // Where a huddle's digest lands. A channel room is its channel. A people room
 // keeps the key it started with when others are rung in, so its digest goes to
 // the group message of everyone in the call: the key's members plus every
-// teammate who spoke (the same cast the digest's "huddle with" line names),
+// teammate who spoke (the same swarm the digest's "huddle with" line names),
 // made on the spot when that group has no room yet. Beyond the group cap it
 // stays in the room the key names.
 async function digestChannel(
@@ -2698,7 +2698,7 @@ export const sendMessage = mutation({
     // privileges AWAY: an agent session declaring "agent" gives up the ability to
     // wake an anchor. A hostile caller gains nothing by omitting it — it lands in
     // exactly the state it would have had — so accepting it from the body breaks
-    // no rule in this file's header. `cast chat send` stamps it whenever it runs
+    // no rule in this file's header. `swarm chat send` stamps it whenever it runs
     // inside a codecast-managed session, which is what makes the wake path's
     // first check real rather than decorative.
     origin: v.optional(v.literal("agent")),
@@ -4107,7 +4107,7 @@ export const listLiveVoiceBursts = query({
 
 // Which anchor a caller is speaking AS. Three ways to name it, strictest first:
 // an explicit anchor id, the calling session (an anchor's own session names its
-// anchor through conversations.anchor_id — this is what `cast anchor say` sends
+// anchor through conversations.anchor_id — this is what `swarm anchor say` sends
 // from inside the anchor), or a scope (the caller's team/personal anchor). In
 // every case the caller must be the anchor's HOST or personal owner: speaking
 // as the bot is `replyAsAnchor`'s rule, not the looser "may wake it".
@@ -4167,7 +4167,7 @@ async function anchorSpokenFor(
   return anchor;
 }
 
-// `cast anchor say` for codecast chat: the anchor speaking on its own — a post
+// `swarm anchor say` for codecast chat: the anchor speaking on its own — a post
 // in a channel, a reply on a thread, or a direct message to one or more people.
 // This is what lets it be proactive: report something it noticed, follow up
 // on a routine, or ping a person, without waiting to be mentioned first.
@@ -4502,7 +4502,7 @@ export const toggleReaction = mutation({
 //
 //  1. A message a SESSION typed never wakes an anchor. A prompt-injected agent
 //     can post into chat with its host's token, and reaching a second human's
-//     machine from there is the hop that must not exist. `cast chat send` stamps
+//     machine from there is the hop that must not exist. `swarm chat send` stamps
 //     `origin: "agent"` from its own environment; the stamp only takes privilege
 //     away, so an omitted stamp leaves the message exactly as human as it always
 //     was. It stops the accident, not a caller who deliberately posts raw — the
@@ -4623,11 +4623,11 @@ async function anchorTurnInFlight(
 
 // A person replying on a thread a SESSION started goes back into that session.
 //
-// A session that posts to chat (`cast chat send` stamps origin:"agent" and its
+// A session that posts to chat (`swarm chat send` stamps origin:"agent" and its
 // session id) is asking the room something; without this, the room's answer
 // stops at the thread and the session never hears it. The reply is injected
 // into the session's conversation as a turn — the same pending_messages rail
-// `cast send` rides — quoted the way the anchor wake quotes a thread, with the
+// `swarm send` rides — quoted the way the anchor wake quotes a thread, with the
 // one command that answers back in place.
 //
 // The rules mirror the anchor wake's, for the same reasons:
@@ -4635,7 +4635,7 @@ async function anchorTurnInFlight(
 //     never wakes it — that is two machines spending each other's billed turns
 //     in a loop, and it is exactly the hop rule (1) of the wake path exists for.
 //  2. The sender must be allowed to inject a turn into that session: the
-//     own-or-team rule `cast send` uses (canSendProductMessage). Reading a
+//     own-or-team rule `swarm send` uses (canSendProductMessage). Reading a
 //     thread in a channel does not grant the right to run somebody's agent.
 //  3. Rate-limited per sender, and it DEGRADES: a skipped relay costs an
 //     answer, a thrown one would cost the message. A mention reply (a session
@@ -4737,7 +4737,7 @@ async function maybeRelayToOriginSession(
     return no("round");
   }
   // A person needs the right to inject a turn into the session (the own-or-team
-  // rule `cast send` uses). A mention reply needs no such grant: the asking
+  // rule `swarm send` uses). A mention reply needs no such grant: the asking
   // session solicited exactly this answer, and the mention only resolved
   // because the asker could send into the replying session — the trust runs
   // the other way, and the replier is proven to BE the mentioned session
@@ -5360,13 +5360,13 @@ export async function wakeMentionedParties(
     });
   const replyTail = [
     "Reply in the thread with:",
-    `  cast chat send --channel ${opts.channel._id} --thread ${threadRootId} "<your reply>"`,
+    `  swarm chat send --channel ${opts.channel._id} --thread ${threadRootId} "<your reply>"`,
     // Another session's line in a DM opens nothing to the session it names
     // (chatAccess), so it is not pointed at reads that would be refused.
     ...(opts.channel.kind === "dm" && !personLine
       ? []
       : [
-          `Read more: cast chat thread ${threadRootId} · cast chat read --channel ${opts.channel._id}`,
+          `Read more: swarm chat thread ${threadRootId} · swarm chat read --channel ${opts.channel._id}`,
         ]),
     "Answer once, concisely, and only if the line wants something from you.",
   ];
@@ -5522,8 +5522,8 @@ async function deliverToChannelAgents(
     nonce: crypto.randomUUID().replace(/-/g, "").slice(0, 12),
     tail: [
       threadRootId ? "Reply in the thread with:" : "Reply in the channel with:",
-      `  cast chat send --channel ${opts.channel._id}${threadRootId ? ` --thread ${threadRootId}` : ""} "<your reply>"`,
-      `Read more: cast chat read --channel ${opts.channel._id}`,
+      `  swarm chat send --channel ${opts.channel._id}${threadRootId ? ` --thread ${threadRootId}` : ""} "<your reply>"`,
+      `Read more: swarm chat read --channel ${opts.channel._id}`,
       dm
         ? "Answer when the line wants something from you, and once."
         : "Every member hears every line people post here. Answer only when the line wants something from you, and once.",
@@ -5673,7 +5673,7 @@ async function mentioningSessionIn(
   return null;
 }
 
-// What `cast chat read --since` prints (agent-channels.md C2 pull mode): the
+// What `swarm chat read --since` prints (agent-channels.md C2 pull mode): the
 // lines these channels carried after `since`, oldest first, one short line
 // each. Channels the caller cannot read are silently absent, so a read never
 // leaks a room to a role outside it.
@@ -5768,7 +5768,7 @@ export const linesSince = query({
   },
   handler: async (ctx, args) => {
     const userId = await requireCaller(ctx, args.api_token);
-    // One room named (`cast chat read --channel X --since`) is refused aloud;
+    // One room named (`swarm chat read --channel X --since`) is refused aloud;
     // a wake frame's many rooms drop a closed DM silently, as an unreadable
     // room already does.
     const scope = await sessionChatScope(ctx, userId, args);
@@ -5780,7 +5780,7 @@ export const linesSince = query({
           userId,
           channel,
           args,
-          `cast chat read --channel ${channel._id} --since ${args.since}`,
+          `swarm chat read --channel ${channel._id} --since ${args.since}`,
           { scope },
         );
     }
@@ -5919,7 +5919,7 @@ export const setAnchorFollow = mutation({
   },
 });
 
-// `cast chat reply <message_id> "<text>"` — the anchor filling the placeholder
+// `swarm chat reply <message_id> "<text>"` — the anchor filling the placeholder
 // that is already showing in the thread. No token ever reaches the session; the
 // session authenticates as its human HOST, which is precisely why this needs
 // every check below. Without them, any api_token holder could overwrite any

@@ -52,8 +52,8 @@ test.each([
           env: {
             ...personEnv(process.env),
             HOME: home,
-            CODECAST_DIR: home,
-            CODECAST_NO_AUTO_UPDATE: "1",
+            SWARM_DIR: home,
+            SWARM_NO_AUTO_UPDATE: "1",
           },
           stdout: "pipe",
           stderr: "pipe",

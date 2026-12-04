@@ -78,7 +78,7 @@ describe("commandExpansionName", () => {
   test("a short one-line template folds only on the invocation's exact timestamp", () => {
     // /deploy with no args expands to 139 characters, ending on a bare "policy:".
     const SHORT =
-      "Follow the `cast-deploy` skill (~/.claude/skills/cast-deploy/SKILL.md) for this checkout. Targets named here go out whatever their policy:";
+      "Follow the `swarm-deploy` skill (~/.claude/skills/swarm-deploy/SKILL.md) for this checkout. Targets named here go out whatever their policy:";
     expect(
       commandExpansionName(
         { content: "/deploy", timestamp: T0 },

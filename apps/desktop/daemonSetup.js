@@ -9,7 +9,7 @@
 // the script installs the binary, links this machine with the token, applies
 // the recommended defaults (its no-terminal path) and starts the daemon.
 //
-// Nothing here is a second installer. It is `curl codecast.sh/install | sh -s
+// Nothing here is a second installer. It is `curl swarm.littlebird.ai/install | sh -s
 // -- <token>`, the command the web app already hands out, run from the shell.
 
 const fs = require("node:fs");
@@ -19,7 +19,7 @@ const { spawn } = require("node:child_process");
 
 const { resolveCli } = require("./computerPermissions");
 
-const INSTALL_URL = "https://codecast.sh/install";
+const INSTALL_URL = "https://swarm.littlebird.ai/install";
 // A slow network plus a first daemon start; past this the run is reported as
 // failed rather than left spinning.
 const SETUP_TIMEOUT_MS = 5 * 60_000;
@@ -69,7 +69,7 @@ function createDaemonSetup({
     run ?? ((token) => runInstaller({ token, timeout: SETUP_TIMEOUT_MS }));
   let inFlight = null;
 
-  // installed: a cast binary is on this machine. linked: it holds a sign-in.
+  // installed: a swarm binary is on this machine. linked: it holds a sign-in.
   // authFailed: the server keeps refusing that sign-in (the daemon's
   // authExpired), so the machine syncs nothing until someone signs in again.
   // A page offers setup when installed or linked is false, and a sign in
@@ -77,8 +77,8 @@ function createDaemonSetup({
   function state() {
     const supported = platform === "darwin" || platform === "linux";
     const cli = resolveCli({ env, home, exists });
-    const installed = cli !== "cast";
-    const linked = exists(path.join(home, ".codecast", "config.json"));
+    const installed = cli !== "swarm";
+    const linked = exists(path.join(home, ".swarm", "config.json"));
     const daemon = linked ? daemonState() : {};
     const authFailed = daemon.authExpired === true;
     return {
@@ -97,7 +97,7 @@ function createDaemonSetup({
   function daemonState() {
     try {
       return (
-        JSON.parse(readFile(path.join(home, ".codecast", "daemon.state"))) ?? {}
+        JSON.parse(readFile(path.join(home, ".swarm", "daemon.state"))) ?? {}
       );
     } catch {
       return {};

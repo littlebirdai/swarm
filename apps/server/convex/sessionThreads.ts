@@ -1,4 +1,4 @@
-// Reads the durable ledger of session→session messages (every `cast send`) and
+// Reads the durable ledger of session→session messages (every `swarm send`) and
 // reconstructs the graph of which agent talked to which. The data lives in
 // `pending_messages`: that table is a delivery queue, but it KEEPS terminal
 // `delivered` rows (only whole-conversation cleanup ever deletes them), so it
@@ -228,11 +228,11 @@ export const listSessionThreads = query({
 // where the message came from — so the card links to the turn itself.
 //
 // Every send leaves the text in a tool call: Claude Code's own SendMessage and
-// Agent tools for an agent team, a Bash `cast send` or agent-send.sh for the
+// Agent tools for an agent team, a Bash `swarm send` or agent-send.sh for the
 // rest. So an excerpt of the received body names the turn exactly, and
 // timestamps only bound the search.
 //
-// Those bounds are loose on purpose. A send can wait — `cast send` queues until
+// Those bounds are loose on purpose. A send can wait — `swarm send` queues until
 // the recipient is idle — so the recipient's transcript timestamps the DELIVERY,
 // not the writing, and the two can be hours apart. Cost stays flat regardless:
 // the scan walks back from delivery and stops after SENDING_SCAN_LIMIT turns, so

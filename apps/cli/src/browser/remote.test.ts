@@ -178,8 +178,8 @@ describe("remoteProfileWipeCommand", () => {
   });
   test("expands the home directory and reaches the literal-tilde copy older launches left", () => {
     const cmd = remoteProfileWipeCommand();
-    expect(cmd).toContain(`"$HOME"/.codecast/[b]rowser-profile`);
-    expect(cmd).toContain(`"$HOME"/~/.codecast/[b]rowser-profile`);
+    expect(cmd).toContain(`"$HOME"/.swarm/[b]rowser-profile`);
+    expect(cmd).toContain(`"$HOME"/~/.swarm/[b]rowser-profile`);
   });
 });
 

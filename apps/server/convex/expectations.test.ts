@@ -912,7 +912,7 @@ describe("the card's answer", () => {
   });
 });
 
-/** The proposing session's own decision about a proposal (`cast decide --proposal`). */
+/** The proposing session's own decision about a proposal (`swarm decide --proposal`). */
 const askAbout = (
   ctx: any,
   session: string,
@@ -1203,7 +1203,7 @@ describe("a trial station's proposal is its trial decision (LL12)", () => {
         since: 1,
         by: OWNER,
         judge: {
-          graph: "/g/judge.cast",
+          graph: "/g/judge.swarm",
           cwd: "/g",
           name: "agentwatch_trial_judge",
           ...(decides ? { decides: "org_roles_quality" } : {}),

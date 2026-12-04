@@ -1,4 +1,4 @@
-// `cast auth` registered requests (F34/F51/F80): the CLI registers its nonce
+// `swarm auth` registered requests (F34/F51/F80): the CLI registers its nonce
 // with the hash of a verifier before opening the browser. A relayed token goes
 // only to a claim carrying that verifier, a registered request takes one fresh
 // deposit, the desktop exchange refuses registered nonces, and the Authorize
@@ -54,7 +54,7 @@ async function setup() {
   return { t, victim, asVictim, post, register, claim, authorize };
 }
 
-describe("registered cast auth requests", () => {
+describe("registered swarm auth requests", () => {
   test("the relayed token goes only to the holder of the verifier", async () => {
     const { victim, register, claim, authorize } = await setup();
     expect((await register()).status).toBe(200);

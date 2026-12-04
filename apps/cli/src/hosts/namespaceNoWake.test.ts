@@ -32,13 +32,13 @@ const saved: Record<string, string | undefined> = {};
 beforeEach(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), "cast-nswake-"));
   fake = installFakeNamespace(root, { ssh: true });
-  for (const k of ["HOME", "PATH", "FAKE_NS", "CODECAST_DIR"])
+  for (const k of ["HOME", "PATH", "FAKE_NS", "SWARM_DIR"])
     saved[k] = process.env[k];
   process.env.HOME = fake.home;
   process.env.PATH = `${fake.bin}:${saved.PATH}`;
   process.env.FAKE_NS = fake.state;
-  process.env.CODECAST_DIR = path.join(root, "codecast");
-  fs.mkdirSync(process.env.CODECAST_DIR, { recursive: true });
+  process.env.SWARM_DIR = path.join(root, "codecast");
+  fs.mkdirSync(process.env.SWARM_DIR, { recursive: true });
   writeHosts([host]);
   fake.set("devbox-list", JSON.stringify([FAKE_BOX]));
   fake.set(
@@ -67,7 +67,7 @@ const cast = (...argv: string[]) => {
   return program.parseAsync(["hosts", ...argv], { from: "user" });
 };
 
-describe("cast hosts ls on a running Devbox", () => {
+describe("swarm hosts ls on a running Devbox", () => {
   const report = async () => {
     await cast("_report", "box123");
     return JSON.parse(lines.at(-1)!);
@@ -96,7 +96,7 @@ describe("cast hosts ls on a running Devbox", () => {
   });
 });
 
-describe("cast hosts sync <id> --dry-run on a sleeping Devbox", () => {
+describe("swarm hosts sync <id> --dry-run on a sleeping Devbox", () => {
   test("previews against the box's home without dialing it", async () => {
     fake.set("ssh-fail");
     await cast("sync", "box123", "--dry-run", "--json");
@@ -114,7 +114,7 @@ const castRun = async (...args: string[]) => {
         ...process.env,
         HOME: fake.home,
         FAKE_NS: fake.state,
-        CODECAST_DIR: process.env.CODECAST_DIR!,
+        SWARM_DIR: process.env.SWARM_DIR!,
       },
       timeout: 60_000,
     },
@@ -122,7 +122,7 @@ const castRun = async (...args: string[]) => {
   return stdout;
 };
 
-describe("cast run show on a sleeping Devbox", () => {
+describe("swarm run show on a sleeping Devbox", () => {
   const show = async (...flags: string[]) => {
     saveRecord({
       id: "rabc1234",
@@ -165,7 +165,7 @@ describe("cast run show on a sleeping Devbox", () => {
   }, 90_000);
 });
 
-describe("cast run hosts in a fresh process", () => {
+describe("swarm run hosts in a fresh process", () => {
   test("lists a running Devbox that has no control master open", async () => {
     fake.set("ssh-fail");
     expect(await castRun("hosts")).toContain("box123");

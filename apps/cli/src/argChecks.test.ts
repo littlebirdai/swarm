@@ -56,8 +56,8 @@ describe("unknownActionError", () => {
     const msg = unknownActionError("decisions", "ad", ["add", "delete"])!;
     expect(msg.split("\n")).toEqual([
       "error: unknown command 'ad'",
-      "Next step: did you mean 'cast decisions add'?",
-      "Commands: add, delete (omit it to list). Run 'cast decisions --help' for each.",
+      "Next step: did you mean 'swarm decisions add'?",
+      "Commands: add, delete (omit it to list). Run 'swarm decisions --help' for each.",
     ]);
   });
   test("offers no suggestion for a word near nothing", () => {
@@ -75,7 +75,7 @@ describe("withSessionIdHint", () => {
     expect(withSessionIdHint("Unauthorized")).toBe("Unauthorized");
   });
 
-  // `cast read jx77txf 1:2` printed a bare "Error: Access denied".
+  // `swarm read jx77txf 1:2` printed a bare "Error: Access denied".
   test("says why access is denied and what to do", () => {
     expect(withSessionIdHint("Access denied")).toContain(
       "private to its owner, or in a team you are not a member of",

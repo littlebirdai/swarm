@@ -23,12 +23,12 @@ const git = (cwd: string, ...args: string[]) =>
     encoding: "utf-8",
     stdio: ["ignore", "pipe", "pipe"],
   }).trim();
-const tree = () => path.join(repoRoot, ".codecast", "worktrees", NAME);
+const tree = () => path.join(repoRoot, ".swarm", "worktrees", NAME);
 
 beforeEach(() => {
   repoRoot = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "run-wt-")));
-  savedDir = process.env.CODECAST_DIR;
-  process.env.CODECAST_DIR = path.join(repoRoot, "host-state");
+  savedDir = process.env.SWARM_DIR;
+  process.env.SWARM_DIR = path.join(repoRoot, "host-state");
   git(repoRoot, "init", "-q", "-b", "main");
   git(repoRoot, "config", "user.email", "t@t.t");
   git(repoRoot, "config", "user.name", "t");
@@ -53,8 +53,8 @@ afterEach(() => {
     git(repoRoot, "worktree", "prune");
   } catch {}
   fs.rmSync(repoRoot, { recursive: true, force: true });
-  if (savedDir === undefined) delete process.env.CODECAST_DIR;
-  else process.env.CODECAST_DIR = savedDir;
+  if (savedDir === undefined) delete process.env.SWARM_DIR;
+  else process.env.SWARM_DIR = savedDir;
 });
 
 describe("a resumed run's worktree", () => {
@@ -72,7 +72,7 @@ describe("a resumed run's worktree", () => {
     expect(await restoreRunWorktree(repoRoot, NAME, BRANCH)).toBe("present");
   });
 
-  // ct-68695: `cast land prune` read the tree of a run waiting 8 days at the Eval wallet as stale, freed its branch
+  // ct-68695: `swarm land prune` read the tree of a run waiting 8 days at the Eval wallet as stale, freed its branch
   // name and kept the head under refs/codecast/land-archive/; Eval then failed on "Workspace not found".
   test("pruned with its branch, it comes back from the land archive ref on the run's branch", async () => {
     const built = git(repoRoot, "rev-parse", BRANCH);
@@ -95,7 +95,7 @@ describe("a resumed run's worktree", () => {
       start [shape=Mdiamond]
       build [label="Build", backend=session, agent=claude, prompt="build it", isolated=true]
       decide [label="Decide", shape=hexagon]
-      ship [shape=parallelogram, script="mkdir -p $run_dir && git -C \\"$(git rev-parse --show-toplevel)/.codecast/worktrees/$worktree\\" log -1 --format=%s > $run_dir/shipped.txt"]
+      ship [shape=parallelogram, script="mkdir -p $run_dir && git -C \\"$(git rev-parse --show-toplevel)/.swarm/worktrees/$worktree\\" log -1 --format=%s > $run_dir/shipped.txt"]
       exit [shape=Msquare]
       start -> build -> decide
       decide -> ship [label="[S] Ship"]
@@ -110,17 +110,17 @@ describe("a resumed run's worktree", () => {
       "-q",
       "-b",
       `codecast/${name}`,
-      path.join(repoRoot, ".codecast", "worktrees", name),
+      path.join(repoRoot, ".swarm", "worktrees", name),
     );
     git(
-      path.join(repoRoot, ".codecast", "worktrees", name),
+      path.join(repoRoot, ".swarm", "worktrees", name),
       "commit",
       "-q",
       "--allow-empty",
       "-m",
       "the approved change",
     );
-    fs.rmSync(path.join(repoRoot, ".codecast", "worktrees", name), {
+    fs.rmSync(path.join(repoRoot, ".swarm", "worktrees", name), {
       recursive: true,
       force: true,
     });
@@ -170,13 +170,13 @@ describe("a resumed run's worktree", () => {
     ).toBe("the approved change");
   }, 30000);
 
-  // ct-98941: a station that starts its workspace's Chrome (`cast ws browser`) leaves none running for the
+  // ct-98941: a station that starts its workspace's Chrome (`swarm ws browser`) leaves none running for the
   // stations after it, so a run parked at a gate, on CI or at Go live holds no browser.
   test("a browser a station starts is stopped when that station ends, and none is left when the run ends", async () => {
     const name = "line-ct-9";
-    fs.mkdirSync(path.join(repoRoot, ".codecast"), { recursive: true });
+    fs.mkdirSync(path.join(repoRoot, ".swarm"), { recursive: true });
     fs.writeFileSync(
-      path.join(repoRoot, ".codecast", "workspace.toml"),
+      path.join(repoRoot, ".swarm", "workspace.toml"),
       "[browser]\nenabled = true\n\n[browser.cdp_port]\nbase = 38900\nrange = 100\n",
     );
     git(repoRoot, "add", ".");
@@ -189,7 +189,7 @@ describe("a resumed run's worktree", () => {
       skipPool: true,
     });
     const fake = installFakeChrome(repoRoot);
-    // What `cast ws browser <name>` does, run by the station itself.
+    // What `swarm ws browser <name>` does, run by the station itself.
     const starter = path.join(repoRoot, "start-browser.ts");
     fs.writeFileSync(
       starter,
@@ -203,8 +203,8 @@ describe("a resumed run's worktree", () => {
       exit [shape=Msquare]
       start -> build -> browse -> after -> exit
     }`);
-    const savedChromium = process.env.CODECAST_CHROMIUM;
-    process.env.CODECAST_CHROMIUM = fake;
+    const savedChromium = process.env.SWARM_CHROMIUM;
+    process.env.SWARM_CHROMIUM = fake;
     const fetched = globalThis.fetch;
     globalThis.fetch = (async () =>
       new Response(JSON.stringify({ ok: true }), {
@@ -236,8 +236,8 @@ describe("a resumed run's worktree", () => {
     } finally {
       globalThis.fetch = fetched;
       console.log = log;
-      if (savedChromium === undefined) delete process.env.CODECAST_CHROMIUM;
-      else process.env.CODECAST_CHROMIUM = savedChromium;
+      if (savedChromium === undefined) delete process.env.SWARM_CHROMIUM;
+      else process.env.SWARM_CHROMIUM = savedChromium;
     }
     const pid = Number(
       fs.readFileSync(path.join(lineRunDir(repoRoot, name), "pid"), "utf8"),

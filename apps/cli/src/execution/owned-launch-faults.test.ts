@@ -237,7 +237,7 @@ function lockPath(repo: string, worktree: string): string {
     encoding: "utf8",
   }).trim();
   const key = createHash("sha256").update(lockKey(worktree)).digest("hex");
-  return join(resolve(repo, common), "codecast-locks", `${key}.json`);
+  return join(resolve(repo, common), "swarm-locks", `${key}.json`);
 }
 
 function osBootId(): string {
@@ -280,7 +280,7 @@ test("a held worktree has an on-disk lock that names its holder", async () => {
 
 test("daemon crash: a lock from the previous boot with a live process is held while reconciliation stops it", async () => {
   const repo = makeRepo();
-  const worktree = join(repo, ".codecast", "worktrees", "survivor");
+  const worktree = join(repo, ".swarm", "worktrees", "survivor");
   execFileSync(
     "git",
     ["worktree", "add", "-q", "-b", "codecast/survivor", worktree],
@@ -518,7 +518,7 @@ test("a foreign holder cannot be changed by boot reconciliation", async () => {
 test("a live CLI holder transfers to the current boot and can still release its claim", async () => {
   const repo = makeRepo();
   const name = "Cli-Worktree";
-  const cwd = join(repo, ".codecast", "worktrees", name);
+  const cwd = join(repo, ".swarm", "worktrees", name);
   execFileSync("git", ["worktree", "add", "-q", "--detach", cwd], {
     cwd: repo,
   });
@@ -552,10 +552,10 @@ test("reconciliation unlocks the real-cased git directory from its canonical key
       cwd: repo,
       encoding: "utf8",
     });
-  expect(gitList()).toContain("locked codecast mixed-case");
+  expect(gitList()).toContain("locked swarm mixed-case");
   await ownedWorktree.reconcileOwnedWorktreeLocks([repo], "new-case-boot");
   await ownedWorktree.worktreeReconciliationDone();
-  expect(gitList()).not.toContain("locked codecast mixed-case");
+  expect(gitList()).not.toContain("locked swarm mixed-case");
   expect(existsSync(file)).toBe(false);
 });
 
@@ -612,7 +612,7 @@ test.each(["removed", "kept"] as const)(
     execFileSync("git", ["remote", "add", "origin", repo], { cwd: repo });
     execFileSync("git", ["fetch", "-q", "origin", "main"], { cwd: repo });
     const name = "retire-fixture";
-    const cwd = join(repo, ".codecast", "worktrees", name);
+    const cwd = join(repo, ".swarm", "worktrees", name);
     execFileSync(
       "git",
       ["worktree", "add", "-q", "-b", `codecast/${name}`, cwd],
@@ -686,13 +686,13 @@ test.each(["creating", "retiring"] as const)(
 
 test("an owned Codex resume uses its pinned account while the active account changes", async () => {
   const dir = scratch("owned-pin-");
-  const oldDir = process.env.CODECAST_DIR;
+  const oldDir = process.env.SWARM_DIR;
   const oldHome = process.env.HOME;
-  process.env.CODECAST_DIR = dir;
+  process.env.SWARM_DIR = dir;
   process.env.HOME = dir;
   cleanup.push(() => {
-    if (oldDir === undefined) delete process.env.CODECAST_DIR;
-    else process.env.CODECAST_DIR = oldDir;
+    if (oldDir === undefined) delete process.env.SWARM_DIR;
+    else process.env.SWARM_DIR = oldDir;
     if (oldHome === undefined) delete process.env.HOME;
     else process.env.HOME = oldHome;
   });

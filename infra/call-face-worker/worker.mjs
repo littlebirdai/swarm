@@ -1,7 +1,7 @@
 // An agent's face in a call.
 //
 // Convex dispatches this worker into a huddle's LiveKit room under the name
-// "codecast-face" when an agent is fed into the call and its team has agent
+// "swarm-face" when an agent is fed into the call and its team has agent
 // faces on (apps/server/convex/callFace.ts). The job seats a Tavus face
 // as `agent:<conversation>` and stays exactly as long as the face does: in
 // LiveKit mode Tavus keeps a face only while a participant of kind "agent" is
@@ -50,7 +50,7 @@ import {
 } from "./turns.mjs";
 import { eachTrack, isPerson, people, watchVideo } from "./vision.mjs";
 
-const AGENT_NAME = process.env.FACE_AGENT_NAME || "codecast-face";
+const AGENT_NAME = process.env.FACE_AGENT_NAME || "swarm-face";
 const FACE_TOPIC = "codecast.face";
 const TAVUS_TOPIC = "app_messages";
 // Tavus joins a few seconds after the face is created; give it ample time.

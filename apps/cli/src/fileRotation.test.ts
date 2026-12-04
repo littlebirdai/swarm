@@ -9,10 +9,10 @@ import {
 import * as fs from "fs";
 import * as path from "path";
 import { getPosition, setPosition, clearPosition } from "./positionTracker.js";
-import { isolateCodecastDir } from "./test-helpers/codecastDir.js";
+import { isolateCodecastDir } from "./test-helpers/swarmDir.js";
 
-// setPosition/clearPosition rewrite positions.json under CODECAST_DIR. Without
-// this redirect the suite rewrote the human's real ~/.codecast/positions.json
+// setPosition/clearPosition rewrite positions.json under SWARM_DIR. Without
+// this redirect the suite rewrote the human's real ~/.swarm/positions.json
 // and could drop a position the live daemon had just written (ct-49597).
 const isolated = isolateCodecastDir("cast-test-rotation-");
 

@@ -39,7 +39,7 @@ function hostnameFromLabel(label: string): string {
 /**
  * True when the hostname was assigned by the cloud, not chosen by a person.
  * Those boxes are remotes even if the daemon never set `is_remote` (a Linux
- * VM that heartbeats without CODECAST_REMOTE_DEVICE=1 still looks like this).
+ * VM that heartbeats without SWARM_REMOTE_DEVICE=1 still looks like this).
  */
 export function isCloudAssignedHostname(label: string): boolean {
   const host = hostnameFromLabel(label);
@@ -81,7 +81,7 @@ export function deviceDisplayName(
   // cloud host's AWS Name tag.
   const chosen = d.display_name?.trim();
   if (chosen) return chosen;
-  // A cloud host someone named (union-line-1, a codecast-linux box) reads by
+  // A cloud host someone named (union-line-1, a swarm-linux box) reads by
   // that name; eight hosts that all read "Cloud Linux" cannot be told apart.
   const named = d.cloud_host?.name?.trim();
   if (named) return named;

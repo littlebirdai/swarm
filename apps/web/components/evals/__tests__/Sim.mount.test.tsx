@@ -18,7 +18,7 @@ import { closeDomWindow } from "../../../test-helpers/domGlobals";
 import { evalsFixtureWorld } from "../__fixtures__/world";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
-  url: "https://local.codecast.sh/evals/sim",
+  url: "https://local.swarm.littlebird.ai/evals/sim",
   pretendToBeVisual: true,
 });
 const restoreGlobals = replaceGlobals({

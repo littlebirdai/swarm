@@ -104,7 +104,7 @@ describe("a stuck level's asks", () => {
   test("sent by the daemon, the ask names its first files with their merge files, points at the full list, and lists upstream's commits", () => {
     const mine = Array.from({ length: 10 }, (_, i) => `src/f${i}.ts`);
     const local = {
-      list: "/tmp/codecast-level/union-mobile-abc-conv.txt",
+      list: "/tmp/swarm-level/union-mobile-abc-conv.txt",
       mergeDir: "/Users/ashot/src/union-mobile/.git/codecast/level-conflicts",
       merges: {
         "src/f0.ts": { kind: "merged" as const, file: "/x/src/f0.ts" },
@@ -135,7 +135,7 @@ describe("a stuck level's asks", () => {
       mine.filter((f) => body.includes(`${f}\n`) || body.includes(`${f} (`)),
     ).toEqual(mine.slice(0, 8));
     expect(body).toContain(
-      "  +2 more\nThe full list: /tmp/codecast-level/union-mobile-abc-conv.txt",
+      "  +2 more\nThe full list: /tmp/swarm-level/union-mobile-abc-conv.txt",
     );
     expect(body).toContain(
       "Upstream changed them in:\n- 0ace94e Rework the router",

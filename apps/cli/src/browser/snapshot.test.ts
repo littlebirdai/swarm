@@ -480,7 +480,7 @@ describe("matchRefs", () => {
 
 describe("matchRefs against real pages", () => {
   // Condensed from live snapshots of github.com/anthropics/claude-code,
-  // news.ycombinator.com and codecast.sh (2026-08-15). Each query is phrased
+  // news.ycombinator.com and swarm.littlebird.ai (2026-08-15). Each query is phrased
   // the way agents actually phrase them; `expected` is a hit anywhere in the
   // returned list, because the caller reads the whole short list.
   const github = [

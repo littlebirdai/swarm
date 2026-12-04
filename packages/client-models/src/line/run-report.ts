@@ -108,7 +108,7 @@ export type ReportTask = {
 export type { LinePhaseKey };
 
 /** The line's stations in the six phases a person reads (LE16). Every station
- *  of line.cast sits in exactly one; a project's copy keeps the station ids. */
+ *  of line.swarm sits in exactly one; a project's copy keeps the station ids. */
 /** Plain names for steps whose graph label is shop talk ("Red", "Card",
  *  "Shared text"). Every surface (the map, a trace, a run report) names a
  *  step by its plain word; the graph file's own label is the subtitle a
@@ -290,7 +290,7 @@ const REPORTED: Record<string, string> = {
   "prove:not_reproduced": "Could not reproduce the problem",
 };
 
-/** What a station's session reported (`cast state`): the structured result it
+/** What a station's session reported (`swarm state`): the structured result it
  *  pinned (`result`, its `outcome`), its own first sentence, the prose around
  *  the result (its reasoning), and whether it asked a person. */
 export type StationReport = {

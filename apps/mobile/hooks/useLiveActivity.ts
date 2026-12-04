@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@swarm/convex/convex/_generated/api";
-import { liveActivityNative } from "@/modules/codecast-live-activity";
+import { liveActivityNative } from "@/modules/swarm-live-activity";
 import { useAuth } from "@/lib/auth";
 
 export function useLiveActivity() {

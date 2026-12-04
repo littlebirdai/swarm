@@ -34,7 +34,7 @@ describe("explicitWorkspace", () => {
   });
 });
 
-// `cast link <bare id>` asks which table an id belongs to; the CLI's token is
+// `swarm link <bare id>` asks which table an id belongs to; the CLI's token is
 // as good as a browser identity for a structural check.
 describe("entities.resolveIdType with a token", () => {
   test("answers the table for a token call", async () => {
@@ -197,7 +197,7 @@ describe("all-workspace access", () => {
   });
 });
 
-// A large team's `cast task ls` read 22k rows: the scoped read pulled every
+// A large team's `swarm task ls` read 22k rows: the scoped read pulled every
 // keyed row in again through the team index only to skip it, and the task
 // list pulled every finished task in only to drop it. Both now stay in the
 // database; these record which rows each index read handed to JS.
@@ -258,7 +258,7 @@ describe("scoped reads leave skipped rows in the database", () => {
     ]);
   });
 
-  test("cast task ls leaves finished tasks in the database", async () => {
+  test("swarm task ls leaves finished tasks in the database", async () => {
     const { list } = await import("./taskList");
     const { hashToken } = await import("./apiTokens");
     const db = workspaceDb("tasks");
@@ -341,7 +341,7 @@ describe("scoped reads leave skipped rows in the database", () => {
   });
 
   // Oct 26: --all on a team with tens of thousands of tasks read them in one call and ran out of memory.
-  test("cast task ls --all reads the board a page at a time, newest touched first, each task once", async () => {
+  test("swarm task ls --all reads the board a page at a time, newest touched first, each task once", async () => {
     const { listPage } = await import("./taskList");
     const { hashToken } = await import("./apiTokens");
     const db = workspaceDb("tasks");

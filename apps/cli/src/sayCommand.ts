@@ -1,4 +1,4 @@
-// `cast say` — what the agent tells the person reading its thread.
+// `swarm say` — what the agent tells the person reading its thread.
 //
 // The text needs no storage of its own: the command and its text are already
 // in the transcript as the tool call that ran it, and the conversation view

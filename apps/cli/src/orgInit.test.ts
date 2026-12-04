@@ -40,7 +40,7 @@ const deps = (over: Partial<Parameters<typeof runAnalyzer>[0]> = {}) => ({
   readWorkspace: async () => ({ kind: "team" as const, team_id: "teams_a" }),
   workspaceArgs: () => ({ team_id: "teams_a" }),
   workspaceLabel: () => "Acme",
-  webUrl: () => "https://codecast.sh/",
+  webUrl: () => "https://swarm.littlebird.ai/",
   callingSession: () => undefined,
   realCwd: () => "/Users/me/src/app",
   ...over,
@@ -104,7 +104,7 @@ describe("buildOrgAnalyzerPrompt", () => {
     expect(
       p.startsWith("You are the Head of People for Acme. You report to Ada."),
     ).toBe(true);
-    expect(p).toContain('`cast org propose --team "Acme" --spec <file>`');
+    expect(p).toContain('`swarm org propose --team "Acme" --spec <file>`');
   });
   test("with no head of people seated, the person is whoever asked for the review", () => {
     expect(
@@ -275,8 +275,10 @@ describe("runAnalyzer", () => {
     expect(ex.code()).toBe(1);
     expect(cap.said()).toContain("op-7");
     expect(cap.said()).toContain("2 of 5 decided");
-    expect(cap.said()).toContain("https://codecast.sh/org?proposal=op-7");
-    expect(cap.said()).not.toContain("cast org apply");
+    expect(cap.said()).toContain(
+      "https://swarm.littlebird.ai/org?proposal=op-7",
+    );
+    expect(cap.said()).not.toContain("swarm org apply");
     expect(cap.said()).not.toContain("withdraw");
     expect(cap.said()).not.toContain("You are the Head of People");
     expect(
@@ -538,8 +540,10 @@ describe("propose", () => {
     expect(cap.said()).toContain(
       "\n  #2 adopt session sess-1 as @head-of-people's standing session",
     );
-    expect(cap.said()).toContain("https://codecast.sh/org?proposal=op-9");
-    expect(cap.said()).not.toContain("cast org apply");
+    expect(cap.said()).toContain(
+      "https://swarm.littlebird.ai/org?proposal=op-9",
+    );
+    expect(cap.said()).not.toContain("swarm org apply");
   });
   test("a proposal the server applied as it posted says so, and lists no asks", async () => {
     const change = { kind: "file_session", session: "jx7d0d9", to: "done" };
@@ -665,7 +669,7 @@ describe("propose", () => {
   });
 });
 
-// A proposal is decided on the org page only (S4): `cast org apply op-N`
+// A proposal is decided on the org page only (S4): `swarm org apply op-N`
 // reads it back, in accept order, with the counts and the link, and posts
 // nothing. `ds-N` keeps the template stack path.
 describe("apply op-N", () => {
@@ -734,7 +738,7 @@ describe("apply op-N", () => {
     );
     expect(said).toContain("created or-3");
     expect(said).toContain(
-      "Decide it on the org page: https://codecast.sh/org?proposal=op-4",
+      "Decide it on the org page: https://swarm.littlebird.ai/org?proposal=op-4",
     );
     expect(said).not.toContain("accept, edit, skip");
   });
@@ -750,7 +754,7 @@ describe("apply op-N", () => {
     }
     expect(posted.map(([p]) => p)).toEqual(["/cli/org/proposal"]);
     const out = JSON.parse(cap.said());
-    expect(out.url).toBe("https://codecast.sh/org?proposal=op-4");
+    expect(out.url).toBe("https://swarm.littlebird.ai/org?proposal=op-4");
     expect(out.changes.map((c: any) => c.seq)).toEqual([2, 3, 1]);
   });
   test("anything but op-N or ds-N is usage", async () => {
@@ -763,9 +767,9 @@ describe("apply op-N", () => {
       cap.restore();
       ex.restore();
     }
-    expect(cap.said()).toContain("Usage: cast org apply op-N");
+    expect(cap.said()).toContain("Usage: swarm org apply op-N");
     expect(proposalUrl(d, "op-2")).toBe(
-      "https://codecast.sh/org?proposal=op-2",
+      "https://swarm.littlebird.ai/org?proposal=op-2",
     );
   });
 });
@@ -912,17 +916,17 @@ describe("applyStack", () => {
     expect(posted).toEqual(["sd-2", "sd-1"]);
     expect(cap.said()).toContain("1 failed");
     expect(cap.said()).toContain(
-      "rerun cast org apply ds-9 after the failed ones are answered again with changes",
+      "rerun swarm org apply ds-9 after the failed ones are answered again with changes",
     );
   });
 });
 
-// ── cast org revise (S18) ────────────────────────────────────────────────────
+// ── swarm org revise (S18) ────────────────────────────────────────────────────
 // The flags become the ops the server takes, in the order remove, amend,
 // add; --note rides every op; the shape check runs before the post so a
 // bad flag never reaches the server; the verb runs only inside a session.
 
-describe("cast org revise", () => {
+describe("swarm org revise", () => {
   const json =
     (files: Record<string, unknown>) => (value: string, flag: string) => {
       if (value in files) return files[value];
@@ -1125,7 +1129,7 @@ describe("cast org revise", () => {
       exit3.restore();
       cap3.restore();
     }
-    expect(cap3.said()).toContain("Usage: cast org revise op-N");
+    expect(cap3.said()).toContain("Usage: swarm org revise op-N");
   });
 
   test("a revise the server settled says so instead of handing the proposal to the person", async () => {
@@ -1151,11 +1155,11 @@ describe("cast org revise", () => {
   });
 });
 
-// ── cast org hire ────────────────────────────────────────────────────────────
+// ── swarm org hire ────────────────────────────────────────────────────────────
 // A lead decides a hire from its standing session: the verdict and the
 // calling session go to the hire route; one of --approve or --reject.
 
-describe("cast org hire", () => {
+describe("swarm org hire", () => {
   test("posts the verdict with the calling session; refuses at a plain shell or without a verdict", async () => {
     const posts: any[] = [];
     const d = deps({
@@ -1216,12 +1220,12 @@ describe("cast org hire", () => {
       )(),
     ).toContain("runs inside a role's standing session");
     expect(await said(() => decideHire(d, "op-7", {}))()).toContain(
-      "Usage: cast org hire op-N --approve|--reject",
+      "Usage: swarm org hire op-N --approve|--reject",
     );
     expect(
       await said(() =>
         decideHire(d, "op-7", { approve: true, reject: true }),
       )(),
-    ).toContain("Usage: cast org hire");
+    ).toContain("Usage: swarm org hire");
   });
 });

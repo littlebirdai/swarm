@@ -46,6 +46,6 @@ export function buildOrgTemplateCommand(
   const workspaceFlag =
     workspace.kind === "team" ? `--team ${quote(workspace.id)}` : "--personal";
   return {
-    command: `cd -- ${quote(projectPath)} &&\ncast org template inspect ${quote(folder)} &&\ncast org template install ${quote(folder)} --project ${quote(project._id)} --instance ${quote(instance)} ${workspaceFlag}`,
+    command: `cd -- ${quote(projectPath)} &&\nswarm org template inspect ${quote(folder)} &&\nswarm org template install ${quote(folder)} --project ${quote(project._id)} --instance ${quote(instance)} ${workspaceFlag}`,
   };
 }

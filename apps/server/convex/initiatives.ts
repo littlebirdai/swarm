@@ -870,7 +870,7 @@ export const setProjects = mutation({
   },
 });
 
-// The intent record's one door (I5): `cast initiative milestone|ask|answer|
+// The intent record's one door (I5): `swarm initiative milestone|ask|answer|
 // decide|source` and the page's record sections all post an op here.
 export const record = mutation({
   args: {

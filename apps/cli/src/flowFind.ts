@@ -1,5 +1,5 @@
-// Finding a flow by name for `cast flow` (flowCommand.ts): the pool this session sees (the repo's, the shipped, and the
-// workspace's published flows, flows.md FL2), a flow written on stdin, or a .cast file by path.
+// Finding a flow by name for `swarm flow` (flowCommand.ts): the pool this session sees (the repo's, the shipped, and the
+// workspace's published flows, flows.md FL2), a flow written on stdin, or a .swarm file by path.
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { spawnSync } from "./proc.js";
@@ -62,7 +62,7 @@ export async function fetchPool(
 }
 
 /** The pool as this session sees it (the repo's, the shipped, and the workspace's published flows), and the workspace's
- *  default flow in it: the one a nameless `cast flow run` runs. `failed` says why the workspace's pool could not be
+ *  default flow in it: the one a nameless `swarm flow run` runs. `failed` says why the workspace's pool could not be
  *  read: the local flows still list, but no default can be told from them. */
 export async function readPool(
   deps: FlowDeps,
@@ -106,7 +106,7 @@ export async function findFlow(
     const text = readStdin();
     if (!text.trim()) {
       console.error(
-        "No graph on stdin: pipe a flow's digraph in, e.g. cast flow run - <<'EOF' ... EOF",
+        "No graph on stdin: pipe a flow's digraph in, e.g. swarm flow run - <<'EOF' ... EOF",
       );
       process.exit(1);
     }
@@ -139,7 +139,7 @@ export async function findFlow(
     const source = fs.readFileSync(abs, "utf-8");
     return {
       ...describeFlow(
-        path.basename(abs).replace(/\.cast$/, ""),
+        path.basename(abs).replace(/\.swarm$/, ""),
         source,
         "repo",
         abs,
@@ -148,10 +148,10 @@ export async function findFlow(
     };
   }
   const f = (pool ?? (await readPool(deps, poolWorkspace(deps))).flows).find(
-    (p) => p.slug === slug.replace(/\.cast$/, ""),
+    (p) => p.slug === slug.replace(/\.swarm$/, ""),
   );
   if (!f) {
-    console.error(notFoundLine("flow", slug, "cast flow ls"));
+    console.error(notFoundLine("flow", slug, "swarm flow ls"));
     process.exit(1);
   }
   return {

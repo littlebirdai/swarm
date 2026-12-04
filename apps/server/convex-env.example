@@ -43,7 +43,7 @@ SHARE_LINK_LIFETIME_MS=
 
 # Feature flags. Set to 1 to turn a feature on. All are off when unset.
 # A byte count, not 1: the machine memory budget for parked sessions.
-CODECAST_EDGE_MEMORY_PARKING_BYTES=
+SWARM_EDGE_MEMORY_PARKING_BYTES=
 
 # Optional integrations. Leave empty in a dev deployment unless you test one.
 ANTHROPIC_API_KEY=

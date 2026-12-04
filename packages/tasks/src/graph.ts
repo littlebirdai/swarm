@@ -647,8 +647,8 @@ export function waitRemoveRef(w: TaskWait): string {
 }
 
 /** What an agent does about failed waits on `shortId`, which never clear:
- *  "remove it (cast task dep ct-1 --remove-blocked-by sd-4) or replace it
- *  (add the new wait with cast task dep ct-1 --blocked-by; …), or change the
+ *  "remove it (swarm task dep ct-1 --remove-blocked-by sd-4) or replace it
+ *  (add the new wait with swarm task dep ct-1 --blocked-by; …), or change the
  *  approach, …". addWaitCore drops a failed wait when one is added on its target. */
 export function failedWaitAdvice(
   shortId: string,
@@ -657,10 +657,11 @@ export function failedWaitAdvice(
   const it = waits.length === 1 ? "it" : "them";
   const remove = waits
     .map(
-      (w) => `cast task dep ${shortId} --remove-blocked-by ${waitRemoveRef(w)}`,
+      (w) =>
+        `swarm task dep ${shortId} --remove-blocked-by ${waitRemoveRef(w)}`,
     )
     .join("; ");
-  return `remove ${it} (${remove}) or replace ${it} (add the new wait with cast task dep ${shortId} --blocked-by; a wait on the same target takes the failed one's place), or change the approach, and say on the task what you decided.`;
+  return `remove ${it} (${remove}) or replace ${it} (add the new wait with swarm task dep ${shortId} --blocked-by; a wait on the same target takes the failed one's place), or change the approach, and say on the task what you decided.`;
 }
 
 /** What ended a wait that failed: "PR owner/repo#6 closed without merging",

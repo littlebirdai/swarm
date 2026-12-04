@@ -10,7 +10,7 @@ import * as path from "path";
 import * as os from "os";
 import { parseWorkflowSource } from "./parser.js";
 import { runWorkflow, type RunOptions } from "./runner.js";
-import { isolateCodecastDirEachTest } from "../test-helpers/codecastDir.js";
+import { isolateCodecastDirEachTest } from "../test-helpers/swarmDir.js";
 isolateCodecastDirEachTest("cast-wf-state-");
 
 const graph = parseWorkflowSource(`digraph line {
@@ -166,7 +166,7 @@ describe("workflow/runner (a presenter sent back its brief)", () => {
     ).toEqual(["sd-1"]);
   }, 20000);
 
-  test("a card taken back with cast decide cancel returns the run to its presenter, which posts the next card", async () => {
+  test("a card taken back with swarm decide cancel returns the run to its presenter, which posts the next card", async () => {
     onReturn = (h) => {
       h.live = true;
       h.pinnedAt = 5000;

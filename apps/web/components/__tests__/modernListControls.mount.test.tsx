@@ -98,7 +98,7 @@ function List() {
           },
         ],
       }}
-      shareUrl={() => "https://codecast.sh/tasks"}
+      shareUrl={() => "https://swarm.littlebird.ai/tasks"}
       groups={null}
       flatItems={items}
       renderRow={(item) => <span data-task={item.id}>{item.title}</span>}

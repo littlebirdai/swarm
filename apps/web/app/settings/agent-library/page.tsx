@@ -1,7 +1,7 @@
 // Settings > Agent library: the named agent definitions and chains a
 // workspace runs with. A definition binds a client, a model, an effort, a
 // tool policy and a system prompt under one name that every launch surface
-// accepts (`cast exec --as reviewer`, a workflow node's `definition=`, the
+// accepts (`swarm exec --as reviewer`, a workflow node's `definition=`, the
 // compose "as" chooser). A chain runs definitions in order, each step's
 // output feeding the next.
 //
@@ -463,7 +463,7 @@ function ChainEditor({
       <div className="grid gap-0 sm:grid-cols-2">
         <SettingsField
           label="Name"
-          hint={'Lowercase, digits and hyphens. cast agent run <name> "task".'}
+          hint={'Lowercase, digits and hyphens. swarm agent run <name> "task".'}
         >
           <Input
             value={c.name}
@@ -721,7 +721,7 @@ export default function AgentLibraryPage() {
       <SettingsSection
         title="Agent definitions"
         icon={Bot}
-        description="Named roles: a client, a model, an effort, a tool policy and a system prompt under one name. Use one with cast exec --as <name>, cast spawn --as <name>, a workflow node's definition attribute, or the compose bar."
+        description="Named roles: a client, a model, an effort, a tool policy and a system prompt under one name. Use one with swarm exec --as <name>, swarm spawn --as <name>, a workflow node's definition attribute, or the compose bar."
         actions={
           <div className="flex items-center gap-1.5">
             <Button
@@ -759,7 +759,7 @@ export default function AgentLibraryPage() {
           <div className="px-4 py-6 text-center text-xs text-sol-text-dim sm:px-5">
             No definitions in this workspace yet. Create one, or run{" "}
             <code className="font-mono">
-              cast agent import ~/.claude/agents/*.md
+              swarm agent import ~/.claude/agents/*.md
             </code>{" "}
             to bring in the ones you already have. Personal definitions show in
             the personal workspace; every one you hold still resolves at launch.
@@ -826,7 +826,7 @@ export default function AgentLibraryPage() {
                 className="h-3.5 w-3.5 shrink-0 text-sol-text-dim hover:text-sol-text"
                 onClick={(e) => {
                   e.stopPropagation();
-                  copyText(`cast exec --as ${d.name} "…"`, "Command copied");
+                  copyText(`swarm exec --as ${d.name} "…"`, "Command copied");
                 }}
               />
             </button>
@@ -838,7 +838,7 @@ export default function AgentLibraryPage() {
         title="Chains"
         icon={GitBranch}
         description={
-          "Definitions run in order. Each step's final output feeds the next step's prompt. Run one with cast agent run <chain> \"task\"."
+          "Definitions run in order. Each step's final output feeds the next step's prompt. Run one with swarm agent run <chain> \"task\"."
         }
         actions={
           <Button

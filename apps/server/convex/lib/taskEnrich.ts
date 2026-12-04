@@ -18,7 +18,7 @@ import { stampGraphStatus } from "./taskGraph";
 // see. Two sources, unioned: the task's own `conversation_ids` (sessions that
 // claimed it) and the `conversation_id` on each comment (sessions that only
 // reported on it — a task filed from the web and worked by agents has an
-// empty `conversation_ids` and a comment trail full of sessions). `cast task
+// empty `conversation_ids` and a comment trail full of sessions). `swarm task
 // show/context` print these so an agent that wants a task's working session
 // reads it off the task instead of regexing `jx…` ids out of comment text.
 export async function linkedSessionsFor(

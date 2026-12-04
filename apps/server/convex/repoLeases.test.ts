@@ -58,7 +58,13 @@ describe("repo leases", () => {
       holder_user_id: ME,
     });
     expect(
-      await w.call(YOU, "take", "t2", NOW + 1000, "cast ship checkout on host"),
+      await w.call(
+        YOU,
+        "take",
+        "t2",
+        NOW + 1000,
+        "swarm ship checkout on host",
+      ),
     ).toEqual({
       held: false,
       holder: "the merge of PR #7 on laptop",
@@ -74,7 +80,13 @@ describe("repo leases", () => {
     expect(await w.call(YOU, "release", "t2")).toEqual({ released: false });
     expect(await w.call(ME, "release", "t1")).toEqual({ released: true });
     expect(
-      await w.call(YOU, "take", "t2", NOW + 3000, "cast ship checkout on host"),
+      await w.call(
+        YOU,
+        "take",
+        "t2",
+        NOW + 3000,
+        "swarm ship checkout on host",
+      ),
     ).toEqual({ held: true, expires_at: NOW + 3000 + LEASE_MS });
   });
 
@@ -194,7 +206,7 @@ describe("repo leases", () => {
     ).rejects.toThrow("No run workflow_runs_1 you can lease a repository for.");
   });
 
-  test("one lease per repository: a personal run and a team's cast ship checkout exclude each other, and an outsider is refused", async () => {
+  test("one lease per repository: a personal run and a team's swarm ship checkout exclude each other, and an outsider is refused", async () => {
     const STRANGER = "users_stranger";
     const tables: Record<string, any[]> = {
       team_memberships: [
@@ -256,7 +268,7 @@ describe("repo leases", () => {
         YOU,
         "take",
         "checkout",
-        { holder: "cast ship checkout" },
+        { holder: "swarm ship checkout" },
         NOW + 1000,
       ),
     ).toEqual({
@@ -273,7 +285,7 @@ describe("repo leases", () => {
         YOU,
         "take",
         "checkout",
-        { holder: "cast ship checkout" },
+        { holder: "swarm ship checkout" },
         NOW + 2000,
       ),
     ).toEqual({ held: true, expires_at: NOW + 2000 + LEASE_MS });
@@ -291,7 +303,7 @@ describe("repo leases", () => {
       ),
     ).toEqual({
       held: false,
-      holder: "cast ship checkout",
+      holder: "swarm ship checkout",
       since: NOW + 2000,
       expires_at: NOW + 2000 + LEASE_MS,
     });

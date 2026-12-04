@@ -696,7 +696,7 @@ describe("the row shape is INBOX_ROW_FIELDS plus the facts", () => {
   });
 });
 
-// `cast sessions <id> -w` reads only the named rows (namedOnly, ct-53363). It
+// `swarm sessions <id> -w` reads only the named rows (namedOnly, ct-53363). It
 // must place each named row exactly where the full inbox build places it:
 // agents watch their workers this way and act on every transition. Two
 // differences are allowed, both already defined behavior: a named row is

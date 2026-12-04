@@ -1,4 +1,4 @@
-// `cast dev` and the project's [vault]: a read Ask first holds stops before any server starts.
+// `swarm dev` and the project's [vault]: a read Ask first holds stops before any server starts.
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -9,7 +9,7 @@ import { vaultEnv } from "./devCli.js";
 const realFetch = globalThis.fetch;
 const realExit = process.exit;
 const realError = console.error;
-const realConfigDir = process.env.CODECAST_DIR;
+const realConfigDir = process.env.SWARM_DIR;
 let errors: string[];
 
 beforeEach(() => {
@@ -18,16 +18,14 @@ beforeEach(() => {
   process.exit = ((code: number) => {
     throw new Error(`exit ${code}`);
   }) as typeof process.exit;
-  process.env.CODECAST_DIR = fs.mkdtempSync(
-    path.join(os.tmpdir(), "dev-vault-"),
-  );
+  process.env.SWARM_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "dev-vault-"));
 });
 afterEach(() => {
   globalThis.fetch = realFetch;
   process.exit = realExit;
   console.error = realError;
-  if (realConfigDir === undefined) delete process.env.CODECAST_DIR;
-  else process.env.CODECAST_DIR = realConfigDir;
+  if (realConfigDir === undefined) delete process.env.SWARM_DIR;
+  else process.env.SWARM_DIR = realConfigDir;
 });
 
 const deps = {
@@ -35,7 +33,7 @@ const deps = {
   detectCurrentSessionId: () => "jx7abc",
 };
 
-test("an Ask first hold on an optional [vault] line stops cast dev with the decision, instead of starting without the secrets", async () => {
+test("an Ask first hold on an optional [vault] line stops swarm dev with the decision, instead of starting without the secrets", async () => {
   const held = {
     needs_approval: { decision: "sd-9", secret: "staging-db" },
     approvals: [{ decision: "sd-9", secret: "staging-db" }],
@@ -65,7 +63,7 @@ test("an Ask first hold on an optional [vault] line stops cast dev with the deci
   expect(said).toEqual([]);
 });
 
-test("a mapped login with no password is a gap: an optional line starts without it and says so, a required one stops cast dev", async () => {
+test("a mapped login with no password is a gap: an optional line starts without it and says so, a required one stops swarm dev", async () => {
   globalThis.fetch = (async (url: string) =>
     Response.json(
       new URL(url).pathname === "/cli/vault/list"
@@ -98,7 +96,7 @@ test("a mapped login with no password is a gap: an optional line starts without 
     )!(),
   ).toEqual({});
   expect(said).toEqual([
-    "DATABASE_PASSWORD: db-login is a login with no password: store one with cast vault rotate db-login. Starting without it",
+    "DATABASE_PASSWORD: db-login is a login with no password: store one with swarm vault rotate db-login. Starting without it",
   ]);
   await expect(
     vaultEnv(

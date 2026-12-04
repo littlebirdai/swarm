@@ -121,7 +121,7 @@ describe("one check builds every loopback socket URL", () => {
 describe("every endpoint source is checked where it is produced", () => {
   for (const raw of ["abc:tok", ":tok", "123x:tok", "42871:"]) {
     test(`dev override ${JSON.stringify(raw)} yields no endpoint`, async () => {
-      localStorage.setItem("CAST_TERM_ENDPOINT", raw);
+      localStorage.setItem("SWARM_TERM_ENDPOINT", raw);
       // No signed-in user, so discovery ends at null without a round trip.
       expect(await getTerminalEndpoint(convex)).toBeNull();
     });
@@ -145,7 +145,7 @@ describe("every endpoint source is checked where it is produced", () => {
   }
 
   test("a forward reply with no port field yields no port", async () => {
-    localStorage.setItem("CAST_TERM_ENDPOINT", "42871:tok");
+    localStorage.setItem("SWARM_TERM_ENDPOINT", "42871:tok");
     g.fetch = async () => new Response(JSON.stringify({}), { status: 200 });
     expect(await forwardHostPort(convex, "cloud-host", 22)).toBeNull();
     g.fetch = async () =>

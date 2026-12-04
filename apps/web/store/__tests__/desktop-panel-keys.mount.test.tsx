@@ -134,7 +134,7 @@ for (const kind of [...Object.keys(windows), "voice-host"] as (
             for (const query of queries)
               backend.set(makeFunctionReference<"query">(query), pending);
             backend.set(notifications, []);
-            Object.defineProperty(window, "__CODECAST_ELECTRON__", {
+            Object.defineProperty(window, "__SWARM_ELECTRON__", {
               value: {
                 isCallPanelWindow: windowKind === "call-panel",
                 isPeopleWindow: windowKind === "people",
@@ -247,7 +247,7 @@ for (const kind of [...Object.keys(windows), "voice-host"] as (
         reads.clear();
         await act(async () => {
           window.dispatchEvent(
-            new window.CustomEvent("codecast-compose", { detail: "" }),
+            new window.CustomEvent("swarm-compose", { detail: "" }),
           );
         });
         expect(web.container.querySelector("textarea")).not.toBeNull();

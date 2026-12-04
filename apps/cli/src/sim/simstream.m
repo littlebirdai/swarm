@@ -332,7 +332,7 @@ int main(int argc, const char *argv[]) {
       for (;;) {
         @autoreleasepool {
           NSDate *start = [NSDate date];
-          // Another helper (`cast sim rotate`) may have turned the device.
+          // Another helper (`swarm sim rotate`) may have turned the device.
           if (CFAbsoluteTimeGetCurrent() - orientationReadAt > 1.0) {
             orientationReadAt = CFAbsoluteTimeGetCurrent();
             int o = readOrientation();

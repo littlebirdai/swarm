@@ -1,4 +1,4 @@
-// `cast expectations`: what a person or a routine reads after each verb.
+// `swarm expectations`: what a person or a routine reads after each verb.
 import { describe, expect, test } from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
@@ -13,7 +13,7 @@ import {
   showRefError,
 } from "./expectationsCommand";
 
-describe("cast expectations output", () => {
+describe("swarm expectations output", () => {
   test("propose says what happened and who acts next", () => {
     expect(
       formatProposeResult({
@@ -32,10 +32,10 @@ describe("cast expectations output", () => {
         version: 2,
         ask: true,
       }),
-    ).toContain("cast decide --proposal xp-4");
+    ).toContain("swarm decide --proposal xp-4");
     expect(
       formatProposeResult({ short_id: "xp-5", status: "open", version: 2 }),
-    ).toContain("cast expectations apply xp-5");
+    ).toContain("swarm expectations apply xp-5");
     expect(
       formatProposeResult({ short_id: "xp-7", status: "empty", version: 2 }),
     ).toContain("nothing to change");
@@ -105,7 +105,7 @@ describe("cast expectations output", () => {
   });
 });
 
-describe("cast expectations show <id>", () => {
+describe("swarm expectations show <id>", () => {
   const line = {
     id: "ex-calls-2",
     part: "Calls",
@@ -176,7 +176,7 @@ describe("cast expectations show <id>", () => {
     );
     expect(out).toContain("xp-9 (open, 1 change against version 3 of Calls");
     expect(out).toContain("Was: Facts hold.");
-    expect(out).toContain("cast expectations apply xp-9");
+    expect(out).toContain("swarm expectations apply xp-9");
   });
 
   test("an older server's whole answer narrows to the id, or says where to look", () => {

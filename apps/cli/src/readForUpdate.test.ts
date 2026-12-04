@@ -135,7 +135,7 @@ describe("provider key store: the split between reading and updating", () => {
     write("{ truncated");
     // Breaking a launch over this file would be worse than using system auth.
     expect(readProviderKeyStore(dir)).toEqual({});
-    // But `cast keys set` writing {} back would delete every other key.
+    // But `swarm keys set` writing {} back would delete every other key.
     expect(() => readProviderKeyStoreForUpdate(dir)).toThrow(/not valid JSON/);
   });
 

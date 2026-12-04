@@ -12,13 +12,13 @@ function deps(over: Partial<NativePasskeyDeps> = {}) {
       begins.push([action, target]);
       return {
         challenge_id: "p1",
-        options: { challenge: "c", rpId: "codecast.sh" },
+        options: { challenge: "c", rpId: "swarm.littlebird.ai" },
         grant: "g1",
       };
     },
     enroll: async () => ({
       challenge_id: "r1",
-      options: { challenge: "c", rp: { id: "codecast.sh" } },
+      options: { challenge: "c", rp: { id: "swarm.littlebird.ai" } },
     }),
     get: async () => ({ id: "a", rawId: "a", response: {} }),
     create: async () => ({ id: "n", rawId: "n", response: {} }),

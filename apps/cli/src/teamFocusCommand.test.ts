@@ -25,7 +25,7 @@ const result = {
   text: "Samvit: Deal flow, Intros; Jason (not taking decisions): Desk",
 };
 
-describe("cast team focus", () => {
+describe("swarm team focus", () => {
   test("prints each member's areas and what matched nothing", () => {
     const out = strip(
       formatFocus({ ...result, applied: 2 }, { team: "Union" }),
@@ -43,7 +43,7 @@ describe("cast team focus", () => {
     ).toContain("Nothing changed");
     expect(
       strip(formatFocus({ ...result, current: true }, { team: "Union" })),
-    ).toContain('Change them: cast team focus "');
+    ).toContain('Change them: swarm team focus "');
   });
 
   test("posts the words and the team to /cli/team/focus", async () => {

@@ -125,7 +125,7 @@ export const planTables = {
             v.literal("reference"),
             v.literal("blocker"),
             v.literal("note"),
-            // The shared log's entries (cast plan comment --type fail|interface);
+            // The shared log's entries (swarm plan comment --type fail|interface);
             // a fact is stored as "discovery".
             v.literal("fail"),
             v.literal("interface"),

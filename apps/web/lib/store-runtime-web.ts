@@ -25,9 +25,7 @@ import { cancelDraftWrite, flushDraftWrite } from "./pendingDraftWrites";
 import { noteFreshDoc } from "./docSyncCache";
 
 function desktopShell() {
-  return typeof window === "undefined"
-    ? undefined
-    : window.__CODECAST_ELECTRON__;
+  return typeof window === "undefined" ? undefined : window.__SWARM_ELECTRON__;
 }
 
 export function configureWebStoreRuntime(): void {

@@ -190,11 +190,11 @@ describe("normalizeCommand — the one comparison key", () => {
 describe("read / write / parse", () => {
   test("hostMcpOverridesPath, emptyOverrides, a missing or invalid file reads as empty", () => {
     expect(hostMcpOverridesPath(HOME)).toBe(
-      "/home/ubuntu/.codecast/host-mcp-overrides.json",
+      "/home/ubuntu/.swarm/host-mcp-overrides.json",
     );
     expect(emptyOverrides()).toEqual({ version: 1, codex: {}, claude: {} });
     expect(readHostMcpOverrides(dir)).toEqual(emptyOverrides());
-    fs.mkdirSync(path.join(dir, ".codecast"));
+    fs.mkdirSync(path.join(dir, ".swarm"));
     fs.writeFileSync(hostMcpOverridesPath(dir), "{broken");
     expect(readHostMcpOverrides(dir)).toEqual(emptyOverrides());
     expect(
@@ -303,7 +303,7 @@ describe("read / write / parse", () => {
       emptyOverrides(),
     );
     expect(seen).toEqual([]);
-    fs.mkdirSync(path.join(dir, ".codecast"));
+    fs.mkdirSync(path.join(dir, ".swarm"));
     fs.writeFileSync(
       hostMcpOverridesPath(dir),
       JSON.stringify({
@@ -317,32 +317,28 @@ describe("read / write / parse", () => {
     );
     expect(seen).toEqual(["codex.bad.enabled is not false"]);
   });
-  test("write refuses a symlinked ~/.codecast (nothing lands outside) and never adopts a planted temp", () => {
+  test("write refuses a symlinked ~/.swarm (nothing lands outside) and never adopts a planted temp", () => {
     const outside = path.join(dir, "outside");
     const linked = path.join(dir, "linked-home");
     fs.mkdirSync(outside);
     fs.mkdirSync(linked);
-    fs.symlinkSync(outside, path.join(linked, ".codecast"));
+    fs.symlinkSync(outside, path.join(linked, ".swarm"));
     expect(() => writeHostMcpOverrides(linked, emptyOverrides())).toThrow(
       /symlink/,
     );
     expect(fs.readdirSync(outside)).toEqual([]);
     const marker = path.join(dir, "marker");
     fs.writeFileSync(marker, "untouched");
-    fs.mkdirSync(path.join(dir, ".codecast"), { mode: 0o700 });
+    fs.mkdirSync(path.join(dir, ".swarm"), { mode: 0o700 });
     fs.symlinkSync(
       marker,
-      path.join(
-        dir,
-        ".codecast",
-        `.host-mcp-overrides.json.${process.pid}.tmp`,
-      ),
+      path.join(dir, ".swarm", `.host-mcp-overrides.json.${process.pid}.tmp`),
     );
     writeHostMcpOverrides(dir, pinned());
     expect(fs.readFileSync(marker, "utf-8")).toBe("untouched");
     expect(readHostMcpOverrides(dir)).toEqual(pinned());
   });
-  test("write is 0600 in a 0700 ~/.codecast, atomic (no temp file left), and round-trips through read", () => {
+  test("write is 0600 in a 0700 ~/.swarm, atomic (no temp file left), and round-trips through read", () => {
     const o = pinned();
     writeHostMcpOverrides(dir, o);
     const file = hostMcpOverridesPath(dir);

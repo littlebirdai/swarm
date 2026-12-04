@@ -1,4 +1,4 @@
-// A published page's own screen (cast publish), the phone twin of the web's
+// A published page's own screen (swarm publish), the phone twin of the web's
 // /a/<slug>: the page itself in a WebView framed through the viewer's own
 // gate keys (artifacts.embedInfo, so a password-, email- or team-gated page
 // opens for the reader the app admits), and its comment threads as native

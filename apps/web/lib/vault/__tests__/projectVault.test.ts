@@ -129,7 +129,7 @@ describe("vaultLandingPath", () => {
   });
 
   test("a registered vault gets no landing note at all", () => {
-    // Opening straight into a note would change what `cast files add` has
+    // Opening straight into a note would change what `swarm files add` has
     // always done; only project vaults opt in.
     expect(vaultLandingPath(vault(), ["README.md", "index.md"])).toBeNull();
   });

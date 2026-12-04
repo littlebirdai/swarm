@@ -357,7 +357,7 @@ describe("paneReconcileTarget", () => {
     const paneAt = (
       statusLine: string,
     ) => `⏺ Probing the page state and taking a screenshot · 16s
-  ⎿  $ cast browser eval --stdin <<'EOF' 2>&1 | tail -2
+  ⎿  $ swarm browser eval --stdin <<'EOF' 2>&1 | tail -2
      (() => { const st = window.__inboxStore && window.__inboxStore.getState(); return { hasStore: !!st }; })()… (7s)
      (ctrl+b ctrl+b (twice) to run in background)
 

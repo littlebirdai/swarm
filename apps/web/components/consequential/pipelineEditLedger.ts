@@ -1,7 +1,7 @@
 // The confirm for proposing a pipeline edit from the page (pipeline.md PL5), in the shared confirm flow's terms.
 import type { SwitchLedger } from "./ConsequentialSwitch";
 
-/** Proposing an edit to a repo's pipeline (pipeline.md PL5): a session starts in the repo, runs the exact `cast flow edit`
+/** Proposing an edit to a repo's pipeline (pipeline.md PL5): a session starts in the repo, runs the exact `swarm flow edit`
  *  command, and ships the change through the flow it edits. Nothing changes until that lands. */
 export function pipelineEditLedger(r: {
   repo: string;

@@ -1,5 +1,5 @@
 /**
- * The `cast cloud start` child's live report of where its placement stands
+ * The `swarm cloud start` child's live report of where its placement stands
  * (packages/cloud-hosts/src/cloudPlacementProgress), written onto the conversation so the
  * session's placement strip shows the host, the step and the log as they
  * happen. A step change is sent at once; log lines ride along, at most one
@@ -9,7 +9,7 @@
 
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { codecastPath } from "../codecastDir.js";
+import { codecastPath } from "../swarmDir.js";
 import {
   CLOUD_PLACEMENT_LINE_CHARS,
   CLOUD_PLACEMENT_LINES_MAX,
@@ -117,9 +117,10 @@ export function placementReporter(
   };
 }
 
-/** Where this machine keeps each conversation's last placement record: `cast remote timings` reads it. */
+/** Where this machine keeps each conversation's last placement record: `swarm remote timings` reads it. */
 export const placementTimingsDir = () =>
-  process.env.CAST_PLACEMENT_TIMINGS_DIR || codecastPath("cloud", "placements");
+  process.env.SWARM_PLACEMENT_TIMINGS_DIR ||
+  codecastPath("cloud", "placements");
 
 export function savePlacementTimings(
   conversationId: string,

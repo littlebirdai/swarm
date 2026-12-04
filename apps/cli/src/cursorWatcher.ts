@@ -63,7 +63,7 @@ export async function probeCursorAccess(
 
 /**
  * Whether the daemon may scan Cursor's app data at startup. On macOS the scan
- * is consent-gated: it runs only when the user enabled it (`cast cursor on`)
+ * is consent-gated: it runs only when the user enabled it (`swarm cursor on`)
  * or a prior run recorded the grant — never as a surprise TCC prompt at login.
  * Off-macOS there is no TCC, so the watcher starts unless turned off.
  */

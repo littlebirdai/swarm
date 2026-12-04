@@ -78,7 +78,7 @@ function isUrlLabel(text: string, href: string): boolean {
  * A page URL standing alone on its own line becomes a block-level embed — the
  * page renders inline in the conversation, the way the decision queue frames
  * an attached report. Two kinds of page qualify: a published codecast page
- * (codecast.sh/a/<slug>, payload `artifact:<slug>`) and a public Claude
+ * (swarm.littlebird.ai/a/<slug>, payload `artifact:<slug>`) and a public Claude
  * artifact (claude.ai/public/artifacts/<id>, payload `claude:<id>`). Link text
  * the author wrote (`[caption](url)`) rides along as the caption, image-style;
  * a bare autolink has none. Any other public web page (payload

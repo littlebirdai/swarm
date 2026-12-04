@@ -91,7 +91,7 @@ async function waitFor(
 
 beforeAll(async () => {
   base = fs.mkdtempSync(path.join(os.tmpdir(), "vault-server-"));
-  configDir = path.join(base, ".codecast");
+  configDir = path.join(base, ".swarm");
   root = path.join(base, "vault");
   fs.mkdirSync(path.join(root, "notes"), { recursive: true });
   vaultId = addVault(configDir, root, "Test Vault").id;

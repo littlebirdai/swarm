@@ -77,7 +77,7 @@ export const callAndTranscriptTables = {
   // track (its own mic + each subscribed remote track), transcribes each
   // track separately, and writes attributed segments below. Attribution is
   // therefore STRUCTURAL: one LiveKit track = one participant, no diarization.
-  // Routes say where the words go: an agent session (delivered like `cast
+  // Routes say where the words go: an agent session (delivered like `swarm
   // send`, so the agent replies in its own thread), a doc (appended), or a
   // linked Slack channel. mode "live" ships accumulated segments every time
   // the room goes quiet (server VAD gap) — which is exactly the beat where an
@@ -94,7 +94,7 @@ export const callAndTranscriptTables = {
     // person pressed Board on the stage), pinned on the stage and kept up by
     // the agents in the room (callStage.ensureCallBoard). Outlives the pins.
     board_doc_id: v.optional(v.id("docs")),
-    // A transcript IS the durable call object (the calls page, cast calls).
+    // A transcript IS the durable call object (the calls page, swarm calls).
     // Who spoke — accumulated from segment speaker ids as they append, so it
     // reflects actual voices, not seat leases.
     participants: v.optional(
@@ -139,7 +139,7 @@ export const callAndTranscriptTables = {
         // Session routes: false when the person who added the agent left its
         // video avatar out (callFace.ts). Absent: the team's default, a face.
         face: v.optional(v.boolean()),
-        // A hold the fed agent asked for (`cast call hold`): live delivery to
+        // A hold the fed agent asked for (`swarm call hold`): live delivery to
         // this session waits until then, except for words that name it. The
         // hold's expiry schedules the catch up delivery.
         hold_until: v.optional(v.number()),
@@ -271,7 +271,7 @@ export const callAndTranscriptTables = {
     .index("by_share_token", ["share_token"])
     .index("by_room", ["room_key"])
     .index("by_status", ["status"])
-    // The calls page / cast calls: a team's call history, newest first.
+    // The calls page / swarm calls: a team's call history, newest first.
     .index("by_team_started", ["team_id", "started_at"])
     // The same page's personal shelf: everything I started, newest first —
     // how a recording is found regardless of which team it was filed under.

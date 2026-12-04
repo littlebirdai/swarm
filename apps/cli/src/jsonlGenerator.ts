@@ -12,7 +12,7 @@ import {
   isCompactionSummaryMessage,
   isMachineDeliveredMessage,
 } from "@swarm/messages/machineMessages";
-import { CODECAST_IMPORT_NOTICE_PREFIX } from "./parser";
+import { SWARM_IMPORT_NOTICE_PREFIX } from "./parser";
 import {
   claudeProjectDirName,
   encodePiCwdSlug,
@@ -137,7 +137,7 @@ export function isHumanInstruction(m: ExportedMessage): boolean {
   const text = m.content?.trim() ?? "";
   return (
     text.length > 0 &&
-    !text.startsWith(CODECAST_IMPORT_NOTICE_PREFIX) &&
+    !text.startsWith(SWARM_IMPORT_NOTICE_PREFIX) &&
     !isMachineDeliveredMessage(text) &&
     !isCompactionSummaryMessage(text)
   );
@@ -206,7 +206,7 @@ export function chooseClaudeTailMessagesForTokenBudget(
     keptInstructions(messages, summaryIndex + 1, messages.length),
   );
   if (summaryIndex >= 0) reservedRows.add(messages[summaryIndex]);
-  let reserved = estimateTokensFromText(CODECAST_IMPORT_NOTICE_PREFIX) + 512;
+  let reserved = estimateTokensFromText(SWARM_IMPORT_NOTICE_PREFIX) + 512;
   for (const m of reservedRows) reserved += estimateTokensForMessage(m);
   const budget = Math.max(0, budgetTokens - reserved);
 
@@ -518,7 +518,7 @@ export interface GenerateClaudeCodeJsonlOptions {
 
 // The cwd stamped into a regenerated transcript. An explicit caller cwd wins,
 // then the conversation's recorded project path. process.cwd() is the fallback
-// for the CLI (a `cast` command runs where the user stands) and is exactly
+// for the CLI (a `swarm` command runs where the user stands) and is exactly
 // wrong under the daemon, whose cwd is `/` (launchd): a rollout stamped with
 // `/` resumes into Codex's "Choose working directory" picker. Daemon callers
 // therefore resolve the cwd up front (regenerationCwd) and refuse when there is
@@ -527,7 +527,7 @@ export interface GenerateClaudeCodeJsonlOptions {
  * Trim an export to its last `tailMessages` messages for a rebuilt session,
  * keeping the latest compaction summary and the newest human instructions
  * since it, and prepending a notice that names
- * what was cut and how to read it back (`cast read`). Shared by every client
+ * what was cut and how to read it back (`swarm read`). Shared by every client
  * writer; `fitReason` names the window the trim serves (in the notice).
  */
 export function applyImportTailTrim(
@@ -539,11 +539,11 @@ export function applyImportTailTrim(
   if (!tailMessages || tailMessages <= 0 || messages.length <= tailMessages)
     return messages;
   const originalCount = messages.length;
-  // The index in data.messages maps 1:1 to `cast read` line numbers (both walk
+  // The index in data.messages maps 1:1 to `swarm read` line numbers (both walk
   // the same isNonEmptyMessage-filtered, ascending message list), so the numbers
-  // below are directly usable in the notice's `cast read` hint.
+  // below are directly usable in the notice's `swarm read` hint.
   const cutoffIndex = originalCount - tailMessages; // tail begins here (0-based)
-  const tailStartLine = cutoffIndex + 1; // 1-based, `cast read` numbering
+  const tailStartLine = cutoffIndex + 1; // 1-based, `swarm read` numbering
   const tail = messages.slice(cutoffIndex);
   // The latest compaction summary covers everything before it, so a cut past
   // it keeps the summary and only the human instructions since; a cut short of
@@ -566,13 +566,13 @@ export function applyImportTailTrim(
     timestamp: data.conversation.started_at,
     isMeta: true,
     content:
-      `${CODECAST_IMPORT_NOTICE_PREFIX} This session was trimmed to fit ${fitReason}. ` +
+      `${SWARM_IMPORT_NOTICE_PREFIX} This session was trimmed to fit ${fitReason}. ` +
       `The full conversation is ${originalCount} messages.\n` +
       `Kept here: ${summary.length ? `the latest compaction summary (message ${summaryIndex + 1}), ` : ""}` +
       `${kept > 0 ? `your ${kept} earlier instruction${kept === 1 ? "" : "s"}${summary.length ? " since it" : ""} (below), then ` : summary.length ? "then " : ""}` +
       `the last ${tailMessages} messages (starting at message ${tailStartLine}).\n` +
-      `Need anything from the omitted middle? Read it with: cast read ${convRef} <from>:<to> ` +
-      `— e.g. \`cast read ${convRef} 1:${Math.max(1, tailStartLine - 1)}\` for everything before the tail.`,
+      `Need anything from the omitted middle? Read it with: swarm read ${convRef} <from>:<to> ` +
+      `— e.g. \`swarm read ${convRef} 1:${Math.max(1, tailStartLine - 1)}\` for everything before the tail.`,
   };
   return [notice, ...summary, ...earlierInstructions, ...tail];
 }
@@ -1181,7 +1181,7 @@ export function renderConversationHandoff(
     chunks.push(`### ${msg.role}\n${parts.join("\n\n")}`);
   }
   return (
-    `${CODECAST_IMPORT_NOTICE_PREFIX} This session continues a codecast conversation ` +
+    `${SWARM_IMPORT_NOTICE_PREFIX} This session continues a codecast conversation ` +
     `(${data.conversation.id}, ${data.messages.length} messages) that ran with another agent. ` +
     `The history below is the record so far; continue from where it ends.\n\n${chunks.join("\n\n")}`
   );
@@ -1425,7 +1425,7 @@ export function generatePiSession(
             content,
             ...(options.model
               ? {
-                  api: "codecast-import",
+                  api: "swarm-import",
                   provider: options.model.provider,
                   model: options.model.modelId,
                 }

@@ -310,7 +310,9 @@ describe("isControlMessage", () => {
 
   test("treats normal user text and malformed JSON as non-control", () => {
     expect(
-      isControlMessage("https://codecast.sh/conversation/x not responding"),
+      isControlMessage(
+        "https://swarm.littlebird.ai/conversation/x not responding",
+      ),
     ).toBe(false);
     expect(isControlMessage("go")).toBe(false);
     expect(isControlMessage('{"__cc_poll":true}')).toBe(false); // missing keys/steps/text

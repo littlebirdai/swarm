@@ -40,7 +40,7 @@ describe("the Head of People prompt", () => {
       ),
     ).toHaveLength(1);
   });
-  test("the reference's example parses with the reader cast org propose uses, and every shape it lists is a change kind", () => {
+  test("the reference's example parses with the reader swarm org propose uses, and every shape it lists is a change kind", () => {
     const p = headOfPeoplePrompt({
       workspace: "Acme",
       person: "Ada",
@@ -78,7 +78,7 @@ describe("the Head of People prompt", () => {
       'Still open:\n- op-3 "Company review: Acme", 1 of 4 changes decided, posted 8 days ago.\n- op-5 "File two sessions", 0 of 2 changes decided.',
     );
     for (const verb of ["inputs", "health", "propose", "proposals"])
-      expect(p).toContain(`cast org ${verb} --team "Acme"`);
+      expect(p).toContain(`swarm org ${verb} --team "Acme"`);
   });
 });
 
@@ -97,7 +97,7 @@ describe("the Head of People opening", () => {
     expect(o).toContain("keep the company's structure true");
     expect(o).toContain("Company review");
     expect(o).toContain("apply nothing yourself");
-    expect(o).toContain("goes to that lead (`cast role wake @handle");
+    expect(o).toContain("goes to that lead (`swarm role wake @handle");
     expect(o).toContain("with your recommendation attached");
     expect(o).toContain("What no lead owns is yours to look after");
     expect(o).not.toContain("right hand");

@@ -6,13 +6,13 @@
  * The work is done by a small native helper (simstream.m) that this machine
  * builds once against the FBSimulatorControl frameworks axe installs. It
  * talks to the simulator in process, so frames come at up to 15 a second and
- * only when the screen changed, and a touch lands at once. A `cast sim tap`
+ * only when the screen changed, and a touch lands at once. A `swarm sim tap`
  * or a fresh `axe` process takes ~400 ms each, which is fine for an agent
  * and wrong for a person dragging a finger.
  *
  * It also turns the device (the GraphicsServices event Simulator.app's rotate
  * menu sends) and keeps the orientation in a file beside the pool lock, so the
- * pane's helper and a one-shot `cast sim rotate` agree on which way is up.
+ * pane's helper and a one-shot `swarm sim rotate` agree on which way is up.
  *
  * When the helper cannot be built (no clang, an axe whose frameworks moved),
  * frames come from `axe stream-video` instead: about 3 a second, and no input,
@@ -75,7 +75,7 @@ export interface SimStream {
   stop(): void;
 }
 
-/** Turn the device without a stream: what `cast sim rotate` runs. */
+/** Turn the device without a stream: what `swarm sim rotate` runs. */
 export async function rotateDevice(
   udid: string,
   to: SimOrientation,
@@ -124,7 +124,7 @@ export function helperPath(frameworks: string, home = os.homedir()): string {
     .update(frameworks)
     .digest("hex")
     .slice(0, 12);
-  return path.join(home, ".codecast", "sim", "bin", `simstream-${hash}`);
+  return path.join(home, ".swarm", "sim", "bin", `simstream-${hash}`);
 }
 
 /**

@@ -1,15 +1,15 @@
-// The on-disk trace of `cast state`, split out from stateCommand.ts.
+// The on-disk trace of `swarm state`, split out from stateCommand.ts.
 //
 // The reminder hook (thread-state.sh, on Stop and UserPromptSubmit) must decide
 // whether to nudge without a network call on every event, so the decision is
 // kept on disk: a stamp file exists only while this session has a pinned state,
 // and a mark beside it holds the transcript message count the thread stood at
 // after the last write (plus a "nudged" flag once the reminder has fired).
-// `cast state` deletes the mark on every write, which is what makes the
+// `swarm state` deletes the mark on every write, which is what makes the
 // reminder fire once per stretch and re-arm when the agent updates its state.
 //
 // It is its own module because the daemon reads the stamp at turn end and has
-// no business loading the `cast state` command to do it: importing
+// no business loading the `swarm state` command to do it: importing
 // stateCommand.js put commander, the HTTP client and the whole publish deps
 // chain into the daemon bundle for one file read. ct-49546.
 

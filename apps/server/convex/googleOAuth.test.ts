@@ -22,7 +22,7 @@
 //   meanwhile.
 //
 // The run*/dispatch fakes route by getFunctionName, so a typo'd internal
-// function path fails HERE, not first in prod (the `internal as any` cast has
+// function path fails HERE, not first in prod (the `internal as any` swarm has
 // already disabled the compiler's check).
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { getFunctionName } from "convex/server";
@@ -200,7 +200,7 @@ async function freshState(userId = OWNER) {
 function callbackRequest(params: Record<string, string>) {
   const qs = new URLSearchParams(params).toString();
   return new Request(
-    `https://convex.codecast.sh/api/webhooks/google-oauth/callback?${qs}`,
+    `https://convex.swarm.littlebird.ai/api/webhooks/google-oauth/callback?${qs}`,
   );
 }
 

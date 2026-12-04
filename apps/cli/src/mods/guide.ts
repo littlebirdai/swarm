@@ -1,4 +1,4 @@
-// What the mods running for someone ask of agents, as text: `cast mod guide`
+// What the mods running for someone ask of agents, as text: `swarm mod guide`
 // prints it, and the session-start context carries it into every session it
 // applies to, so an agent knows a mod's objects and blocks without asking.
 
@@ -42,11 +42,11 @@ export function formatModGuide(mods: GuideMod[]): string {
       );
     for (const k of m.objects.filter((k) => !k.external)) {
       out.push(
-        `- ${k.title} objects (${k.prefix}-N): mention one by its short id in prose and it reads as a live reference; file a new one with cast obj create ${k.prefix} "<title>"${k.fields.length ? " [--set <field>=<value>]" : ""}`,
+        `- ${k.title} objects (${k.prefix}-N): mention one by its short id in prose and it reads as a live reference; file a new one with swarm obj create ${k.prefix} "<title>"${k.fields.length ? " [--set <field>=<value>]" : ""}`,
       );
       if (k.fields.length)
         out.push(
-          `  fields: ${k.fields.join(", ")}${k.statuses?.length ? `; statuses: ${k.statuses.join(" -> ")}` : ""}  (cast obj kinds has their types)`,
+          `  fields: ${k.fields.join(", ")}${k.statuses?.length ? `; statuses: ${k.statuses.join(" -> ")}` : ""}  (swarm obj kinds has their types)`,
         );
     }
     out.push("");

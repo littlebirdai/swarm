@@ -5,9 +5,9 @@
  * Two credentials can do it. The codecast GitHub App is already installed on
  * the repositories these sessions work in, and an installation token pushes
  * over https, so a host whose owner has that installation needs no human step
- * at all: `cast git-credential` asks the server for a token per git operation.
+ * at all: `swarm git-credential` asks the server for a token per git operation.
  * The host's own device key (gitIdentity.ts, published through the heartbeat
- * and granted on GitHub through the devices page or `cast hosts key`) is the
+ * and granted on GitHub through the devices page or `swarm hosts key`) is the
  * fallback, and the one a repository outside any installation still needs.
  *
  * So `ensureHostGitReady` runs ONE idempotent script over ssh that
@@ -24,7 +24,7 @@
  *      the host's ~/.gitconfig, or writes the `codecast <codecast@local>`
  *      placeholder when there is nothing to mirror (never git's auto identity,
  *      which leaks the box's internal hostname through every commit),
- *   5. points github.com's credential helper at `cast git-credential` in the
+ *   5. points github.com's credential helper at `swarm git-credential` in the
  *      host's ~/.gitconfig (other helpers left alone) and turns on
  *      `useHttpPath`, without which git names no repository and the helper
  *      cannot tell which installation to ask for,
@@ -97,7 +97,7 @@ export const PLACEHOLDER_EMAIL = "codecast@local";
 // Origin parsing
 // ---------------------------------------------------------------------------
 
-// The rules live in gitOrigin.ts, a leaf `cast git-credential` can load
+// The rules live in gitOrigin.ts, a leaf `swarm git-credential` can load
 // without the ssh plumbing; re-exported here because every caller already
 // imports them from this module.
 export {
@@ -210,9 +210,9 @@ export interface HostGitScriptOptions {
   repoPath?: string;
   /** The origin to probe; absent = no probes (nothing to probe against). */
   origin?: string;
-  /** The https origin of the same repository, probed through `cast git-credential`; absent = not a GitHub repo. */
+  /** The https origin of the same repository, probed through `swarm git-credential`; absent = not a GitHub repo. */
   appOrigin?: string;
-  /** How long to wait for ~/.codecast/mirror.lock before proceeding unlocked (default 60; tests shorten it). */
+  /** How long to wait for ~/.swarm/mirror.lock before proceeding unlocked (default 60; tests shorten it). */
   lockWaitSeconds?: number;
 }
 
@@ -234,7 +234,7 @@ export const CREDENTIAL_USE_PATH_KEY =
  * and a second run of this script would then delete the helper the human set
  * up rather than replacing its own.
  */
-export const CREDENTIAL_HELPER_PATTERN = `^!.*cast ${CREDENTIAL_HELPER_VERB}$`;
+export const CREDENTIAL_HELPER_PATTERN = `^!.*swarm ${CREDENTIAL_HELPER_VERB}$`;
 /** An askPass that answers nothing, so a credential prompt fails instead of blocking. */
 export const NO_ASKPASS = "/bin/true";
 
@@ -303,7 +303,7 @@ REPO=${shq(opts.repoPath ?? "")}
 ORIGIN=${shq(opts.origin ?? "")}
 APP_ORIGIN=${shq(opts.appOrigin ?? "")}
 # Appended, never prepended: the host's own PATH decides which git and which
-# cast run; this only reaches the places an installer puts them.
+# swarm run; this only reaches the places an installer puts them.
 export PATH="$PATH:$HOME/.bun/bin:$HOME/.local/bin:/usr/local/bin"
 mkdir -p "$SSH_DIR" && chmod 700 "$SSH_DIR"
 # 1. known_hosts: append each pinned line only when it is not there yet.
@@ -312,8 +312,8 @@ chmod 600 "$KH"
 while IFS= read -r line; do
   [ -n "$line" ] || continue
   grep -qxF -- "$line" "$KH" || printf '%s\\n' "$line" >> "$KH"
-done <<'CAST_KNOWN_HOSTS'
-${kh}CAST_KNOWN_HOSTS
+done <<'SWARM_KNOWN_HOSTS'
+${kh}SWARM_KNOWN_HOSTS
 # 2. the codecast block in ~/.ssh/config, replaced in place (appended when absent); other lines untouched.
 write_block() {
   [ -e "$CFG" ] || : > "$CFG"
@@ -334,10 +334,10 @@ pubkey=""
 [ -f "$KEY" ] && chmod 600 "$KEY"
 # 4. identity: mirrored from the laptop, else a global placeholder when the host has none.
 #    ~/.gitconfig is co-written by the home mirror's apply, so the write runs
-#    under the same ~/.codecast/mirror.lock (O_EXCL pid+token; a dead holder
+#    under the same ~/.swarm/mirror.lock (O_EXCL pid+token; a dead holder
 #    or an unreadable lock older than 5s is broken; wait up to 60s).
-LOCK="$HOME/.codecast/mirror.lock"
-mkdir -p "$HOME/.codecast"
+LOCK="$HOME/.swarm/mirror.lock"
+mkdir -p "$HOME/.swarm"
 lock_token="hostgit-$$-$(date +%s)"
 lock_deadline=$(( $(date +%s) + ${Number.isFinite(opts.lockWaitSeconds) ? Math.max(0, Math.floor(opts.lockWaitSeconds!)) : 60} ))
 lock_held=0
@@ -364,7 +364,7 @@ while [ "$lock_held" = 0 ]; do
   sleep 0.25
 done
 identity=kept
-HOST_GIT="$HOME/.codecast/git/host.gitconfig"
+HOST_GIT="$HOME/.swarm/git/host.gitconfig"
 touch "$HOST_GIT" && chmod 600 "$HOST_GIT"
 git config --file "$GC" --get-all include.path | grep -Fxq "$HOST_GIT" || git config --file "$GC" --add include.path "$HOST_GIT"
 if [ -n "$ID_NAME" ] && [ -n "$ID_EMAIL" ]; then
@@ -372,7 +372,7 @@ if [ -n "$ID_NAME" ] && [ -n "$ID_EMAIL" ]; then
 elif [ -z "$(git config --file "$GC" --get user.email 2>/dev/null)" ]; then
   git config --file "$GC" user.name ${shq(PLACEHOLDER_NAME)} && git config --file "$GC" user.email ${shq(PLACEHOLDER_EMAIL)} && identity=placeholder
 fi
-# 5. github.com's credential helper: \`cast git-credential\` answers with a
+# 5. github.com's credential helper: \`swarm git-credential\` answers with a
 #    GitHub App installation token. Written under the same lock as the
 #    identity, because it is the same file. Ours is removed by value pattern
 #    and re-added, so a re-run never stacks duplicates and any OTHER helper
@@ -431,7 +431,7 @@ if [ -n "$APP_ORIGIN" ]; then
   if [ "$app_cred" = 1 ]; then
     app_err=$($T git ls-remote --exit-code -- "$APP_ORIGIN" HEAD 2>&1 >/dev/null); app_rc=$?
   else
-    app_err="cast git-credential returned no credential for $app_path"
+    app_err="swarm git-credential returned no credential for $app_path"
   fi
 fi
 # 7. IdentitiesOnly follows the write probe: yes once the device key is proven
@@ -793,7 +793,7 @@ export function ensureHostGitReady(
       );
     else if (!state.helper.startsWith("!/"))
       log(
-        `host git: cast is not on the host's PATH, so the credential helper is \`${state.helper}\` — git runs it through a shell and will fail if that name does not resolve`,
+        `host git: swarm is not on the host's PATH, so the credential helper is \`${state.helper}\` — git runs it through a shell and will fail if that name does not resolve`,
       );
     if (origin && requested && origin !== requested)
       log(
@@ -819,7 +819,7 @@ export function ensureHostGitReady(
   return state;
 }
 
-/** The one-line reason a host cannot push, for the `cast hosts key <id>` hint. */
+/** The one-line reason a host cannot push, for the `swarm hosts key <id>` hint. */
 export function noPushReason(access: {
   read: boolean | null;
   readonly?: boolean;
@@ -954,7 +954,7 @@ export function grantDeployKey(
     file,
     "--allow-write",
     "--title",
-    `codecast-${hostId}`,
+    `swarm-${hostId}`,
     "-R",
     repo,
   ]);
@@ -976,7 +976,7 @@ export function grantAccountKey(
     "add",
     file,
     "--title",
-    `codecast-${hostId}`,
+    `swarm-${hostId}`,
     "--type",
     "authentication",
   ]);

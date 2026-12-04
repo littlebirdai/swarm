@@ -1,4 +1,4 @@
-// daemon.log report for `cast bench daemon`: loop freezes with laptop sleep
+// daemon.log report for `swarm bench daemon`: loop freezes with laptop sleep
 // excluded, ps snapshot and slow sync spawn histograms, and the boot blackout
 // per restart. Everything here is pure parsing except readSleepWindows, which
 // shells out to pmset on darwin.

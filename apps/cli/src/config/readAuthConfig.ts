@@ -1,4 +1,4 @@
-// Read-only, auth-aware read of ~/.codecast/config.json: parses the file and
+// Read-only, auth-aware read of ~/.swarm/config.json: parses the file and
 // decrypts auth_token, with managed policy laid over it. Null when the file is missing, unparseable, or the token
 // cannot be decrypted on this machine. Never writes — index.ts's
 // readConfig/writeConfig pair owns the plaintext→encrypted migration. This is

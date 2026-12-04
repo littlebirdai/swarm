@@ -1,17 +1,17 @@
 #!/usr/bin/env bun
 /**
- * An isolated end-to-end rig for `cast browser` against the real, unpacked
+ * An isolated end-to-end rig for `swarm browser` against the real, unpacked
  * extension. It never touches the human's Chrome or the live bridge host
- * (127.0.0.1:41729, ~/.codecast/browser/bridge.json).
+ * (127.0.0.1:41729, ~/.swarm/browser/bridge.json).
  *
  * What `up` builds, all under /tmp/cast-browser-rig/<name>/ (name "default"
  * unless --name is given, so several workers can run rigs side by side):
  *
- *   home/            a throwaway HOME; CODECAST_DIR=home/.codecast holds the
+ *   home/            a throwaway HOME; SWARM_DIR=home/.swarm holds the
  *                    rig's bridge.json, token, tab state and host log
  *   profile/         Chrome for Testing's --user-data-dir
  *   ab/              AGENT_BROWSER_SOCKET_DIR, the engine daemons' sockets
- *   chrome-forward   CODECAST_CHROMIUM points here: any Chrome launch or
+ *   chrome-forward   SWARM_CHROMIUM points here: any Chrome launch or
  *                    extension wake the CLI attempts opens its URL in the rig
  *                    Chrome (over the rig Chrome's CDP port) instead of the
  *                    human's Chrome
@@ -23,12 +23,12 @@
  * Testing loads apps/browser-extension unpacked, and the extension is
  * paired the product way (the options page opened with a one-time code in its
  * fragment, then the Pair click; `--legacy-pair` hands it the shared token
- * the way cast did before per-profile keys), and `up` returns once the host reports the
+ * the way swarm did before per-profile keys), and `up` returns once the host reports the
  * extension connected. Developer mode is turned on in the rig profile, since
  * Chrome disables an unpacked extension that reloads without it.
  *
  * Refuses to run when the rig directory overlaps the real home, so no rig
- * process can reach the human's ~/.codecast and `down` deletes only /tmp.
+ * process can reach the human's ~/.swarm and `down` deletes only /tmp.
  *
  * Usage (from the repo root):
  *
@@ -49,15 +49,15 @@
  *
  * `exec` runs `bun apps/cli/src/main.ts browser <args>` with the rig env
  * (a leading "browser" is optional). Its session is rig-<name>, exported as
- * both CAST_SESSION_ID (the browser owner key) and CODECAST_SESSION_ID (the
+ * SWARM_SESSION_ID (the browser owner key and the
  * CLI's session id), with the calling agent's own ids cleared; --session
  * picks another, to act as a second agent.
  * Instead of exec you can `source /tmp/cast-browser-rig/<name>/env` in a
  * subshell and call the CLI yourself; never source it in a shell you use for
- * other cast commands, since it swaps HOME.
+ * other swarm commands, since it swaps HOME.
  *
  * --fixtures serves apps/cli/scripts/browser-rig-fixtures/ on two loopback
- * ports, two origins ($CAST_RIG_FIXTURES and $CAST_RIG_FIXTURES_B); lib/rigFixtures.ts
+ * ports, two origins ($SWARM_RIG_FIXTURES and $SWARM_RIG_FIXTURES_B); lib/rigFixtures.ts
  * lists the pages.
  *
  * --headed shows the rig Chrome's window; the default is headless, so nothing
@@ -93,10 +93,10 @@ const REPO = path.resolve(import.meta.dir, "../../..");
 const CLI_ENTRY = path.join(REPO, "apps/cli/src/main.ts");
 const DEFAULT_EXT_DIR = path.join(REPO, "apps/browser-extension");
 const FIXTURES_DIR = path.join(import.meta.dir, "browser-rig-fixtures");
-const RIG_ROOT = process.env.CAST_RIG_ROOT || "/tmp/cast-browser-rig";
+const RIG_ROOT = process.env.SWARM_RIG_ROOT || "/tmp/cast-browser-rig";
 // Generous: a bun parsing the whole CLI from source took over two minutes to
-// bind at load 700. CAST_RIG_WAIT_S overrides both budgets.
-const WAIT_S = Number(process.env.CAST_RIG_WAIT_S) || 0;
+// bind at load 700. SWARM_RIG_WAIT_S overrides both budgets.
+const WAIT_S = Number(process.env.SWARM_RIG_WAIT_S) || 0;
 const HOST_START_MS = (WAIT_S || 300) * 1000;
 const CONNECT_MS = (WAIT_S || 120) * 1000;
 
@@ -104,18 +104,18 @@ const CONNECT_MS = (WAIT_S || 120) * 1000;
  * Harness variables that would name the calling agent instead of the rig's
  * session: the browser owner key (owner.ts OWNER_HARNESS_ENV) and the CLI's
  * session id (sessionIdentity.ts sessionIdFromEnv). Cleared first; the rig's
- * own CAST_SESSION_ID and CODECAST_SESSION_ID are set after.
+ * own SWARM_SESSION_ID is set after.
  */
 const SESSION_ENV_TO_CLEAR = [
   "CLAUDE_CODE_SESSION_ID",
   "CODEX_SESSION_ID",
   "CLAUDE_CODE_BRIDGE_SESSION_ID",
-  "CODECAST_SESSION_ID",
+  "SWARM_SESSION_ID",
   "GROK_SESSION_ID",
-  "CODECAST_CONVERSATION_ID",
-  "CODECAST_MANAGED_SESSION",
+  "SWARM_CONVERSATION_ID",
+  "SWARM_MANAGED_SESSION",
   "TMUX_PANE",
-  "CAST_BROWSER_LEGACY",
+  "SWARM_BROWSER_LEGACY",
   "XDG_RUNTIME_DIR",
   "CODEX_THREAD_ID",
 ];
@@ -162,7 +162,7 @@ if (!/^[A-Za-z0-9_-]{1,24}$/.test(rigName))
 const rigDir = path.join(RIG_ROOT, rigName);
 const paths = {
   home: path.join(rigDir, "home"),
-  castDir: path.join(rigDir, "home", ".codecast"),
+  castDir: path.join(rigDir, "home", ".swarm"),
   profile: path.join(rigDir, "profile"),
   profile2: path.join(rigDir, "profile2"),
   sockets: path.join(rigDir, "ab"),
@@ -172,14 +172,14 @@ const paths = {
   logs: path.join(rigDir, "logs"),
   /** Where the rig Chromes save downloads (seedDownloadDir). */
   downloads: path.join(rigDir, "downloads"),
-  bridgeJson: path.join(rigDir, "home", ".codecast", "browser", "bridge.json"),
+  bridgeJson: path.join(rigDir, "home", ".swarm", "browser", "bridge.json"),
 };
 
 class RigError extends Error {}
 
 // Every process the rig starts runs under paths.home, and `down` deletes
 // rigDir. A rig dir that is, holds or sits inside the real home would point
-// the rig's host, token and Chrome at the human's own ~/.codecast, or delete
+// the rig's host, token and Chrome at the human's own ~/.swarm, or delete
 // their files on `down`, so it is refused before anything starts.
 {
   const realHome = path.resolve(os.userInfo().homedir);
@@ -188,7 +188,7 @@ class RigError extends Error {}
     a === b || a.startsWith(b + path.sep);
   if (within(dir, realHome) || within(realHome, dir)) {
     console.error(
-      `browser-rig: refusing to run: the rig directory ${dir} overlaps the real home ${realHome}; set CAST_RIG_ROOT outside it`,
+      `browser-rig: refusing to run: the rig directory ${dir} overlaps the real home ${realHome}; set SWARM_RIG_ROOT outside it`,
     );
     process.exit(1);
   }
@@ -237,23 +237,25 @@ function readBridgeJson(): {
   }
 }
 
-/** The variables that point a cast process at the rig. */
+/** The variables that point a swarm process at the rig. */
 function rigVars(
   s: Pick<RigState, "bridgePort" | "fixtures" | "engine">,
   session = `rig-${rigName}`,
 ): Record<string, string> {
   return {
-    ...(s.engine ? { CAST_BROWSER_ENGINE: s.engine } : {}),
+    ...(s.engine ? { SWARM_BROWSER_ENGINE: s.engine } : {}),
     HOME: paths.home,
-    CODECAST_DIR: paths.castDir,
-    CAST_BRIDGE_PORT: String(s.bridgePort),
+    SWARM_DIR: paths.castDir,
+    SWARM_BRIDGE_PORT: String(s.bridgePort),
     AGENT_BROWSER_SOCKET_DIR: paths.sockets,
-    CODECAST_CHROMIUM: paths.forward,
-    CAST_SESSION_ID: session,
-    CODECAST_SESSION_ID: session,
-    CAST_RIG_DIR: rigDir,
+    SWARM_CHROMIUM: paths.forward,
+    SWARM_SESSION_ID: session,
+    SWARM_RIG_DIR: rigDir,
     ...(s.fixtures
-      ? { CAST_RIG_FIXTURES: s.fixtures[0], CAST_RIG_FIXTURES_B: s.fixtures[1] }
+      ? {
+          SWARM_RIG_FIXTURES: s.fixtures[0],
+          SWARM_RIG_FIXTURES_B: s.fixtures[1],
+        }
       : {}),
   };
 }
@@ -270,7 +272,7 @@ function rigEnv(
 function writeEnvFile(s: RigState): string {
   const q = (v: string) => `'${v.replace(/'/g, `'\\''`)}'`;
   const lines = [
-    `# browser rig "${rigName}": source in a subshell, never in a shell you use for other cast commands`,
+    `# browser rig "${rigName}": source in a subshell, never in a shell you use for other swarm commands`,
     `unset ${SESSION_ENV_TO_CLEAR.join(" ")}`,
     ...Object.entries(rigVars(s)).map(([k, v]) => `export ${k}=${q(v)}`),
     `alias cast-rig=${q(`bun ${CLI_ENTRY}`)}`,
@@ -576,10 +578,10 @@ async function up(): Promise<void> {
   );
 
   // The token and port, written into the rig's own bridge.json by the same
-  // code the CLI uses. CODECAST_DIR is read per call, so setting it here
+  // code the CLI uses. SWARM_DIR is read per call, so setting it here
   // points ensureBridgeConfig at the rig and nowhere else.
-  process.env.CODECAST_DIR = paths.castDir;
-  process.env.CAST_BRIDGE_PORT = String(bridgePort);
+  process.env.SWARM_DIR = paths.castDir;
+  process.env.SWARM_BRIDGE_PORT = String(bridgePort);
   const { ensureBridgeConfig } = await import("../src/browser/bridge/host.ts");
   const config = ensureBridgeConfig();
   if (config.port !== bridgePort || !paths.bridgeJson.startsWith(rigDir))
@@ -664,13 +666,13 @@ function cliOption(): string | undefined {
 
 /**
  * `--engine`: the agent-browser engine this machine's sessions drive with,
- * found the way the CLI finds it under the real HOME (CAST_BROWSER_ENGINE,
- * PATH, the checkout, ~/.codecast/browser/engine). Only the binary is shared;
+ * found the way the CLI finds it under the real HOME (SWARM_BROWSER_ENGINE,
+ * PATH, the checkout, ~/.swarm/browser/engine). Only the binary is shared;
  * its sockets stay under the rig's AGENT_BROWSER_SOCKET_DIR.
  */
 function realEngine(): string {
   const env = { ...process.env, HOME: os.userInfo().homedir };
-  delete env.CODECAST_DIR;
+  delete env.SWARM_DIR;
   const r = spawnSync(
     "bun",
     [
@@ -683,7 +685,7 @@ function realEngine(): string {
   return (
     found ||
     die(
-      "--engine: no agent-browser engine on this machine (`cast browser start` installs it)",
+      "--engine: no agent-browser engine on this machine (`swarm browser start` installs it)",
     )
   );
 }
@@ -740,7 +742,7 @@ async function pairRigChrome(
 ): Promise<void> {
   const legacy = flag("legacy-pair");
   // The code goes into the rig's pairing file, never the real home's.
-  process.env.CODECAST_DIR = paths.castDir;
+  process.env.SWARM_DIR = paths.castDir;
   const { mintPairingCode } = await import("../src/browser/bridge/pairing.ts");
   const ext = await extensionContext(cdpPort);
   try {
@@ -871,7 +873,7 @@ async function reloadExt(): Promise<void> {
   const s = requireState();
   const b = readBridgeJson();
   // The product path first: the host asks the extension to reload itself
-  // (what `cast browser extension reload` does). A disconnected extension
+  // (what `swarm browser extension reload` does). A disconnected extension
   // cannot hear that, so Chrome reloads it from chrome://extensions instead,
   // which also hands back a load error from a broken edit.
   await enableDeveloperMode(s.cdpPort);
@@ -948,7 +950,7 @@ async function restartHost(): Promise<void> {
   const hostPid = await startHost(
     s,
     (pid) => writeState({ ...s, hostPid: pid }),
-    build ? { CAST_BRIDGE_BUILD: build } : {},
+    build ? { SWARM_BRIDGE_BUILD: build } : {},
   );
   writeState({ ...s, hostPid });
   await waitConnected(
@@ -1025,7 +1027,7 @@ async function stopStrayHosts(port: number): Promise<void> {
   const { bridgeHostPidsOnPort } =
     await import("../src/browser/bridge/host.ts");
   for (const pid of bridgeHostPidsOnPort(port)) await stop(pid);
-  const label = `gui/${process.getuid?.()}/sh.codecast.bridge-host.${port}`;
+  const label = `gui/${process.getuid?.()}/ai.littlebird.swarm.bridge-host.${port}`;
   if (
     spawnSync("/bin/launchctl", ["print", label], { stdio: "ignore" })
       .status === 0

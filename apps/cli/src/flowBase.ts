@@ -1,4 +1,4 @@
-// The flow a variant extends, as `cast flow show` finds and prints it: the file its `extends` names, else the
+// The flow a variant extends, as `swarm flow show` finds and prints it: the file its `extends` names, else the
 // library flow of that name, never the variant itself.
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -31,7 +31,7 @@ export function printVariantChanges(
 
 /**
  * The flow a variant extends: the file its `extends` names, else the library flow of that name, never the variant
- * itself (a repo's change.cast that extends "change" shadows the shipped change in the pool, and extends that).
+ * itself (a repo's change.swarm that extends "change" shadows the shipped change in the pool, and extends that).
  */
 export function baseOf(
   found: FoundFlow,
@@ -69,7 +69,7 @@ function baseBeside(f: FoundFlow): PoolFlow | null {
   const file = ext ? path.resolve(path.dirname(f.file!), ext) : null;
   if (!file || !fs.existsSync(file) || !fs.statSync(file).isFile()) return null;
   return describeFlow(
-    path.basename(file).replace(/\.cast$/, ""),
+    path.basename(file).replace(/\.swarm$/, ""),
     fs.readFileSync(file, "utf-8"),
     "repo",
     file,

@@ -2333,7 +2333,7 @@ export async function applyProjects(
           await ctx.db.patch(from._id, {
             status: "done",
             description:
-              `${from.description ?? ""}\n\nMerged into ${into.title} by cast org apply.`.trim(),
+              `${from.description ?? ""}\n\nMerged into ${into.title} by swarm org apply.`.trim(),
             updated_at: now,
           });
           await noteOrgChange(ctx, userId, whereOfRecord(from), {
@@ -2716,7 +2716,7 @@ export async function applyHire(
       });
   return {
     status: "applied",
-    note: `hired @${role.handle} from ${p.template}@${p.version} as ${p.instance}${lead ? `; it leads ${project.title}` : ""}; run cast org template bind ${p.instance} in the checkout (row ${row._id})`,
+    note: `hired @${role.handle} from ${p.template}@${p.version} as ${p.instance}${lead ? `; it leads ${project.title}` : ""}; run swarm org template bind ${p.instance} in the checkout (row ${row._id})`,
     role: roleRef(role),
   };
 }
@@ -2753,12 +2753,12 @@ export async function applyUpgrade(
   );
   return {
     status: "applied",
-    note: `instance ${p.instance} moves to ${p.template}@${p.to} on its next host step (cast org template bind ${p.instance} --to ${p.to}; row ${row._id})`,
+    note: `instance ${p.instance} moves to ${p.template}@${p.to} on its next host step (swarm org template bind ${p.instance} --to ${p.to}; row ${row._id})`,
   };
 }
 
 // A routine is a recurring trigger on the role's standing session, through
-// the same insert every `cast trigger add --every` uses. The first run is one
+// the same insert every `swarm trigger add --every` uses. The first run is one
 // cadence out: the person accepted a rhythm, not an immediate wake.
 export async function applyRoutine(
   ctx: Ctx,

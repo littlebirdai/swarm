@@ -6,7 +6,7 @@ export const LOCAL_ONLY_PROGRAMS = ["mobile"];
 
 export async function typecheckPrograms(): Promise<Record<string, string>> {
   const config = Bun.TOML.parse(
-    await Bun.file(join(ROOT, ".codecast/check.toml")).text(),
+    await Bun.file(join(ROOT, ".swarm/check.toml")).text(),
   ) as { projects: Record<string, string> };
   return Object.fromEntries(
     Object.entries(config.projects).filter(

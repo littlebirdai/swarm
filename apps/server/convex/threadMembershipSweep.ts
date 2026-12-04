@@ -14,7 +14,7 @@ import { patchTask } from "./lib/taskWrite";
 //   apps/server/run.sh threadMembershipSweep:sweep '{}'                 # dry run, counts only
 //   apps/server/run.sh threadMembershipSweep:sweep '{"dryRun": false}'  # stamp + delete
 //
-// A third step clears the assignee an agent's `cast task start` self-claim
+// A third step clears the assignee an agent's `swarm task start` self-claim
 // left on agent-origin tasks (ct-44870): isOnHumanBoard counts ANY assignee,
 // so those claims leak the owner's own agent bookkeeping onto the human
 // /tasks board. A task loses its assignee when the assignee is the owner, the
@@ -35,7 +35,7 @@ import { patchTask } from "./lib/taskWrite";
 //  - creator: human iff the task is a human task (human/meeting origin or
 //    promoted) — an agent-origin create records the owner by identity only.
 //  - assignee: agent iff the task is agent-origin AND the assignee is the
-//    owner (an agent's own `cast task start` under the owner's token);
+//    owner (an agent's own `swarm task start` under the owner's token);
 //    otherwise human.
 //  - commenter: task_comments carry no author_user_id on legacy rows, so the
 //    only signal is the comment row itself: a comment with no conversation_id

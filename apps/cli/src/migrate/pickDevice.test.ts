@@ -68,7 +68,7 @@ describe("matchDevices", () => {
   });
 });
 
-describe("naming a teammate's own other Mac (cast trigger add --device)", () => {
+describe("naming a teammate's own other Mac (swarm trigger add --device)", () => {
   // Alexander's roster on 2026-11-06: a Mac Studio that holds the work
   // checkouts and two MacBooks.
   const roster = [
@@ -124,7 +124,7 @@ describe("a teammate's machine named where yours is expected", () => {
   ];
   test("says whose machine it is", () => {
     expect(teammateMachineLine(team, "cam-mini", "--to")).toBe(
-      `--to "cam-mini" is Cam's machine, cam-mini, not one of yours: --to takes a machine of yours (cast devices ls)`,
+      `--to "cam-mini" is Cam's machine, cam-mini, not one of yours: --to takes a machine of yours (swarm devices ls)`,
     );
     expect(teammateMachineLine(team, "union-box", "--device")).toContain(
       "is a team agent box (union-bot), union-box-1",

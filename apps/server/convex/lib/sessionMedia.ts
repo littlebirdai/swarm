@@ -157,7 +157,8 @@ export type SessionArtifact =
   | { kind: "page"; url: string; title: string; timestamp: number }
   | { kind: "canvas"; block: string; title: string; timestamp: number };
 
-const PAGE_URL = /https:\/\/(?:www\.)?codecast\.sh\/a\/[A-Za-z0-9_-]+/g;
+const PAGE_URL =
+  /https:\/\/(?:www\.)?swarm\.littlebird\.ai\/a\/[A-Za-z0-9_-]+/g;
 const CANVAS_BLOCK = /```cast-canvas\n[\s\S]*?\n```/g;
 /** A canvas past this is a whole app, not a figure for an article. */
 const CANVAS_MAX_CHARS = 24_000;

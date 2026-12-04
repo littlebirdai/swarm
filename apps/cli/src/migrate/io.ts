@@ -74,7 +74,7 @@ export function sameOrigin(
  *  1. The path it left from, when this machine pushed it (remote-moves.json).
  *  2. Else a local checkout of the same repository — matched by origin URL,
  *     then by directory name — with the session's worktree under it:
- *       <root>/.codecast/worktrees/<name>   (a codecast worktree)
+ *       <root>/.swarm/worktrees/<name>   (a codecast worktree)
  *       <root>                              (the session ran in the main checkout)
  *
  * A session that ran in a subfolder of its repository (`remoteRoot` is the
@@ -120,7 +120,7 @@ export function resolveLocalDestination(opts: {
   const sub =
     top === opts.remoteCwd ? "" : opts.remoteCwd.slice(top.length + 1);
   const remoteBase = path.posix.basename(top);
-  const wtMatch = /^(.*)\/\.codecast\/worktrees\/([^/]+)$/.exec(top);
+  const wtMatch = /^(.*)\/\.(?:swarm|codecast)\/worktrees\/([^/]+)$/.exec(top);
   const remoteRepoBase = wtMatch ? path.posix.basename(wtMatch[1]) : remoteBase;
   const byOrigin = opts.localRoots.filter((r) =>
     sameOrigin(r.origin, opts.remoteOrigin),
@@ -139,11 +139,11 @@ export function resolveLocalDestination(opts: {
     );
   }
   // The session ran in the main checkout on the host (a repo pushed whole by
-  // `cast remote move`, or a cloud session placed on the host's main clone).
+  // `swarm remote move`, or a cloud session placed on the host's main clone).
   if (!wtMatch && path.basename(root) === remoteBase)
     return { localCwd: path.join(root, sub) };
   const name = opts.worktreeName || (wtMatch ? wtMatch[2] : remoteBase);
-  const worktree = path.join(root, ".codecast", "worktrees", name);
+  const worktree = path.join(root, ".swarm", "worktrees", name);
   return opts.exists(worktree)
     ? { localCwd: path.join(worktree, sub) }
     : {
@@ -208,7 +208,7 @@ export function createRunnerIo(
     hosts.set(deviceId, entry);
     return entry;
   };
-  // Hosts proven to run at least this laptop's cast in this batch.
+  // Hosts proven to run at least this laptop's swarm in this batch.
   const castReady = new Set<string>();
   // Each session's footprint, read once by the rehearsal and used again for the host's tools.
   const footprints = new Map<string, Footprint>();

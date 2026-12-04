@@ -347,7 +347,7 @@ describe("parseReapCandidateRow", () => {
     );
   });
 
-  test("a codecast-stamped primary terminal is now a candidate (the D4 gap)", () => {
+  test("a swarm-stamped primary terminal is now a candidate (the D4 gap)", () => {
     // cc-<agent>-<convSuffix> panes were invisible to the reaper, so a stashed or
     // killed session's own terminal leaked forever.
     expect(
@@ -904,7 +904,7 @@ describe("danglingUserTurnIsReapable", () => {
 });
 
 describe("askUserQuestionStillPending", () => {
-  // Ordering, not existence: ~/.codecast/ask-input/<sid>.json is written when a
+  // Ordering, not existence: ~/.swarm/ask-input/<sid>.json is written when a
   // question is asked and NEVER removed (123 files here, back to June), so
   // "a sidecar exists" would permanently retire the escape hatch as sessions each
   // accumulate one. Answering flushes the buffered turn AND appends the answer,

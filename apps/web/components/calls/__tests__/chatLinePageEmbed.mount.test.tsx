@@ -19,7 +19,7 @@ const watchQuery = spyOn(client, "watchQuery").mockImplementation((() => ({
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
-  url: "https://codecast.sh/calls",
+  url: "https://swarm.littlebird.ai/calls",
 });
 (dom.window.Element.prototype as any).moveBefore = function (
   this: Element,
@@ -66,7 +66,7 @@ useInboxStore.setState({
 const row: any = {
   _id: "m1",
   at: Date.now(),
-  text: `Samvit, half the pitches never get raised; the funnel is on this page.\n\nhttps://codecast.sh/a/${slug}`,
+  text: `Samvit, half the pitches never get raised; the funnel is on this page.\n\nhttps://swarm.littlebird.ai/a/${slug}`,
   agent: { conversation_id: "c1", title: "Basil team huddle", name: "Basil" },
 };
 

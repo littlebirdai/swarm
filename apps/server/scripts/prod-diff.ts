@@ -587,7 +587,7 @@ async function main(argv: string[]): Promise<number> {
     console.error("prod-diff: CONVEX_SELF_HOSTED_URL must be an absolute URL.");
     return EXIT_UNREADABLE;
   }
-  if (target.hostname.replace(/\.$/, "") === "convex.codecast.sh") {
+  if (target.hostname.replace(/\.$/, "") === "convex.swarm.littlebird.ai") {
     console.error(
       "prod-diff: the Codecast production server is disabled in Swarm.",
     );

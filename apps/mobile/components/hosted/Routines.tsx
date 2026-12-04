@@ -201,7 +201,7 @@ export function RoutineList() {
   );
   if (routines.length === 0) {
     if (!ready) return <Empty>Loading triggers</Empty>;
-    // The web's empty hint leads into a `cast` command the phone cannot run,
+    // The web's empty hint leads into a `swarm` command the phone cannot run,
     // so the list says only that it is empty.
     return <Empty>No triggers yet</Empty>;
   }

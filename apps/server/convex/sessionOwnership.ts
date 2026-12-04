@@ -261,8 +261,8 @@ async function listOwnerInfos(
 
 // ── The reparent core (org-staffing.md S11) ──────────────────────────────────
 // Who a session reports to is one gesture everywhere: the ownership menu
-// (take ownership, add an owner, remove one, replace the set), `cast own` /
-// `cast disown`, and dragging a session on the org chart all land here. It is
+// (take ownership, add an owner, remove one, replace the set), `swarm own` /
+// `swarm disown`, and dragging a session on the org chart all land here. It is
 // the ONE place session_owners and conversations.org_role_id change together:
 // a person target re-homes the session under that person (they become the
 // primary owner the chart files it under) and clears the role pointer; a role
@@ -315,7 +315,7 @@ export type ReparentSessionResult = OwnerMutationResult & {
 // The line every reparent delivers (org-staffing.md S11). It says what the
 // move changes for the agent: under a role, how to reach it; under a person,
 // that their questions now go to them. `note` is written to the agent; a
-// `handoff` note was written to the new owner (the ownership menu, `cast own`)
+// `handoff` note was written to the new owner (the ownership menu, `swarm own`)
 // and is quoted as theirs, so the agent does not read it as its own orders.
 export function reportsToLine(
   to: ReportsTo,
@@ -323,7 +323,7 @@ export function reportsToLine(
 ): string {
   const head =
     to.kind === "role"
-      ? `You now report to ${to.name} (@${to.handle}): what you need from a person goes to it first, and \`cast send @${to.handle}\` reaches it.`
+      ? `You now report to ${to.name} (@${to.handle}): what you need from a person goes to it first, and \`swarm send @${to.handle}\` reaches it.`
       : `You now report to ${to.name}: your questions and decisions go to them.`;
   const note = opts.note?.trim();
   const handoff = opts.handoff?.trim();
@@ -374,7 +374,7 @@ const reportsToKey = (r: ReportsTo | null): string =>
 // Take the previous holder's triage off a row that is being put in front of
 // someone: a handoff to a new owner. Only a stamp that
 // is set is cleared, so an untouched row takes no write. A kill is left alone:
-// that row is retired, and `cast restore` is the gesture that brings it back.
+// that row is retired, and `swarm restore` is the gesture that brings it back.
 async function unhide(ctx: { db: any }, conversation: any): Promise<void> {
   const hidden: Record<string, undefined> = {};
   if (conversation.inbox_dismissed_at) hidden.inbox_dismissed_at = undefined;
@@ -523,7 +523,7 @@ async function reparentSessionCore(
   if (args.target.kind === "user" && conversation.standing_role_id) {
     const seatRole = await ctx.db.get(conversation.standing_role_id);
     throw new Error(
-      `That is @${seatRole?.handle ?? "the role"}'s own session: it belongs to whoever the role reports to. Change who the role reports to instead (cast org reparent @${seatRole?.handle ?? "<role>"} --to <person or @role>, or the role page).`,
+      `That is @${seatRole?.handle ?? "the role"}'s own session: it belongs to whoever the role reports to. Change who the role reports to instead (swarm org reparent @${seatRole?.handle ?? "<role>"} --to <person or @role>, or the role page).`,
     );
   }
   // A session of another team keeps the older refusal below; this one is for a
@@ -613,7 +613,7 @@ async function reparentSessionCore(
     // per viewer, so leaving them set would hand someone a session they cannot
     // see. Only a real addition clears them, and only a stamp that is set — an
     // untouched row takes no write. A kill is left alone: that row is retired,
-    // and `cast restore` is the gesture that brings it back.
+    // and `swarm restore` is the gesture that brings it back.
     if (added.length > 0) await unhide(ctx, conversation);
     // The session reports to the person this act named: `add` hands it to the
     // added person (a handoff, the chart follows), `set` to the LAST listed —
@@ -895,7 +895,7 @@ async function rehomeSessions(
 }
 
 // ── The ownership menu's entry points ────────────────────────────────────────
-// Thin names over the core, kept so the mutations, `cast own`/`cast disown`
+// Thin names over the core, kept so the mutations, `swarm own`/`swarm disown`
 // and the tests read as the gesture they perform.
 
 // Replace the owner set wholesale (empty list = disown everyone). Backs the web
@@ -918,7 +918,7 @@ export async function performSetSessionOwners(
   });
 }
 
-// Add ONE owner without disturbing the others (`cast own`).
+// Add ONE owner without disturbing the others (`swarm own`).
 export async function performAddSessionOwner(
   ctx: { db: any },
   authUserId: Id<"users">,
@@ -937,7 +937,7 @@ export async function performAddSessionOwner(
   });
 }
 
-// Remove ONE owner, leaving the rest (`cast disown`; defaults to self).
+// Remove ONE owner, leaving the rest (`swarm disown`; defaults to self).
 export async function performRemoveSessionOwner(
   ctx: { db: any },
   authUserId: Id<"users">,
@@ -1205,7 +1205,7 @@ export const listOwners = query({
   handler: async (ctx, args) => {
     // A missing session-cookie (guest, stale tab) is "no data", not a thrown
     // error: useQuery rethrows those and unmounts ConversationView. CLI tokens
-    // still fail loudly so `cast owners` doesn't print an empty set for a
+    // still fail loudly so `swarm owners` doesn't print an empty set for a
     // bad token.
     const authUserId = await getAuthenticatedUserId(ctx, args.api_token);
     if (!authUserId) {

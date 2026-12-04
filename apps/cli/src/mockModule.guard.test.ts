@@ -5,7 +5,7 @@
  * the real module in `afterAll` does not undo it, because ESM binds imports
  * once. `bun test src/` is one process, so a mock in file 3 is still answering
  * in file 300 — and what it answers is not a failure, it is a plausible wrong
- * value. That is how a stub `apiPost` made `cast review add` post nothing and
+ * value. That is how a stub `apiPost` made `swarm review add` post nothing and
  * print ok, failing reviewCommand.test.ts 150 files later (ct-49918), and how
  * computer/helperApp.test.ts left every later suite reading the helper payload
  * through its own stub (ct-49941).

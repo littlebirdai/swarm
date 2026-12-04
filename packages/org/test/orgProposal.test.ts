@@ -316,7 +316,7 @@ describe("org change validation", () => {
           kind: "role",
           name: "Line lead",
           handle: "line-lead",
-          line: "Line.cast",
+          line: "Line.swarm",
         },
         "line is a workflow slug",
       ],
@@ -2172,7 +2172,7 @@ describe("a role proposal with a line", () => {
     const change = {
       kind: "role",
       name: "Line lead",
-      handle: "codecast-line",
+      handle: "swarm-line",
       scope: { projects: ["Codecast"] },
       caps: { hands_per_day: 6, cards: 5 },
       line: "line",

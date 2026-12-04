@@ -1,4 +1,4 @@
-// `cast typed`: when the signed-in person typed messages into codecast
+// `swarm typed`: when the signed-in person typed messages into codecast
 // sessions (convex userSends.typedSince), across every machine and workspace.
 // Times are unix seconds; no message text ever leaves the server. Built for a
 // script that reads it as a productivity signal and fails closed, so any
@@ -83,12 +83,12 @@ export function registerTypedCommand(
       "after",
       `
 Counts what a person typed in the composer (web, desktop, phone) or the agent's
-terminal. Leaves out trigger prompts, cast send and teammate messages, task
+terminal. Leaves out trigger prompts, swarm send and teammate messages, task
 notifications, hook output, compaction summaries, imports, slash commands and
 the opening prompt of a session a program started. A decision-card answer is
 kept and marked by kind: decision_picked (an option tapped) or decision_written.
 
-  cast typed --since 3h --json
+  swarm typed --since 3h --json
   {"now":1795390000,"since":1795379200,"messages":[{"at":1795389100,"session":"jx7d2e1","chars":212,"kind":"message"}]}`,
     )
     .action(async (o: { since: string; json?: boolean }) => {
@@ -106,7 +106,9 @@ kept and marked by kind: decision_picked (an option tapped) or decision_written.
           now,
         );
       } catch (err) {
-        fail(`cast typed: ${err instanceof Error ? err.message : String(err)}`);
+        fail(
+          `swarm typed: ${err instanceof Error ? err.message : String(err)}`,
+        );
       }
       console.log(o.json ? JSON.stringify(report) : formatTyped(report));
     });

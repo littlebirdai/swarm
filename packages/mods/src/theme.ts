@@ -68,7 +68,7 @@ const TOKENS: ReadonlySet<string> = new Set([
 ]);
 const FONTS: ReadonlySet<string> = new Set(THEME_FONT_TOKENS);
 
-/** The errors in a manifest's `themes`, worded for `cast mod build`; empty when it is good. */
+/** The errors in a manifest's `themes`, worded for `swarm mod build`; empty when it is good. */
 export function themeErrors(raw: unknown): string[] {
   if (!Array.isArray(raw)) return ["themes must be a list"];
   const errors: string[] = [];

@@ -29,7 +29,7 @@
  * npm-packaged CLIs marked `portable`, and Homebrew formulas where brew is
  * usable: MAC_BREW_SH) and checks the rest. It prints one JSON line
  * `{ ok, installed, missing, unsupported }` and writes it to
- * ~/.codecast/host-tools.json for `cast hosts ls`.
+ * ~/.swarm/host-tools.json for `swarm hosts ls`.
  */
 
 import { SHARED_HOST_MARKER } from "../remote/sharedHostGuard.js";
@@ -39,7 +39,7 @@ import { lastErrorLine, spawnSync } from "../proc.js";
 import {
   isCodecastHookCommand,
   isCodecastOwnedHomePath,
-} from "../codecastOwned.js";
+} from "../swarmOwned.js";
 import {
   INSTALLABLE_CLIENTS,
   parseClientVersion,
@@ -329,7 +329,7 @@ const KNOWN_ON_HOST: ReadonlySet<string> = new Set([
   "ssh-agent",
   "ssh-add",
   "docker",
-  "cast",
+  "swarm",
   "claude",
   "codex",
   "gemini",
@@ -1352,7 +1352,7 @@ function mcpScriptLines(checks: McpCheck[]): string {
     }
   });
   lines.push(
-    `if [ -f "$HOME/.codecast/${HOST_MCP_OVERRIDES_FILE}" ]; then printf '__MCP_OVERRIDES__ %s\\n' "$(base64 < "$HOME/.codecast/${HOST_MCP_OVERRIDES_FILE}" | tr -d '\\n')"; fi`,
+    `if [ -f "$HOME/.swarm/${HOST_MCP_OVERRIDES_FILE}" ]; then printf '__MCP_OVERRIDES__ %s\\n' "$(base64 < "$HOME/.swarm/${HOST_MCP_OVERRIDES_FILE}" | tr -d '\\n')"; fi`,
   );
   return lines.join("\n");
 }
@@ -1425,13 +1425,13 @@ export function classifyMcp(
         reason:
           c.verdict.reason +
           (BROWSER_LIKE.test(`${c.name} ${c.laptop_command}`)
-            ? " — the host's own Chrome is reachable through `cast browser` there instead"
+            ? " — the host's own Chrome is reachable through `swarm browser` there instead"
             : ""),
       };
     if (resolved.get(i) === true) return { ...base, status: "ok" as const };
     const head = path.posix.basename(c.command);
     const reason = c.launcher
-      ? `its launcher \`${head}\` is not on the host yet — the tools step installs node/bun/uv; run \`cast hosts tools\` again once it has`
+      ? `its launcher \`${head}\` is not on the host yet — the tools step installs node/bun/uv; run \`swarm hosts tools\` again once it has`
       : c.underHome
         ? `${c.command} is not on the host — the mirror ships scripts under ~/.claude and ~/.codex; anything else must be installed there by hand`
         : `\`${head}\` is not on the host — install it there by hand`;
@@ -1440,19 +1440,19 @@ export function classifyMcp(
 }
 
 /**
- * The shell that lands stdin at `$HOME/.codecast/<name>` the way
- * atomicWriteFile does on the laptop: it refuses a symlinked ~/.codecast
+ * The shell that lands stdin at `$HOME/.swarm/<name>` the way
+ * atomicWriteFile does on the laptop: it refuses a symlinked ~/.swarm
  * (exit 3), creates the directory 0700, writes through a unique temp that
  * mktemp creates exclusively at 0600 beside the target, publishes with one
  * rename, and removes the temp on any failure. A planted temp file or
  * symlink can never be adopted because the name is never predictable.
  */
 export function codecastFileWriteCommand(name: string): string {
-  const dir = '"$HOME/.codecast"';
+  const dir = '"$HOME/.swarm"';
   return (
-    `umask 077; if [ -L ${dir} ]; then echo "refusing to write through a symlinked ~/.codecast" >&2; exit 3; fi; ` +
-    `mkdir -p ${dir} && [ -d ${dir} ] && tmp=$(mktemp "$HOME/.codecast/.${name}.XXXXXX") || exit 1; ` +
-    `if cat > "$tmp" && mv -f "$tmp" "$HOME/.codecast/${name}"; then exit 0; else rm -f "$tmp"; exit 1; fi`
+    `umask 077; if [ -L ${dir} ]; then echo "refusing to write through a symlinked ~/.swarm" >&2; exit 3; fi; ` +
+    `mkdir -p ${dir} && [ -d ${dir} ] && tmp=$(mktemp "$HOME/.swarm/.${name}.XXXXXX") || exit 1; ` +
+    `if cat > "$tmp" && mv -f "$tmp" "$HOME/.swarm/${name}"; then exit 0; else rm -f "$tmp"; exit 1; fi`
   );
 }
 
@@ -1545,8 +1545,8 @@ export function reconcileMcp(
       c.status === "unsupported"
         ? opts.install
           ? wasPinned
-            ? `disabled on the host (pinned in ~/.codecast/${HOST_MCP_OVERRIDES_FILE}; ${how})`
-            : `disabled on the host now (pinned in ~/.codecast/${HOST_MCP_OVERRIDES_FILE}; ${how})`
+            ? `disabled on the host (pinned in ~/.swarm/${HOST_MCP_OVERRIDES_FILE}; ${how})`
+            : `disabled on the host now (pinned in ~/.swarm/${HOST_MCP_OVERRIDES_FILE}; ${how})`
           : `would be disabled on the host (check-only run; ${how})`
         : wasPinned && !pinned
           ? opts.install
@@ -1663,7 +1663,7 @@ export function clientInstallSnippet(
 }
 
 export interface HostToolsScriptOptions {
-  /** Check only, install nothing (`cast hosts tools --check`, non-Linux hosts). */
+  /** Check only, install nothing (`swarm hosts tools --check`, non-Linux hosts). */
   install?: boolean;
 }
 
@@ -1818,7 +1818,7 @@ export interface HostToolsReport {
   at?: string;
   /** The laptop's MCP servers as classified for this host, with what readiness did about each. */
   mcp?: McpReportItem[];
-  /** The host's ~/.codecast/host-mcp-overrides.json after this run (or, on a check-only run, as it would be). */
+  /** The host's ~/.swarm/host-mcp-overrides.json after this run (or, on a check-only run, as it would be). */
   mcpOverrides?: HostMcpOverrides;
   /** The manifest was (re)written on the host during this run. */
   mcpOverridesWritten?: boolean;
@@ -1826,7 +1826,7 @@ export interface HostToolsReport {
   mcpOverridesInvalid?: string;
 }
 
-/** The report from the script's stdout (the last JSON line) or from the host's ~/.codecast/host-tools.json. */
+/** The report from the script's stdout (the last JSON line) or from the host's ~/.swarm/host-tools.json. */
 export function parseHostToolsOutput(out: string): HostToolsReport {
   const line = out
     .trim()
@@ -1903,7 +1903,7 @@ export function hostToolsDetailLines(r: HostToolsReport): string[] {
       );
   if (r.mcpOverridesInvalid)
     lines.push(
-      `mcp: the host's ~/.codecast/${HOST_MCP_OVERRIDES_FILE} did not parse (${r.mcpOverridesInvalid}); treated as empty`,
+      `mcp: the host's ~/.swarm/${HOST_MCP_OVERRIDES_FILE} did not parse (${r.mcpOverridesInvalid}); treated as empty`,
     );
   return lines;
 }
@@ -2007,7 +2007,7 @@ export function runHostTools(
   return report;
 }
 
-/** The host's last report, as `cat ~/.codecast/host-tools.json` returned it, or null when it has none. */
+/** The host's last report, as `cat ~/.swarm/host-tools.json` returned it, or null when it has none. */
 export function parseHostToolsStamp(out: string): HostToolsReport | null {
   if (!out.trim()) return null;
   try {

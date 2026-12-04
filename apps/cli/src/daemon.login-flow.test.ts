@@ -80,10 +80,10 @@ describe("buildLoginFlowCommand into a profile store", () => {
   test("exports CLAUDE_SECURESTORAGE_CONFIG_DIR for the login process only", () => {
     const cmd = buildLoginFlowCommand(
       "a@b.com",
-      "/Users/me/.codecast/cc-store/work",
+      "/Users/me/.swarm/cc-store/work",
     );
     expect(cmd).toMatch(
-      /^PATH='[^']+' CLAUDE_SECURESTORAGE_CONFIG_DIR='\/Users\/me\/\.codecast\/cc-store\/work' claude auth login --claudeai --email 'a@b.com'; sleep 4$/,
+      /^PATH='[^']+' CLAUDE_SECURESTORAGE_CONFIG_DIR='\/Users\/me\/\.swarm\/cc-store\/work' claude auth login --claudeai --email 'a@b.com'; sleep 4$/,
     );
   });
 
@@ -128,11 +128,9 @@ describe("per-profile credential stores", () => {
 
 describe("buildMintFlowCommand", () => {
   test("runs setup-token with $BROWSER pointed at the URL hook, PATH carried, grace sleep appended", () => {
-    const cmd = buildMintFlowCommand(
-      "/Users/me/.codecast/mint-browser-hook.sh",
-    );
+    const cmd = buildMintFlowCommand("/Users/me/.swarm/mint-browser-hook.sh");
     expect(cmd).toMatch(
-      /^PATH='[^']+' BROWSER='\/Users\/me\/\.codecast\/mint-browser-hook\.sh' claude setup-token; sleep 4$/,
+      /^PATH='[^']+' BROWSER='\/Users\/me\/\.swarm\/mint-browser-hook\.sh' claude setup-token; sleep 4$/,
     );
   });
 

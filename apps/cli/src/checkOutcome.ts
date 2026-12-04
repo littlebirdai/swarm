@@ -1,5 +1,5 @@
 /**
- * What a `cast check` run ends with: an exit code that separates "the code
+ * What a `swarm check` run ends with: an exit code that separates "the code
  * has errors" from "the tool failed", and at most one `cast: hint:` line
  * naming the next action, picked from evidence in severity order. Codes are
  * infraExit.ts's; the idea and the severity-ordered hint are from
@@ -204,37 +204,37 @@ function hintFor(
   const one = projects.length === 1;
   switch (kind) {
     case "oom":
-      return `free memory, then run \`cast check ${names}\` again (\`cast check-status\` lists each watcher's size), or check on a bigger machine with \`cast spawn --subagent\``;
+      return `free memory, then run \`swarm check ${names}\` again (\`swarm check-status\` lists each watcher's size), or check on a bigger machine with \`swarm spawn --subagent\``;
     case "heap":
       if (one && detail.command)
         return `raise tsc's heap and restart the watcher: \`${detail.command}\``;
       // Several at once: the largest cap any of them already asks for, so none is restarted with less than it had.
-      return `raise tsc's heap and restart the watchers: \`NODE_OPTIONS=--max-old-space-size=${Math.max(12288, ...details.map((d) => Number(/max-old-space-size=(\d+)/.exec(d.command ?? "")?.[1]) || 0))} cast check --fresh ${names}\``;
+      return `raise tsc's heap and restart the watchers: \`NODE_OPTIONS=--max-old-space-size=${Math.max(12288, ...details.map((d) => Number(/max-old-space-size=(\d+)/.exec(d.command ?? "")?.[1]) || 0))} swarm check --fresh ${names}\``;
     case "no-tsc":
-      return `install this tree's dependencies (\`bun install\`, or the setup install in .codecast/workspace.toml), then run \`cast check ${names}\``;
+      return `install this tree's dependencies (\`bun install\`, or the setup install in .swarm/workspace.toml), then run \`swarm check ${names}\``;
     case "died":
-      return `run \`cast check ${names}\` again to start a new watcher${one && detail.log ? `; if it dies again, read ${detail.log}` : ""}`;
+      return `run \`swarm check ${names}\` again to start a new watcher${one && detail.log ? `; if it dies again, read ${detail.log}` : ""}`;
     case "stuck": {
       // A process group (the watcher with its tsc) when ps named one, else the pid.
       const targets = details
         .map((d) => (d.pgid ? `-${d.pgid}` : d.pid))
         .filter(Boolean);
-      return `stop the old watcher${targets.length === 1 ? "" : "s"} (\`kill -9 -- ${targets.join(" ")}\`), then run \`cast check --fresh ${names}\``;
+      return `stop the old watcher${targets.length === 1 ? "" : "s"} (\`kill -9 -- ${targets.join(" ")}\`), then run \`swarm check --fresh ${names}\``;
     }
     case "locked":
-      return `wait, then run \`cast check ${names}\` again${one && detail.lock ? `; if no other \`cast check\` is running, remove ${detail.lock}` : ""}`;
+      return `wait, then run \`swarm check ${names}\` again${one && detail.lock ? `; if no other \`swarm check\` is running, remove ${detail.lock}` : ""}`;
     case "infra":
-      return `run \`cast check ${names}\` again; this was a tool failure, not a type error`;
+      return `run \`swarm check ${names}\` again; this was a tool failure, not a type error`;
     case "stale":
-      return `run \`cast check --fresh ${names}\`: the watcher's answer does not match the files on disk`;
+      return `run \`swarm check --fresh ${names}\`: the watcher's answer does not match the files on disk`;
     case "phantom":
-      return `run \`cast check --fresh ${names}\`: errors name what exists on disk (${examples.join(", ")}), left from a pass over a half-written tree`;
+      return `run \`swarm check --fresh ${names}\`: errors name what exists on disk (${examples.join(", ")}), left from a pass over a half-written tree`;
     case "wait-elapsed":
-      return `run \`cast check ${names}\` again: the pass keeps running and the next ask picks it up`;
+      return `run \`swarm check ${names}\` again: the pass keeps running and the next ask picks it up`;
     case "busy":
-      return `wait, then run \`cast check ${names}\` again; \`cast queue\` shows which watchers hold the room (do not use --fresh)`;
+      return `wait, then run \`swarm check ${names}\` again; \`swarm queue\` shows which watchers hold the room (do not use --fresh)`;
     case "global-tsc":
-      return `install this tree's dependencies, then run \`cast check --fresh ${names}\`: the tsc on PATH checked it`;
+      return `install this tree's dependencies, then run \`swarm check --fresh ${names}\`: the tsc on PATH checked it`;
   }
 }
 

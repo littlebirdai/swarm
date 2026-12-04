@@ -4,7 +4,7 @@
 // and who starts it.
 //
 // The list is the checkout's own config: the `[[target]]` tables of
-// .codecast/deploy.toml (codecast's backend, web, CLI release, mobile OTA,
+// .swarm/deploy.toml (codecast's backend, web, CLI release, mobile OTA,
 // desktop), and a line profile's `[line.deploy]` (Union) as one more. Both normalize here, so the CLI that
 // runs a target, the server that records it and the Deploys page that shows
 // it read the same shape.
@@ -20,8 +20,8 @@ export type DeployTargetRuns = (typeof DEPLOY_TARGET_RUNS)[number];
 
 /**
  * Who starts a target's deploy:
- * - `press` (the default): a person sends it by name (its Deploy button, `cast deploy <name>`).
- * - `release`: it goes out with every release of main (`cast deploy`, which /cast-deploy runs) and when a change flow
+ * - `press` (the default): a person sends it by name (its Deploy button, `swarm deploy <name>`).
+ * - `release`: it goes out with every release of main (`swarm deploy`, which /swarm-deploy runs) and when a change flow
  *   lands a change that touches it (the Deploy segment with `send="release"`). A person may still send it by name.
  * - `auto`: the server sends it from its publishing machine once CI on main's head is green.
  */
@@ -55,17 +55,17 @@ export type DeployTarget = {
   /** Repository paths whose change this target ships; empty means every path. */
   paths: string[];
   /**
-   * When `cast ship checkout` runs the command itself: before or after its push (a backend the pushed client calls
+   * When `swarm ship checkout` runs the command itself: before or after its push (a backend the pushed client calls
    * deploys before), or `press`, never at a ship: only a deploy from codecast or a release script sends it.
    */
   ship_stage?: "before_push" | "after_push" | "press";
   /** Targets that must be live with the same commit before this one is sent (a mobile update after the backend it calls). */
   after?: string[];
-  /** Before the send: the deploy sha's verdict, as the line-deploy graph's CI station runs it (`cast line deploy ci`). */
+  /** Before the send: the deploy sha's verdict, as the line-deploy graph's CI station runs it (`swarm line deploy ci`). */
   ci?: string;
-  /** After the send: the gate's verdict on what went out (evals, a canary), e.g. `cast line deploy follow --jobs gate`. */
+  /** After the send: the gate's verdict on what went out (evals, a canary), e.g. `swarm line deploy follow --jobs gate`. */
   gate?: string;
-  /** After the gate: the rollout finishing, e.g. `cast line deploy follow --jobs deploy`. */
+  /** After the gate: the rollout finishing, e.g. `swarm line deploy follow --jobs deploy`. */
   rollout?: string;
   /** Once live: what follows a deploy (raising the fleet's minimum CLI to the version that went out). `$version` expands. */
   finish?: string;
@@ -199,7 +199,7 @@ export function readJsonLive(
   };
 }
 
-/** A `[[ship.deploy]]` step of .codecast/workspace.toml, as far as a target needs it. */
+/** A `[[ship.deploy]]` step of .swarm/workspace.toml, as far as a target needs it. */
 export type ShipStepRef = {
   name: string;
   when: string[];
@@ -231,7 +231,7 @@ const STEP_KEYS = ["ci", "gate", "rollout", "finish"] as const;
 export const DEPLOY_WORKFLOW_RE = /^[A-Za-z0-9_.-]+\.ya?ml$/;
 
 /**
- * The `[[target]]` tables of .codecast/deploy.toml as targets. The file is the targets' own: workspace.toml keeps
+ * The `[[target]]` tables of .swarm/deploy.toml as targets. The file is the targets' own: workspace.toml keeps
  * the schema every released CLI reads, so a target never puts a key there that an older CLI refuses. A target that
  * the ship sends names its step (`ship = "convex"`) and takes that step's command, paths and stage; it may still
  * say `when` or `run` itself. Throws DeployTargetError naming the table on anything it cannot read.
@@ -556,7 +556,7 @@ export type QueueCommit = {
   subject: string;
   at: number;
   author: string | null;
-  /** The session that wrote it: its Codecast-Session trailer, or (`via: "task"`) the newest session on the task it names. */
+  /** The session that wrote it: its Swarm-Session trailer, or (`via: "task"`) the newest session on the task it names. */
   session: {
     conversation_id: string;
     short_id: string | null;

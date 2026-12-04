@@ -194,14 +194,14 @@ export async function coreScheduled({
             position: getPosition(file),
           }),
       );
-      process.env.CODECAST_PAUSED = "1";
+      process.env.SWARM_PAUSED = "1";
       failure = "";
       startTicks();
       const beforeBeats = beats;
       await until(() => beats >= beforeBeats + 2);
       assert.equal(attempts, beforeAttempts);
       assert.equal(taskCalls, beforeTask);
-      delete process.env.CODECAST_PAUSED;
+      delete process.env.SWARM_PAUSED;
       core.saveDaemonState({ authExpired: true });
       const authBeats = beats;
       await until(() => beats >= authBeats + 2);
@@ -420,7 +420,7 @@ export async function coreScheduled({
     if (timer) clearInterval(timer);
     owner.stop();
     owner.create = create;
-    delete process.env.CODECAST_PAUSED;
+    delete process.env.SWARM_PAUSED;
     core.saveDaemonState({ authExpired: false, authFailureCount: 0 });
   }
 }

@@ -22,11 +22,18 @@ const ME: ChatMember = {
   _id: "u1",
   name: "Ashot",
   github_username: "Ashot",
-  email: "ashot@codecast.sh",
+  email: "ashot@swarm.littlebird.ai",
 };
-const MAYA: ChatMember = { _id: "u2", name: "Maya", email: "maya@codecast.sh" };
+const MAYA: ChatMember = {
+  _id: "u2",
+  name: "Maya",
+  email: "maya@swarm.littlebird.ai",
+};
 const ANCHOR: ChatMember = { _id: "u9", name: "The Anchor", is_bot: true };
-const NAMELESS: ChatMember = { _id: "u4", email: "a.b+tag@codecast.sh" };
+const NAMELESS: ChatMember = {
+  _id: "u4",
+  email: "a.b+tag@swarm.littlebird.ai",
+};
 
 const byId = new Map<string, ChatMember>(
   [ME, MAYA, ANCHOR, NAMELESS].map((m) => [m._id, m]),

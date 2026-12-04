@@ -1,4 +1,4 @@
-// `cast workflow runs --task ct-N --wait [status|station]`: block until a
+// `swarm workflow runs --task ct-N --wait [status|station]`: block until a
 // run moves, instead of a loop of `workflow runs` and sleeps.
 
 // workflow_runs.status in the schema. A cancel ends a run as "failed".

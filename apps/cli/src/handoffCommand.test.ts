@@ -125,7 +125,7 @@ describe("formatHandoffRoster", () => {
     expect(out).toContain("brief: model-written");
     expect(out).toContain('pinned done: "Handed off to chl5678 on Codex"');
     expect(out).toContain(
-      "End your turn now. chl5678 continues the work; cast read chl5678",
+      "End your turn now. chl5678 continues the work; swarm read chl5678",
     );
   });
 

@@ -87,7 +87,7 @@ export const record = mutation({
   },
 });
 
-/** Every snapshot of one conversation, oldest first: what `cast diff --turns` and the diff pane read. */
+/** Every snapshot of one conversation, oldest first: what `swarm diff --turns` and the diff pane read. */
 export const listForConversation = query({
   args: {
     api_token: v.optional(v.string()),

@@ -400,7 +400,7 @@ test("T8 a hung decide request fails closed after the 30-second deadline", async
 
 test("RR2 terminal print refuses an unreachable local daemon before spawning the provider", async () => {
   const directory = mkdtempSync(join(tmpdir(), "approval-daemon-unreachable-"));
-  const previous = process.env.CODECAST_DIR;
+  const previous = process.env.SWARM_DIR;
   const listener = Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
@@ -409,7 +409,7 @@ test("RR2 terminal print refuses an unreachable local daemon before spawning the
   const port = listener.port!;
   listener.stop(true);
   try {
-    process.env.CODECAST_DIR = directory;
+    process.env.SWARM_DIR = directory;
     writeIdentity(directory, {
       port,
       token: "fixture-token",
@@ -429,8 +429,8 @@ test("RR2 terminal print refuses an unreachable local daemon before spawning the
       "Start the codecast daemon first; the approval policy needs it.",
     );
   } finally {
-    if (previous === undefined) delete process.env.CODECAST_DIR;
-    else process.env.CODECAST_DIR = previous;
+    if (previous === undefined) delete process.env.SWARM_DIR;
+    else process.env.SWARM_DIR = previous;
     rmSync(directory, { recursive: true, force: true });
   }
 });

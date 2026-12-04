@@ -2402,7 +2402,7 @@ function SessionListPanelImpl({
     (s) => s.showFavorites,
     (s) => s.favorites,
     (s) => s.recentFreezeOrder,
-    // Explicit decisions (cast decide) split their sessions out of Needs You
+    // Explicit decisions (swarm decide) split their sessions out of Needs You
     // into their own Questions section.
     (s) => decisionsSectionSig(s.sessionDecisions),
     // Local answered/dismissed marks — drop a question from the section in the
@@ -2820,7 +2820,7 @@ function SessionListPanelImpl({
     [filterByChip, working],
   );
   // QUESTIONS is its own PLACEMENT bucket (sync-convergence C3): a session
-  // that has ASKED something explicit (a `cast decide` row, an open
+  // that has ASKED something explicit (a `swarm decide` row, an open
   // AskUserQuestion or permission prompt, an asking child) files there
   // whatever its pin or rest verdict — the ask outranks placement, and the
   // section reads first. The chokepoint already lifted rows from outside the
@@ -5393,13 +5393,13 @@ function SessionListPanelImpl({
               })}
               {renderHiddenBucket({
                 // "Closed" names the card's own gesture, Close, which files the
-                // rows here; a Kill (the menu, `cast kill`) lands here too. The
+                // rows here; a Kill (the menu, `swarm kill`) lands here too. The
                 // bucket is keyed on inbox_dismissed_at, which both write: the web
-                // optimistically (hideSessionInDraft mode "kill"), and `cast kill`
+                // optimistically (hideSessionInDraft mode "kill"), and `swarm kill`
                 // durably (cliSetSessionVisibility, which patches inbox_dismissed_at
                 // and then stamps inbox_killed_at via applyHideTransition). The
                 // dismissed reconcile crawl (collectHiddenSessionsLite) has no
-                // shouldShowInInbox filter, so a `cast kill`ed row keeps arriving
+                // shouldShowInInbox filter, so a `swarm kill`ed row keeps arriving
                 // here. See inboxFilters.ts on why conflating the stashed and the
                 // closed loses the one difference that matters operationally.
                 label: "Closed",

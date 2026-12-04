@@ -20,7 +20,7 @@
  * renders whole when it ends.
  *
  * The core (watcher.ts, sessions.ts) does the rest, under
- * ~/.codecast/codex-cloud/<task id>/, synced as a codex session.
+ * ~/.swarm/codex-cloud/<task id>/, synced as a codex session.
  */
 import {
   CLOUD_AGENT_BRANCH_SEPARATOR,
@@ -1065,7 +1065,7 @@ function taskVersion(task: WhamTask): string {
 // ── Adapter ──────────────────────────────────────────────────────────────────
 
 export interface CodexCloudAdapterOptions {
-  /** ~/.codex/auth.json (or CODECAST_CODEX_HOME's), or null when there is none. Read only, never written. */
+  /** ~/.codex/auth.json (or SWARM_CODEX_HOME's), or null when there is none. Read only, never written. */
   readAuth?: () => string | null;
   /** Run the machine's own `codex login` (a utility tmux pane). */
   runLogin?: (

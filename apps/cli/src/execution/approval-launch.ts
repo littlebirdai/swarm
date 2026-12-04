@@ -82,7 +82,7 @@ export function claudeTerminalApprovalSettings(
     hooks: [
       {
         type: "command",
-        command: installed("codecast-status.sh"),
+        command: installed("swarm-status.sh"),
         timeout: 30,
       },
     ],
@@ -112,7 +112,7 @@ export function claudeTerminalApprovalSettings(
     hooks,
     statusLine: {
       type: "command",
-      command: installed("codecast-statusline.sh"),
+      command: installed("swarm-statusline.sh"),
     },
   };
 }
@@ -151,8 +151,8 @@ export async function prepareTerminalApproval(
   });
   const conversationId = run.conversation_id;
   const identity = {
-    CODECAST_CONVERSATION_ID: conversationId,
-    CODECAST_RUN_ID: run.run_id,
+    SWARM_CONVERSATION_ID: conversationId,
+    SWARM_RUN_ID: run.run_id,
   };
   const approvalEnv = Object.entries(identity)
     .map(([key, value]) => ` ${key}=${shellArg(value)}`)
@@ -178,7 +178,7 @@ export async function prepareTerminalApproval(
   });
   const env = {
     ...identity,
-    CODECAST_APPROVAL_HOOK_URL: hook.url,
+    SWARM_APPROVAL_HOOK_URL: hook.url,
   };
   const args = [
     "--setting-sources",

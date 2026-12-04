@@ -28,13 +28,13 @@ let priorCodecastDir: string | undefined;
 beforeEach(async () => {
   dir = await mkdtemp(join(tmpdir(), "rescue-links-"));
   // Point the persistent image cache away from the real ~/.codecast.
-  priorCodecastDir = process.env.CODECAST_DIR;
-  process.env.CODECAST_DIR = dir;
+  priorCodecastDir = process.env.SWARM_DIR;
+  process.env.SWARM_DIR = dir;
 });
 
 afterEach(async () => {
-  if (priorCodecastDir === undefined) delete process.env.CODECAST_DIR;
-  else process.env.CODECAST_DIR = priorCodecastDir;
+  if (priorCodecastDir === undefined) delete process.env.SWARM_DIR;
+  else process.env.SWARM_DIR = priorCodecastDir;
   await rm(dir, { recursive: true, force: true });
 });
 

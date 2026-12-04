@@ -11,7 +11,7 @@
 import Foundation
 
 public enum ShareInbox {
-    public static let appGroup = "group.com.ashotp.codecast"
+    public static let appGroup = "group.ai.littlebird.swarm"
 
     static var dir: URL? {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup)?

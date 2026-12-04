@@ -165,7 +165,7 @@ describe("tabNavigate", () => {
   it("in a document that borrows the tab shell, navigates for real and leaves the tabs alone", () => {
     const popped: string[] = [];
     Object.assign((globalThis as any).window, {
-      __CODECAST_ELECTRON__: { isTabWindow: true },
+      __SWARM_ELECTRON__: { isTabWindow: true },
       dispatchEvent: (e: Event) => popped.push(e.type),
     });
     tabNavigate("/tasks/ct-1", "push");

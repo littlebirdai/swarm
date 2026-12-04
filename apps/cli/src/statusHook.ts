@@ -1,5 +1,5 @@
-// Claude Code lifecycle -> codecast agent-status reporter, installed to
-// ~/.claude/hooks/codecast-status.sh. Kept in its own module so the mapping can
+// Claude Code lifecycle -> swarm agent-status reporter, installed to
+// ~/.claude/hooks/swarm-status.sh. Kept in its own module so the mapping can
 // be exercised by a real-shell regression test without importing the CLI entry
 // point (which calls program.parse() on load).
 //
@@ -13,13 +13,13 @@ import { HOOK_FIELDS_READ, HOOK_STATE_DIR } from "./hookJson.js";
 import { HOOK_TOKEN_READ } from "./hookIdentity.js";
 /** Report STATUS to the daemon. Returns instead of exiting so a combined
  *  UserPromptSubmit script can run the other jobs after a successful curl. */
-export const CODECAST_STATUS_EMIT = `
+export const SWARM_STATUS_EMIT = `
 codecast_status_emit() {
 [ -n "\${STATUS:-}" ] || return 0
 # A Stop stamps the turn's end on this same read of the clock, so ts and
 # turn_completed_at never differ by the second that ticks between two reads.
 ts="\${TURN_COMPLETED_AT:-$(date +%s)}"
-LT="\${CODECAST_LAUNCH_TOKEN:-}"
+LT="\${SWARM_LAUNCH_TOKEN:-}"
 ${HOOK_TOKEN_READ}
 
 json_esc() {
@@ -49,7 +49,7 @@ if [ -f "$HOOK_PORT_FILE" ]; then
     # Proves this post came from a hook this user installed. Without it the
     # daemon's route was writable by any local process and by a web page whose
     # browser still permits a plain loopback GET (hookIdentity.ts).
-    [ -n "\$CODECAST_HOOK_TOKEN" ] && set -- "$@" -H "Authorization: Bearer \$CODECAST_HOOK_TOKEN"
+    [ -n "\$SWARM_HOOK_TOKEN" ] && set -- "$@" -H "Authorization: Bearer \$SWARM_HOOK_TOKEN"
     set -- "$@" --data-urlencode "session_id=$SESSION_ID"
     set -- "$@" --data-urlencode "status=$STATUS"
     set -- "$@" --data-urlencode "ts=$ts"
@@ -97,14 +97,14 @@ printf '%s\\n' "$FB" > "$STATUS_DIR/$SESSION_ID.json"
 }
 `;
 
-export const CODECAST_STATUS_HOOK = `#!/bin/bash
+export const SWARM_STATUS_HOOK = `#!/bin/bash
 # Reports Claude Code lifecycle events to codecast daemon via status files
 set -uo pipefail
 ${HOOK_STATE_DIR}
 
 # A session on codecast's Claude SDK backend reports status and answers its
 # permission prompts through its host process, so this hook stands down there.
-[ -n "\${CODECAST_SDK_SESSION:-}" ] && { cat >/dev/null 2>&1; exit 0; }
+[ -n "\${SWARM_SDK_SESSION:-}" ] && { cat >/dev/null 2>&1; exit 0; }
 
 # Envelope keys sit at the front. A UserPromptSubmit payload can carry a
 # megabyte prompt after them; copying all of it into the shell is wasted work
@@ -260,7 +260,7 @@ if not sid:
 try:
     qs = (d.get('tool_input') or {}).get('questions')
     if qs:
-        dd = os.path.join(os.environ.get('CC_DIR') or os.path.join(os.path.expanduser('~'), '.codecast'), 'ask-input')
+        dd = os.path.join(os.environ.get('CC_DIR') or os.path.join(os.path.expanduser('~'), '.swarm'), 'ask-input')
         os.makedirs(dd, exist_ok=True)
         fd, tmp = tempfile.mkstemp(dir=dd)
         with os.fdopen(fd, 'w') as f:
@@ -271,6 +271,6 @@ except Exception:
 " 2>/dev/null || true
 fi
 
-${CODECAST_STATUS_EMIT}
+${SWARM_STATUS_EMIT}
 codecast_status_emit
 `;

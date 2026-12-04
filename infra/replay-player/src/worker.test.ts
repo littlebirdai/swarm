@@ -10,16 +10,16 @@ import worker, {
 import { remoteAssetHosts, remoteAssetsLabel } from "./remoteAssets";
 import { REPLAY_FRAME_LIMITS } from "../../../packages/replay/src/replayPlayer";
 
-const BUCKET = "https://acct.r2.cloudflarestorage.com/codecast-replays/";
+const BUCKET = "https://acct.r2.cloudflarestorage.com/swarm-replays/";
 const env = {
   BROWSER: {} as Env["BROWSER"],
   CONVEX_ORIGIN: "https://convex.test",
   REPLAYS_BUCKET_URL: BUCKET,
 } as Env;
 const get = (path: string) =>
-  worker.fetch(new Request(`https://replay.codecast.sh${path}`), env);
+  worker.fetch(new Request(`https://replay.swarm.littlebird.ai${path}`), env);
 const post = (body: unknown) =>
-  new Request("https://replay.codecast.sh/frame", {
+  new Request("https://replay.swarm.littlebird.ai/frame", {
     method: "POST",
     body: JSON.stringify(body),
     headers: { "Content-Type": "application/json" },
@@ -48,7 +48,7 @@ describe("the player page", () => {
   });
 
   test("the CSP never lets a script in from elsewhere", () => {
-    const csp = playerCsp("https://convex.codecast.sh", BUCKET);
+    const csp = playerCsp("https://convex.swarm.littlebird.ai", BUCKET);
     const script = csp.split("; ").find((d) => d.startsWith("script-src"))!;
     expect(script).toBe("script-src 'self'");
     expect(csp).toContain("default-src 'none'");
@@ -193,18 +193,18 @@ describe("the remote assets a capture names", () => {
 
 describe("what the frame renderer's browser may fetch", () => {
   const origins = {
-    player: "https://replay.codecast.sh",
-    convex: "https://convex.codecast.sh",
+    player: "https://replay.swarm.littlebird.ai",
+    convex: "https://convex.swarm.littlebird.ai",
     bucket: BUCKET,
   };
   test("the player, Convex, the replays bucket and inline data", () => {
     for (const u of [
-      "https://replay.codecast.sh/p/cap?mode=frame",
-      "https://replay.codecast.sh/player.js",
-      "https://convex.codecast.sh/cli/replays/player?cap=x",
-      "https://acct.r2.cloudflarestorage.com/codecast-replays/replays/s/r/dom/0-abc.json.gz?X-Amz-Signature=1",
+      "https://replay.swarm.littlebird.ai/p/cap?mode=frame",
+      "https://replay.swarm.littlebird.ai/player.js",
+      "https://convex.swarm.littlebird.ai/cli/replays/player?cap=x",
+      "https://acct.r2.cloudflarestorage.com/swarm-replays/replays/s/r/dom/0-abc.json.gz?X-Amz-Signature=1",
       "data:image/png;base64,AA==",
-      "blob:https://replay.codecast.sh/1234",
+      "blob:https://replay.swarm.littlebird.ai/1234",
       "about:blank",
     ])
       expect(frameRequestAllowed(u, origins)).toBe(true);
@@ -212,7 +212,7 @@ describe("what the frame renderer's browser may fetch", () => {
   test("no bucket at all when the worker is not told which", () => {
     expect(
       frameRequestAllowed(
-        "https://acct.r2.cloudflarestorage.com/codecast-replays/x",
+        "https://acct.r2.cloudflarestorage.com/swarm-replays/x",
         { ...origins, bucket: undefined },
       ),
     ).toBe(false);
@@ -223,9 +223,9 @@ describe("what the frame renderer's browser may fetch", () => {
       "http://169.254.169.254/latest/meta-data",
       "https://evil.example/@import.css",
       "https://r2.cloudflarestorage.com.evil.example/x",
-      "https://other-acct.r2.cloudflarestorage.com/codecast-replays/x",
+      "https://other-acct.r2.cloudflarestorage.com/swarm-replays/x",
       "https://acct.r2.cloudflarestorage.com/someone-elses-bucket/x",
-      "https://acct.r2.cloudflarestorage.com/codecast-replays-evil/x",
+      "https://acct.r2.cloudflarestorage.com/swarm-replays-evil/x",
       "http://acct.r2.cloudflarestorage.com/x",
       "ftp://x",
       "not a url",

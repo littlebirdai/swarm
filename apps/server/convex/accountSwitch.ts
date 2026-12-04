@@ -599,7 +599,7 @@ export const requestAccountSwitch = mutation({
           (res.unswitchableDevices.length > 0
             ? ` (missing on ${res.unswitchableDevices.join(", ")})`
             : "") +
-          " — log into it there once and save it: cast accounts save <name>",
+          " — log into it there once and save it: swarm accounts save <name>",
       );
     }
 
@@ -1284,7 +1284,7 @@ export const removeAccountProfile = mutation({
 });
 
 // Direct push of a device's account inventory, bypassing the heartbeat cycle:
-// the CLI calls this right after `cast accounts save`/`use` so the Settings
+// the CLI calls this right after `swarm accounts save`/`use` so the Settings
 // page reflects the change the moment the command returns instead of on the
 // next beat. Same payload the heartbeat carries (names/emails/tiers, never
 // tokens). Only patches an EXISTING device row — the heartbeat remains the
@@ -1675,7 +1675,7 @@ async function loadPrimaryForToggle(
   return device;
 }
 
-// The primary machine's recovery flags, for the CLI (`cast usage`): what
+// The primary machine's recovery flags, for the CLI (`swarm usage`): what
 // happens to a session on this machine when its account hits a limit. Token
 // auth so a daemon-side caller can ask without a browser session.
 export const recoveryStatus = query({
@@ -2889,7 +2889,7 @@ export const autoSwitchCheck = internalMutation({
     if (decision.action === "redeem_reset_credit") {
       // Unreachable: the Claude decision is taken without a resetCredit, because
       // a Codex credit clears a Codex account's windows and cannot un-park a
-      // Claude session. Named rather than cast away, so a future caller that
+      // Claude session. Named rather than swarm away, so a future caller that
       // starts passing one fails loudly instead of quietly redeeming a credit
       // on behalf of the wrong provider.
       throw new Error(

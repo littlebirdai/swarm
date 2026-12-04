@@ -1,5 +1,5 @@
 // Writes the intent-read fixtures (bun apps/evals/scripts/intent-read-fixtures.ts): synthetic typed lines modeled on the Deploys page moment, over the public
-// diff of 1995ab683 (codecast main), as `cast flow blind diff` prints it.
+// diff of 1995ab683 (codecast main), as `swarm flow blind diff` prints it.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 const WT = join(import.meta.dir, "..", "..", "..");
@@ -141,7 +141,7 @@ const fixtures: Record<
       line(
         "jx7a002",
         3,
-        "The cast release script fails on the notarize step again. Find out why.",
+        "The swarm release script fails on the notarize step again. Find out why.",
         "2026-11-20T09:01:00.000Z",
       ),
       line(
@@ -264,7 +264,7 @@ const fixtures: Record<
       line(
         "jx7a002",
         3,
-        "The cast release script fails on the notarize step again. Find out why.",
+        "The swarm release script fails on the notarize step again. Find out why.",
         "2026-11-20T09:01:00.000Z",
       ),
       line(

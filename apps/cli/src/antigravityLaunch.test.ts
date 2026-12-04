@@ -58,7 +58,7 @@ describe("launch", () => {
   );
 
   test.each(["bypass", "plan", "acceptEdits"])(
-    "F rejects the %s permission override for cast exec",
+    "F rejects the %s permission override for swarm exec",
     (mode) => {
       expect(() => permissionFlagsForMode("antigravity", mode, "")).toThrow(
         "--permission-mode",
@@ -93,7 +93,7 @@ describe("launch", () => {
     expect(unknownEffort.binaryArgs).toEqual([]);
   });
 
-  test("cast exec: -p takes the prompt as its value, resume is --conversation", () => {
+  test("swarm exec: -p takes the prompt as its value, resume is --conversation", () => {
     const { binaryArgs, ignored } = buildPrintArgs({
       agentType: "antigravity",
       prompt: "say hi",

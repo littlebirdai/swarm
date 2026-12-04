@@ -145,7 +145,7 @@ export function siteOf(host: string): string {
 
 /**
  * Whether a frame url is codecast's own (`self`, the app's url): the same
- * origin, or any host on the same site (a published page under codecast.sh).
+ * origin, or any host on the same site (a published page under swarm.littlebird.ai).
  * A product view frame is sandboxed with scripts and its own origin, which is
  * only safe when that origin is not the page's around it; a frame of our own
  * site could drop its sandbox and read the parent. On a loopback host only the

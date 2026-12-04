@@ -1,5 +1,5 @@
 // org.where: where one session sits in the organization, for the session
-// itself to read (`cast org where`, and the org context injected at session
+// itself to read (`swarm org where`, and the org context injected at session
 // start). The work it is bound to, the role that answers for that work by the
 // ownership rule (org-staffing.md S26, S35) with the card a role's wake
 // carries and the chain above it to a person, the session that spawned it,

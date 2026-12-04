@@ -1,5 +1,5 @@
 // The plan header's progress, counted from the tasks the same payload lists.
-// `cast plan show` reads /cli/plans/get, which carries the task rows and no
+// `swarm plan show` reads /cli/plans/get, which carries the task rows and no
 // tally, so the header said "no tasks" above a list of them.
 
 export function planProgressLabel(plan: {

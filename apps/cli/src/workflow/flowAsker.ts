@@ -1,4 +1,4 @@
-// What a flow station reads to learn who asked for a change (`cast flow
+// What a flow station reads to learn who asked for a change (`swarm flow
 // asker`): the chain from the change's session up to the one that started
 // the work, its originator, who started the run (`--run`, read from the run
 // on the server), every line a person typed along it with its provenance,

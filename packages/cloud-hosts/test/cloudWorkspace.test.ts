@@ -100,7 +100,7 @@ describe("sharedCheckoutOccupant", () => {
         [
           row({
             cloud_placement: "pending",
-            session_error: "cast cloud start failed",
+            session_error: "swarm cloud start failed",
           }),
         ],
         { projectPath: ROOT },
@@ -153,7 +153,7 @@ describe("sharedCheckoutOccupant", () => {
           row({
             cloud_workspace: "isolated",
             cloud_checkout_path: null,
-            project_path: `${ROOT}/.codecast/worktrees/x`,
+            project_path: `${ROOT}/.swarm/worktrees/x`,
           }),
         ],
         { projectPath: ROOT },
@@ -225,7 +225,7 @@ describe("otherSessionInCheckout", () => {
     ).toBe("b");
     expect(
       otherSessionInCheckout(
-        [at("b", `${ROOT}/.codecast/worktrees/x`)],
+        [at("b", `${ROOT}/.swarm/worktrees/x`)],
         ROOT,
         "me",
       ),

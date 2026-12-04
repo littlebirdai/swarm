@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { createServerAnalytics } from "@platform/analytics/server";
-import { CODECAST_EVENTS, TELEMETRY_DISABLED_VAR } from "@swarm/analytics";
+import { SWARM_EVENTS, TELEMETRY_DISABLED_VAR } from "@swarm/analytics";
 import { internal } from "./_generated/api";
 import { internalAction } from "./_generated/server";
 
@@ -28,7 +28,7 @@ function makeAnalytics() {
     source: "convex",
     // Drops any event the catalog does not describe, and stops after 1000
     // events so a scheduler loop cannot flood the project.
-    catalog: CODECAST_EVENTS,
+    catalog: SWARM_EVENTS,
     // A deployment somebody runs themselves has no user agent to carry Do Not
     // Track, so DO_NOT_TRACK and this variable are how they say no. The
     // package consults no environment unless it is handed one.

@@ -29,7 +29,7 @@ describe("oldestBlocked", () => {
 async function dom() {
   const { JSDOM } = await import("jsdom");
   const d = new JSDOM('<div id="root"></div>', {
-    url: "https://local.codecast.sh/",
+    url: "https://local.swarm.littlebird.ai/",
     pretendToBeVisual: true,
   });
   const w = d.window as any;

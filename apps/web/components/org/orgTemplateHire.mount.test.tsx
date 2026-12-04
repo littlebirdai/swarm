@@ -420,7 +420,7 @@ async function verifyHireFlow() {
     document.body.textContent!,
     /the role's page has one button left, Set up/,
   );
-  assert.doesNotMatch(document.body.textContent!, /cast org template bind/);
+  assert.doesNotMatch(document.body.textContent!, /swarm org template bind/);
   assert.ok(document.querySelector("[data-template-posted='op-9']"));
   await act(async () => button("Write a role").click());
   assert.equal(

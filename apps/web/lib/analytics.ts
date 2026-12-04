@@ -20,14 +20,14 @@ import {
   setupErrorToasts as setupPlatformErrorToasts,
 } from "@platform/analytics/errors";
 import {
-  CODECAST_EVENTS,
+  SWARM_EVENTS,
   POSTHOG_REPLAY_SAMPLE_RATE,
-  type CodecastEventName,
-  type CodecastEventProps,
+  type SwarmEventName,
+  type SwarmEventProps,
 } from "@swarm/analytics";
 import { CHUNK_LOAD_ERROR_PATTERNS } from "./chunkReloadGuard";
 import { DOC_REWRITTEN_ERROR } from "@swarm/docs";
-import codecastJson from "../codecast.json";
+import codecastJson from "../swarm.json";
 import { parseCodecastConfig } from "@swarm/connectors/codecastConfig";
 
 type AnalyticsRuntime = typeof import("@platform/analytics/web-runtime");
@@ -42,7 +42,7 @@ function withAnalytics(call: (analytics: AnalyticsRuntime) => void) {
 }
 
 // Indirect access so this file also TYPECHECKS inside the mobile program (its
-// tsconfig has no vite/client ImportMeta.env). The cast erases at compile time,
+// tsconfig has no vite/client ImportMeta.env). The swarm erases at compile time,
 // leaving a bare `import.meta.env` access, which Vite replaces with its env
 // object in builds (destructuring/indirect access is supported since Vite 5);
 // mobile never RUNS this file (analytics.native.ts is the Metro-resolved twin —
@@ -57,8 +57,7 @@ export type AnalyticsPlatform = "desktop" | "web" | "mobile";
 // (the inbox digest compare) stamps the same value; the native twin answers
 // "mobile".
 export function getPlatform(): AnalyticsPlatform {
-  return typeof window !== "undefined" &&
-    !!(window as any).__CODECAST_ELECTRON__
+  return typeof window !== "undefined" && !!(window as any).__SWARM_ELECTRON__
     ? "desktop"
     : "web";
 }
@@ -94,7 +93,7 @@ export function initAnalytics(): Promise<void> {
       // event it does not describe is dropped, and a session stops sending
       // after 1000 events. A browser that sets Do Not Track loads no PostHog
       // at all. See packages/analytics/src/events.ts (ct-49565).
-      catalog: CODECAST_EVENTS,
+      catalog: SWARM_EVENTS,
       // The same known-benign list the window listeners below use, applied at
       // the Sentry boundary so it also covers an ErrorBoundary's captureError.
       // The package contributes the environment-level noise (stale-deploy
@@ -103,15 +102,15 @@ export function initAnalytics(): Promise<void> {
       extraIgnoreErrors: IGNORED_ERROR_PATTERNS,
       // Codecast reports its own errors to codecast (docs/architecture/
       // external-data.md X2), alongside Sentry, through the same listeners and
-      // dedupe. The key is the committed apps/web/codecast.json's (which
-      // `cast sources add` writes; it is write-only, so safe in the bundle),
-      // and VITE_CODECAST_INGEST_KEY overrides it. Off with neither, and in
+      // dedupe. The key is the committed apps/web/swarm.json's (which
+      // `swarm sources add` writes; it is write-only, so safe in the bundle),
+      // and VITE_SWARM_INGEST_KEY overrides it. Off with neither, and in
       // development like Sentry. The release is the build sha boot.tsx
       // publishes on window, so an error group knows which deploy it came from.
-      codecastIngestKey: META_ENV.VITE_CODECAST_INGEST_KEY || undefined,
+      codecastIngestKey: META_ENV.VITE_SWARM_INGEST_KEY || undefined,
       codecastConfig: codecastJson,
-      release: (globalThis as { __CODECAST_BUILD?: { sha?: string } })
-        .__CODECAST_BUILD?.sha,
+      release: (globalThis as { __SWARM_BUILD?: { sha?: string } })
+        .__SWARM_BUILD?.sha,
       // Codecast's links that are keys, named by their shape wherever a URL
       // leaves the page (pageviews, referrers, error reports, replays).
       scrubUrl: scrubSecretPaths,
@@ -256,9 +255,9 @@ export function resetUser() {
 // Only an event the catalog names, with the properties it declares. The runtime
 // check inside the package is the backstop; this signature is what stops a typo
 // or a renamed property from reaching a build at all.
-export function track<N extends CodecastEventName>(
+export function track<N extends SwarmEventName>(
   event: N,
-  properties: CodecastEventProps<N>,
+  properties: SwarmEventProps<N>,
 ) {
   withAnalytics((analytics) => analytics.track(event, properties));
 }

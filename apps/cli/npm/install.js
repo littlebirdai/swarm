@@ -17,16 +17,16 @@ const checksums = require("./checksums.json");
 const REPO = "codecast-sh/codecast";
 
 // codecast runs inside WSL on Windows. A global npm install on Windows
-// writes a POSIX `cast` launcher next to cast.cmd, and WSL puts the Windows
+// writes a POSIX `swarm` launcher next to cast.cmd, and WSL puts the Windows
 // PATH on its own, so that launcher shadows the real Linux install and fails
 // with "node: not found". The refusal runs in preinstall: npm writes the
 // launchers before postinstall, and a failed postinstall leaves them behind
 // pointing at nothing.
 const WINDOWS_MESSAGE =
-  "codecast does not install through npm on Windows. It runs inside WSL.\n" +
+  "swarm does not install through npm on Windows. It runs inside WSL.\n" +
   "In PowerShell, run:\n" +
-  "  irm codecast.sh/install.ps1 | iex\n" +
-  "That sets up WSL if needed and installs codecast inside it.";
+  "  irm swarm.littlebird.ai/install.ps1 | iex\n" +
+  "That sets up WSL if needed and installs swarm inside it.";
 
 function platformKey() {
   const platform = { darwin: "darwin", linux: "linux" }[process.platform];
@@ -36,7 +36,7 @@ function platformKey() {
 }
 
 function binaryPath() {
-  return path.join(__dirname, "vendor", "codecast");
+  return path.join(__dirname, "vendor", "swarm");
 }
 
 function download(url, dest, redirects = 0) {
@@ -45,7 +45,7 @@ function download(url, dest, redirects = 0) {
     https
       .get(
         url,
-        { headers: { "user-agent": `codecast-npm/${pkg.version}` } },
+        { headers: { "user-agent": `swarm-npm/${pkg.version}` } },
         (res) => {
           if (
             res.statusCode >= 300 &&
@@ -80,20 +80,20 @@ async function install() {
   const key = platformKey();
   if (!key) {
     console.error(
-      `codecast: unsupported platform ${process.platform}-${process.arch}`,
+      `swarm: unsupported platform ${process.platform}-${process.arch}`,
     );
     process.exit(1);
   }
   const expected = checksums[key];
   if (!expected) {
-    console.error(`codecast: no checksum for ${key} in this package`);
+    console.error(`swarm: no checksum for ${key} in this package`);
     process.exit(1);
   }
 
   const dest = binaryPath();
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   const tmp = `${dest}.download`;
-  const url = `https://github.com/${REPO}/releases/download/v${pkg.version}/codecast-${key}`;
+  const url = `https://github.com/${REPO}/releases/download/v${pkg.version}/swarm-${key}`;
 
   await download(url, tmp);
 
@@ -101,7 +101,7 @@ async function install() {
   if (actual !== expected) {
     fs.rmSync(tmp, { force: true });
     // A bad checksum is never acceptable: fail the install loudly.
-    console.error(`codecast: checksum mismatch for ${key}`);
+    console.error(`swarm: checksum mismatch for ${key}`);
     console.error(`  expected ${expected}`);
     console.error(`  got      ${actual}`);
     process.exit(1);
@@ -121,8 +121,8 @@ if (require.main === module) {
   install().catch((err) => {
     // Network trouble at install time is survivable — the launcher retries
     // the download on first run. Don't fail the whole `npm install` for it.
-    console.warn(`codecast: could not download binary (${err.message})`);
-    console.warn("codecast: will retry on first run");
+    console.warn(`swarm: could not download binary (${err.message})`);
+    console.warn("swarm: will retry on first run");
   });
 }
 

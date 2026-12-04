@@ -128,7 +128,7 @@ describe("call stage pins", () => {
     const { t, ids, as } = await world();
     await as(ids.ben).mutation(api.callStage.pin, {
       room_key: ids.room,
-      ref: `https://codecast.sh/docs/${ids.note}`,
+      ref: `https://swarm.littlebird.ai/docs/${ids.note}`,
     });
     const seen = await as(ids.ana).query(api.callStage.listPins, {
       room_key: ids.room,

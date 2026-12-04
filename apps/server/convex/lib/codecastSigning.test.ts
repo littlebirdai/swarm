@@ -11,7 +11,7 @@ import {
 } from "./codecastSigning";
 
 afterEach(() => {
-  delete process.env.CODECAST_SIGNING_KEY;
+  delete process.env.SWARM_SIGNING_KEY;
 });
 
 describe("codecast's signing key", () => {
@@ -30,7 +30,7 @@ describe("codecast's signing key", () => {
   test("a rotation list: the first key signs, both are published without their private halves", async () => {
     const fresh = await generateSigningKey("new");
     const old = await generateSigningKey("old");
-    process.env.CODECAST_SIGNING_KEY = JSON.stringify([fresh, old]);
+    process.env.SWARM_SIGNING_KEY = JSON.stringify([fresh, old]);
     const published = publishedKeys();
     expect(published.keys.map((k) => k.kid)).toEqual(["new", "old"]);
     expect(JSON.stringify(published)).not.toContain(fresh.d!);
@@ -62,7 +62,7 @@ describe("codecast's signing key", () => {
   });
 
   test("a malformed value says why, and a later fix is picked up", async () => {
-    process.env.CODECAST_SIGNING_KEY = "{not json";
+    process.env.SWARM_SIGNING_KEY = "{not json";
     const bad = await signatureHeaders({
       method: "GET",
       url: "https://a.example/x",
@@ -73,7 +73,7 @@ describe("codecast's signing key", () => {
       ok: false,
       error: expect.stringContaining("not JSON"),
     });
-    process.env.CODECAST_SIGNING_KEY = JSON.stringify(
+    process.env.SWARM_SIGNING_KEY = JSON.stringify(
       await generateSigningKey("k"),
     );
     expect(

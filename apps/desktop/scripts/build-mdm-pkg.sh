@@ -3,8 +3,8 @@
 #
 # It holds three things, installed for the whole Mac:
 #   /Applications/Codecast.app                       the desktop app
-#   /usr/local/bin/codecast (+ cast -> codecast)     the CLI, owned by root
-#   /Library/LaunchAgents/sh.codecast.enroll.plist   runs `codecast mdm enroll`
+#   /usr/local/bin/swarm      the CLI, owned by root
+#   /Library/LaunchAgents/ai.littlebird.swarm.enroll.plist   runs `swarm mdm enroll`
 #                                                    as each person who logs in
 # plus a postinstall (apps/desktop/mdm/scripts) that loads the enroll agent
 # for whoever is logged in during the install.
@@ -23,7 +23,7 @@
 #
 # Inputs (each overridable):
 #   APP=dist/mac-arm64/Codecast.app        from `npm run build` (signed + notarized)
-#   CLI=../../apps/web/binaries/codecast-darwin-arm64  from apps/cli/scripts/build-binaries.sh
+#   CLI=../../apps/web/binaries/swarm-darwin-arm64  from apps/cli/scripts/build-binaries.sh
 #   OUT_DIR=dist/mdm
 # Usage: ./scripts/build-mdm-pkg.sh [--no-notarize]
 
@@ -32,7 +32,7 @@ cd "$(dirname "$0")/.."
 HERE="$(pwd)"
 
 APP="${APP:-$HERE/dist/mac-arm64/Codecast.app}"
-CLI="${CLI:-$HERE/../../apps/web/binaries/codecast-darwin-arm64}"
+CLI="${CLI:-$HERE/../../apps/web/binaries/swarm-darwin-arm64}"
 OUT_DIR="${OUT_DIR:-$HERE/dist/mdm}"
 INSTALLER_IDENTITY="${MDM_INSTALLER_IDENTITY:-Developer ID Installer: Ashot Petrosian (WRG9THCK9Q)}"
 APP_IDENTITY="${MDM_APP_IDENTITY:-Developer ID Application: Ashot Petrosian (WRG9THCK9Q)}"
@@ -72,10 +72,10 @@ team_of() { codesign -dv "$1" 2>&1 | sed -n 's/^TeamIdentifier=//p'; }
 
 APP_VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Contents/Info.plist")
 # The binary's own answer, not package.json: the tree may be ahead of the build.
-CLI_VERSION=$(CODECAST_NO_AUTO_UPDATE=1 "$CLI" --version | tr -d '[:space:]')
+CLI_VERSION=$(SWARM_NO_AUTO_UPDATE=1 "$CLI" --version | tr -d '[:space:]')
 [[ "$CLI_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "could not read the CLI version (got: $CLI_VERSION)"
 
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/codecast-mdm-pkg.XXXXXX")"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/swarm-mdm-pkg.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$OUT_DIR"
 echo "Building Codecast.pkg: desktop $APP_VERSION, CLI $CLI_VERSION"
@@ -99,31 +99,30 @@ done
 pkgbuild --root "$WORK/app-root" \
   --component-plist "$WORK/app-components.plist" \
   --install-location /Applications \
-  --identifier sh.codecast.desktop.pkg \
+  --identifier ai.littlebird.swarm.desktop.pkg \
   --version "$APP_VERSION" \
   "$WORK/app.pkg"
 
 # 2. The CLI component: binary, alias, enroll agent, postinstall.
 CLI_ROOT="$WORK/cli-root"
 mkdir -p "$CLI_ROOT/usr/local/bin" "$CLI_ROOT/Library/LaunchAgents"
-ditto --noextattr --noqtn "$CLI" "$CLI_ROOT/usr/local/bin/codecast"
-chmod 755 "$CLI_ROOT/usr/local/bin/codecast"
+ditto --noextattr --noqtn "$CLI" "$CLI_ROOT/usr/local/bin/swarm"
+chmod 755 "$CLI_ROOT/usr/local/bin/swarm"
 # The release CLI is signed without the hardened runtime, which notarization
 # requires. Re-sign this copy with it, plus the entitlements bun's JIT needs. The
 # identifier and team stay the same, so the designated requirement, and every
 # TCC grant keyed to it, still matches the self-updating CLI's.
 if [ "$SIGN_PKG" = 1 ]; then
-  codesign --force --sign "$APP_IDENTITY" --identifier sh.codecast.cli --timestamp \
-    --options runtime --entitlements mdm/cli-entitlements.plist "$CLI_ROOT/usr/local/bin/codecast"
-  # Run a copy: the CLI links `cast` beside whatever path it runs from.
-  mkdir -p "$WORK/cli-check" && cp "$CLI_ROOT/usr/local/bin/codecast" "$WORK/cli-check/"
-  [ "$(CODECAST_NO_AUTO_UPDATE=1 "$WORK/cli-check/codecast" --version | tr -d '[:space:]')" = "$CLI_VERSION" ] \
+  codesign --force --sign "$APP_IDENTITY" --identifier ai.littlebird.swarm.cli --timestamp \
+    --options runtime --entitlements mdm/cli-entitlements.plist "$CLI_ROOT/usr/local/bin/swarm"
+  # Run a copy: the CLI links `swarm` beside whatever path it runs from.
+  mkdir -p "$WORK/cli-check" && cp "$CLI_ROOT/usr/local/bin/swarm" "$WORK/cli-check/"
+  [ "$(SWARM_NO_AUTO_UPDATE=1 "$WORK/cli-check/swarm" --version | tr -d '[:space:]')" = "$CLI_VERSION" ] \
     || fail "the CLI does not run under the hardened runtime"
 fi
-ln -s codecast "$CLI_ROOT/usr/local/bin/cast"
-ditto --noextattr --noqtn mdm/sh.codecast.enroll.plist "$CLI_ROOT/Library/LaunchAgents/sh.codecast.enroll.plist"
-chmod 644 "$CLI_ROOT/Library/LaunchAgents/sh.codecast.enroll.plist"
-plutil -lint "$CLI_ROOT/Library/LaunchAgents/sh.codecast.enroll.plist" >/dev/null
+ditto --noextattr --noqtn mdm/ai.littlebird.swarm.enroll.plist "$CLI_ROOT/Library/LaunchAgents/ai.littlebird.swarm.enroll.plist"
+chmod 644 "$CLI_ROOT/Library/LaunchAgents/ai.littlebird.swarm.enroll.plist"
+plutil -lint "$CLI_ROOT/Library/LaunchAgents/ai.littlebird.swarm.enroll.plist" >/dev/null
 # Directories keep the system's own modes (root:wheel 755), so an install
 # never loosens /usr/local or /Library.
 chmod 755 "$CLI_ROOT/usr" "$CLI_ROOT/usr/local" "$CLI_ROOT/usr/local/bin" "$CLI_ROOT/Library" "$CLI_ROOT/Library/LaunchAgents"
@@ -131,7 +130,7 @@ pkgbuild --root "$CLI_ROOT" \
   --ownership recommended \
   --scripts mdm/scripts \
   --install-location / \
-  --identifier sh.codecast.cli.pkg \
+  --identifier ai.littlebird.swarm.cli.pkg \
   --version "$CLI_VERSION" \
   "$WORK/cli.pkg"
 
@@ -146,13 +145,13 @@ cat > "$WORK/distribution.xml" <<EOF
     <allowed-os-versions><os-version min="13.0"/></allowed-os-versions>
   </volume-check>
   <choices-outline>
-    <line choice="default"><line choice="sh.codecast.desktop.pkg"/><line choice="sh.codecast.cli.pkg"/></line>
+    <line choice="default"><line choice="ai.littlebird.swarm.desktop.pkg"/><line choice="ai.littlebird.swarm.cli.pkg"/></line>
   </choices-outline>
   <choice id="default"/>
-  <choice id="sh.codecast.desktop.pkg" visible="false"><pkg-ref id="sh.codecast.desktop.pkg"/></choice>
-  <choice id="sh.codecast.cli.pkg" visible="false"><pkg-ref id="sh.codecast.cli.pkg"/></choice>
-  <pkg-ref id="sh.codecast.desktop.pkg" version="$APP_VERSION" onConclusion="none">app.pkg</pkg-ref>
-  <pkg-ref id="sh.codecast.cli.pkg" version="$CLI_VERSION" onConclusion="none">cli.pkg</pkg-ref>
+  <choice id="ai.littlebird.swarm.desktop.pkg" visible="false"><pkg-ref id="ai.littlebird.swarm.desktop.pkg"/></choice>
+  <choice id="ai.littlebird.swarm.cli.pkg" visible="false"><pkg-ref id="ai.littlebird.swarm.cli.pkg"/></choice>
+  <pkg-ref id="ai.littlebird.swarm.desktop.pkg" version="$APP_VERSION" onConclusion="none">app.pkg</pkg-ref>
+  <pkg-ref id="ai.littlebird.swarm.cli.pkg" version="$CLI_VERSION" onConclusion="none">cli.pkg</pkg-ref>
 </installer-gui-script>
 EOF
 

@@ -261,7 +261,7 @@ export function groupHands<T extends { state: WorkState; updated_at: number }>(
 
 /** The task a hand is bound to: the session row's own pointer when the store
  *  has the row, else the task that lists the session among its conversations
- *  (`cast task start` writes both). Null when the hand is bound to nothing. */
+ *  (`swarm task start` writes both). Null when the hand is bound to nothing. */
 export function boundTaskOf<
   T extends { _id: string; conversation_ids?: string[] },
 >(

@@ -1,4 +1,4 @@
-// line.cast (docs/architecture/the-line.md L1, the-line-end-to-end.md LE1 to
+// line.swarm (docs/architecture/the-line.md L1, the-line-end-to-end.md LE1 to
 // LE12) ships inside the binary and resolves by name. These tests parse it,
 // check its stations, edges, gates and node prompts, and run its station
 // scripts against a scratch repo. The offline run through the runner's session
@@ -46,7 +46,7 @@ import {
 } from "./templates";
 import { JUDGE_REVIEW_GRAPH } from "@swarm/judges/judgeReview";
 import type { WorkflowGraph } from "./types";
-import { isolateCodecastDirEachTest } from "../test-helpers/codecastDir.js";
+import { isolateCodecastDirEachTest } from "../test-helpers/swarmDir.js";
 import { UNION_PROFILE } from "../test-helpers/unionLineProfile";
 isolateCodecastDirEachTest("cast-wf-state-");
 
@@ -75,15 +75,15 @@ const profileVars = (toml: string) =>
 const UNION_VARS = profileVars(UNION_PROFILE);
 const EMPTY_VARS = profileVars("");
 
-describe("line.cast template", () => {
+describe("line.swarm template", () => {
   const graph = parseWorkflowSource(BUILTIN_WORKFLOW_TEMPLATES.line);
 
   test("resolves by bare name, with .cast, and never for a path", () => {
     expect(resolveWorkflowSource("line")?.label).toBe("builtin:line");
-    expect(resolveWorkflowSource("line.cast")?.source).toBe(
+    expect(resolveWorkflowSource("line.swarm")?.source).toBe(
       BUILTIN_WORKFLOW_TEMPLATES.line,
     );
-    expect(resolveWorkflowSource("./nope/line.cast")).toBeNull();
+    expect(resolveWorkflowSource("./nope/line.swarm")).toBeNull();
     expect(resolveWorkflowSource("feature")?.label).toBe("builtin:feature");
   });
 
@@ -138,7 +138,7 @@ describe("line.cast template", () => {
         .filter((n) => n.prompt?.startsWith("@") || n.script?.startsWith("@"))
         .map((n) => n.id),
     ).toEqual([]);
-    const onDisk = parseWorkflowFile(path.join(TEMPLATE_DIR, "line.cast"));
+    const onDisk = parseWorkflowFile(path.join(TEMPLATE_DIR, "line.swarm"));
     expect(graphHash(onDisk)).toBe(graphHash(graph));
     for (const [ref, text] of Object.entries(LINE_TEMPLATE_FILES)) {
       expect(fs.readFileSync(path.join(TEMPLATE_DIR, ref), "utf-8")).toBe(text);
@@ -214,7 +214,7 @@ describe("line.cast template", () => {
       expect(prompt).not.toMatch(/no longer|used to|previously/i);
       // A hand that routes the run says how it ends.
       expect(prompt).toMatch(
-        /cast state --status done|cast task handoff|cast task verdict/,
+        /swarm state --status done|swarm task handoff|swarm task verdict/,
       );
       expect(prompt).not.toContain("—");
     }
@@ -607,7 +607,7 @@ describe("line.cast template", () => {
     ]);
     expect(from(graph, "watch")).toEqual(["exit:"]);
     expect(graph.nodes.get("watch")?.script).toBe(
-      "cast task update $task_id --watch-days $line.watch_days",
+      "swarm task update $task_id --watch-days $line.watch_days",
     );
   });
 
@@ -667,14 +667,14 @@ describe("line.cast template", () => {
 
   test("the template names no path or tool of one project: everything per project comes from the profile", () => {
     const sources = [
-      fs.readFileSync(path.join(TEMPLATE_DIR, "line.cast"), "utf-8"),
+      fs.readFileSync(path.join(TEMPLATE_DIR, "line.swarm"), "utf-8"),
       ...Object.values(LINE_TEMPLATE_FILES),
     ].map((t) => t.replace(/^\s*(\/\/|#).*$/gm, ""));
     for (const text of sources) {
       expect(text).not.toContain("./evals");
       expect(text).not.toContain("docs/principles.md");
       expect(text).not.toContain("docs/prompting.md");
-      expect(text).not.toContain("cast ws check");
+      expect(text).not.toContain("swarm ws check");
       expect(text).not.toMatch(/\b400\b/);
       expect(text).not.toMatch(/watch-days \d|for a week/);
     }
@@ -721,12 +721,12 @@ describe("line.cast template", () => {
       "cmd='bun outreach/backend/scripts/line.ts eval --base $default_branch --dir $run_dir --out $run_dir/reps.json'",
     );
     expect(scripts.eval).toContain(
-      'cast line eval-result --reps "$dir/reps.json" --out "$dir/eval-result.json"',
+      'swarm line eval-result --reps "$dir/reps.json" --out "$dir/eval-result.json"',
     );
     expect(scripts.ship).toContain(
       "--run $run_id --dir $run_dir --into $default_branch'",
     );
-    expect(scripts.watch).toBe("cast task update 'ct-1' --watch-days '7'");
+    expect(scripts.watch).toBe("swarm task update 'ct-1' --watch-days '7'");
     const all = prompts.join("\n");
     expect(all).toContain("outreach/docs/line/principles.md");
     expect(all).toContain("outreach/docs/line/prompting.md");
@@ -737,7 +737,7 @@ describe("line.cast template", () => {
     const { prompts, scripts } = rendered(EMPTY_VARS);
     for (const t of [...prompts, ...Object.values(scripts)])
       expect(t).not.toMatch(/\$line\./);
-    expect(scripts.verify).toContain("bash -c 'cast ws check'");
+    expect(scripts.verify).toContain("bash -c 'swarm ws check'");
     expect(scripts.red).toContain("cmd=''");
     expect(scripts.eval).toContain("cmd=''");
     expect(scripts.ship).toContain("cmd=''");
@@ -777,19 +777,19 @@ describe("line.cast template", () => {
     expect(review).toContain("$diff_base...$branch");
     expect(review).not.toContain("$task_description");
     expect(review).toContain(
-      "cast task verdict $task_id approve|changes|reject --note -",
+      "swarm task verdict $task_id approve|changes|reject --note -",
     );
     expect(graph.nodes.get("analyze")?.prompt).toContain(
-      "cast task update $task_id --steps -",
+      "swarm task update $task_id --steps -",
     );
     expect(graph.nodes.get("implement")?.prompt).toContain(
-      "cast task handoff $task_id",
+      "swarm task handoff $task_id",
     );
     // A line cause (LX6) has its own prompts: the builder knows the line's own files are the change, and prove leaves a proof the line checks.
     for (const f of [
-      ".codecast/line.toml",
-      ".codecast/line/line.cast",
-      "cast expectations propose",
+      ".swarm/line.toml",
+      ".swarm/line/line.swarm",
+      "swarm expectations propose",
       "line-proof.json",
     ])
       expect(graph.nodes.get("implement_line")?.prompt).toContain(f);
@@ -807,14 +807,14 @@ describe("line.cast template", () => {
 
   test("script variables expand shell-quoted and leave $( alone; $human_message is empty when there is no note", () => {
     expect(
-      expandScriptVars('cd "$(cast ws path $worktree)" && echo $task_title', {
+      expandScriptVars('cd "$(swarm ws path $worktree)" && echo $task_title', {
         worktree: "line-ct-1",
         task_title: "it's; rm -rf",
       }),
-    ).toBe("cd \"$(cast ws path 'line-ct-1')\" && echo 'it'\\''s; rm -rf'");
+    ).toBe("cd \"$(swarm ws path 'line-ct-1')\" && echo 'it'\\''s; rm -rf'");
     const drop = graph.nodes.get("drop")!.script!;
     expect(expandScriptVars(drop, { task_id: "ct-1" })).toBe(
-      `note=''; cast task drop 'ct-1' -m "Dropped at the gate.\${note:+ $note}"`,
+      `note=''; swarm task drop 'ct-1' -m "Dropped at the gate.\${note:+ $note}"`,
     );
     expect(
       expandScriptVars(drop, {
@@ -826,9 +826,9 @@ describe("line.cast template", () => {
 });
 
 // ── Station scripts, run for real against a scratch repo ─────────────────────
-// A fake `cast` on PATH answers `ws path` with the repo and logs every other
+// A fake `swarm` on PATH answers `ws path` with the repo and logs every other
 // call, so the scripts run as the runner runs them: expanded, under bash.
-describe("line.cast station scripts", () => {
+describe("line.swarm station scripts", () => {
   // Every script spawns bash, git and the fake cast; slow on a loaded machine.
   setDefaultTimeout(60_000);
   const graph = parseWorkflowSource(BUILTIN_WORKFLOW_TEMPLATES.line);
@@ -846,7 +846,7 @@ describe("line.cast station scripts", () => {
     fs.mkdirSync(bin);
     log = path.join(tmp, "cast.log");
     fs.writeFileSync(
-      path.join(bin, "cast"),
+      path.join(bin, "swarm"),
       `#!/bin/bash\nif [ "$1 $2" = "ws path" ]; then echo "${repo}"; exit 0; fi\nfor a in "$@"; do printf '%s\\n' "$a"; done >> "${log}"\necho --- >> "${log}"\nif [ "$1 $2" = "env eval" ] && [ -n "$FAKE_ENV_EVAL" ]; then echo "$FAKE_ENV_EVAL"; fi\nif [ "$1 $2" = "flow landed" ] && [ -n "$FAKE_NOT_LANDED" ]; then echo "$FAKE_NOT_LANDED"; exit ${"$"}{FAKE_LANDED_CODE:-1}; fi\n`,
       { mode: 0o755 },
     );
@@ -921,9 +921,9 @@ describe("line.cast station scripts", () => {
   });
 
   test("red for a line cause: the recorded runs prove_line names must hold against the records, and a rerunnable check must fail", () => {
-    // `cast line proof-check` holds when the proof file exists here; the real check is lineProof.test.ts.
+    // `swarm line proof-check` holds when the proof file exists here; the real check is lineProof.test.ts.
     fs.writeFileSync(
-      path.join(tmp, "bin", "cast"),
+      path.join(tmp, "bin", "swarm"),
       `#!/bin/bash\nif [ "$1 $2" = "ws path" ]; then echo "${repo}"; exit 0; fi\nif [ "$1 $2" = "line proof-check" ]; then [ -f "$3" ] && { echo "holds: 1 recorded run shows it"; exit 0; }; echo "no $3"; exit 1; fi\n`,
       { mode: 0o755 },
     );
@@ -1130,7 +1130,7 @@ describe("line.cast station scripts", () => {
     ]);
   });
 
-  test("eval runs the project's eval command in the worktree, then cast line eval-result over the reps it wrote", () => {
+  test("eval runs the project's eval command in the worktree, then swarm line eval-result over the reps it wrote", () => {
     const dir = runDir();
     // A failing exit with reps written still goes to the verdict: the eval command does no statistics (LP4).
     const evalCmd = {
@@ -1244,7 +1244,7 @@ describe("line.cast station scripts", () => {
         "task",
         "comment",
         "ct-1",
-        "Shipped: cast ship run exited 0 and said nothing",
+        "Shipped: swarm ship run exited 0 and said nothing",
         "-t",
         "progress",
       ],
@@ -1459,7 +1459,7 @@ describe("line.cast station scripts", () => {
     ]);
   });
 
-  test("park, drop, reopen, dissolve, watch and the card nodes call cast with the run's values", () => {
+  test("park, drop, reopen, dissolve, watch and the card nodes call swarm with the run's values", () => {
     run("park", {
       readiness: "needs_context",
       goal_ref: "in-3:activation",

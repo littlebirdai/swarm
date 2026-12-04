@@ -73,7 +73,7 @@ import { pressable } from "../../ops/parts";
 import { MessageMarkdown, ReactMarkdown } from "../markdown";
 import type { ImageData, ToolCall, ToolResult } from "../types";
 
-const CAST_STATUS_COLORS: Record<string, { bg: string; text: string }> = {
+const SWARM_STATUS_COLORS: Record<string, { bg: string; text: string }> = {
   draft: { bg: "bg-gray-500/10", text: "text-gray-400" },
   open: { bg: "bg-sol-blue/10", text: "text-sol-blue" },
   backlog: { bg: "bg-gray-500/10", text: "text-gray-400" },
@@ -150,7 +150,7 @@ function CastEntityCard({
   "use no memo"; // Reads Date.now() as it renders; compiled, that first instant would be kept.
   const router = useRouter();
   // Local-first seed: the card paints from the store's row on the first
-  // frame; the query refreshes it. Every `cast task/plan/doc` row in a
+  // frame; the query refreshes it. Every `swarm task/plan/doc` row in a
   // transcript renders this, so the flash was everywhere.
   const rawId = convexId ?? shortId ?? "";
   const entity = useEntityResolution(rawId, type).entity;
@@ -170,7 +170,7 @@ function CastEntityCard({
 
   const status = entity.status || (type === "doc" ? null : "open");
   const sc = status
-    ? CAST_STATUS_COLORS[status] || CAST_STATUS_COLORS.open
+    ? SWARM_STATUS_COLORS[status] || SWARM_STATUS_COLORS.open
     : null;
   const age = now - (entity.updated_at || (entity as any)._creationTime || now);
   const ageStr =
@@ -311,9 +311,9 @@ function CastEntityCard({
   );
 }
 
-// Dedicated rendering for the two session-addressed cast commands:
-//   cast send <id> "<body>"   → outgoing twin of the incoming SessionMessageBlock
-//   cast read <id> <range>    → compact "read" row with a clickable target pill
+// Dedicated rendering for the two session-addressed swarm commands:
+//   swarm send <id> "<body>"   → outgoing twin of the incoming SessionMessageBlock
+//   swarm read <id> <range>    → compact "read" row with a clickable target pill
 // Both render the target session as an EntityIdPill (clickable card), so they read
 // as conversations between sessions rather than opaque shell invocations.
 function CastSessionRefBlock({
@@ -404,7 +404,7 @@ function CastSessionRefBlock({
     );
   }
 
-  // cast read <id> <range>
+  // swarm read <id> <range>
   const range = args.trim();
   return (
     <div
@@ -464,7 +464,7 @@ function CastSessionRefBlock({
   );
 }
 
-// The prose a cast mutation carried — a comment, a done note, a plan goal, a
+// The prose a swarm mutation carried — a comment, a done note, a plan goal, a
 // trigger prompt. It is the content of the action, so it renders the way a
 // message body does (markdown, entity pills, code) instead of as one clipped
 // italic line: these are often written reports, and the sentence that survived a
@@ -474,9 +474,9 @@ function CastSessionRefBlock({
 // comment can be a 20KB report — parsing all of it to paint four lines is the
 // kind of per-row cost that adds up to a frozen transcript. Slice to a few
 // screens' worth while clipped; the full text renders when the reader expands.
-const CAST_BODY_CLIP = 2000;
+const SWARM_BODY_CLIP = 2000;
 function clipBody(text: string): string {
-  return text.length > CAST_BODY_CLIP ? text.slice(0, CAST_BODY_CLIP) : text;
+  return text.length > SWARM_BODY_CLIP ? text.slice(0, SWARM_BODY_CLIP) : text;
 }
 
 function CastMutationBody({
@@ -519,7 +519,7 @@ function CastMutationBody({
   );
 }
 
-// `cast state …` pins the thread state that already renders expanded above the
+// `swarm state …` pins the thread state that already renders expanded above the
 // composer (ThreadStatePanel), so the row stays one line: the declared status
 // as a chip in the panel's own colors, plus the state's first line. The full
 // body would be the same text twice — click still expands the raw command.
@@ -628,7 +628,7 @@ function CastStateBlock({
   );
 }
 
-// `cast decide` — the agent handing its human a decision. An open ask is the
+// `swarm decide` — the agent handing its human a decision. An open ask is the
 // queue's own card (DecisionCompactCard), answered right here; once settled
 // the row is the record of it: the chosen option, a withdrawal greyed out, an
 // edit as the fields it changed. The live row is the truth: the viewer's queue
@@ -672,7 +672,7 @@ const DECIDE_STATUS_META: Record<
   },
 };
 
-// `cast decide show|answer|recommend sd-N`: one decision named by reference.
+// `swarm decide show|answer|recommend sd-N`: one decision named by reference.
 // The row is the decision's live pill; an answer or a recommendation adds the
 // option it chose, read off the decision's own options.
 const DECIDE_REF_VERB: Record<string, string> = {
@@ -1135,7 +1135,7 @@ export function CastCommandBlock({
     [cat, isCreate, args],
   );
 
-  // `cast browser do …` is the CLI's batch: the row lists its steps with what
+  // `swarm browser do …` is the CLI's batch: the row lists its steps with what
   // each reported, the same shape a browser_batch tool call renders in.
   const doSteps = useMemo(
     () =>
@@ -1407,7 +1407,7 @@ export function CastCommandBlock({
     return m && m[1] !== "-" ? m[1] : "";
   }, [args]);
 
-  // `cast browser …` drives a page in the cloned Chrome. The CLI prints the
+  // `swarm browser …` drives a page in the cloned Chrome. The CLI prints the
   // page URL and the tab id ("tab 4A2CDC7E") only after some verbs, so the
   // row's own output wins when it has them, and otherwise the
   // conversation-level carry-forward map supplies the page and tab the browser
@@ -1640,7 +1640,7 @@ export function CastCommandBlock({
 
   const subLabel = subcommand ? subcommand.replace(/-/g, " ") : "";
 
-  // `cast send <id> "…"` / `cast read <id> <range>` address another session — the
+  // `swarm send <id> "…"` / `swarm read <id> <range>` address another session — the
   // subcommand slot holds the session short ID. Render those as their own block
   // (clickable target pill + body/range) instead of a generic shell-command row.
   const sessionTarget =
@@ -1659,7 +1659,7 @@ export function CastCommandBlock({
       />
     );
   }
-  // `cast chat reply <id> "…"` / `cast chat send "…" --channel <id>` — the
+  // `swarm chat reply <id> "…"` / `swarm chat send "…" --channel <id>` — the
   // agent's side of a team-chat exchange, rendered as the outgoing twin of the
   // ChatWakeBlock that asked.
   const chatSend =
@@ -1673,7 +1673,7 @@ export function CastCommandBlock({
       />
     );
   }
-  // `cast decide` — the decision card, live from the store row when it exists.
+  // `swarm decide` — the decision card, live from the store row when it exists.
   // `ls` is a plain read and keeps the generic row.
   if (vault && subcommand === "request" && vault.names[0]) {
     return (
@@ -1714,9 +1714,9 @@ export function CastCommandBlock({
       />
     );
   }
-  // `cast state` — the pinned panel already shows the full text, so the row is
+  // `swarm state` — the pinned panel already shows the full text, so the row is
   // a one-line status + headline instead of the generic body render.
-  // `cast flow`: a run draws the run it started, live (flows.md FL6).
+  // `swarm flow`: a run draws the run it started, live (flows.md FL6).
   if (cat === "flow") {
     return (
       <CastFlowBlock
@@ -1775,7 +1775,7 @@ export function CastCommandBlock({
       </div>
 
       {(() => {
-        // A `cast browser shot` declares the file it wrote via an inline-image
+        // A `swarm browser shot` declares the file it wrote via an inline-image
         // marker; the parser lifts it onto the message keyed by this tool call
         // (see cli inlineImage.ts). Bind it here the same way ToolBlock does,
         // so the screenshot renders under the row like an extension shot —
@@ -1879,7 +1879,7 @@ function CastChatSendBlock({
 }) {
   const wake = useContext(ChatWakeContext)[send.messageId ?? ""];
   // The wake that asked is the first source; the chat store (fetched on demand)
-  // covers a reply whose wake was compacted away or a `cast chat send`.
+  // covers a reply whose wake was compacted away or a `swarm chat send`.
   const lookupId = isReply && !wake ? send.messageId : undefined;
   useEnsureChatMessage(lookupId);
   const row = useChatMessageRow(lookupId);

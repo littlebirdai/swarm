@@ -6,7 +6,7 @@ import { useInboxStore } from "../../store/inboxStore";
 import { DecisionAnswerQuote } from "../DecisionAnswerQuote";
 import { offlineConvexClient } from "../../test-helpers/offlineConvex";
 
-// The quote above a `cast decide` answer. It must render from the
+// The quote above a `swarm decide` answer. It must render from the
 // message alone (id + question ride the wire) so an answer older than the
 // queue's day-long window still reads against its ask. (Static render reads
 // the store's initial snapshot, so the live-row preference is not testable here.)

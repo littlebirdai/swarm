@@ -1,7 +1,7 @@
-import type { CodecastEventProps } from "@swarm/analytics";
+import type { SwarmEventProps } from "@swarm/analytics";
 import type { StorageTimingSample } from "../../store/persistence/timing-samples";
 
-type Report = CodecastEventProps<"client_resource_report">;
+type Report = SwarmEventProps<"client_resource_report">;
 
 export function isClientResourceReportWindow(
   role: Report["window_role"],

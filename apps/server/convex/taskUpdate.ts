@@ -76,7 +76,7 @@ export const update = mutation({
   args: {
     api_token: v.string(),
     short_id: v.string(),
-    // `cast task update --call cl-42`: the call this task came out of; "" clears.
+    // `swarm task update --call cl-42`: the call this task came out of; "" clears.
     from_call: v.optional(v.string()),
     status: v.optional(v.string()),
     // Team status id refining the category; "" clears back to the default.
@@ -102,7 +102,7 @@ export const update = mutation({
     blocks: v.optional(v.array(v.string())),
     last_session_summary: v.optional(v.string()),
     conversation_id: v.optional(v.string()),
-    // `cast task start --take`: move the task's one owning session here even
+    // `swarm task start --take`: move the task's one owning session here even
     // while the current owner is still working (lib/taskOwner.ts).
     take: v.optional(v.boolean()),
     // Structured execution fields
@@ -120,7 +120,7 @@ export const update = mutation({
     execution_concerns: v.optional(v.string()),
     verification_evidence: v.optional(v.string()),
     files_changed: v.optional(v.array(v.string())),
-    // `cast task handoff --guide`: the author's walkthrough, stamped here.
+    // `swarm task handoff --guide`: the author's walkthrough, stamped here.
     change_guide: v.optional(changeGuideInputValidator),
     estimated_minutes: v.optional(v.number()),
     // The review station's verdict (the-line.md L3), recorded with the status
@@ -137,7 +137,7 @@ export const update = mutation({
     watch_days: v.optional(v.number()),
     // A predicted effect on a goal metric (predictions.ts); "" clears it.
     predict: v.optional(v.string()),
-    // model, effort and ephemeral (TG8, TG9); ephemeral:false is `cast task keep`.
+    // model, effort and ephemeral (TG8, TG9); ephemeral:false is `swarm task keep`.
     ...executionHintArgs,
     claim_token: v.optional(v.number()),
     claim_request_id: v.optional(v.string()),
@@ -149,7 +149,7 @@ export const update = mutation({
       args.api_token,
       args.short_id,
     );
-    // Edges are stored canonical; a wait goes through cast task dep.
+    // Edges are stored canonical; a wait goes through swarm task dep.
     args = { ...args, ...storedGraphRefs(ctx, args) };
 
     // The category every status side effect below keys on. args.status alone
@@ -340,7 +340,7 @@ export const update = mutation({
       const offered = briefGoalRefs(await causeBrief(ctx, task));
       if (!offered.has(args.goal_ref.trim())) {
         throw new Error(
-          `goal_ref "${args.goal_ref.trim()}" is not one of ${task.short_id}'s goals; its goals brief offers: ${[...offered].join(", ")} (cast goals --brief --task ${task.short_id})`,
+          `goal_ref "${args.goal_ref.trim()}" is not one of ${task.short_id}'s goals; its goals brief offers: ${[...offered].join(", ")} (swarm goals --brief --task ${task.short_id})`,
         );
       }
     }
@@ -416,7 +416,7 @@ export const update = mutation({
           });
         }
       }
-      // An explicit start (cast task start). A `changes` verdict also moves
+      // An explicit start (swarm task start). A `changes` verdict also moves
       // to in_progress but must not bind the reviewer to the work it judges.
       const explicitStart =
         nextStatus === "in_progress" && !args.review_verdict;

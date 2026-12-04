@@ -1,5 +1,5 @@
 /**
- * The second half of `cast cloud`: put the inventoried environment on a host
+ * The second half of `swarm cloud`: put the inventoried environment on a host
  * and record what happened to every item in the parity ledger.
  *
  * Steps, each reusing the path a cloud session already relies on:
@@ -542,7 +542,7 @@ export async function applyEnvironment(
         ledger.settle(repo.key, "failed", {
           reason:
             "after landing, the host folder differs from this laptop's snapshot (something on the host wrote to it meanwhile)",
-          fix: "run cast cloud again",
+          fix: "run swarm cloud again",
         });
       if (!repo.branchesKey) {
         /* a worktree: its branches are its main checkout's item */
@@ -564,7 +564,7 @@ export async function applyEnvironment(
         .slice(0, 300);
       ledger.settle(repo.key, "failed", {
         reason,
-        fix: "fix the cause, then run cast cloud again",
+        fix: "fix the cause, then run swarm cloud again",
       });
       if (repo.branchesKey)
         ledger.settle(repo.branchesKey, "failed", {
@@ -662,7 +662,7 @@ export async function applyEnvironment(
       else
         ledger.settle(key, "failed", {
           reason: r.line,
-          fix: `fix the step in .codecast/workspace.toml, then cast hosts setup ${deps.cloudId}`,
+          fix: `fix the step in .swarm/workspace.toml, then swarm hosts setup ${deps.cloudId}`,
         });
     } catch (e) {
       ledger.settle(key, "failed", { reason: (e as Error).message });
@@ -706,7 +706,7 @@ const APT_RENAMED: Record<string, { reason: string; fix: string }> = {
   magick: {
     reason:
       "Ubuntu ships ImageMagick 6, which names the command convert; magick is ImageMagick 7's name",
-    fix: "call convert on the host, or install ImageMagick 7 (its AppImage) under [host] run in ~/.codecast/host.toml",
+    fix: "call convert on the host, or install ImageMagick 7 (its AppImage) under [host] run in ~/.swarm/host.toml",
   },
 };
 
@@ -853,7 +853,7 @@ function settleHome(
         ? {}
         : {
             reason: logins.claude.reason ?? "not pushed",
-            fix: "claude login on this laptop, then cast cloud again",
+            fix: "claude login on this laptop, then swarm cloud again",
           },
     );
     const errors = new Map(
@@ -913,7 +913,7 @@ function settleHome(
         ledger.settle(key, "skipped", {
           ...detail,
           reason: "no Linux install is known for it",
-          fix: `add the command that installs it under [host] run in ~/.codecast/host.toml, then cast hosts setup ${cloudId}`,
+          fix: `add the command that installs it under [host] run in ~/.swarm/host.toml, then swarm hosts setup ${cloudId}`,
         });
       else
         ledger.settle(key, "failed", {
@@ -1060,7 +1060,7 @@ function verify(
         ledger.settle(parityKey("config", name), "failed", {
           detail,
           reason: `the config mirror would not write them, and the host's copies differ: ${g.err}`,
-          fix: `cast hosts update ${deps.cloudId}, then cast cloud again`,
+          fix: `swarm hosts update ${deps.cloudId}, then swarm cloud again`,
         });
       const item = ledger.get(parityKey("config", name));
       if (item) item.paths = g.paths;

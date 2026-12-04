@@ -527,7 +527,7 @@ export function verdictsOf(said: string | null | undefined): Verdicts | null {
 }
 
 /**
- * Where a landed change's Deploy stands, read from its line (`cast flow await-deploy`): going out, held on main's CI
+ * Where a landed change's Deploy stands, read from its line (`swarm flow await-deploy`): going out, held on main's CI
  * that is red (the line's own "(red …)"), waiting on main's CI that is still running or not there yet, waiting for a
  * person or a named role to send it (`by`), or waiting on targets that go out by themselves.
  */
@@ -1090,7 +1090,7 @@ export function waitWords(
 }
 
 /**
- * The targets a Deploy stage's line names (`cast flow await-deploy`): while it waits, one `<target>: <state>` per
+ * The targets a Deploy stage's line names (`swarm flow await-deploy`): while it waits, one `<target>: <state>` per
  * target ("backend: live in dp-12; cli: dp-13 sending 4a6e413 (6m of 60m); web: waiting for its push deploy ..."),
  * and once done "Live: 4a6e413 on backend dp-12, cli dp-13."
  */

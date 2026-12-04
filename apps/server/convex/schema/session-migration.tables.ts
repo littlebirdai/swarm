@@ -38,7 +38,7 @@ export const sessionMigrationTables = {
     .index("by_user_created", ["user_id", "created_at"]),
 
   // A dry run of one session's move, made by the machine holding its files
-  // (cast migrate rehearse) when the offload review asks: whether it would
+  // (swarm migrate rehearse) when the offload review asks: whether it would
   // land and what the session would miss on the destination. Read by the
   // review and by resourceOffload.start; MoveRehearsal is `result`.
   move_rehearsals: defineTable({

@@ -8,13 +8,13 @@ import { session } from "./bucketFixtures";
 
 test("claim starts hydration, replication, and badge reporting, and sign-out clears the badge", async () => {
   const dom = new JSDOM("<div id='root'></div>", {
-    url: "https://codecast.sh/inbox",
+    url: "https://swarm.littlebird.ai/inbox",
   });
   const { window } = dom;
   let pushRole!: (role: { spare?: boolean }) => void;
   const badgeCounts: number[] = [];
   Object.assign(window, {
-    __CODECAST_ELECTRON__: {
+    __SWARM_ELECTRON__: {
       isWarmSpare: true,
       onWindowRole: (cb: typeof pushRole) => {
         pushRole = cb;

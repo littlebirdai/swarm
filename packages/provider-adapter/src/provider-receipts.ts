@@ -9,7 +9,7 @@ import * as Effect from "effect/Effect";
 import { inDoubt, refused } from "./options";
 import { processError } from "./provider-process";
 
-const clientPrefix = "codecast-delivery:";
+const clientPrefix = "swarm-delivery:";
 const maxPending = 128;
 const maxCommitted = 128;
 

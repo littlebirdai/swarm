@@ -17,7 +17,7 @@ fs.writeFileSync(
 fs.chmodSync(fake, 0o755);
 let restoreEnv: () => void;
 beforeAll(() => {
-  restoreEnv = patchEnv({ CAST_BROWSER_ENGINE: fake });
+  restoreEnv = patchEnv({ SWARM_BROWSER_ENGINE: fake });
 });
 afterAll(() => {
   restoreEnv();

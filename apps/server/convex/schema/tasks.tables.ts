@@ -102,8 +102,8 @@ export const taskTables = {
     first_linked_conversation: v.optional(v.id("conversations")),
     created_from_conversation: v.optional(v.id("conversations")),
     created_from_insight: v.optional(v.id("session_insights")),
-    // The call this task was pulled from (a transcripts row). Set by `cast
-    // task create --from-call`, `cast task update --call`, or the call page;
+    // The call this task was pulled from (a transcripts row). Set by `swarm
+    // task create --from-call`, `swarm task update --call`, or the call page;
     // the call page lists its tasks through by_from_call.
     from_call: v.optional(v.id("transcripts")),
     last_session_summary: v.optional(v.string()),
@@ -263,7 +263,7 @@ export const taskTables = {
         merged_into: v.optional(v.id("tasks")),
         // The issue key this one was split off from.
         split_from: v.optional(v.string()),
-        // Set when a line closed it without a change (`cast line dissolve`):
+        // Set when a line closed it without a change (`swarm line dissolve`):
         // when, and the reason a person reads; for a problem already fixed, when
         // the fix went live. Findings from before the fix (else the close) still
         // join it (findingGroups.absorbsFinding); one from after the fix reopens
@@ -370,7 +370,7 @@ export const taskTables = {
     .index("by_user_updated", ["user_id", "updated_at"])
     .index("by_project_id", ["project_id"])
     .index("by_project_status", ["project_id", "status"])
-    // A project's tasks in one status, newest touched first: `cast task ls
+    // A project's tasks in one status, newest touched first: `swarm task ls
     // --project` stops at its limit instead of reading the project (10k
     // unfinished rows under one project timed the list out, 2026-11-10).
     .index("by_project_status_updated", ["project_id", "status", "updated_at"])
@@ -452,7 +452,7 @@ export const taskTables = {
     // The provider twin lookup: every inbound issue event resolves its task
     // through this one index. issue-sync.md S1.1.
     .index("by_external", ["external.provider", "external.id"])
-    // `cast task ls -q` searches one workspace's titles here (tasks.listTasksCore):
+    // `swarm task ls -q` searches one workspace's titles here (tasks.listTasksCore):
     // filtering a whole open set in memory ran out of memory on a large team.
     .searchIndex("search_tasks_v2", {
       searchField: "title",
