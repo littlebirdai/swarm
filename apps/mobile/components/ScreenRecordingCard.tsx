@@ -13,8 +13,8 @@ import { canPlayInApp, VideoPlayerModal } from "@/components/InlineVideo";
 import { openLink } from "@/lib/links";
 import { formatCallTime } from "@codecast/calls/callRecordings";
 import { type ParsedScreenRecording } from "@codecast/calls/screenRecording";
-import { useCallDetail } from "@codecast/web/hooks/useSyncCalls";
-import { useCallRecordings } from "@codecast/web/lib/calls/callRecordingsFeed";
+import { useCallDetail } from "@codecast/client-hooks/use-sync-calls";
+import { useCallRecordings } from "@codecast/client-hooks/calls/call-recordings-feed";
 import { playableFiles } from "@codecast/calls/call-video";
 
 export function ScreenRecordingCard({

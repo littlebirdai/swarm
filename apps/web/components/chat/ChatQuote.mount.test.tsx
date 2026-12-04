@@ -40,7 +40,7 @@ test("a quoted message renders as a card that opens the original in place", asyn
       avatar_url: "https://a/riley.jpg",
     },
   };
-  mock.module("../../hooks/useChatSync", () => ({
+  mock.module("@codecast/client-hooks/use-chat-sync", () => ({
     useEnsureChatMessage: (id?: string) => ensured.push(id),
     useChatMessageRow: (id?: string) => (id === MSG ? row : undefined),
     useChatMembers: () => ({ byId: new Map() }),

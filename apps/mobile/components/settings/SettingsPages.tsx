@@ -24,7 +24,7 @@ import { LANE_COPY } from "@codecast/client-models/simple/lane";
 import { PlanPage } from "@/components/hosted/PlanPage";
 import { MailPage } from "@/components/hosted/MailPage";
 import { VaultPage } from "./VaultPage";
-import { useTeamRosterIdentity } from "@codecast/web/hooks/useTeamRoster";
+import { useTeamRosterIdentity } from "@codecast/client-hooks/use-team-roster";
 import { peopleOf } from "@codecast/team/memberKind";
 import { Text as RNText, TextInput } from "@/components/Themed";
 import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";

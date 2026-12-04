@@ -32,7 +32,7 @@ import {
   identityLine,
   identityRowOf,
 } from "@codecast/client-models/session-identity";
-import { useIdentityPrefs } from "@codecast/web/hooks/useIdentityPrefs";
+import { useIdentityPrefs } from "@codecast/client-hooks/use-identity-prefs";
 import { MobileIdentityFace } from "@/components/identity";
 import { useMessageLongPress } from "@/components/MessageLongPress";
 import { deployTitle } from "@codecast/line/deploy-words";
@@ -46,7 +46,7 @@ import {
   type DeployPillState,
   type DeployTone,
 } from "@codecast/line/deploy-pill";
-import { useRefLifecycle } from "@codecast/web/hooks/useRefLifecycle";
+import { useRefLifecycle } from "@codecast/client-hooks/use-ref-lifecycle";
 import { ChangeWords } from "@/components/ChangeText";
 import { useNowWhen } from "@codecast/client-hooks/use-now-when";
 import type { ReachState } from "@codecast/deploys/deployReach";

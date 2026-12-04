@@ -21,7 +21,6 @@ const repoRoot = path.resolve(mobileRoot, "../..");
 
 const ALIASES: [string, string][] = [
   ["@/", mobileRoot + "/"],
-  ["@codecast/web/", path.join(repoRoot, "apps/web") + "/"],
   ["@codecast/convex/", path.join(repoRoot, "apps/server") + "/"],
 ];
 
@@ -71,6 +70,17 @@ for (const platform of ["ios", "android"] as const) {
           !typesOnly(spec),
       );
       expect(broken).toEqual([]);
+    });
+
+    test("no file of the web app reaches the native bundle", () => {
+      const webFiles = [...graph.nodes.keys()].filter((f) =>
+        f.startsWith(path.join(repoRoot, "apps/web") + path.sep),
+      );
+      expect(webFiles.map(chainTo)).toEqual([]);
+      const webSpecs = [...graph.externals].filter(
+        (spec) => spec === "@codecast/web" || spec.startsWith("@codecast/web/"),
+      );
+      expect(webSpecs).toEqual([]);
     });
 
     test("no web route or desktop stage file reaches the native bundle", () => {
@@ -136,3 +146,37 @@ for (const platform of ["ios", "android"] as const) {
     });
   });
 }
+
+describe("mobile source", () => {
+  test("no mobile file imports the web app", () => {
+    const offenders: string[] = [];
+    (function walk(dir: string) {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        if (e.name === "node_modules" || e.name.startsWith(".")) continue;
+        const p = path.join(dir, e.name);
+        if (e.isDirectory()) walk(p);
+        else if (
+          /\.(ts|tsx|js|cjs|mjs)$/.test(e.name) &&
+          p !== path.join(mobileRoot, "lib/bundleGraph.guard.test.ts") &&
+          /(?:from\s*|import\s*\(\s*|require\(\s*|mock\.module\(\s*)["']@codecast\/web(?:\/|["'])/.test(
+            fs.readFileSync(p, "utf8"),
+          )
+        )
+          offenders.push(rel(p));
+      }
+    })(mobileRoot);
+    expect(offenders).toEqual([]);
+  });
+
+  test("the app does not depend on the web package", () => {
+    const pkg = JSON.parse(
+      fs.readFileSync(path.join(mobileRoot, "package.json"), "utf8"),
+    );
+    const deps = {
+      ...pkg.dependencies,
+      ...pkg.devDependencies,
+      ...pkg.peerDependencies,
+    };
+    expect(Object.keys(deps)).not.toContain("@codecast/web");
+  });
+});

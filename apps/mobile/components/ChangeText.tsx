@@ -9,11 +9,11 @@ import Feather from "@expo/vector-icons/Feather";
 import { Text as RNText } from "@/components/Themed";
 import { useTheme, type Palette } from "@/constants/Theme";
 import { useNowWhen } from "@codecast/client-hooks/use-now-when";
-import { useMentionedChange } from "@codecast/web/hooks/useMentionedChange";
+import { useMentionedChange } from "@codecast/client-hooks/use-mentioned-change";
 import {
   useChangeReach,
   type RepoChange,
-} from "@codecast/web/hooks/useRepoChanges";
+} from "@codecast/client-hooks/use-repo-changes";
 import {
   nowElapsed,
   vehicleName,

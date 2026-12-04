@@ -18,7 +18,7 @@ import { LANE_COPY } from "@codecast/client-models/simple/lane";
 import {
   WHISK_HOME,
   useLaneMailAbilities,
-} from "@codecast/web/components/simple/useLaneMail";
+} from "@codecast/client-hooks/use-lane-mail";
 import { HOSTED_RADIUS_SM, useHostedTheme } from "./hostedTheme";
 
 function Chip({

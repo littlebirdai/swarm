@@ -16,11 +16,11 @@ import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { api as _api } from "@codecast/convex/convex/_generated/api";
 import { parsePatch } from "@codecast/convex/convex/fileChanges/patchParser";
 import { repoObjectGitHubUrl, repoObjectId } from "@codecast/entities";
-import { useRepoObject } from "@codecast/web/hooks/useRepoObject";
+import { useRepoObject } from "@codecast/client-hooks/use-repo-object";
 import {
   useSyncPullRequest,
   usePullRequest,
-} from "@codecast/web/hooks/useSyncTimeline";
+} from "@codecast/client-hooks/use-sync-timeline";
 import { useSessionTrailer } from "@codecast/client-hooks/use-session-trailer";
 import { useEnsureCommitFiles } from "@codecast/client-hooks/use-ensure-commit-files";
 import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";

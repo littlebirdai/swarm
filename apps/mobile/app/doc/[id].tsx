@@ -16,7 +16,7 @@ import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import { Mono, uiFace } from "@/constants/fonts";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { useFeedLoading } from "@/hooks/useSyncWorkspaceData";
-import { useSyncDocDetail } from "@codecast/web/hooks/use-sync-docs";
+import { useSyncDocDetail } from "@codecast/client-hooks/use-sync-docs";
 import { useFocusedOpenScopeRow } from "@/hooks/use-focused-open-scope-row";
 import { RemovedScopeRow } from "@/components/objects/removed-scope-row";
 import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";

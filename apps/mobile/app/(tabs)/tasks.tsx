@@ -43,7 +43,7 @@ import { useWorkspaceCollection } from "@codecast/client-hooks/use-workspace-col
 import { filterToWorkspace } from "@codecast/team/workspace-scope";
 import { useFeedLoading } from "@/hooks/useSyncWorkspaceData";
 import { useActiveTeam, useSwitchActiveTeam } from "@/hooks/useWorkspaceArgs";
-import { useOrgRoles } from "@codecast/web/hooks/useOrgRoles";
+import { useOrgRoles } from "@codecast/client-hooks/use-org-roles";
 import { resolveAssigneeInfo } from "@codecast/client-models/live-entities";
 import { sameAssigneeInfo } from "@codecast/org/orgAssignee";
 import {

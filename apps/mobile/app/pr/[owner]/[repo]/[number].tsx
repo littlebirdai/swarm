@@ -20,7 +20,7 @@ import { checkLabel } from "@codecast/pull-requests/prRefs";
 import {
   useSyncPullRequest,
   usePullRequest,
-} from "@codecast/web/hooks/useSyncTimeline";
+} from "@codecast/client-hooks/use-sync-timeline";
 import { usePRDetails } from "@codecast/client-hooks/use-pr-details";
 import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
 import {
@@ -52,7 +52,7 @@ import { solColor } from "@/lib/solColor";
 import { formatRelativeTime } from "@/components/session-item";
 import Feather from "@expo/vector-icons/Feather";
 import { useDeployReach } from "@codecast/client-hooks/use-deploy-reach";
-import { useDeployTargets } from "@codecast/web/hooks/useSyncDeployTargets";
+import { useDeployTargets } from "@codecast/client-hooks/use-sync-deploy-targets";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import { repoObjectId } from "@codecast/entities";
 import { REACH_LOOK, deployAgo } from "@codecast/line/deploy-pill";

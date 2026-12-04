@@ -12,7 +12,7 @@
 import { useMemo } from "react";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { makeCollectionSig } from "@codecast/client-store/wake-sig";
-import { useLiveIdentityRow } from "@codecast/web/hooks/useLiveIdentityRow";
+import { useLiveIdentityRow } from "@codecast/client-hooks/use-live-identity-row";
 import { roleRowsOf, roleRowsSig } from "@codecast/client-models/role-rows";
 import {
   identityRowOf,

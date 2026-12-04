@@ -5,7 +5,9 @@
 import { drawFitted, encodeCompact } from "./compressImage";
 import { uploadBlobToStorage } from "./uploadBlob";
 
-export type ImageMarker = { x: number; y: number; number: number };
+import type { ImageMarker } from "@codecast/client-models/image-marker";
+
+export type { ImageMarker };
 
 // Solarized yellow, the gallery's pin color.
 const MARKER_FILL = "#b58900";

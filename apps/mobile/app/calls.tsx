@@ -17,7 +17,10 @@ import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { isRecRoomKey, callLength } from "@codecast/calls/callRoomKeys";
-import { useCallList, useCallPlaces } from "@codecast/web/hooks/useSyncCalls";
+import {
+  useCallList,
+  useCallPlaces,
+} from "@codecast/client-hooks/use-sync-calls";
 import { isCallLive } from "@codecast/calls/call-status";
 import {
   callTitle,

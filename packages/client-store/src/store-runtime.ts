@@ -35,6 +35,7 @@ export type StoreRuntime = {
   toastSuccess(message: string, description?: string): void;
   soundDismiss(): void;
   soundKill(): void;
+  soundIdle(key?: string, due?: () => boolean): void;
   divertSessionOpen(
     sessionId: string,
     opts?: { messageId?: string | null },
@@ -75,6 +76,7 @@ export const HEADLESS_STORE_RUNTIME: StoreRuntime = {
   toastSuccess: () => {},
   soundDismiss: () => {},
   soundKill: () => {},
+  soundIdle: () => {},
   divertSessionOpen: () => false,
   isApplyingViewHistory: () => false,
   pushInboxViewHistory: () => {},

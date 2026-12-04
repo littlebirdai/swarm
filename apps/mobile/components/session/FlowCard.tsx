@@ -17,7 +17,7 @@ import {
   useNamedFlow,
   useRunFlow,
   type FlowLibraryState,
-} from "@codecast/web/hooks/useFlowObject";
+} from "@codecast/client-hooks/use-flow-object";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { type AppFlow } from "@codecast/client-models/line/flow-pool";
 import {
@@ -58,12 +58,12 @@ import {
 } from "@codecast/client-models/line/flow-edit-card";
 import { CastDiff } from "@/components/CastDiff";
 import { useSessionFlowRuns } from "@codecast/client-hooks/use-sync-workflows";
-import { MessageIdentity } from "@codecast/web/lib/conversationBlockContexts";
+import { MessageIdentity } from "@codecast/client-hooks/conversation-block-contexts";
 import { runShip } from "@codecast/client-models/ship/session-ship";
 import {
   usePipelineModels,
   usePipelineWorkspace,
-} from "@codecast/web/hooks/usePipelines";
+} from "@codecast/client-hooks/use-pipelines";
 import { useActiveWorkspaceKey } from "@codecast/client-hooks/use-workspace-collection";
 import {
   repoName,

@@ -673,4 +673,4 @@ function playSendMotif() {
   } catch {}
 }
 
-provideStoreRuntime({ soundDismiss, soundKill });
+provideStoreRuntime({ soundDismiss, soundKill, soundIdle });

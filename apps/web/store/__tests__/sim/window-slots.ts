@@ -193,14 +193,14 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
       "audit ring, persisted to the one origin-wide localStorage in production too",
   },
   "../../packages/client-store/src/view-nav.ts:navListeners": NO_REACT,
-  "store/writeLog.ts:writeLog": {
+  "../../packages/client-hooks/src/write-log.ts:writeLog": {
     shared:
       "audit ring of sent writes, persisted to the one origin-wide localStorage in production too, like navLog",
   },
-  "store/writeLog.ts:persistTimer": {
+  "../../packages/client-hooks/src/write-log.ts:persistTimer": {
     shared: "the write audit ring's persist debounce; one ring, so one timer",
   },
-  "store/writeLog.ts:lastInput": {
+  "../../packages/client-hooks/src/write-log.ts:lastInput": {
     shared:
       "the person's last key or pointer press, from a capture listener on the page; the sim presses nothing",
   },
@@ -254,9 +254,11 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
   "store/persistence/db.ts:closeExpected": IDB,
   "store/persistence/schema.ts:META_KEYS": CONSTANT,
   ...persistenceWindowSlots(CONSTANT, IDB),
-  "hooks/use-sync-change-feed.ts:applyTally": "window",
-  "hooks/use-sync-change-feed.ts:flushTimer": "window",
-  "hooks/use-sync-change-feed.ts:sessions": "window",
+  "../../packages/client-hooks/src/use-sync-change-feed.ts:applyTally":
+    "window",
+  "../../packages/client-hooks/src/use-sync-change-feed.ts:flushTimer":
+    "window",
+  "../../packages/client-hooks/src/use-sync-change-feed.ts:sessions": "window",
   "../../packages/persistence/src/collection-diff.ts:authorizedDeletes":
     DISK_LEDGER,
   "store/cache-events.ts:REPORTED": CONSTANT,
@@ -386,14 +388,16 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
     IMAGE_URLS,
   "../../packages/client-hooks/src/use-storage-image-url.ts:flushScheduled":
     IMAGE_URLS,
-  "hooks/conversation-wake-signature.ts:LIVENESS_ONLY_CONV_FIELDS": CONSTANT,
-  "hooks/use-conversation-messages.ts:navIndexRequested": {
-    shared:
-      "the conversations whose prompt index a mounted view already asked for; the sim mounts no React, so it stays empty",
-  },
+  "../../packages/client-models/src/conversation-wake-signature.ts:LIVENESS_ONLY_CONV_FIELDS":
+    CONSTANT,
+  "../../packages/client-hooks/src/use-conversation-messages.ts:navIndexRequested":
+    {
+      shared:
+        "the conversations whose prompt index a mounted view already asked for; the sim mounts no React, so it stays empty",
+    },
 
   // lib/
-  "lib/inputQuiet.ts:lastInputAt": {
+  "../../packages/client-models/src/input-quiet.ts:lastInputAt": {
     shared:
       "the person's last keystroke, one keyboard for every window; the sim types nothing, so it never moves",
   },
@@ -442,7 +446,8 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
       },
     ]),
   ),
-  "lib/tab-safe-path.ts:TAB_PATH_ACTIONS": CONSTANT,
+  "../../packages/client-models/src/tab-safe-path.ts:TAB_PATH_ACTIONS":
+    CONSTANT,
   "../../packages/client-store/src/org-slice.ts:writeOptimisticMessage": {
     shared:
       "the store's optimistic message writer, bound once as the store module loads",
@@ -473,8 +478,9 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
   "lib/desktop.ts:paneWatchers": DESKTOP,
   "lib/desktopApps.ts:placedByShell": DESKTOP,
   "lib/desktopHandoff.ts:IN_SHELL_ROOT_SEGMENTS": CONSTANT,
-  "lib/dispatch-binding.ts:CALLER_REPORTED_ACTIONS": CONSTANT,
-  "lib/dispatch-binding.ts:QUIET_ACTIONS": CONSTANT,
+  "../../packages/client-hooks/src/dispatch-binding.ts:CALLER_REPORTED_ACTIONS":
+    CONSTANT,
+  "../../packages/client-hooks/src/dispatch-binding.ts:QUIET_ACTIONS": CONSTANT,
   "../../packages/client-hooks/src/image-byte-cache.ts:opaqueOrigins":
     IMAGE_URLS,
   "lib/inboxViewHistory.ts:applying": {
@@ -495,13 +501,13 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
     shared:
       "background tabs TabContent mounts hidden; read only by components, and the sim mounts no React",
   },
-  "lib/pendingDraftWrites.ts:exitHooked": DRAFTS,
-  "lib/pendingDraftWrites.ts:pending": DRAFTS,
+  "../../packages/client-models/src/pending-draft-writes.ts:exitHooked": DRAFTS,
+  "../../packages/client-models/src/pending-draft-writes.ts:pending": DRAFTS,
   "lib/sounds.ts:ctx": AUDIO,
   "lib/sounds.ts:soundedAt": {
     shared: "arrival sound de-dupe; affects only whether a sound plays",
   },
-  "lib/syncLogCargo.ts:FACT_FIELDS": CONSTANT,
+  "../../packages/client-models/src/sync-log-cargo.ts:FACT_FIELDS": CONSTANT,
   "lib/tabRoutes.ts:NON_TAB_EXACT": CONSTANT,
   "../../packages/client-models/src/session-commands.ts:SESSION_COMMAND_ACTIONS":
     CONSTANT,

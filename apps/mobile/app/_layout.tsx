@@ -60,7 +60,7 @@ import { convexAuthStorageKey } from "@/lib/cachePrincipal";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { noteRouteSegments } from "@/lib/tabNavigation";
 import { useLiveActivity } from "@/hooks/useLiveActivity";
-import { useViewerIdentity } from "@codecast/web/hooks/useTeamRoster";
+import { useViewerIdentity } from "@codecast/client-hooks/use-team-roster";
 import {
   initAnalytics,
   identifyUser,

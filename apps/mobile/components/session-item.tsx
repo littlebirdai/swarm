@@ -42,7 +42,7 @@ import { ImageViewer } from "@/components/chat/ImageViewer";
 import {
   IdentityPrefsOverride,
   useIdentityPrefs,
-} from "@codecast/web/hooks/useIdentityPrefs";
+} from "@codecast/client-hooks/use-identity-prefs";
 import {
   MobileIdentityFace,
   MobileSessionIdentityLine,
@@ -100,7 +100,7 @@ export type SessionData = {
 };
 
 export * from "@/components/sessionFormat";
-import { useSessionShip } from "@codecast/web/hooks/useSessionShipState";
+import { useSessionShip } from "@codecast/client-hooks/use-session-ship-state";
 import type { SessionShip } from "@codecast/client-models/ship/session-ship";
 import {
   formatRelativeTime,

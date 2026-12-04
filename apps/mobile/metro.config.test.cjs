@@ -154,14 +154,14 @@ for (const platform of ["ios", "android"]) {
   }
 }
 
-// Session faces (components/identity) reach across the workspace for their art
+// Session faces (components/identity) read their art from the app assets
 // and carry the agent brand as a badge, which draws through react-native-svg.
 // Every module on that path must land on the app's one pinned copy.
 const faceOrigins = [
   path.join(__dirname, "components/identity/MobileSessionFace.tsx"),
   path.join(__dirname, "components/AgentLogo.tsx"),
-  path.join(__dirname, "../../apps/web/components/org/avatars/index.tsx"),
-  path.join(__dirname, "../../apps/web/lib/sessionIdentity.ts"),
+  path.join(__dirname, "lib/avatar-sources.ts"),
+  path.join(__dirname, "../../packages/client-models/src/session-identity.ts"),
 ];
 for (const platform of ["ios", "android"]) {
   for (const pkg of packages) {
@@ -181,9 +181,9 @@ for (const platform of ["ios", "android"]) {
   }
 }
 
-test("the face art is an asset Metro bundles: all 24 WebP files, from the web package", () => {
+test("the face art is an asset Metro bundles: all 24 WebP files, in the app", () => {
   expect(config.resolver.assetExts).toContain("webp");
-  const art = path.join(__dirname, "../../apps/web/components/org/avatars");
+  const art = path.join(__dirname, "assets/images/avatars");
   expect(
     config.watchFolders.some((dir) => art.startsWith(dir + path.sep)),
   ).toBe(true);

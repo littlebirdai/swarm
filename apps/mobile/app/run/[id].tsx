@@ -27,7 +27,7 @@ import {
   useWorkflowRun,
   useWorkflowRuns,
 } from "@codecast/client-hooks/use-sync-workflows";
-import { useSyncRuns } from "@codecast/web/hooks/useSyncRuns";
+import { useSyncRuns } from "@codecast/client-hooks/use-sync-runs";
 import {
   useDecisionDetail,
   useSyncDecisionDetail,

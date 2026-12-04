@@ -58,7 +58,7 @@ mock.module("../../../../../../hooks/useSyncCollection", () => ({
 }));
 const realMessages =
   await import("../../../../../../hooks/use-conversation-messages");
-mock.module("../../../../../../hooks/use-conversation-messages", () => ({
+mock.module("@codecast/client-hooks/use-conversation-messages", () => ({
   ...realMessages,
   useConversationMessages: () => ({ conversation: null }),
 }));

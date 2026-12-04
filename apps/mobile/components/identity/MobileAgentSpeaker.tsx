@@ -8,7 +8,7 @@
 import type { ReactNode } from "react";
 import type { StyleProp, TextStyle } from "react-native";
 import { Text as RNText } from "@/components/Themed";
-import { useAgentSpeaker } from "@codecast/web/hooks/useLiveIdentityRow";
+import { useAgentSpeaker } from "@codecast/client-hooks/use-live-identity-row";
 import type { IdentityRow } from "@codecast/client-models/session-identity";
 import { MobileSessionFace } from "./MobileSessionFace";
 

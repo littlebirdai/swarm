@@ -6,31 +6,18 @@
 //
 // The art is a plain Image of a WebP file.
 import type { ReactNode } from "react";
-import {
-  Image,
-  View,
-  type ImageSourcePropType,
-  type StyleProp,
-  type ViewStyle,
-} from "react-native";
-import { AVATAR_LABELS, AVATAR_URLS } from "@codecast/web/lib/orgAvatars";
-import type { AvatarKey } from "@codecast/org/orgAvatars";
+import { Image, View, type StyleProp, type ViewStyle } from "react-native";
+import { AVATAR_LABELS } from "@codecast/org/orgAvatars";
+import { AVATAR_SOURCES } from "@/lib/avatar-sources";
 import {
   faceBadgeSize,
   viewerFace,
   type IdentityRow,
 } from "@codecast/client-models/session-identity";
-import { useIdentityPrefs } from "@codecast/web/hooks/useIdentityPrefs";
-import { useLiveIdentityRow } from "@codecast/web/hooks/useLiveIdentityRow";
+import { useIdentityPrefs } from "@codecast/client-hooks/use-identity-prefs";
+import { useLiveIdentityRow } from "@codecast/client-hooks/use-live-identity-row";
 import { useTheme } from "@/constants/Theme";
 import { MobileRoleIconTile } from "./MobileRoleIconTile";
-
-// Vite hands the web a URL string for each file; Metro hands the phone an
-// asset number for the same import.
-const AVATAR_SOURCES = AVATAR_URLS as unknown as Record<
-  AvatarKey,
-  ImageSourcePropType
->;
 
 export function MobileSessionFace({
   row,

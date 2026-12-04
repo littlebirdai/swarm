@@ -49,7 +49,7 @@ const queue = [
 const realQueueModule = {
   ...(await import("../../../hooks/useDecisionQueue")),
 };
-mock.module("../../../hooks/useDecisionQueue", () => ({
+mock.module("@codecast/client-hooks/use-decision-queue", () => ({
   ...realQueueModule,
   useDecisionQueue: () => queue,
 }));
