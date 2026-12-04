@@ -3,7 +3,7 @@ import { StyleSheet } from "react-native";
 import { Text as RNText } from "@/components/Themed";
 import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
 import { api } from "@codecast/convex/convex/_generated/api";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import {
   findEntityInStore,
   entityTypeInStore,

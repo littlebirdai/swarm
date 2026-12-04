@@ -14,7 +14,7 @@ import { useMutation } from "convex/react";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { api } from "@codecast/convex/convex/_generated/api";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import {
   resolveImageThumbs,
   resolveShowCharacters,

@@ -36,8 +36,8 @@ import {
 } from "@/components/org/ProposalCard";
 import { RoleFace } from "@/components/org/RoleFace";
 import { appAlert } from "@/lib/popups";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
-import { makeCollectionSig } from "@codecast/web/store/wakeSig";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { makeCollectionSig } from "@codecast/client-store/wake-sig";
 import { findEntityInStore } from "@codecast/web/lib/liveEntities";
 import {
   batchSendWords,

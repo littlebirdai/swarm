@@ -17,7 +17,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "convex/react";
-import { useInboxStore, useMyUserId } from "@codecast/web/store/inboxStore";
+import { useInboxStore, useMyUserId } from "@codecast/client-store/inbox-store";
 import {
   roomRecordingLive,
   type RoomRecordingFields,

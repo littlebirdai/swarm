@@ -31,7 +31,10 @@ import {
   splitCommitMessage,
   unwrapCommitBody,
 } from "@codecast/web/lib/repoView";
-import { useInboxStore, useTrackedStore } from "@codecast/web/store/inboxStore";
+import {
+  useInboxStore,
+  useTrackedStore,
+} from "@codecast/client-store/inbox-store";
 import { Text as RNText } from "@/components/Themed";
 import {
   Spacing,

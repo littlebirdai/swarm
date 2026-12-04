@@ -12,8 +12,8 @@ import {
   promptAnswererLabel,
   submitApprovalAnswer,
   type ApprovalCard,
-} from "@codecast/web/store/approval-card-actions";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+} from "@codecast/client-store/approval-card-actions";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 
 export function ApprovalElicitationCard({ card }: { card: ApprovalCard }) {
   const [values, setValues] = useState<Record<string, ApprovalFormValue>>({});

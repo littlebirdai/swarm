@@ -2,10 +2,10 @@ import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { Stack, useRouter } from "expo-router";
 import { mobileRouteForUrl } from "@/lib/linkRoutes";
 import { openAppRoute } from "@/lib/links";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { Text } from "@/components/Themed";
 import { Spacing, useTheme } from "@/constants/Theme";
-import type { RemovedRow } from "@codecast/web/store/removed-rows";
+import type { RemovedRow } from "@codecast/client-store/removed-rows";
 import type { OpenScopeRowKind } from "@/hooks/use-focused-open-scope-row";
 
 export function RemovedScopeRow({

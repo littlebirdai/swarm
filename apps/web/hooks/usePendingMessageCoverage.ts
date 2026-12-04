@@ -2,7 +2,7 @@ import { useConvex } from "convex/react";
 import { api } from "@codecast/convex/convex/_generated/api";
 import { useInboxStore } from "../store/inboxStore";
 import { queryWithSignal } from "../lib/queryWithSignal";
-import { loadOutbox } from "../store/idb-cache";
+import { getStorePersistence } from "@codecast/client-store/store-persistence";
 import { useRecoveryPoll } from "./useRecoveryPoll";
 import { reconcilePendingMessageCoverage } from "./pendingMessageCoverage";
 
@@ -52,9 +52,9 @@ export function reconcileStorePendingCoverage(
     // The outbox is one table every window shares, so a send another window
     // still holds is on its way, not lost.
     stillQueued: async () => {
-      const args = (await loadOutbox()).map((entry) =>
-        JSON.stringify(entry.args ?? null),
-      );
+      const args = (
+        await getStorePersistence().cacheStorage().loadOutbox()
+      ).map((entry) => JSON.stringify(entry.args ?? null));
       return (clientId) =>
         args.some((a) => a.includes(JSON.stringify(clientId)));
     },

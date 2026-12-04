@@ -18,7 +18,7 @@ import {
   StaleDispatchBindingError,
   type DispatchFn,
 } from "@platform/engine";
-import { outboxAccountId } from "../store/idb-cache";
+import { getStorePersistence } from "@codecast/client-store/store-persistence";
 import { stampDeliveryReceipts } from "./syncDeliveryReceipts";
 import { toast } from "sonner";
 import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
@@ -120,7 +120,8 @@ export function makeDispatchBinding(
         ? useInboxStore.getState().pending[`docs:${docId}`]
         : undefined;
     const detailOwner = detailWrite
-      ? (meta?.outbox?.accountId ?? outboxAccountId())
+      ? (meta?.outbox?.accountId ??
+        getStorePersistence().cacheStorage().outboxAccountId())
       : null;
     const dispatchedAt = detailWrite
       ? (meta?.outbox?.queuedAt ?? Date.now())
@@ -190,7 +191,8 @@ export function makeDispatchBinding(
         if (
           detailWrite &&
           detailAccountIsCurrent(detailWrite) &&
-          detailOwner === outboxAccountId() &&
+          detailOwner ===
+            getStorePersistence().cacheStorage().outboxAccountId() &&
           docId
         ) {
           const id = docId;
@@ -298,7 +300,11 @@ export function makeDispatchBinding(
       return res;
     };
     for (;;) {
-      if (outbox && outbox.accountId !== outboxAccountId())
+      if (
+        outbox &&
+        outbox.accountId !==
+          getStorePersistence().cacheStorage().outboxAccountId()
+      )
         throw new StaleDispatchBindingError();
       const request: DispatchCallArgs = { action, args, patches, result };
       if (state.ackFlagSupported) request.ack_positions = true;
@@ -311,7 +317,11 @@ export function makeDispatchBinding(
       }
       try {
         const response = await call(request);
-        if (outbox && outbox.accountId !== outboxAccountId())
+        if (
+          outbox &&
+          outbox.accountId !==
+            getStorePersistence().cacheStorage().outboxAccountId()
+        )
           throw new StaleDispatchBindingError();
         return unwrap(response);
       } catch (error) {

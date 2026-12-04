@@ -1,6 +1,6 @@
 import { useServerAuthenticated } from "./useServerAuthSettled";
 import type { PlatformStoreInternals } from "@platform/engine";
-import { loadOutboxStrict } from "../store/idb-cache";
+import { getStorePersistence } from "@codecast/client-store/store-persistence";
 import { useCallback, useMemo, useRef } from "react";
 import { useConvex } from "convex/react";
 import { api } from "@codecast/convex/convex/_generated/api";
@@ -288,7 +288,12 @@ function startScopeProtection(follower: boolean, releaseHost?: () => void) {
   let retry: ReturnType<typeof setTimeout> | undefined;
   let stopped = false;
   const seed = async () => {
-    if (await store._seedOutboxProtection?.(loadOutboxStrict)) return;
+    if (
+      await store._seedOutboxProtection?.(() =>
+        getStorePersistence().loadOutboxStrict(),
+      )
+    )
+      return;
     if (!stopped) retry = setTimeout(seed, 1000);
   };
   const releaseFollower = (keys?: readonly string[]) => {
@@ -319,7 +324,9 @@ function startScopeProtection(follower: boolean, releaseHost?: () => void) {
   if (store._isOutboxProtectionReady?.()) protectionReady();
   const visible = () => {
     if (globalThis.document?.visibilityState !== "visible") return;
-    void store._reconcileOutbox?.(loadOutboxStrict).catch(() => {});
+    void store
+      ._reconcileOutbox?.(() => getStorePersistence().loadOutboxStrict())
+      .catch(() => {});
   };
   globalThis.document?.addEventListener("visibilitychange", visible);
   void seed();

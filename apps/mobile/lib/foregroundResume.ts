@@ -26,7 +26,7 @@ import {
   ensureHydrated,
   isConvexId,
   useInboxStore,
-} from "@codecast/web/store/inboxStore";
+} from "@codecast/client-store/inbox-store";
 import { convex, CONVEX_URL } from "@/lib/convex";
 import { pushPrefetchNative } from "@/modules/codecast-push-prefetch";
 

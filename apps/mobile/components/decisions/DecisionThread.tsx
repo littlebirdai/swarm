@@ -21,8 +21,8 @@ import { MarkdownContent } from "@/components/MarkdownRenderer";
 import { RelativeTime } from "@/components/RelativeTime";
 import { ChatComposerBar } from "@/components/chat/ChatComposerBar";
 import type { MentionCandidate } from "@/components/chat/MentionStrip";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
-import { windowOrgTree } from "@codecast/web/store/orgSlice";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { windowOrgTree } from "@codecast/client-store/org-slice";
 import {
   useDecisionThread,
   useDecisionThreadReadAt,

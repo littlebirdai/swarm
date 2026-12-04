@@ -79,3 +79,28 @@ export function createSqliteOutbox(
     },
   };
 }
+
+export type PrincipalOutbox = {
+  enqueue(entry: OutboxEntry): void;
+  remove(id: string): Promise<void>;
+  load(): Promise<OutboxEntry[]>;
+};
+
+export function principalOutbox(
+  db: SqliteDriver,
+  principalId: string,
+): PrincipalOutbox {
+  const outbox = createSqliteOutbox(db, principalId);
+  return {
+    enqueue(entry) {
+      if (entry.accountId !== principalId) return;
+      outbox.enqueue(entry);
+    },
+    async remove(id) {
+      outbox.remove(id);
+    },
+    async load() {
+      return outbox.load();
+    },
+  };
+}

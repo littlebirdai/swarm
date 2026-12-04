@@ -26,9 +26,9 @@ import {
 import { router as appRouter, useRouter } from "expo-router";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
-import { type BucketItem } from "@codecast/web/store/slices/buckets-and-reads-slice";
-import { sortLabels } from "@codecast/web/store/inbox/utils/manual-ordering";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { type BucketItem } from "@codecast/client-store/slices/buckets-and-reads-slice";
+import { sortLabels } from "@codecast/client-store/inbox/utils/manual-ordering";
 import {
   AGENT_MODEL_CONFIG,
   AGENT_PICKER_OPTIONS,

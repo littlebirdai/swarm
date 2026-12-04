@@ -15,8 +15,8 @@ import {
   sessionActivityAt,
   shouldAcknowledge,
 } from "@codecast/sessions/sessionRead";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
-import { sessionActivityFacts } from "@codecast/web/store/inbox/state/session-reads";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { sessionActivityFacts } from "@codecast/client-store/inbox/state/session-reads";
 
 export function useAckActiveSession(
   conversationId: string | null | undefined,

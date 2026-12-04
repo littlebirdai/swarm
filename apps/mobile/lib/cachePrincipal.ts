@@ -4,7 +4,7 @@ import {
   namespacedAuthKey,
   parseAccessIdentity,
 } from "@platform/auth/native";
-import { setCachePrincipalSource } from "@codecast/web/store/idb-cache";
+import { setCachePrincipalSource } from "./store-persistence-mobile";
 import { CONVEX_URL } from "./convex";
 
 export function convexAuthStorageKey(key: string): string {

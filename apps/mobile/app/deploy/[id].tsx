@@ -15,7 +15,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { api as _api } from "@codecast/convex/convex/_generated/api";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
 import { useDeployTargets } from "@codecast/web/hooks/useSyncDeployTargets";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";

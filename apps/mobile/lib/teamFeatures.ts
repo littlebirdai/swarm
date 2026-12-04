@@ -10,7 +10,7 @@
 // the first frame. The resolver, the catalog and the "still unknown =
 // undefined" rule are the same ones the web and the Convex guard use.
 import { useMemo } from "react";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import {
   TEAM_FEATURES,
   workspaceFeatureEnabled,

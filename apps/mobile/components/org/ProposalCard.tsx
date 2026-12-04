@@ -19,7 +19,7 @@ import { Text, TextInput } from "@/components/Themed";
 import { MarkdownContent } from "@/components/MarkdownRenderer";
 import { CollapsibleBody } from "@/components/CollapsibleBody";
 import { themedStyles, useTheme } from "@/constants/Theme";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { findEntityInStore } from "@codecast/web/lib/liveEntities";
 import { useSyncOrgProposal } from "@codecast/web/hooks/useSyncOrgProposals";
 import { useProposalChanges } from "@codecast/web/components/org/proposalHooks";

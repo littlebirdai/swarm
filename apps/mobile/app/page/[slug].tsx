@@ -25,15 +25,18 @@ import { api } from "@codecast/convex/convex/_generated/api";
 import { pageShareUrl } from "@codecast/entities";
 import { pageEmbedUrl, pageServingOrigin } from "@codecast/pages/pageEdge";
 import { mobileRelativeTime } from "@codecast/render/mobileSessionStyle";
-import { useInboxStore, useTrackedStore } from "@codecast/web/store/inboxStore";
+import {
+  useInboxStore,
+  useTrackedStore,
+} from "@codecast/client-store/inbox-store";
 import {
   newPageCommentClientId,
   withPageCommentStubs,
-} from "@codecast/web/store/pageCommentStubs";
+} from "@codecast/client-store/page-comment-stubs";
 import type {
   PageCommentRow,
   PageThreadRow,
-} from "@codecast/web/store/threadTypes";
+} from "@codecast/client-store/thread-types";
 import {
   pageGateKeys,
   usePageEmbedQuery,

@@ -1,8 +1,8 @@
 import { useState } from "react";
 import * as Haptics from "expo-haptics";
 import { useAskAnswerRoute } from "@codecast/web/hooks/use-ask-answer-route";
-import { submitApprovalAnswer } from "@codecast/web/store/approval-card-actions";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { submitApprovalAnswer } from "@codecast/client-store/approval-card-actions";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 
 export function useMobileApprovalQuestion(input: {
   conversationId?: string;

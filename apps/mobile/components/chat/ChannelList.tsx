@@ -23,7 +23,7 @@ import {
 import {
   useInboxStore,
   type ChatRailChannel,
-} from "@codecast/web/store/inboxStore";
+} from "@codecast/client-store/inbox-store";
 import { SlackLogo } from "@/components/SlackLogo";
 import { ChatAvatar } from "./MessageRow";
 import {

@@ -5,8 +5,11 @@ import {
   undoEntry,
   withoutUndo,
 } from "@platform/engine";
-import { sessionTitle, splitLabelNote } from "@codecast/web/store/undo/labels";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import {
+  sessionTitle,
+  splitLabelNote,
+} from "@codecast/client-store/undo/labels";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 
 // The app's one undo bar (components/UndoBar, mounted at the root). It is the
 // mobile notifier for the shared undo engine: every gesture the engine records

@@ -10,7 +10,7 @@
 // Frames are requestAnimationFrame callbacks, which the main thread's display
 // link drives, so a stall on either thread lengthens the gap.
 import type { GestureResponderEvent } from "react-native";
-import { readStoreListenerCount } from "@codecast/web/store/storeListenerCensus";
+import { readStoreListenerCount } from "@codecast/client-store/store-listener-census";
 
 export const PERF_PROBE = process.env.EXPO_PUBLIC_PERF_PROBE === "1";
 

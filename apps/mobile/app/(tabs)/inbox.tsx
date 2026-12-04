@@ -38,30 +38,30 @@ import {
 import {
   useInboxStore,
   type InboxSession,
-} from "@codecast/web/store/inboxStore";
-import { type BucketItem } from "@codecast/web/store/slices/buckets-and-reads-slice";
-import { chipMatchesSession } from "@codecast/web/store/inbox/view/inbox-chips";
-import { getProjectName } from "@codecast/web/store/inbox/utils/project-paths";
-import { flatViewSessions } from "@codecast/web/store/inbox/view/inbox-visual-order";
-import { convBucketMap } from "@codecast/web/store/inbox/state/bucket-lookup";
+} from "@codecast/client-store/inbox-store";
+import { type BucketItem } from "@codecast/client-store/slices/buckets-and-reads-slice";
+import { chipMatchesSession } from "@codecast/client-store/inbox/view/inbox-chips";
+import { getProjectName } from "@codecast/client-store/inbox/utils/project-paths";
+import { flatViewSessions } from "@codecast/client-store/inbox/view/inbox-visual-order";
+import { convBucketMap } from "@codecast/client-store/inbox/state/bucket-lookup";
 import {
   groupSessionsForLabelView,
   groupSessionsByPlan,
-} from "@codecast/web/store/inbox/view/inbox-grouping";
-import { sortLabels } from "@codecast/web/store/inbox/utils/manual-ordering";
+} from "@codecast/client-store/inbox/view/inbox-grouping";
+import { sortLabels } from "@codecast/client-store/inbox/utils/manual-ordering";
 import {
   sessionUnreadMap,
   sessionUnreadWakeSig,
-} from "@codecast/web/store/inbox/state/session-reads";
-import { sectionHeaderCount } from "@codecast/web/store/inbox/view/placement-model";
+} from "@codecast/client-store/inbox/state/session-reads";
+import { sectionHeaderCount } from "@codecast/client-store/inbox/view/placement-model";
 import {
   resolveInboxViewMode,
   resolveShowSubagents,
-} from "@codecast/web/store/slices/client-state-slice";
+} from "@codecast/client-store/slices/client-state-slice";
 import {
   hiddenBucketTree,
   killAllIds,
-} from "@codecast/web/store/hiddenBucketTree";
+} from "@codecast/client-store/hidden-bucket-tree";
 import {
   partitionTriggerInbox,
   type TaskRow,

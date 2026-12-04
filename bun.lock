@@ -571,7 +571,6 @@
         "diff": "^8.0.2",
         "dompurify": "^3.4.8",
         "echarts": "^5.6.0",
-        "expo-sqlite": "~16.0.10",
         "fuzzysort": "^3.1.0",
         "graphology": "^0.26.0",
         "graphology-layout-forceatlas2": "^0.10.1",

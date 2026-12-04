@@ -10,7 +10,7 @@ import {
   useLiveRoomRows,
   type LiveRoomRow,
 } from "@codecast/web/hooks/liveRoomRows";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { Text } from "@/components/Themed";
 import {
   SolarizedLight,

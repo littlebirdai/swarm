@@ -18,7 +18,7 @@ import {
   useRunFlow,
   type FlowLibraryState,
 } from "@codecast/web/hooks/useFlowObject";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { type AppFlow } from "@codecast/web/lib/line/flowPool";
 import {
   flowDiagram,
