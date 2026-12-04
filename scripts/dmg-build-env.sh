@@ -13,14 +13,14 @@
 #      Xcode stub dispatches on argv[0] (a symlink named `python` makes it
 #      look up a CLT tool called `python`, which doesn't exist), so the
 #      fallback wraps it in a script that keeps its own name.
-#   2) a stale /Volumes/Codecast mount left by a previous failed build makes
+#   2) a stale /Volumes/Swarm mount left by a previous failed build makes
 #      core.py's mount step fail. Detach any leftover Swarm volume.
 #
 # DMG_BUILD_PATH puts /bin first (/usr/local/bin/ln doesn't support -s on this
 # system, and electron-builder runs `ln -s /Applications`) and the shim before
 # /usr/bin so it wins over the Xcode stub.
 
-for _v in /Volumes/Codecast*; do
+for _v in /Volumes/Swarm*; do
   [ -d "$_v" ] && hdiutil detach "$_v" -force 2>/dev/null || true
 done
 

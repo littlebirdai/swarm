@@ -1137,7 +1137,6 @@ apps/web/components/resources/fixtures.ts 1
 apps/web/components/secrets/SaveSignin.tsx 1
 apps/web/components/secrets/linkedSecret.mount.test.tsx 1
 apps/web/components/secrets/useSwapValue.mount.test.tsx 1
-apps/web/components/settings/ManagedDevicesEditor.tsx 1
 apps/web/components/settings/RemoteMachineSetup.tsx 1
 apps/web/components/settings/SsoSettingsPanel.mount.test.tsx 2
 apps/web/components/settings/__tests__/MachineTailnet.mount.test.tsx 1
@@ -1259,8 +1258,6 @@ apps/web/scripts/og-cards.test.ts 1
 apps/web/scripts/rig/auth.mjs 2
 apps/web/scripts/rig/smoke.mjs 2
 apps/web/scripts/social-banners.mjs 1
-apps/web/server/shareData.ts 1
-apps/web/server/shareMeta.test.ts 1
 apps/web/shortcuts/ShortcutProvider.tsx 1
 apps/web/src/App.tsx 2
 apps/web/src/app-providers.tsx 3
@@ -1462,7 +1459,6 @@ scripts/ci/verify-telemetry-key.mjs 1
 scripts/convex-base-remote.sh 1
 scripts/cut-cli-release.sh 2
 scripts/deploy-all.sh 10
-scripts/dmg-build-env.sh 2
 scripts/lib/fork-guard.sh 3
 scripts/line.test.ts 1
 scripts/line.ts 1

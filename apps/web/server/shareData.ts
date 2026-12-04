@@ -261,7 +261,7 @@ export function guestMeetMeta(
   if (!d.ok) {
     const reason = (d.reason ?? "not_found") as GuestLinkRefusal;
     return {
-      title: "codecast: this meeting link is closed",
+      title: "Swarm: this meeting link is closed",
       description:
         GUEST_LINK_REFUSAL_TEXT[reason] ?? GUEST_LINK_REFUSAL_TEXT.not_found,
       url,

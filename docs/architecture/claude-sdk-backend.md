@@ -132,7 +132,7 @@ model, effort, permission mode and cwd:
 ## The host process
 
 One per Claude session, started as an Interactive launchd job
-(`sh.swarm.claude-sdk.<session id>.<launch>`, a label of its own per
+(`ai.littlebird.swarm.claude-sdk.<session id>.<launch>`, a label of its own per
 launch so a dying host's unload of its own job never reaches the host that
 replaces it; via `launchdJob.ts`), or as a detached
 child where launchd cannot take a job. Its files live in

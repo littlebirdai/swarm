@@ -246,7 +246,7 @@ describe("guestMeetMeta", () => {
       { ok: false, reason: "expired" },
       BASE,
     );
-    expect(meta?.title).toBe("codecast: this meeting link is closed");
+    expect(meta?.title).toBe("Swarm: this meeting link is closed");
     expect(meta?.description).toContain("expired");
   });
 });

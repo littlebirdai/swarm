@@ -18,11 +18,11 @@ Works with any MDM that can deploy a signed installer package and a custom confi
 
 ### What the installer puts on the Mac
 
-| Path                                          | What it is                                       |
-| --------------------------------------------- | ------------------------------------------------ |
-| `/Applications/Swarm.app`                     | The desktop app                                  |
-| `/usr/local/bin/swarm`, `/usr/local/bin/cast` | The command line tool and its short name         |
-| `/Library/LaunchAgents/sh.swarm.enroll.plist` | Runs `swarm mdm enroll` for each person at login |
+| Path                                                     | What it is                                       |
+| -------------------------------------------------------- | ------------------------------------------------ |
+| `/Applications/Swarm.app`                                | The desktop app                                  |
+| `/usr/local/bin/swarm`, `/usr/local/bin/cast`            | The command line tool and its short name         |
+| `/Library/LaunchAgents/ai.littlebird.swarm.enroll.plist` | Runs `swarm mdm enroll` for each person at login |
 
 At login, the enroll agent reads the profile, joins the Mac to your team, opens the browser once so the person can sign in, and starts the background service that syncs their agent sessions. It runs again whenever the profile arrives or changes, so the order in which your MDM delivers the profile and the installer doesn't matter. If someone is logged in during the install, enrollment starts right away without a logout.
 
@@ -38,7 +38,7 @@ The command line tool installed by the package doesn't update itself. To roll ou
 
 Download it from **Team settings > Managed devices**. It already contains your team's enrollment token and server addresses, plus the restrictions you picked on that page. Upload it to your MDM as a custom configuration profile, scoped to the same Macs as the installer.
 
-The settings live in the preference domain `sh.swarm`. If you prefer to write the profile yourself, these are the keys:
+The settings live in the preference domain `ai.littlebird.swarm`. If you prefer to write the profile yourself, these are the keys:
 
 | Key                       | Type             | What it does                                                                                        |
 | ------------------------- | ---------------- | --------------------------------------------------------------------------------------------------- |
