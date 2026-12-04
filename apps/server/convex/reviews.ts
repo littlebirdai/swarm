@@ -17,7 +17,7 @@ import type { Doc } from "./_generated/dataModel";
 import { githubSentence } from "./prCli";
 import { pendingRowsFor, withoutOthersPending } from "./codeComments";
 import { sendNotesToSession } from "./reviewNotes";
-import { codecastPrUrl } from "@swarm/pull-requests/prRefs";
+import { swarmPrUrl } from "@swarm/pull-requests/prRefs";
 import { failedOutcome } from "@swarm/comments";
 
 async function requireReviewAccess(ctx: any, userId: any, reviewId: any) {
@@ -86,7 +86,7 @@ export const addReviewComment = mutation({
       content: args.content,
       resolved: false,
       created_at: Date.now(),
-      codecast_origin: true,
+      swarm_origin: true,
     });
     return commentId;
   },
@@ -219,7 +219,7 @@ export const addCommentToPR = mutation({
       content: args.content,
       resolved: false,
       created_at: Date.now(),
-      codecast_origin: true,
+      swarm_origin: true,
       author_user_id: args.author_user_id,
     });
     return commentId;
@@ -419,7 +419,7 @@ export async function submitReviewWithNotes(
     if (!reviewer.github_token) {
       return {
         error:
-          "A review goes out under your own GitHub account, and this one has no GitHub token. Connect GitHub in codecast, or review on github.com.",
+          "A review goes out under your own GitHub account, and this one has no GitHub token. Connect GitHub in swarm, or review on github.com.",
       };
     }
     if (reviewer.pr.state !== "open")
@@ -555,7 +555,7 @@ export const deliverSubmittedReview = internalMutation({
           ref: pr.head_sha ?? undefined,
           pullRequest: {
             number: pr.number,
-            url: args.review_url ?? codecastPrUrl(pr.repository, pr.number),
+            url: args.review_url ?? swarmPrUrl(pr.repository, pr.number),
           },
           verdict: args.state,
           summary: args.body,
@@ -640,7 +640,7 @@ export const handPendingToSession = mutation({
       ref: pr.head_sha ?? undefined,
       pullRequest: {
         number: pr.number,
-        url: codecastPrUrl(pr.repository, pr.number),
+        url: swarmPrUrl(pr.repository, pr.number),
       },
       resolve: args.resolve,
     });

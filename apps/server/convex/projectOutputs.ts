@@ -32,7 +32,7 @@ import {
   sessionProjectCache,
 } from "./sessionProjects";
 import { sessionImages } from "./lib/sessionMedia";
-import { codecastPrPath, foldShepherdState } from "@swarm/pull-requests/prRefs";
+import { swarmPrPath, foldShepherdState } from "@swarm/pull-requests/prRefs";
 import {
   joinProjectOutputs,
   outputItemArgs,
@@ -426,7 +426,7 @@ export async function computeProjectItems(
       kind: "pr",
       id: prId,
       title: pr.title,
-      href: codecastPrPath(pr.repository, pr.number),
+      href: swarmPrPath(pr.repository, pr.number),
       github_url: `https://github.com/${pr.repository}/pull/${pr.number}`,
       updated_at: pr.updated_at,
       session_id: maker?.id ?? null,

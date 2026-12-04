@@ -30,7 +30,7 @@ describe("cross-platform startup routing", () => {
   const mac = local("mac", {
     platform: "darwin",
     last_seen: stale,
-    local_project_roots: ["/Users/ashot/src/codecast"],
+    local_project_roots: ["/Users/ashot/src/swarm"],
   });
   const runtime = local("runtime", {
     platform: "linux",
@@ -41,7 +41,7 @@ describe("cross-platform startup routing", () => {
     expect(
       pickOwnerDevice(
         [runtime, mac],
-        { projectPath: "/Users/ashot/src/codecast" },
+        { projectPath: "/Users/ashot/src/swarm" },
         NOW,
       ),
     ).toBe("mac");
@@ -50,12 +50,12 @@ describe("cross-platform startup routing", () => {
   test("a reported checkout remains stronger evidence than the platform heuristic", () => {
     const mounted = {
       ...runtime,
-      local_project_roots: ["/Users/ashot/src/codecast"],
+      local_project_roots: ["/Users/ashot/src/swarm"],
     };
     expect(
       pickOwnerDevice(
         [mounted, mac],
-        { projectPath: "/Users/ashot/src/codecast" },
+        { projectPath: "/Users/ashot/src/swarm" },
         NOW,
       ),
     ).toBe("runtime");
@@ -159,7 +159,7 @@ describe("pickOwnerDevice — sticky ownership preserves an explicit move", () =
       }),
       local("laptop", {
         last_seen: NOW - 1_000,
-        local_project_roots: ["/Users/ashot/src/codecast"],
+        local_project_roots: ["/Users/ashot/src/swarm"],
       }),
     ];
     expect(
@@ -579,7 +579,7 @@ describe("pickOwnerDevice — a quiet laptop still outranks a remote without the
     });
     const mini = remote("mini", {
       platform: "darwin",
-      local_project_roots: ["/Users/codecast/src/app"],
+      local_project_roots: ["/Users/swarm/src/app"],
     });
     expect(
       pickOwnerDevice(

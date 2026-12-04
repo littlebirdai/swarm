@@ -1,6 +1,6 @@
-// Digest policy tests. The eligibility cases are ported from codecast's
+// Digest policy tests. The eligibility cases are ported from swarm's
 // emails/digest.test.ts; the sweep cases exercise the injected hook seam
-// that replaces codecast's inline Convex reads and writes.
+// that replaces swarm's inline Convex reads and writes.
 
 import { describe, expect, test } from "bun:test";
 import {

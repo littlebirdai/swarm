@@ -589,7 +589,7 @@ async function main(argv: string[]): Promise<number> {
   }
   if (target.hostname.replace(/\.$/, "") === "convex.swarm.littlebird.ai") {
     console.error(
-      "prod-diff: the Codecast production server is disabled in Swarm.",
+      "prod-diff: the Swarm production server is disabled in Swarm.",
     );
     return EXIT_UNREADABLE;
   }

@@ -1,8 +1,8 @@
 # @platform/auth
 
-Codecast's Convex Auth stack, parameterized. Five providers, hashed API tokens
+Swarm's Convex Auth stack, parameterized. Five providers, hashed API tokens
 with device binding, the nonce relay for CLI and desktop sign in, and the client
-trust rules for web and mobile. Logic is the codecast code, byte for byte where
+trust rules for web and mobile. Logic is the swarm code, byte for byte where
 it is generic; app specifics (table names, deep link schemes, Apple ids, GitHub
 scopes, email sending, analytics, the welcome email) are parameters.
 
@@ -15,14 +15,14 @@ No build step. Four subpaths:
 | `@platform/auth/native` | Expo / React Native | boot trust rule, trust anchor store, Apple sheet helper, biometric gate and lock timing, passkey ceremony |
 | `@platform/auth/cli` | Node CLI | localhost callback listener and the relay poller |
 
-Peer dependencies are pinned to codecast's versions: `@convex-dev/auth 0.0.79`,
+Peer dependencies are pinned to swarm's versions: `@convex-dev/auth 0.0.79`,
 `convex ^1.31.6`, `@auth/core ^0.37.2`, `jose 5.10.0`, `oslo ^1.2.1`, `react ^19`.
 The native subpath imports no Expo module; the app passes `expo-secure-store`,
 `expo-local-authentication` and `expo-apple-authentication` in.
 
 ## Inventory (what came from where)
 
-Server, from `codecast/packages/convex/convex`:
+Server, from `swarm/packages/convex/convex`:
 
 | Donor | Here | Change |
 |---|---|---|
@@ -33,7 +33,7 @@ Server, from `codecast/packages/convex/convex`:
 | `lib/auth.ts` | `convex/access.ts` | `requireUser`, `getUserOrToken`, `requireUserOrToken`, `accessError`. |
 | `testDb.ts` | `convex/testDb.ts` | Test only. |
 
-Web, from `codecast/packages/web`:
+Web, from `swarm/packages/web`:
 
 | Donor | Here | Change |
 |---|---|---|
@@ -41,13 +41,13 @@ Web, from `codecast/packages/web`:
 | `lib/durableAuthStorage.ts` (169) | `web/durableAuthStorage.ts` | `createDurableAuthStorage({ dbName })`. |
 | `components/AuthGuard.tsx` (34) | `web/authGuard.tsx` | Pure `authGateDecision`, `useAuthGate`, and an `AuthGuard` that takes the loader and redirect elements. |
 | `components/AuthProviderButtons.tsx` (148) | `web/providerSignIn.ts` | `useProviderSignIn` hook plus `OAUTH_PROVIDER_BUTTONS` (labels and glyph paths). No styling. |
-| `hooks/useCodecastSignOut.ts` | `web/signOut.ts` | `useDurableSignOut({ keys, purge, beforeSignOut })`. |
+| `hooks/useSwarmSignOut.ts` | `web/signOut.ts` | `useDurableSignOut({ keys, purge, beforeSignOut })`. |
 | `app/auth/cli/page.tsx` (349) | stays in the app | It is a page. The two mutations it calls come from here. |
 | `lib/authRefreshRetry.ts` (134) | `web/auth-refresh-retry.ts` | The in-transit error flag that a patched library sets is the `inTransitFlag` option. |
 | `lib/authReturn.ts` (46) | `web/auth-return.ts` | `createAuthReturn({ storageKey })`. |
 | `lib/oauthReturn.ts` (34) | `web/oauth-return.ts` | `createOAuthStartFlag({ storageKey })`. |
 
-Mobile, from `codecast/packages/mobile/lib`:
+Mobile, from `swarm/packages/mobile/lib`:
 
 | Donor | Here | Change |
 |---|---|---|
@@ -57,7 +57,7 @@ Mobile, from `codecast/packages/mobile/lib`:
 | `biometricLock.ts` (37) | `native/biometric-lock.ts` | Unchanged. |
 | `passkeyCeremony.ts` (204) | `native/passkey-ceremony.ts` | Generic over the action and grant types. The app supplies the `PasskeyAdapter` (the platform passkey sheet and the server calls) and the error text. |
 
-CLI, from `codecast/packages/cli/src`:
+CLI, from `swarm/packages/cli/src`:
 
 | Donor | Here | Change |
 |---|---|---|
@@ -129,11 +129,11 @@ or destroy live credentials on nothing but a nonce.
 
 ## Parameter surface
 
-| Parameter | Where | Codecast value |
+| Parameter | Where | Swarm value |
 |---|---|---|
-| Deep link schemes | `createAuthConfig.redirect.deepLinkSchemes` | `["codecast://", "exp+codecast://"]` |
+| Deep link schemes | `createAuthConfig.redirect.deepLinkSchemes` | `["swarm://", "exp+swarm://"]` |
 | Site URL | `redirect.siteUrl` | `process.env.SITE_URL` (default) |
-| Apple bundle id (native audience) | `appleNative.audience` | `com.ashotp.codecast` |
+| Apple bundle id (native audience) | `appleNative.audience` | `ai.littlebird.swarm` |
 | Apple Services ID | Convex env `AUTH_APPLE_ID` / `AUTH_APPLE_SECRET` (read by `@auth/core`) | unchanged |
 | GitHub scopes | `github.scope` | `read:user user:email repo read:org` |
 | GitHub profile fields | `github.profile` | id, email, name, image, github_id, github_username, github_avatar_url, github_access_token |
@@ -148,7 +148,7 @@ or destroy live credentials on nothing but a nonce.
 | Token events | `createApiTokenDefinitions.onEvent` | schedule `internal.analytics.capture` |
 | Setup exchange extras | `createApiTokenDefinitions.exchangeExtras` | `{ team_id, convex_url }` |
 | Storage namespace | `createLocalAuth(convexUrl)` | the deployment URL |
-| IndexedDB name | `createDurableAuthStorage({ dbName })` | `codecast-auth` |
+| IndexedDB name | `createDurableAuthStorage({ dbName })` | `swarm-auth` |
 | SecureStore keys | `createTrustAnchorStore(store, key)` etc. | `last_verified_principal`, `biometric_enabled` |
 
 ## The two upstream patches (`patches/convex-auth-iss-fix.sh`)
@@ -181,11 +181,11 @@ A shared package cannot sanely own a postinstall that rewrites three repos'
 `node_modules`; the durable options are a maintained fork or an upstream
 config knob. That decision is open (DESIGN.md, Open questions).
 
-## Adopting in codecast
+## Adopting in swarm
 
 Backend (`packages/convex/convex`):
 
-- `auth.ts` becomes `convexAuth(createAuthConfig({...}))` with the codecast
+- `auth.ts` becomes `convexAuth(createAuthConfig({...}))` with the swarm
   parameters from the table above and the two hooks. Deletable: the provider
   definitions, both callbacks, the OTP providers.
 - `auth.config.ts` becomes `export default createAuthHttpConfig()`.
@@ -193,16 +193,16 @@ Backend (`packages/convex/convex`):
 - `apiTokens.ts` calls `createApiTokenDefinitions({...})` the same way, plus `export { hashToken, verifyApiToken } from "@platform/auth/convex"` for the many in-process callers. `onEvent` schedules `internal.analytics.capture`; `exchangeExtras` reads `team_id` and adds `convex_url`.
 - Export through the app's own builders and the generated `api` keeps its types, so no export needs a hand written `RegisteredMutation` or `RegisteredQuery` annotation.
 - `lib/auth.ts` becomes re-exports from `@platform/auth/convex`.
-- Tests `cliAuth.test.ts` and `apiTokens.deviceBinding.test.ts` are now here; delete them from codecast.
+- Tests `cliAuth.test.ts` and `apiTokens.deviceBinding.test.ts` are now here; delete them from swarm.
 - Unchanged: `http.ts` `cliRoute` (calls `internal.apiTokens.deviceBindingAllows`), `schema.ts`, `emails/*`, `analytics.ts`, `principalViewRevisions.ts`.
 
 Web (`packages/web`):
 
 - `lib/localAuth.ts` becomes `export const { jwtKey: AUTH_JWT_STORAGE_KEY, ... , useLocalAuth, hasStoredAuthToken } = createLocalAuth(CONVEX_URL)`; `localAuth.test.ts` deletable.
-- `lib/durableAuthStorage.ts` becomes `createDurableAuthStorage({ dbName: "codecast-auth" })`.
+- `lib/durableAuthStorage.ts` becomes `createDurableAuthStorage({ dbName: "swarm-auth" })`.
 - `components/AuthGuard.tsx` becomes the package `AuthGuard` with `loading={<AppLoader />}` and `unauthenticated={<RedirectToHome />}`.
 - `components/AuthProviderButtons.tsx` keeps its JSX and Tailwind classes, but its state, nonce, URL and redeem effect come from `useProviderSignIn`.
-- `hooks/useCodecastSignOut.ts` becomes `useDurableSignOut({ keys, purge: purgeDurableAuthValues, beforeSignOut })` where `beforeSignOut` clears inbox memory and the local cache.
+- `hooks/useSwarmSignOut.ts` becomes `useDurableSignOut({ keys, purge: purgeDurableAuthValues, beforeSignOut })` where `beforeSignOut` clears inbox memory and the local cache.
 - `app/auth/cli/page.tsx` stays.
 
 Mobile (`packages/mobile/lib`):
@@ -214,7 +214,7 @@ CLI (`packages/cli/src`):
 
 - `authServer.ts` and `authRelay.ts` become re-exports; `startRelayPoller(url, nonce, { fetchImpl: cliFetch })`. Both tests deletable.
 
-Deletable on adoption: `convex/cliAuth.test.ts`, `convex/apiTokens.deviceBinding.test.ts`, `web/lib/localAuth.test.ts`, `mobile/lib/authTrust.ts`, `mobile/lib/authTrust.test.ts`, `cli/src/authServer.ts`, `cli/src/authServer.test.ts`, `cli/src/authRelay.ts`, `cli/src/authRelay.test.ts`, `web/lib/durableAuthStorage.ts`, `web/lib/localAuth.ts` (reduced to one line), and the bodies of `convex/auth.ts`, `convex/cliAuth.ts`, `convex/apiTokens.ts`, `convex/lib/auth.ts`, `web/components/AuthGuard.tsx`, `web/hooks/useCodecastSignOut.ts`.
+Deletable on adoption: `convex/cliAuth.test.ts`, `convex/apiTokens.deviceBinding.test.ts`, `web/lib/localAuth.test.ts`, `mobile/lib/authTrust.ts`, `mobile/lib/authTrust.test.ts`, `cli/src/authServer.ts`, `cli/src/authServer.test.ts`, `cli/src/authRelay.ts`, `cli/src/authRelay.test.ts`, `web/lib/durableAuthStorage.ts`, `web/lib/localAuth.ts` (reduced to one line), and the bodies of `convex/auth.ts`, `convex/cliAuth.ts`, `convex/apiTokens.ts`, `convex/lib/auth.ts`, `web/components/AuthGuard.tsx`, `web/hooks/useSwarmSignOut.ts`.
 
 ## Migrating whisk and aurora (ct-44709)
 
@@ -222,7 +222,7 @@ Both apps use hand rolled opaque tokens today: a 32 byte base64url token whose
 sha256 is stored, passed as an argument to every public function. Convex Auth
 resolves the caller from the request, so the migration is two jobs: swap the
 sign in, and rewrite how every function resolves its caller. Size it like the
-codecast `inboxStore.ts` split, not like a config change.
+swarm `inboxStore.ts` split, not like a config change.
 
 Schema, both apps:
 
@@ -281,7 +281,7 @@ Aurora (`lib/auth.ts` plus `authApi.ts`, PBKDF2 passwords):
 `bun test` from this directory: 59 tests across 8 files.
 
 - `convex/cliAuth.test.ts`, `convex/apiTokens.deviceBinding.test.ts` (ported).
-- `convex/createAuthConfig.test.ts` (new): codecast's parameters produce the
+- `convex/createAuthConfig.test.ts` (new): swarm's parameters produce the
   donor's provider ids in order, durations, GitHub scope and profile fields,
   redirect allowlist, email dedup and the two hooks, OTP code shape, and the
   dark email verification flag.

@@ -1,11 +1,11 @@
 # @platform/desktop
 
-Codecast's Electron shell, lifted out of `packages/electron` and parameterized.
+Swarm's Electron shell, lifted out of `packages/electron` and parameterized.
 One call in the app's `main.js` builds the whole main process: the window and
 tray layer, the preload bridge the web app talks to, multi window notification
 routing, deep links, the capability policy, the global shortcuts, and the
 self-contained macOS updater. Names, ids, URLs, menus and icons come from
-config. The behavior is codecast's, byte for byte where it is generic.
+config. The behavior is swarm's, byte for byte where it is generic.
 
 Plain CommonJS. Electron is a peer dependency; nothing here needs an Electron
 runtime to test.
@@ -27,7 +27,7 @@ runtime to test.
 | `templates/electron-builder.js` | electron-builder config as a function of the product values | `package.json` "build" |
 | `templates/entitlements.mac.plist` | hardened runtime entitlements (JIT, mic, camera) | same file |
 | `templates/NOTARIZATION.md` | the env var list and the one time setup | new |
-| `templates/codecast.config.js` | codecast's full config, the adoption example | new |
+| `templates/swarm.config.js` | swarm's full config, the adoption example | new |
 | `templates/release.sh` | bump, build, asar check, R2 upload, feed check, CDN warm | `scripts/release.sh`, parameterized by env |
 | `index.d.ts` | types for the config, the API, the bridge | new |
 
@@ -86,7 +86,7 @@ Required: `productName`, `appId` (reverse DNS), `protocol` (deep link scheme),
 | `shortcuts.defaults` | key to accelerator map for the built in actions `toggleWindow`, `togglePalette`, `newSession`, `toggleEnv` | `{}` |
 | `shortcuts.settings` | `{DEFAULT_SHORTCUTS, mergeShortcuts, diffOverrides}`; see "left for @platform/keys" | a plain merge and diff |
 | `shortcuts.actions` | extra named actions, each called with the API | `{}` |
-| `notificationRouter` | `{areas, entityQueryParams}` route table for banner routing, plus `windowBonus` and `preferredLeader` for a window that owns the ringer | codecast's table, no hooks |
+| `notificationRouter` | `{areas, entityQueryParams}` route table for banner routing, plus `windowBonus` and `preferredLeader` for a window that owns the ringer | swarm's table, no hooks |
 | `update.baseUrl` | where `<channel>-mac.yml` and the zips live | required |
 | `update.channel` | feed file name prefix | `latest` |
 | `update.teamId` | Apple Team ID the downloaded bundle must carry | required |
@@ -171,12 +171,12 @@ user setting.
 otherwise update on the next quit. To force, raise the minimum version that
 `update.minVersion` resolves. On every check the shell reads it; when the
 installed version is below the floor, a staged bundle is installed at once
-instead of waiting for "Restart now". Codecast keeps the floor in Convex
+instead of waiting for "Restart now". Swarm keeps the floor in Convex
 `systemConfig` (`min_desktop_version`, written by
-`cast desktop-force-update <version>`); its daemon reads the same value and
+`swarm desktop-force-update <version>`); its daemon reads the same value and
 applies the update from outside the app (quit, swap, relaunch) for clients too
 old to carry this updater. The shell cannot query Convex anonymously, so
-codecast's config reads the floor through a small same-origin web route; any
+swarm's config reads the floor through a small same-origin web route; any
 https JSON endpoint works.
 
 **Compatibility story.** Every status the shell emits replays to a renderer
@@ -282,7 +282,7 @@ time setup for each and the post build checks. The identity's
 Team ID must equal `update.teamId`, or the updater will refuse the app's own
 releases.
 
-## Adopting in codecast
+## Adopting in swarm
 
 `packages/electron` becomes a dependency on this package, a config file, the
 assets, and the release script. File by file:
@@ -295,16 +295,16 @@ assets, and the release script. File by file:
 | `updaterNet.js` | deleted; `@platform/desktop` exports it |
 | `notarize.js` | deleted; the builder template wires `createNotarizeHook()` |
 | `shortcutSettings.js` + test | moves to `@platform/keys` (see below), passed in as `shortcuts.settings` |
-| `package.json` "build" | `electron-builder.config.js` calling `templates/electron-builder` with appId `sh.codecast.desktop`, product `Codecast`, protocol `codecast`, publish URL `https://dl.codecast.sh/desktop`, identity `Ashot Petrosian (WRG9THCK9Q)`, the mic and camera strings, and `files` for the icons; drop the `electron-updater` dependency nothing imports |
+| `package.json` "build" | `electron-builder.config.js` calling `templates/electron-builder` with appId `ai.littlebird.swarm.desktop`, product `Swarm`, protocol `swarm`, publish URL `https://dl.swarm.littlebird.ai/desktop`, identity `Ashot Petrosian (WRG9THCK9Q)`, the mic and camera strings, and `files` for the icons; drop the `electron-updater` dependency nothing imports |
 | `entitlements.mac.plist` | deleted; the template is the default |
-| `scripts/release.sh` | `templates/release.sh` with `PRODUCT_NAME=Codecast R2_BUCKET=codecast R2_PREFIX=desktop PUBLIC_BASE_URL=https://dl.codecast.sh/desktop` and `AFTER_RELEASE` doing the web download URL rewrite and commit |
+| `scripts/release.sh` | `templates/release.sh` with `PRODUCT_NAME=Swarm R2_BUCKET=swarm R2_PREFIX=desktop PUBLIC_BASE_URL=https://dl.swarm.littlebird.ai/desktop` and `AFTER_RELEASE` doing the web download URL rewrite and commit |
 | `assets/` | stays |
 
-`templates/codecast.config.js` is the complete config. The web app keeps
-working unchanged: the bridge global is still `__CODECAST_ELECTRON__`, the
-navigate event `codecast-navigate`, the New Session global
-`__CODECAST_NEW_SESSION`, the html class `electron-desktop`, the env vars
-`CODECAST_URL`, `CODECAST_USER_DATA`, `CODECAST_CLAIM_PROTOCOL`, and every IPC
+`templates/swarm.config.js` is the complete config. The web app keeps
+working unchanged: the bridge global is still `__SWARM_ELECTRON__`, the
+navigate event `swarm-navigate`, the New Session global
+`__SWARM_NEW_SESSION`, the html class `electron-desktop`, the env vars
+`SWARM_URL`, `SWARM_USER_DATA`, `SWARM_CLAIM_PROTOCOL`, and every IPC
 channel name. The desktop-relay sign in (`AuthProviderButtons.tsx` opening
 `/auth/cli?mode=desktop&nonce=…` through `openExternal`, then redeeming with
 the `desktop-relay` provider) needs only `openExternal`, which is unchanged and
@@ -336,7 +336,7 @@ Neither has one today. The steps:
    set for the app's bucket and prefix.
 6. Sign in: the embedded window has no provider sessions, so the login page
    should open its OAuth flow in the system browser through `openExternal`
-   and redeem a nonce the way codecast's `desktop-relay` provider does.
+   and redeem a nonce the way swarm's `desktop-relay` provider does.
 
 ## Left for @platform/keys, on purpose
 
@@ -346,5 +346,5 @@ the overrides-only persistence. The design files it under `@platform/keys`, so
 it is not here. This package takes it by injection: `shortcuts.settings =
 {DEFAULT_SHORTCUTS, mergeShortcuts, diffOverrides}`. Until keys ships it, a
 plain merge and diff against `shortcuts.defaults` is used, which is correct for
-every app except one that carries codecast's pre-April settings.json; codecast
+every app except one that carries swarm's pre-April settings.json; swarm
 should pass the keys module when it adopts.

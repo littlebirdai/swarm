@@ -1,5 +1,5 @@
 // The things a huddle's stage holds besides faces and screen shares: boards,
-// sheets, dashboards, docs, published pages and other codecast objects that
+// sheets, dashboards, docs, published pages and other swarm objects that
 // someone in the room pinned for everyone to look at and work on together.
 // Like a screen share, a pin is the room's: anyone seated may pin or unpin,
 // and so may an agent fed the room (`swarm call pin`). Unlike a screen share it

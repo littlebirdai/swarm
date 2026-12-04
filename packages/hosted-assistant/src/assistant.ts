@@ -15,8 +15,8 @@ import { APPROVAL_ANSWERS } from "@swarm/decisions/approvalAnswers";
 
 /** `conversations.agent_type` of a hosted conversation: a Convex action runs
  *  its turns, and no device ever claims it. The registry entry is
- *  AGENT_CLIENTS.codecast (agentClients.ts). */
-export const HOSTED_AGENT_TYPE = "codecast" as const;
+ *  AGENT_CLIENTS.swarm (agentClients.ts). */
+export const HOSTED_AGENT_TYPE = "swarm" as const;
 
 /** One run of the loop (`assistant_turns.status`). `queued` waits for the
  *  running turn to pick its input up; `waiting` is parked on an approval. */

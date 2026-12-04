@@ -1,6 +1,6 @@
 // Tables for the Slack integration: the workspaces installed through "Add to
 // Slack", people's own Slack tokens, inbound event idempotency, and the
-// channel mirroring between Slack and codecast chat (slackSync).
+// channel mirroring between Slack and swarm chat (slackSync).
 
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
@@ -8,8 +8,8 @@ import { v } from "convex/values";
 export const slackTables = {
   // A Slack workspace connected via the "Add to Slack" OAuth flow. Holds the
   // per-workspace bot token (replaces the single app-level SLACK_BOT_TOKEN env
-  // var) so many workspaces can install the one codecast Slack app. Bound to the
-  // codecast scope (team or user) that authorized it, which is how link/post
+  // var) so many workspaces can install the one swarm Slack app. Bound to the
+  // swarm scope (team or user) that authorized it, which is how link/post
   // authorize and how inbound events resolve the right token.
   slack_installations: defineTable({
     workspace_id: v.string(), // Slack team.id
@@ -18,12 +18,12 @@ export const slackTables = {
     bot_token: v.string(), // xoxb- per-workspace OAuth token
     scopes: v.optional(v.string()),
     app_id: v.optional(v.string()),
-    // The codecast scope that owns this install (exactly one set).
+    // The swarm scope that owns this install (exactly one set).
     team_id: v.optional(v.id("teams")),
     scope_user_id: v.optional(v.id("users")),
     installed_by_user_id: v.id("users"),
     // The synthetic identity (users.is_bot, bot_kind "slack") that Slack people
-    // without a codecast account speak through in mirrored channels. Minted on
+    // without a swarm account speak through in mirrored channels. Minted on
     // first need by slackSync.ensureBridgeUser.
     bridge_user_id: v.optional(v.id("users")),
     created_at: v.number(),
@@ -40,12 +40,12 @@ export const slackTables = {
   slack_user_tokens: defineTable({
     installation_id: v.id("slack_installations"),
     workspace_id: v.string(),
-    user_id: v.id("users"), // the codecast person
+    user_id: v.id("users"), // the swarm person
     slack_user_id: v.string(), // who they are in Slack
     token: v.string(),
     scopes: v.optional(v.string()),
     // The person's direct messages, when they switched them on: every DM of
-    // theirs becomes a codecast DM (see slackSync.scanDms). `status` follows
+    // theirs becomes a swarm DM (see slackSync.scanDms). `status` follows
     // the scan that lists and links them; each DM's own import is on its link.
     dm_sync: v.optional(
       v.object({
@@ -93,14 +93,14 @@ export const slackTables = {
     chat_channel_id: v.id("chat_channels"),
     // A channel mirror, or a person's direct message. A DM is read and written
     // through the OWNER's own token (the connected person whose DM it is); the
-    // chat side is the codecast DM between the same people.
+    // chat side is the swarm DM between the same people.
     kind: v.optional(v.union(v.literal("channel"), v.literal("dm"))),
     owner_user_id: v.optional(v.id("users")),
     // Which way lines flow. Every other flag narrows inside this.
     direction: v.union(
       v.literal("both"),
-      v.literal("slack_to_codecast"),
-      v.literal("codecast_to_slack"),
+      v.literal("slack_to_swarm"),
+      v.literal("swarm_to_slack"),
     ),
     // Content controls. Absent means the default named in slackSync.LINK_DEFAULTS.
     options: v.object({
@@ -110,7 +110,7 @@ export const slackTables = {
       files: v.boolean(), // attachments both ways
       bot_messages: v.boolean(), // lines other Slack apps and bots post
       system_messages: v.boolean(), // joins, leaves, topic and pin notices
-      agent_lines: v.boolean(), // codecast agent and session lines out to Slack
+      agent_lines: v.boolean(), // swarm agent and session lines out to Slack
       match_people_by_email: v.boolean(), // a Slack person with a teammate's email IS that teammate
     }),
     paused: v.optional(v.boolean()),
@@ -181,8 +181,8 @@ export const slackTables = {
 
   // Profile cache for Slack people, one row per (workspace, user). Filled by
   // users.info on first sight and refreshed when stale or on user_change. The
-  // mapped codecast user is recomputed on refresh so a teammate who joins
-  // codecast later is recognised on their next Slack line.
+  // mapped swarm user is recomputed on refresh so a teammate who joins
+  // swarm later is recognised on their next Slack line.
   slack_users: defineTable({
     workspace_id: v.string(),
     slack_user_id: v.string(),
@@ -193,12 +193,12 @@ export const slackTables = {
     email: v.optional(v.string()),
     is_bot: v.optional(v.boolean()),
     deleted: v.optional(v.boolean()),
-    codecast_user_id: v.optional(v.id("users")),
-    // How codecast_user_id was decided. "email": the addresses matched, and a
+    swarm_user_id: v.optional(v.id("users")),
+    // How swarm_user_id was decided. "email": the addresses matched, and a
     // profile refresh may recompute it. "manual": a teammate chose it (or chose
-    // "nobody", with codecast_user_id unset); a refresh leaves it alone.
+    // "nobody", with swarm_user_id unset); a refresh leaves it alone.
     mapped_by: v.optional(v.union(v.literal("email"), v.literal("manual"))),
-    // A Slack person with no codecast account speaks in a DM through their own
+    // A Slack person with no swarm account speaks in a DM through their own
     // shadow identity (users.is_bot, bot_kind "slack", their Slack name and
     // face), so two such people never share a room. Minted on first DM.
     shadow_user_id: v.optional(v.id("users")),
@@ -206,7 +206,7 @@ export const slackTables = {
   })
     .index("by_workspace_user", ["workspace_id", "slack_user_id"])
     .index("by_workspace_handle", ["workspace_id", "handle"])
-    .index("by_codecast_user", ["codecast_user_id"]),
+    .index("by_swarm_user", ["swarm_user_id"]),
 
   // Inbound Slack events queued for processing. The webhook must ack inside
   // three seconds and the work (profile fetch, file download, several writes)

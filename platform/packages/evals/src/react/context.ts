@@ -17,7 +17,7 @@ export interface EvalsContextValue {
   /** Typed by the hooks that read it: the neutral routes, or a host's wider table through evalsHooks<T>(). */
   client: EvalsClient<any>;
   cache: TrackedCache;
-  /** Null while the host is still finding its data (codecast: daemon discovery). */
+  /** Null while the host is still finding its data (swarm: daemon discovery). */
   transport: EvalsTransport | null;
   poll: PollPolicy;
 }

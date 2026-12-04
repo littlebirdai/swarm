@@ -305,7 +305,7 @@ export function nextMorningAt(
 }
 
 // ── Knowledge handoff (org-staffing.md S32) ─────────────────────────────────
-// When an area moves from one role to another, codecast copies the outgoing
+// When an area moves from one role to another, swarm copies the outgoing
 // role's standing lines for it into the receiver's brief, and the outgoing
 // role gets one trigger, run once in its own thread, to hand over what the
 // lines do not say. The receiver's name and the moved area are in the title

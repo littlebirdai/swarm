@@ -63,7 +63,7 @@ afterAll(() => {
 
 const claim = (
   subject: string,
-  storage: "host" | "codecast" = "host",
+  storage: "host" | "swarm" = "host",
   timeout_ms = 20_000,
 ): MomentClaim => ({
   moment: `mo-${subject}`,
@@ -178,7 +178,7 @@ describe("one daemon pass", () => {
       post: async (route, body) => {
         posts.push({ route, body });
         if (route === "/cli/moments/claim")
-          return [claim("t_81"), claim("boom", "codecast")];
+          return [claim("t_81"), claim("boom", "swarm")];
         return {
           moment: body.moment,
           status: body.output ? "ready" : "waiting",
@@ -235,7 +235,7 @@ describe("one daemon pass", () => {
       deviceId: "dev-1",
       post: async (route, body) => {
         posts.push({ route, body });
-        if (route === "/cli/moments/claim") return [claim("t_81", "codecast")];
+        if (route === "/cli/moments/claim") return [claim("t_81", "swarm")];
         if (route === "/cli/moments/complete")
           return {
             moment: body.moment,

@@ -11,7 +11,7 @@ function seed() {
   useInboxStore.setState({
     sessions: {
       ...s.sessions,
-      [HOSTED]: { _id: HOSTED, agent_type: "codecast" } as any,
+      [HOSTED]: { _id: HOSTED, agent_type: "swarm" } as any,
       [LOCAL]: { _id: LOCAL, agent_type: "claude_code" } as any,
     },
   } as any);
@@ -54,7 +54,7 @@ describe("hosted kick", () => {
     expect(
       await run(
         "createSession",
-        [{ agent_type: "codecast", session_id: "stub" }],
+        [{ agent_type: "swarm", session_id: "stub" }],
         NEW,
       ),
     ).toEqual([NEW]);

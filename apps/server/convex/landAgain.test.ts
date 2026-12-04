@@ -5,7 +5,7 @@ const behind = {
   node_id: "ship",
   status: "failed",
   result_preview:
-    "line: codecast/line-ct-58259 is behind origin/main; rebase it first, so the squash carries only this change\nthe ship command exited 1",
+    "line: swarm/line-ct-58259 is behind origin/main; rebase it first, so the squash carries only this change\nthe ship command exited 1",
 };
 
 test("Rebase and land starts only on an ended run answered Ship whose landing step refused it for being behind (ct-58259)", () => {

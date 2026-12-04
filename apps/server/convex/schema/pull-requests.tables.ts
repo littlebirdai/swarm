@@ -197,7 +197,7 @@ export const pullRequestTables = {
   reviews: defineTable({
     pull_request_id: v.id("pull_requests"),
     // Optional since reviews now also arrive by webhook from reviewers who
-    // have no codecast account; those carry author_github_username instead.
+    // have no swarm account; those carry author_github_username instead.
     reviewer_user_id: v.optional(v.id("users")),
     author_github_username: v.optional(v.string()),
     // GitHub's author_association for a webhook review (OWNER, MEMBER,
@@ -229,7 +229,7 @@ export const pullRequestTables = {
   // Code comments: a comment anchored to a file (and optionally a line range)
   // in a repository. Historically PR review comments only; now also comments
   // left on the source browser and on commit pages, with or without a PR.
-  // A comment is a codecast object: it records the session, task, plan or doc
+  // A comment is a swarm object: it records the session, task, plan or doc
   // it was made from, and is mirrored to GitHub (github_comment_id) when the
   // file sits in an open PR.
   // The working tree of a checkout at the end of a turn, as a git commit the
@@ -318,7 +318,7 @@ export const pullRequestTables = {
     // else, mirrored nowhere, until the review goes out as one GitHub review
     // or to a session as one message.
     pending_review: v.optional(v.boolean()),
-    codecast_origin: v.optional(v.boolean()),
+    swarm_origin: v.optional(v.boolean()),
     author_github_username: v.optional(v.string()),
     // GitHub's author_association for a comment that arrived by webhook; see reviews.
     author_association: v.optional(v.string()),
@@ -477,7 +477,7 @@ export const githubEventTables = {
   }).index("by_repository_suite", ["repository", "suite_id"]),
 
   github_app_installations: defineTable({
-    // The codecast workspace that owns this credential (exactly one set): a
+    // The swarm workspace that owns this credential (exactly one set): a
     // team, whose members act through it inside the team, or a person, who
     // acts through it in every workspace they work in.
     team_id: v.optional(v.id("teams")),

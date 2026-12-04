@@ -1,5 +1,5 @@
 // Grouping findings into problems by what happened (docs/architecture/
-// learning-loop.md LL9), for products that bring moments. A codecast judge's
+// learning-loop.md LL9), for products that bring moments. A swarm judge's
 // finding says in words what happened against which expectation. Grouping
 // embeds those words and looks for the open problems (and the ones a line run
 // dissolved: for evidence from before their fix, or from after it, which

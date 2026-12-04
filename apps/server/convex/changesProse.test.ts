@@ -129,12 +129,12 @@ describe("storyPromptInput", () => {
     const ios = commitOf(
       "c1",
       "feat(mobile): iOS app and member push",
-      { outreach: [190, 22000, 0], codecast: [1, 4, 1] },
+      { outreach: [190, 22000, 0], swarm: [1, 4, 1] },
       {
         subareas: {
           "outreach/backend": { touches: 20, insertions: 2000, deletions: 0 },
           "outreach/mobile": { touches: 170, insertions: 20000, deletions: 0 },
-          codecast: { touches: 1, insertions: 4, deletions: 1 },
+          swarm: { touches: 1, insertions: 4, deletions: 1 },
         },
       },
     );
@@ -142,7 +142,7 @@ describe("storyPromptInput", () => {
       facts({
         area: "mobile",
         commit_shas: ["c1"],
-        area_counts: { mobile: 170, backend: 20, codecast: 1 },
+        area_counts: { mobile: 170, backend: 20, swarm: 1 },
       }),
       [ios],
       [],

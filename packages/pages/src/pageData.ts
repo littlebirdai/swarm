@@ -2,7 +2,7 @@
 // the server checks each against the reader registry and the publisher's
 // access, keeps a capped result per query, and refreshes it when a viewer asks
 // for one older than its interval. The page reads them through window.cast
-// (the runtime in convex/lib/castData.ts). One shape for the server, the
+// (the runtime in convex/lib/swarmData.ts). One shape for the server, the
 // runtime and `swarm publish data`.
 
 export const PAGE_DATA_FILE = "cast-data.json";

@@ -540,15 +540,15 @@ function OnboardingEmptyState({
   );
 }
 
-// Cast on a cloud machine of the person's own (convex/castMachines.ts):
+// Cast on a cloud machine of the person's own (convex/swarmMachines.ts):
 // nothing to install. Shown to people the backend enables for it; the start
 // opens the composer on Cast, whose create launches or wakes the machine.
 function StartOnCastMachine() {
-  const { data: machine } = useQueryNoThrow(api.castMachines.mine, {});
+  const { data: machine } = useQueryNoThrow(api.swarmMachines.mine, {});
   if (!machine?.enabled) return null;
   const start = () => {
     track("first_run_start_chosen", { start: "cast_machine" });
-    useInboxStore.getState().openCompose(undefined, { agentType: "codecast" });
+    useInboxStore.getState().openCompose(undefined, { agentType: "swarm" });
   };
   return (
     <section className="mt-3 flex flex-col rounded-xl border border-sol-border/70 bg-sol-bg-alt/40 p-4">

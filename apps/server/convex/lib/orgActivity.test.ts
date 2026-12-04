@@ -28,7 +28,7 @@ describe("path prefixes", () => {
     expect(pathPrefixOf("src/lib/x.ts")).toBe("src/lib");
     expect(pathPrefixOf("README.md")).toBe("");
     expect(pathPrefixOf("app/routes/home.tsx")).toBe("app");
-    expect(projectPathPrefix("/home/me/src/codecast/apps/server")).toBe(
+    expect(projectPathPrefix("/home/me/src/swarm/apps/server")).toBe(
       "apps/server",
     );
     expect(projectPathPrefix("/repo/growth")).toBe("growth");
@@ -311,20 +311,20 @@ describe("a session's area is its path relative to its git root", () => {
     const { sessionAreaPrefix } = await import("./orgActivity");
     expect(
       sessionAreaPrefix({
-        project_path: "/Users/me/src/codecast",
-        git_root: "/Users/me/src/codecast",
+        project_path: "/Users/me/src/swarm",
+        git_root: "/Users/me/src/swarm",
       }),
     ).toBe("");
     expect(
       sessionAreaPrefix({
-        project_path: "/Users/me/src/codecast/apps/web",
-        git_root: "/Users/me/src/codecast",
+        project_path: "/Users/me/src/swarm/apps/web",
+        git_root: "/Users/me/src/swarm",
       }),
     ).toBe("apps/web");
     expect(
       sessionAreaPrefix({
-        project_path: "/Users/me/src/codecast/docs",
-        git_root: "/Users/me/src/codecast",
+        project_path: "/Users/me/src/swarm/docs",
+        git_root: "/Users/me/src/swarm",
       }),
     ).toBe("docs");
     expect(

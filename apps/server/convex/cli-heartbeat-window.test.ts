@@ -82,7 +82,7 @@ function account(age: number, source: "lease" | "legacy" | "rollback") {
   session(
     "hosted",
     "working",
-    { agent_type: "codecast" },
+    { agent_type: "swarm" },
     { hosted: true },
     now - 100,
   );

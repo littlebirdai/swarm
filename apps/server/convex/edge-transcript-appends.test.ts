@@ -19,7 +19,7 @@ async function setup() {
     return [
       await rows.conversation(owner),
       await rows.conversation(await rows.user()),
-      await rows.conversation(owner, { agent_type: "codecast" }),
+      await rows.conversation(owner, { agent_type: "swarm" }),
     ];
   });
   const makeWrite = (conversation_id: string, content: string) => ({

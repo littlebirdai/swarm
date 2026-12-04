@@ -1,10 +1,10 @@
 // The hosted assistant's web tools (plan pl-840): fetch_page and search_web
-// are @platform/assistant's, and this module gives them codecast's
+// are @platform/assistant's, and this module gives them swarm's
 // transport. fetch_page reads through lib/publicFetch (a public host on every
-// redirect hop, none of codecast's own pages, a byte cap, text only);
+// redirect hop, none of swarm's own pages, a byte cap, text only);
 // search_web posts through lib/anthropic on the deployment's key, on the
 // cheap model, and is offered only when that key is set. The turn rules read
-// codecast's own formats for the user rows a machine writes: a decision
+// swarm's own formats for the user rows a machine writes: a decision
 // answer resumes the turn it paused, and a routine fire is not the person's
 // words, so neither starts a new search count nor lets a URL run unasked.
 import type { Tool } from "@platform/agent";
@@ -42,9 +42,9 @@ export interface WebDeps {
 }
 
 const USER_AGENT =
-  "Mozilla/5.0 (compatible; CodecastAssistant/1.0; +https://swarm.littlebird.ai)";
+  "Mozilla/5.0 (compatible; SwarmAssistant/1.0; +https://swarm.littlebird.ai)";
 
-/** The package's web deps on codecast's transport. search_web gets the
+/** The package's web deps on swarm's transport. search_web gets the
  *  Messages API only while the deployment's key is set. */
 function webDeps(deps: WebDeps): PlatformWebDeps {
   return {

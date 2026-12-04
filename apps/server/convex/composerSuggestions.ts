@@ -225,13 +225,13 @@ export function isMachineDrivenConversation(conv: {
 // A user-role row the person did not type: a peer session's message (the
 // harness renders those as "Another Claude session sent a message: <teammate-
 // message …>"), a session message or task notification carried as markup, a
-// slash-command wrapper, or codecast's own notices ("[codecast] Now using
+// slash-command wrapper, or swarm's own notices ("[swarm] Now using
 // Codex"). Everything the habit miner and the suggestion eval must ignore.
 export function isMachineCarrierText(text: string): boolean {
   const head = text.trimStart().slice(0, 200);
   return (
     head.startsWith("<") ||
-    head.startsWith("[codecast]") ||
+    head.startsWith("[swarm]") ||
     /<(teammate-message|session-message|task-notification|cast-decision|command-(?:message|name))\b/.test(
       head,
     )

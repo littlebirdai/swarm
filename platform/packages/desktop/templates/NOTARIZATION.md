@@ -35,13 +35,13 @@ Run from an interactive Terminal: from an agent or launchd shell the keychain
 write fails with "User interaction is not allowed".
 
 ```sh
-xcrun notarytool store-credentials codecast \
+xcrun notarytool store-credentials swarm \
   --apple-id you@example.com \
   --team-id WRG9THCK9Q \
   --password <app specific password>
 ```
 
-Then build with `NOTARIZE_KEYCHAIN_PROFILE=codecast electron-builder -m`.
+Then build with `NOTARIZE_KEYCHAIN_PROFILE=swarm electron-builder -m`.
 
 ## Signing identity
 

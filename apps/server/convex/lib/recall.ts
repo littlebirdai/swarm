@@ -1,11 +1,11 @@
 // Recall.ai, the service whose bots attend meetings on other platforms for
-// codecast (Zoom, Google Meet, Microsoft Teams, Webex, GoTo). Everything here
+// swarm (Zoom, Google Meet, Microsoft Teams, Webex, GoTo). Everything here
 // is pure or a thin fetch, so the rules are testable without Recall: which
 // links a bot can join, what we ask Recall for, how its webhooks are verified,
-// and how its events read as codecast's call vocabulary. The table and the
+// and how its events read as swarm's call vocabulary. The table and the
 // webhook handlers live in meetingBots.ts.
 //
-// Codecast's own Recall workspace is pay-as-you-go in us-west-2. Keys are
+// Swarm's own Recall workspace is pay-as-you-go in us-west-2. Keys are
 // region scoped: a key from another region fails exactly like a revoked one.
 
 export const RECALL_API_BASE = "https://us-west-2.recall.ai";
@@ -85,7 +85,7 @@ export function parseMeetingUrl(
 export const BOT_EVERYONE_LEFT_TIMEOUT_S = 600;
 export const BOT_NOONE_JOINED_TIMEOUT_S = 1800;
 
-export const BOT_NAME = "Codecast Notetaker";
+export const BOT_NAME = "Swarm Notetaker";
 
 /** Bot creation body. `meetId` rides as metadata so every webhook names the
  *  meeting_bots row it belongs to without a lookup by Recall's id racing the

@@ -9,7 +9,7 @@ const { createDesktopApp } = require("./main");
 
 function fakeElectron({ packaged = true } = {}) {
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), "desktop-"));
-  const paths = { userData, exe: "/Applications/Codecast.app/Contents/MacOS/Codecast" };
+  const paths = { userData, exe: "/Applications/Swarm.app/Contents/MacOS/Swarm" };
   const handlers = new Map();
   const appEvents = new Map();
   let readyResolve;
@@ -49,7 +49,7 @@ function fakeElectron({ packaged = true } = {}) {
     setWindowOpenHandler(fn) { this.windowOpenHandler = fn; }
     isLoadingMainFrame() { return false; }
     reloadIgnoringCache() {}
-    getURL() { return "https://codecast.sh/inbox"; }
+    getURL() { return "https://swarm.littlebird.ai/inbox"; }
     goBack() {} goForward() {}
   }
   class BrowserWindow {
@@ -118,15 +118,15 @@ function fakeElectron({ packaged = true } = {}) {
 }
 
 const CONFIG = {
-  productName: "Codecast",
-  appId: "sh.codecast.desktop",
-  protocol: "codecast",
-  urls: { prod: "https://codecast.sh", local: "https://local.codecast.sh" },
-  update: { baseUrl: "https://dl.codecast.sh/desktop", teamId: "WRG9THCK9Q" },
+  productName: "Swarm",
+  appId: "ai.littlebird.swarm.desktop",
+  protocol: "swarm",
+  urls: { prod: "https://swarm.littlebird.ai", local: "https://local.swarm.littlebird.ai" },
+  update: { baseUrl: "https://dl.swarm.littlebird.ai/desktop", teamId: "WRG9THCK9Q" },
   assets: { icon: "/icons/icon.png", tray: "/icons/trayTemplate.png" },
   menu: {
     navItems: [{ label: "Dashboard", path: "/dashboard" }, { label: "Inbox", path: "/inbox" }],
-    helpLinks: [{ label: "Documentation", url: "https://codecast.sh/documentation" }],
+    helpLinks: [{ label: "Documentation", url: "https://swarm.littlebird.ai/documentation" }],
     settingsPath: "/settings",
   },
   palette: { path: "/palette" },
@@ -136,28 +136,28 @@ const CONFIG = {
 test("composes windows, tray, menus, protocol and IPC from config", async () => {
   const el = fakeElectron();
   const api = createDesktopApp(CONFIG, el);
-  expect(el.app.name).toBe("Codecast");
-  expect(el.app.protocol).toBe("codecast");
+  expect(el.app.name).toBe("Swarm");
+  expect(el.app.protocol).toBe("swarm");
   expect(el.switches).toEqual([["disable-features", "OverscrollHistoryNavigation"]]);
   el.app._fireReady();
   await new Promise((r) => setTimeout(r, 5));
 
   // Main window + palette window, loading the configured URLs with the preload.
   const [main, palette] = el.windows;
-  expect(main.loaded).toBe("https://codecast.sh");
-  expect(palette.loaded).toBe("https://codecast.sh/palette");
+  expect(main.loaded).toBe("https://swarm.littlebird.ai");
+  expect(palette.loaded).toBe("https://swarm.littlebird.ai/palette");
   expect(main.opts.webPreferences.preload).toBe(path.join(__dirname, "preload.js"));
-  expect(main.opts.webPreferences.additionalArguments).toContain("--bridge-global=__CODECAST_ELECTRON__");
+  expect(main.opts.webPreferences.additionalArguments).toContain("--bridge-global=__SWARM_ELECTRON__");
   expect(main.opts.icon).toBe("/icons/icon.png");
 
   // Tray and menus carry the product name and the configured items.
-  expect(el.tray.tip).toBe("Codecast");
+  expect(el.tray.tip).toBe("Swarm");
   const trayLabels = el.tray.menu.map((i) => i.label).filter(Boolean);
-  expect(trayLabels).toEqual(["Show Codecast", "New Session", "Quick New Session", "Command Palette", "Dashboard", "Inbox", "Check for Updates…", "Version 1.1.94", "Quit Codecast"]);
-  expect(el.appMenu[0].label).toBe("Codecast");
+  expect(trayLabels).toEqual(["Show Swarm", "New Session", "Quick New Session", "Command Palette", "Dashboard", "Inbox", "Check for Updates…", "Version 1.1.94", "Quit Swarm"]);
+  expect(el.appMenu[0].label).toBe("Swarm");
   expect(el.appMenu[3].submenu.map((i) => i.label).filter(Boolean)).toEqual(["Dashboard", "Inbox", "Back", "Forward"]);
-  expect(el.appMenu[6].submenu.map((i) => i.label).filter(Boolean)).toEqual(["Documentation", "Keyboard Shortcuts", "Check for Updates…", "Codecast Website"]);
-  expect(el.app.about).toEqual({ applicationName: "Codecast", copyright: "Codecast", website: "https://codecast.sh" });
+  expect(el.appMenu[6].submenu.map((i) => i.label).filter(Boolean)).toEqual(["Documentation", "Keyboard Shortcuts", "Check for Updates…", "Swarm Website"]);
+  expect(el.app.about).toEqual({ applicationName: "Swarm", copyright: "Swarm", website: "https://swarm.littlebird.ai" });
 
   // Shortcuts: a binding another app holds lands in issues, not a crash.
   expect(el.registered).toEqual(["CommandOrControl+Alt+Space", "Bad+Key"]);
@@ -169,23 +169,23 @@ test("composes windows, tray, menus, protocol and IPC from config", async () => 
   expect(await el.handlers.get("get-system-idle-seconds")()).toBe(7);
   el.handlers.get("open-external")({}, "file:///etc/passwd");
   el.handlers.get("open-external")({}, "http://localhost:3000/");
-  el.handlers.get("open-external")({}, "https://codecast.sh/auth/cli");
-  expect(el.opened).toEqual(["http://localhost:3000/", "https://codecast.sh/auth/cli"]);
+  el.handlers.get("open-external")({}, "https://swarm.littlebird.ai/auth/cli");
+  expect(el.opened).toEqual(["http://localhost:3000/", "https://swarm.littlebird.ai/auth/cli"]);
 
   // Navigation dispatches the configured event into the main window.
   api.navigateMain("/inbox");
-  expect(main.webContents.js.at(-1)).toBe(`window.dispatchEvent(new CustomEvent("codecast-navigate", { detail: "/inbox" }))`);
+  expect(main.webContents.js.at(-1)).toBe(`window.dispatchEvent(new CustomEvent("swarm-navigate", { detail: "/inbox" }))`);
   api.openFullSessionInMain();
-  expect(main.webContents.js.at(-1)).toBe(`window["__CODECAST_NEW_SESSION"] && window["__CODECAST_NEW_SESSION"]()`);
+  expect(main.webContents.js.at(-1)).toBe(`window["__SWARM_NEW_SESSION"] && window["__SWARM_NEW_SESSION"]()`);
 
   // A deep link with the window loaded goes straight through; one that arrives
   // while the main frame is loading is held and flushed on did-finish-load.
-  el.app._events.get("open-url")({ preventDefault() {} }, "codecast://open/tasks");
-  expect(main.webContents.sent).toEqual([["deep-link", "codecast://open/tasks"]]);
+  el.app._events.get("open-url")({ preventDefault() {} }, "swarm://open/tasks");
+  expect(main.webContents.sent).toEqual([["deep-link", "swarm://open/tasks"]]);
   main.webContents.isLoadingMainFrame = () => true;
-  el.app._events.get("open-url")({ preventDefault() {} }, "codecast://open/docs");
+  el.app._events.get("open-url")({ preventDefault() {} }, "swarm://open/docs");
   main.webContents.listeners.get("did-finish-load")();
-  expect(main.webContents.sent.filter(([ch]) => ch === "deep-link").map(([, u]) => u)).toEqual(["codecast://open/tasks", "codecast://open/docs"]);
+  expect(main.webContents.sent.filter(([ch]) => ch === "deep-link").map(([, u]) => u)).toEqual(["swarm://open/tasks", "swarm://open/docs"]);
   expect(main.webContents.js).toContain(`document.documentElement.classList.add("electron-desktop")`);
 
   // Notification routing: a focused window suppresses banners, duplicates collapse.
@@ -208,7 +208,7 @@ test("composes windows, tray, menus, protocol and IPC from config", async () => 
   expect(el.windows.length).toBe(2);
   await el.handlers.get("detach-tab")({}, "/tasks");
   expect(el.windows.length).toBe(3);
-  expect(el.windows[2].loaded).toBe("https://codecast.sh/tasks");
+  expect(el.windows[2].loaded).toBe("https://swarm.littlebird.ai/tasks");
   expect(el.windows[2].opts.webPreferences.additionalArguments).toContain("--tab-window");
 
   // The updater refuses to run outside a packaged mac app, and never throws.
@@ -240,11 +240,11 @@ test("a minimal config without palette, tray or local URL builds a lean shell", 
 
 test("env override and sticky local env pick the start URL", async () => {
   const el = fakeElectron();
-  process.env.CODECAST_URL = "https://override.example";
+  process.env.SWARM_URL = "https://override.example";
   try {
     createDesktopApp(CONFIG, el);
   } finally {
-    delete process.env.CODECAST_URL;
+    delete process.env.SWARM_URL;
   }
   el.app._fireReady();
   await new Promise((r) => setTimeout(r, 5));
@@ -255,7 +255,7 @@ test("env override and sticky local env pick the start URL", async () => {
   createDesktopApp(CONFIG, el2);
   el2.app._fireReady();
   await new Promise((r) => setTimeout(r, 5));
-  expect(el2.windows[0].loaded).toBe("https://local.codecast.sh");
+  expect(el2.windows[0].loaded).toBe("https://local.swarm.littlebird.ai");
   expect(await el2.handlers.get("get-env")()).toBe("local");
 });
 
@@ -477,7 +477,7 @@ test("app defined ipc handlers, events, menu items and windows", async () => {
   // An app window on the preload, loading a file, reachable by emit.
   const win = api.openWindow({ file: "/app/setup.html", width: 640 });
   expect(win.loaded).toBe("file:/app/setup.html");
-  expect(win.opts.webPreferences.additionalArguments).toContain("--bridge-global=__CODECAST_ELECTRON__");
+  expect(win.opts.webPreferences.additionalArguments).toContain("--bridge-global=__SWARM_ELECTRON__");
   // The app's own file is a file:// document, and the preload only opens the
   // bridge for listed origins, so the window has to list it or its page is inert.
   const origins = win.opts.webPreferences.additionalArguments.find((a) => a.startsWith("--bridge-origins="));

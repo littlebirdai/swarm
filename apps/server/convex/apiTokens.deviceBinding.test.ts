@@ -9,7 +9,7 @@ import {
 import { listDevices } from "./devices";
 import { DEVICE_BOUND_TOKEN_PREFIX, presentToken } from "@platform/auth/convex";
 
-// Codecast's twin of the platform suite (@platform/auth apiTokens.deviceBinding
+// Swarm's twin of the platform suite (@platform/auth apiTokens.deviceBinding
 // .test.ts owns the rule and the mint). This one drives the functions THIS
 // deployment registers: the internal query cliRoute runs at the HTTP edge, and
 // a public query a Convex client can call directly with api_token and nothing

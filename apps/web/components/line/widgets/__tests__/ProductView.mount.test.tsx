@@ -146,27 +146,27 @@ test("a minted url frames the view, sized only by its own frame's tagged message
       );
     });
   await post(
-    { source: "codecast-product-view", type: "ready", height: 400 },
+    { source: "swarm-product-view", type: "ready", height: 400 },
     "https://evil.example",
   );
   await post(
-    { source: "codecast-product-view", type: "ready", height: 400 },
+    { source: "swarm-product-view", type: "ready", height: 400 },
     ORIGIN,
     window,
   );
   await post({ source: "someone-else", type: "ready", height: 400 });
   expect(frame.style.opacity).not.toBe("1");
-  await post({ source: "codecast-product-view", type: "ready", height: 400 });
+  await post({ source: "swarm-product-view", type: "ready", height: 400 });
   expect(frame.style.opacity).toBe("1");
   expect(frame.style.height).toBe("400px");
   // Taller than the fold: folded, with Show all.
-  await post({ source: "codecast-product-view", type: "height", height: 1400 });
+  await post({ source: "swarm-product-view", type: "height", height: 1400 });
   expect(frame.style.height).toBe("560px");
   const more = m.host.querySelector(".pv-more") as HTMLButtonElement;
   await act(() => more.click());
   expect(frame.style.height).toBe("1400px");
   await post({
-    source: "codecast-product-view",
+    source: "swarm-product-view",
     type: "error",
     message: "token expired",
   });

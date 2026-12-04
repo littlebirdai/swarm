@@ -1,24 +1,24 @@
-// Golden test: with codecast's brand values, this renderer must produce
-// output byte identical to codecast's convex/emails renderer. The fixture
-// was dumped from codecast's own render.ts/templates.ts (working tree,
+// Golden test: with swarm's brand values, this renderer must produce
+// output byte identical to swarm's convex/emails renderer. The fixture
+// was dumped from swarm's own render.ts/templates.ts (working tree,
 // 2026-08-21) with fixed inputs; `year` pins the footer copyright.
 
 import { describe, expect, test } from "bun:test";
 import type { Brand } from "./brand";
 import { renderEmail, type EmailDef } from "./render";
 import { createTemplates } from "./templates";
-import golden from "./__fixtures__/codecast-golden.json";
+import golden from "./__fixtures__/swarm-golden.json";
 
-const CODECAST: Brand = {
-  name: "Codecast",
-  url: "https://codecast.sh",
+const SWARM: Brand = {
+  name: "Swarm",
+  url: "https://swarm.littlebird.ai",
   tagline: "Mission control for your coding agents",
-  supportEmail: "support@codecast.sh",
+  supportEmail: "support@swarm.littlebird.ai",
 };
 
 const opts = { year: golden.year };
 
-describe("byte identical to codecast", () => {
+describe("byte identical to swarm", () => {
   test("a def exercising every block kind", () => {
     const def: EmailDef = {
       subject: `All blocks <"&'>`,
@@ -26,11 +26,11 @@ describe("byte identical to codecast", () => {
       eyebrow: "every block",
       heading: "Heading <b>",
       blocks: [
-        { kind: "text", value: "Plain **bold** and [link](https://codecast.sh/x) and <i>esc</i>" },
+        { kind: "text", value: "Plain **bold** and [link](https://swarm.littlebird.ai/x) and <i>esc</i>" },
         { kind: "code", code: "A1B2C3", hint: "expires in 15 minutes" },
         { kind: "code", code: "NOHINT" },
-        { kind: "button", label: "Go & see", url: "https://codecast.sh/go?a=1&b=2" },
-        { kind: "linkFallback", url: "https://codecast.sh/go?a=1&b=2" },
+        { kind: "button", label: "Go & see", url: "https://swarm.littlebird.ai/go?a=1&b=2" },
+        { kind: "linkFallback", url: "https://swarm.littlebird.ai/go?a=1&b=2" },
         {
           kind: "meta",
           rows: [
@@ -42,7 +42,7 @@ describe("byte identical to codecast", () => {
         {
           kind: "terminal",
           lines: [
-            { text: "curl -fsSL codecast.sh/install | sh", prompt: true },
+            { text: "curl -fsSL swarm.littlebird.ai/install | sh", prompt: true },
             { text: "# comment", muted: true },
             { text: "plain <line>" },
           ],
@@ -53,23 +53,23 @@ describe("byte identical to codecast", () => {
           kind: "item",
           title: "**Grace** mentioned you",
           excerpt: "multi\nline excerpt",
-          url: "https://codecast.sh/chat/c?m=m",
+          url: "https://swarm.littlebird.ai/chat/c?m=m",
           linkLabel: "Open channel",
         },
-        { kind: "item", title: "No excerpt", url: "https://codecast.sh/inbox" },
-        { kind: "note", value: "A note with **bold** and [settings](https://codecast.sh/settings)" },
+        { kind: "item", title: "No excerpt", url: "https://swarm.littlebird.ai/inbox" },
+        { kind: "note", value: "A note with **bold** and [settings](https://swarm.littlebird.ai/settings)" },
         { kind: "subheading", value: "Mentions & comments" },
         { kind: "divider" },
       ],
-      reason: "Because [you asked](https://codecast.sh/settings) and **reasons**.",
+      reason: "Because [you asked](https://swarm.littlebird.ai/settings) and **reasons**.",
     };
-    const got = renderEmail(def, CODECAST, opts);
+    const got = renderEmail(def, SWARM, opts);
     expect(got.subject).toBe(golden.allBlocks.subject);
     expect(got.html).toBe(golden.allBlocks.html);
     expect(got.text).toBe(golden.allBlocks.text);
   });
 
-  const t = createTemplates(CODECAST);
+  const t = createTemplates(SWARM);
 
   test("verifyEmail", () => {
     const got = t.verifyEmail({ code: "A1B2C3", email: "dev@example.com" }, opts);
@@ -86,25 +86,25 @@ describe("byte identical to codecast", () => {
     expect(got).toEqual(golden.passwordChanged);
   });
 
-  // Codecast's welcome copy, supplied as parameters to the generic template.
-  const codecastWelcome = (name?: string) =>
+  // Swarm's welcome copy, supplied as parameters to the generic template.
+  const swarmWelcome = (name?: string) =>
     t.welcome(
       {
         email: "dev@example.com",
         name,
-        subject: "Welcome to Codecast — your agents, on air",
+        subject: "Welcome to Swarm — your agents, on air",
         preheader: "Connect your machine and every coding agent session lands in one inbox.",
         heading: "You're on the air",
         intro:
-          "Codecast is mission control for your coding agents: every Claude Code and Codex session on your machines streams into one live inbox, where you can read, steer, and hand off work from anywhere.",
+          "Swarm is mission control for your coding agents: every Claude Code and Codex session on your machines streams into one live inbox, where you can read, steer, and hand off work from anywhere.",
         blocks: [
           { kind: "text", value: "Connect your first machine — one command, about a minute:" },
           {
             kind: "terminal",
             lines: [
-              { text: "curl -fsSL codecast.sh/install | sh", prompt: true },
+              { text: "curl -fsSL swarm.littlebird.ai/install | sh", prompt: true },
               { text: "cast", prompt: true },
-              { text: "# your sessions appear at codecast.sh/inbox", muted: true },
+              { text: "# your sessions appear at swarm.littlebird.ai/inbox", muted: true },
             ],
           },
           {
@@ -113,16 +113,16 @@ describe("byte identical to codecast", () => {
               "From there: search every past session like a shared memory, message any running agent, publish pages and dashboards straight from a conversation, and invite your team to see it all live.",
           },
         ],
-        cta: { label: "Open your inbox", url: "https://codecast.sh/inbox" },
+        cta: { label: "Open your inbox", url: "https://swarm.littlebird.ai/inbox" },
       },
       opts,
     );
 
   test("welcome with a name", () => {
-    expect(codecastWelcome("  Ada ")).toEqual(golden.welcomeNamed);
+    expect(swarmWelcome("  Ada ")).toEqual(golden.welcomeNamed);
   });
 
   test("welcome without a name", () => {
-    expect(codecastWelcome(undefined)).toEqual(golden.welcomeAnon);
+    expect(swarmWelcome(undefined)).toEqual(golden.welcomeAnon);
   });
 });

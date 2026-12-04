@@ -52,7 +52,7 @@ export function normalizeChannelName(raw: string): string {
 // text were addressed to somebody.
 //
 // `@here` is a scope, not a person, so it is reported separately. `@channel` is
-// not supported: on a team small enough to share one codecast workspace it is
+// not supported: on a team small enough to share one swarm workspace it is
 // `@here` with worse manners.
 // The vocabulary itself lives in @swarm/chat (handles.ts) so the clients'
 // completion strips and this server resolve the SAME handles. Re-exported here

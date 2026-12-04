@@ -2,7 +2,7 @@ import { conversationTeamTier } from "./conversation-access.rules";
 // Git references, folded.
 //
 // Two jobs live here, both pure enough to unit test:
-//   1. Reading codecast object ids out of free git text — a commit message, a
+//   1. Reading swarm object ids out of free git text — a commit message, a
 //      PR title or body, a branch name — and resolving them to rows.
 //   2. Folding many small GitHub facts (check runs, a review decision, a
 //      merge state) into the one word a card can show.
@@ -53,7 +53,7 @@ export function extractTaskShortIds(text: string | null | undefined): string[] {
   return out;
 }
 
-/** Who is linking: the codecast user behind the git activity, and the team it routes to. */
+/** Who is linking: the swarm user behind the git activity, and the team it routes to. */
 export type LinkScope = {
   userId?: Id<"users"> | null;
   teamId?: Id<"teams"> | null;
@@ -144,7 +144,7 @@ export async function resolveTaskLinksFromText(
 
 /**
  * Whether git activity may link a session. A linked session reaches the pull
- * request, the repo page, search, and the comment codecast posts on GitHub,
+ * request, the repo page, search, and the comment swarm posts on GitHub,
  * so the link is decided by access, never by routing or a branch name: the
  * user behind the activity owns the session, or it is routed to the team AND
  * team-visible under the conversation visibility rule.

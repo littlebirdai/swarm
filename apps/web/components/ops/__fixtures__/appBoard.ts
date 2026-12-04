@@ -20,7 +20,7 @@ const parsed = parseAppManifest({
       name: "jobs.failed",
       title: "Recent job failures",
       method: "GET",
-      path: "/codecast/jobs/failed",
+      path: "/swarm/jobs/failed",
       description:
         "The most recent failed jobs, newest first: queue, id, the error, retries and when it failed.",
       input: {
@@ -32,7 +32,7 @@ const parsed = parseAppManifest({
       name: "invariants.list",
       title: "Invariants",
       method: "GET",
-      path: "/codecast/invariants",
+      path: "/swarm/invariants",
       description: "Every invariant with its latest result.",
       input: { type: "object" },
     },
@@ -40,7 +40,7 @@ const parsed = parseAppManifest({
       name: "errors.stats",
       title: "Error counts",
       method: "GET",
-      path: "/codecast/errors/stats",
+      path: "/swarm/errors/stats",
       description: "Error counts by severity over a window.",
       input: { type: "object" },
     },
@@ -50,7 +50,7 @@ const parsed = parseAppManifest({
       name: "jobs.rerun",
       title: "Rerun a job",
       method: "POST",
-      path: "/codecast/jobs/rerun",
+      path: "/swarm/jobs/rerun",
       idempotent: false,
       risk: "high",
       description:
@@ -65,7 +65,7 @@ const parsed = parseAppManifest({
       name: "jobs.cancel",
       title: "Cancel a job",
       method: "POST",
-      path: "/codecast/jobs/cancel",
+      path: "/swarm/jobs/cancel",
       idempotent: true,
       risk: "low",
       description: "Cancel a pending or scheduled job.",
@@ -75,7 +75,7 @@ const parsed = parseAppManifest({
       name: "views.token",
       title: "Open an Acme view",
       method: "POST",
-      path: "/codecast/views/token",
+      path: "/swarm/views/token",
       idempotent: true,
       risk: "low",
       description: "A short-lived url that frames one of Acme's own screens.",
@@ -118,7 +118,7 @@ export const SOURCE = {
 };
 
 export const UNREACHABLE =
-  "watch job:jobs.failed: Could not reach the app at https://acme.example: error sending request for url (https://acme.example/api/codecast/jobs/failed): client error (Connect): Connection reset by peer (os error 104)";
+  "watch job:jobs.failed: Could not reach the app at https://acme.example: error sending request for url (https://acme.example/api/swarm/jobs/failed): client error (Connect): Connection reset by peer (os error 104)";
 
 let n = 0;
 const call = (over: Partial<OpsAppCall>): OpsAppCall => ({

@@ -1,4 +1,4 @@
-// The hosted assistant's codecast tools (plan pl-840): the person's tasks,
+// The hosted assistant's swarm tools (plan pl-840): the person's tasks,
 // docs, routines and memory. Each calls one internal function in
 // workspace.ts as the conversation's owner, so it runs the web's own path and
 // stays inside the person's own workspace.
@@ -34,7 +34,7 @@ import {
   type AllowScopes,
 } from "@platform/assistant";
 
-/** The sourced codecast tools whose results hold only text the person
+/** The sourced swarm tools whose results hold only text the person
  *  approved: the memory doc, which grows through remember's gate or an
  *  approved replace_doc, and routine titles, set through schedule_routine's
  *  gate. Every other sourced tool counts as outside content: a task or doc
@@ -45,7 +45,7 @@ export const PERSON_APPROVED_TOOLS: ReadonlySet<string> = new Set([
   "list_routines",
 ]);
 
-/** How an Always allow narrows for each codecast tool (@platform/assistant
+/** How an Always allow narrows for each swarm tool (@platform/assistant
  *  rules). A routine's prompt comes back later as the person's own words, and
  *  docs keep no old versions, so both always ask; appending to a doc and
  *  recall stay in the person's own workspace, so one rule covers the tool. */
@@ -56,8 +56,8 @@ export const SWARM_SCOPES: AllowScopes = {
   recall: () => WHOLE_TOOL,
 };
 
-/** What the codecast tools need from the turn action. */
-export interface CodecastDeps {
+/** What the swarm tools need from the turn action. */
+export interface SwarmDeps {
   runQuery: (ref: any, args: any) => Promise<any>;
   runMutation: (ref: any, args: any) => Promise<any>;
   userId: Id<"users">;
@@ -70,7 +70,7 @@ const json = (value: unknown) => JSON.stringify(value, null, 1);
 const literals = <T extends string>(values: readonly T[]) =>
   Type.Union(values.map((v) => Type.Literal(v)));
 
-export function codecastTools(deps: CodecastDeps): Tool[] {
+export function swarmTools(deps: SwarmDeps): Tool[] {
   // The revision each doc was read at in this run, for a replace_doc that
   // does not name one. A replacement resumed after the person approves it
   // runs with fresh tools, so the revision also rides in its own arguments.
@@ -152,7 +152,7 @@ export function codecastTools(deps: CodecastDeps): Tool[] {
       name: "read_doc",
       label: "Read a note",
       description:
-        "Read one of the person's own notes in codecast, by id or by words from its title. Returns the best match in full and names the other matches.",
+        "Read one of the person's own notes in swarm, by id or by words from its title. Returns the best match in full and names the other matches.",
       parameters: Type.Object({
         id: Type.Optional(Type.String()),
         query: Type.Optional(
@@ -182,7 +182,7 @@ export function codecastTools(deps: CodecastDeps): Tool[] {
       name: "write_doc",
       label: "Write a note",
       description:
-        "Write in the person's own notes in codecast. Without an id it creates a new note (a title is needed). With an id it adds the text to the end of that note. " +
+        "Write in the person's own notes in swarm. Without an id it creates a new note (a title is needed). With an id it adds the text to the end of that note. " +
         "To rewrite a note's existing text, or to add to a note shared by link, use replace_doc. The conversation shows what you write as a link to the note.",
       parameters: Type.Object({
         id: Type.Optional(Type.String()),
@@ -208,7 +208,7 @@ export function codecastTools(deps: CodecastDeps): Tool[] {
       name: "replace_doc",
       label: "Rewrite a note",
       description:
-        "Replace the whole text of one of the person's own notes in codecast, by its id. The old text is not kept, so the person approves the new text first.",
+        "Replace the whole text of one of the person's own notes in swarm, by its id. The old text is not kept, so the person approves the new text first.",
       parameters: Type.Object({
         id: Type.String(),
         content: Type.String({

@@ -92,7 +92,7 @@ export type { MachineDevice, PresenceRow } from "./presencePolicy";
 // Client presence gets one hold window and then escalates ("you never opened the
 // bell"). Machine presence keeps holding for as long as you're at the computer —
 // escalating on a 3-minute timer would defeat the whole opt-in, since being
-// heads-down in an editor for hours without touching Codecast is exactly the
+// heads-down in an editor for hours without touching Swarm is exactly the
 // case it exists to cover.
 //
 // `user` is the recipient doc, already in hand at both call sites — passing it
@@ -107,10 +107,10 @@ export async function readPresence(
     .withIndex("by_user", (q: any) => q.eq("user_id", user._id))
     .first();
   const clientActive = isDesktopActivePresence(presence, now);
-  // Is any Codecast surface actually ALIVE to show this? Input may be stale (the
+  // Is any Swarm surface actually ALIVE to show this? Input may be stale (the
   // human is in their editor) but the app is still running, so its bell badge and
   // native banner still land. The daemon runs under launchd, wholly independent
-  // of the app — without this check, an opted-in user with Codecast closed would
+  // of the app — without this check, an opted-in user with Swarm closed would
   // have every push held while no surface anywhere could display it.
   const clientAlive =
     !!presence && now - presence.last_seen < PRESENCE_FRESH_MS;

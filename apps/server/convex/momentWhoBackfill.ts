@@ -1,5 +1,5 @@
 // Names the moments read before a moment carried `who` (packages/ingest/src/moments
-// momentWho): each ready moment whose body codecast keeps is read once from
+// momentWho): each ready moment whose body swarm keeps is read once from
 // R2 and its row takes the name. A body kept on the host, or past its 30
 // days, has nothing to read, and its row stays unnamed. One page per run;
 // each run schedules the next until the table is walked.

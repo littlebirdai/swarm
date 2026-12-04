@@ -53,9 +53,9 @@ describe("the branch a commit on main came from", () => {
   test("else the branch its session worked on", async () => {
     expect(
       await commitBranch(ctx, commit("No PR here"), {
-        git_branch: "codecast/change-ct-1",
+        git_branch: "swarm/change-ct-1",
       }),
-    ).toBe("codecast/change-ct-1");
+    ).toBe("swarm/change-ct-1");
   });
   test("the default branch names nothing, and neither does nothing", async () => {
     expect(await commitBranch(ctx, commit("Fix (#13)"), null)).toBeNull();

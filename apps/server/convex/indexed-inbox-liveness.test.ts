@@ -188,7 +188,7 @@ test("indexed liveness keeps the latest daemon fallback separate from hosted tur
       message_count: 1,
     });
     const hosted = await rows.conversation(user, {
-      agent_type: "codecast",
+      agent_type: "swarm",
       updated_at: now - 1000,
     });
     const anchor = now - 3 * 60_000;

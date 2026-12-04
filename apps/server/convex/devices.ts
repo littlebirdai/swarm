@@ -1420,7 +1420,7 @@ async function applyDeviceSnippet(
   change: DeviceSnippetChange,
 ) {
   // Machine settings ride the same command (the daemon handles them in
-  // apply_snippet): codecast's hooks, automatic update, the session trailer.
+  // apply_snippet): swarm's hooks, automatic update, the session trailer.
   const mode = stableModeOf(change);
   const commandId = await ctx.db.insert("daemon_commands", {
     user_id: userId,
@@ -1908,7 +1908,7 @@ export const ownerDeviceDisplay = query({
  * The release's adoption gate (scripts/deploy-all.sh): how many Macs seen
  * in the last `window_ms` run at least `version`. A desktop floor set before
  * the fleet runs the CLI that installs it safely makes old daemons do the
- * install (the "Codecast is damaged" race, 2026-09-24), so the release waits
+ * install (the "Swarm is damaged" race, 2026-09-24), so the release waits
  * on this. Internal: run it through apps/server/run.sh.
  */
 export const fleetAdoption = internalQuery({

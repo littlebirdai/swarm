@@ -7,10 +7,10 @@ import {
   type ShortcutDef,
 } from "./catalog";
 
-// Ported from the codecast donor suites (shortcuts/registry.test.ts and
+// Ported from the swarm donor suites (shortcuts/registry.test.ts and
 // shortcuts/newSessionBindings.test.ts), generalized to fixture action ids.
-// The app-specific halves — guards over codecast's own SHORTCUTS list and its
-// inbox selection logic — stay in codecast beside its catalog.
+// The app-specific halves — guards over swarm's own SHORTCUTS list and its
+// inbox selection logic — stay in swarm beside its catalog.
 
 type Action = "compose" | "create" | "stash" | "settings";
 
@@ -171,7 +171,7 @@ describe("hasOpenModal", () => {
 });
 
 // A window-capture ⌥-chord router resolves keydowns through altChordDirection.
-// Regression (codecast 4497dcc59): adding ⌥←/⌥→ to the router stole macOS word
+// Regression (swarm 4497dcc59): adding ⌥←/⌥→ to the router stole macOS word
 // jump from a focused textarea. Horizontal ARROWS from an editable target must
 // resolve to null; everything else keeps routing.
 describe("altChordDirection", () => {

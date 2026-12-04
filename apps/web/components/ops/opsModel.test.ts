@@ -302,7 +302,7 @@ describe("fixPrompt", () => {
 });
 
 describe("sourceSnippets", () => {
-  test("codecast.json carries the key and the source; the SDK reads it; curl posts to the door", () => {
+  test("swarm.json carries the key and the source; the SDK reads it; curl posts to the door", () => {
     const s = sourceSnippets(
       "cc_ing_abc",
       "https://convex.swarm.littlebird.ai/",
@@ -316,14 +316,14 @@ describe("sourceSnippets", () => {
       ingestKey: "cc_ing_abc",
       sources: { web: { id: "src-4", workspace: "team:t1" } },
     });
-    expect(s.sdk).toContain('import codecastJson from "./codecast.json"');
+    expect(s.sdk).toContain('import swarmJson from "./swarm.json"');
     expect(s.sdk).not.toContain("cc_ing_abc");
     expect(s.curl).toContain(
       "https://convex.swarm.littlebird.ai/cli/ingest/cc_ing_abc",
     );
   });
 
-  test("a non-prod door is named in codecast.json", () => {
+  test("a non-prod door is named in swarm.json", () => {
     const s = sourceSnippets("cc_ing_abc", "https://dev-1.convex.site", {
       name: "web",
       id: "src-4",
@@ -334,7 +334,7 @@ describe("sourceSnippets", () => {
     );
   });
 
-  test("an app source's setup is codecast.json and the verifier, with no secret", () => {
+  test("an app source's setup is swarm.json and the verifier, with no secret", () => {
     const s = appSourceSnippets(
       { name: "union", id: "src-6", workspace: "team:t1" },
       "https://convex.swarm.littlebird.ai",
@@ -342,7 +342,7 @@ describe("sourceSnippets", () => {
     expect(JSON.parse(s.config)).toEqual({
       sources: { union: { id: "src-6", workspace: "team:t1" } },
     });
-    expect(s.verify).toContain("@platform/analytics/codecast-verify");
+    expect(s.verify).toContain("@platform/analytics/swarm-verify");
   });
 });
 

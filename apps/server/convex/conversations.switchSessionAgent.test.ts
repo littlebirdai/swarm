@@ -198,7 +198,7 @@ describe("same-agent model changes", () => {
 });
 
 // The row's agent_type is a promise the daemon must keep. Switching a session
-// WITH history into a client whose transcript codecast cannot rebuild (cursor,
+// WITH history into a client whose transcript swarm cannot rebuild (cursor,
 // opencode; grok and pi until their writers landed) used to stamp the
 // row, kill the pane, fail in the daemon, and leave the old agent auto-resuming
 // under the wrong label — hiding fork and the model rail behind grok's

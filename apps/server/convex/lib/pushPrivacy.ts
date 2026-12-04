@@ -93,7 +93,7 @@ export function stripPushContent(
         : "New notification";
   return {
     title,
-    body: project ? `In ${project}` : "Open Codecast to see it",
+    body: project ? `In ${project}` : "Open Swarm to see it",
     data: kept,
   };
 }

@@ -83,8 +83,8 @@ export async function livekitTwirp<T = any>(
   const token = await signLivekitJwt({
     apiKey: cfg.apiKey,
     apiSecret: cfg.apiSecret,
-    identity: "codecast-server",
-    name: "codecast",
+    identity: "swarm-server",
+    name: "swarm",
     room: auth.room ?? "",
     grant: auth.grant as Record<string, boolean>,
     ttlSeconds: 60,

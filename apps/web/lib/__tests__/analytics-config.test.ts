@@ -136,13 +136,13 @@ describe("codecast's analytics configuration reaches the package", () => {
     expect(crumb.data).toEqual({ from: "/inbox", to: "/share/:token" });
   });
 
-  test("without VITE_SWARM_INGEST_KEY the key is the committed codecast.json's, and reporting is off when it has none", async () => {
+  test("without VITE_SWARM_INGEST_KEY the key is the committed swarm.json's, and reporting is off when it has none", async () => {
     await analytics.initAnalytics();
     const runtime = await import("@platform/analytics/web-runtime");
     const committed = (await import("../../swarm.json")).default as {
       ingestKey?: string;
     };
-    expect(runtime.getCodecastSink()?.ingestKey ?? null).toBe(
+    expect(runtime.getSwarmSink()?.ingestKey ?? null).toBe(
       committed.ingestKey ?? null,
     );
   });
@@ -386,13 +386,13 @@ describe("codecast reports its own errors to codecast when the key is set", () =
     delete (globalThis as any).window;
   });
 
-  test("the sink is created from VITE_SWARM_INGEST_KEY, which wins over codecast.json", () => {
-    expect(runtime.getCodecastSink()?.ingestKey).toBe(KEY);
+  test("the sink is created from VITE_SWARM_INGEST_KEY, which wins over swarm.json", () => {
+    expect(runtime.getSwarmSink()?.ingestKey).toBe(KEY);
   });
 
   test("an uncaught error reports once to Sentry and once to codecast, by its cause", () => {
     const heard: string[] = [];
-    runtime.getCodecastSink()!.onError((item) => heard.push(item.message));
+    runtime.getSwarmSink()!.onError((item) => heard.push(item.message));
     const handlers: Record<string, (e: unknown) => void> = {};
     (globalThis as any).window = {
       addEventListener: (type: string, fn: (e: unknown) => void) => {
@@ -419,7 +419,7 @@ describe("codecast reports its own errors to codecast when the key is set", () =
 
   test("known-benign errors stay out of codecast too", () => {
     const heard: unknown[] = [];
-    runtime.getCodecastSink()!.onError((item) => heard.push(item));
+    runtime.getSwarmSink()!.onError((item) => heard.push(item));
     keyed.captureError(
       new Error("Dispatch binding changed while work was in flight"),
     );

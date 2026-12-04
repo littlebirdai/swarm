@@ -131,7 +131,7 @@ export async function prepareTerminalApproval(
 ) {
   const { agent, cwd, providerSession, parentConversationId, unattended } =
     input;
-  if (agent === "codecast")
+  if (agent === "swarm")
     throw new Error("Hosted sessions do not launch on a device");
   const { registerUnfencedApproval } =
     await import("./approval-decision-client.js");

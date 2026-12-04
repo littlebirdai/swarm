@@ -52,7 +52,7 @@ export const daemonCommandTables = {
 };
 
 export const deviceTables = {
-  // One row per machine the user runs a codecast daemon on. The remote Mac is
+  // One row per machine the user runs a swarm daemon on. The remote Mac is
   // just another device. device_id is a stable hash of ~/.swarm/.machine_key,
   // bound to the machine's hardware UUID so a disk-copied ~/.swarm (Migration
   // Assistant) mints a fresh id instead of impersonating the source machine
@@ -305,7 +305,7 @@ export const deviceTables = {
     .index("by_user", ["user_id"])
     .index("by_user_pair", ["user_id", "from_device_id", "to_device_id"]),
 
-  // Every change codecast made to a device's agent harness (CLAUDE.md, hooks,
+  // Every change swarm made to a device's agent harness (CLAUDE.md, hooks,
   // ~/.claude/settings.json), as the daemon's harness.ts recorded it: what,
   // why, and whether anyone asked. The device page's change history reads
   // this. Capped per device (harnessChanges.report).

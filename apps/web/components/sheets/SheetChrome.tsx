@@ -345,7 +345,7 @@ export const CellEditor = memo(function CellEditor({
 
 // ── Tab strip ───────────────────────────────────────────────────────────────
 
-const TAB_DRAG = "application/x-codecast-sheet-tab";
+const TAB_DRAG = "application/x-swarm-sheet-tab";
 
 export function TabStrip({
   tabs,

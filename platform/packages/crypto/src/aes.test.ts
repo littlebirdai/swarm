@@ -29,7 +29,7 @@ const DONOR_PLAINTEXT = "the quick brown fox — ünïcode ✓";
 describe("aes known answer", () => {
   it("decrypts a ciphertext the donor produced", async () => {
     // The IV is random, so the fixed answer runs the other way: this ciphertext
-    // was written by codecast's own encryption module. Decrypting it proves the
+    // was written by swarm's own encryption module. Decrypting it proves the
     // cipher, the key size, the IV layout and the tag handling all still match.
     expect(await decryptAESGCMString(DONOR_CIPHERTEXT, KEY64)).toBe(DONOR_PLAINTEXT);
   });

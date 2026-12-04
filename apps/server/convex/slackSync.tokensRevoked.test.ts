@@ -50,7 +50,7 @@ function context(_user: null, over: Record<string, any[]> = {}) {
         workspace_name: "Union",
         bot_user_id: "UBOT",
         bot_token: "xoxb-test",
-        app_id: "A0CODECAST",
+        app_id: "A0SWARM",
         team_id: TEAM,
         installed_by_user_id: ALICE,
         created_at: 1,

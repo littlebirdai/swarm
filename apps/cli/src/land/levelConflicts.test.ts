@@ -273,7 +273,7 @@ describe("a level that raced a writer", () => {
     const stale = path.join(gitDir, "codecast", "level-stale", "a.txt");
     const body = sent[0].body;
     expect(body).toStartWith(
-      '<session-message from="codecast" name="level sweep">',
+      '<session-message from="swarm" name="level sweep">',
     );
     expect(body).toContain(`moved to upstream ${to.slice(0, 9)}`);
     expect(body).toContain("would revert that change");

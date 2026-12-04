@@ -202,9 +202,7 @@ test("the first passkey enrolls with no grant and confirms at once; a second spe
     "Touch ID added: MacBook Touch ID",
     "Touch ID added: YubiKey",
   ]);
-  expect(addedNotices.every((n: any) => n.actor_name === "Codecast")).toBe(
-    true,
-  );
+  expect(addedNotices.every((n: any) => n.actor_name === "Swarm")).toBe(true);
   // The spent grant does not let a third in.
   expect(
     isPresenceRequired(
@@ -334,9 +332,7 @@ test("a first passkey confirms at once, and removing it takes Touch ID like any 
   expect(removedNotices.map((n: any) => n.message)).toContain(
     "Touch ID removed: Mine",
   );
-  expect(removedNotices.every((n: any) => n.actor_name === "Codecast")).toBe(
-    true,
-  );
+  expect(removedNotices.every((n: any) => n.actor_name === "Swarm")).toBe(true);
   const removedMails = await scheduledMails(t, "sendPasskeyRemoved");
   expect(removedMails).toHaveLength(1);
   expect(removedMails[0].args[0]).toMatchObject({
@@ -429,7 +425,7 @@ test("the phone app runs the ceremony itself: iOS answers as the web's origin, A
     await t.action(api.passkeys.registrationFinish, {
       challenge_id: begun.challenge_id,
       response: await auth.register(begun.options, android),
-      name: "Codecast on Pixel 9",
+      name: "Swarm on Pixel 9",
     }),
   ).toMatchObject({ first: true });
   for (const origin of [android, ORIGIN]) {

@@ -56,7 +56,7 @@ async function verifyGallery() {
   } as any;
   const template = {
     template_id: "growth",
-    workspace: "codecast",
+    workspace: "swarm",
     name: "CMO",
     description: "One project CMO",
     latest: { version: "2.0.0", digest: "a".repeat(64) },

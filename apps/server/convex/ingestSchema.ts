@@ -37,7 +37,7 @@ const literals = <T extends string>(values: readonly T[]) =>
   v.union(...values.map((value) => v.literal(value)));
 
 export const sourceProviderValidator = literals(SOURCE_PROVIDERS);
-/** What createSource takes: a system provider (github) is codecast's to create. */
+/** What createSource takes: a system provider (github) is swarm's to create. */
 export const addableSourceProviderValidator = literals(
   ADDABLE_SOURCE_PROVIDERS,
 );
@@ -170,9 +170,9 @@ export const sourceConfigValidator = v.object({
   replay_sample_rate: v.optional(v.number()),
   /** Origins the browser SDK may post from (the door's CORS answer). Absent allows any. */
   allowed_origins: v.optional(v.array(v.string())),
-  /** Where moment bodies are kept (learning-loop.md LL7): host by default, codecast when a person chooses it. */
-  moment_storage: v.optional(v.union(v.literal("host"), v.literal("codecast"))),
-  /** How long codecast-stored bodies are kept: 30d by default, keep for as long as the moment exists (decision sd-555). */
+  /** Where moment bodies are kept (learning-loop.md LL7): host by default, swarm when a person chooses it. */
+  moment_storage: v.optional(v.union(v.literal("host"), v.literal("swarm"))),
+  /** How long swarm-stored bodies are kept: 30d by default, keep for as long as the moment exists (decision sd-555). */
   moment_retention: v.optional(v.union(v.literal("30d"), v.literal("keep"))),
   /** Where its judges make model calls (shared JUDGE_BACKENDS): api by default, or subscription on the extracting machine's Claude Code login. */
   judge_on: v.optional(v.union(v.literal("api"), v.literal("subscription"))),
@@ -592,7 +592,7 @@ export const ingestTables = {
     .index("by_workspace_at", ["workspace", "at"])
     .index("by_source_at", ["source_id", "at"]),
 
-  // X5. One manifest row per recording. Chunks live in R2 (codecast-replays).
+  // X5. One manifest row per recording. Chunks live in R2 (swarm-replays).
   replays: defineTable({
     workspace: v.string(),
     team_id: v.optional(v.id("teams")),

@@ -1,31 +1,31 @@
-// Verify that a request came from codecast (codecast
-// docs/architecture/external-data.md X8, signed requests). Codecast signs
+// Verify that a request came from swarm (swarm
+// docs/architecture/external-data.md X8, signed requests). Swarm signs
 // every call it makes to an app connector with Ed25519 and publishes its
-// public keys at <codecast>/.well-known/codecast-keys.json, so an app needs
-// no shared secret: it commits codecast.json (which names the sources allowed
-// to call it) and checks every /codecast/* request here.
+// public keys at <swarm>/.well-known/swarm-keys.json, so an app needs
+// no shared secret: it commits swarm.json (which names the sources allowed
+// to call it) and checks every /swarm/* request here.
 //
-//   import codecastJson from "./codecast.json";
-//   import { createCodecastVerifier } from "@platform/analytics/codecast-verify";
-//   const verifier = createCodecastVerifier({ config: codecastJson });
+//   import swarmJson from "./swarm.json";
+//   import { createSwarmVerifier } from "@platform/analytics/swarm-verify";
+//   const verifier = createSwarmVerifier({ config: swarmJson });
 //   const result = await verifier.verify(request);           // a Fetch Request
 //   if (!result.ok) return new Response(result.error, { status: 401 });
 //
-// The scheme is codecast's packages/connectors/src/codecastSignature.ts,
-// spelled again here because the platform package must not import codecast;
-// codecast's codecastSignature.drift.test.ts checks this copy against the
+// The scheme is swarm's packages/connectors/src/swarmSignature.ts,
+// spelled again here because the platform package must not import swarm;
+// swarm's swarmSignature.drift.test.ts checks this copy against the
 // committed vectors. WebCrypto only: Node 20+, Bun, Deno, workers, browsers.
 
-import { codecastKeysUrl, parseCodecastJson, type CodecastJson } from "./codecast";
+import { swarmKeysUrl, parseSwarmJson, type SwarmJson } from "./swarm";
 
-export const SIGNATURE_SCHEME = "codecast-signature-v1";
+export const SIGNATURE_SCHEME = "swarm-signature-v1";
 export const SIGNATURE_HEADERS = {
-  signature: "Codecast-Signature",
-  keyId: "Codecast-Key-Id",
-  timestamp: "Codecast-Timestamp",
-  source: "Codecast-Source",
-  workspace: "Codecast-Workspace",
-  nonce: "Codecast-Nonce",
+  signature: "Swarm-Signature",
+  keyId: "Swarm-Key-Id",
+  timestamp: "Swarm-Timestamp",
+  source: "Swarm-Source",
+  workspace: "Swarm-Workspace",
+  nonce: "Swarm-Nonce",
 } as const;
 export const SIGNATURE_WINDOW_MS = 5 * 60_000;
 
@@ -33,7 +33,7 @@ export const SIGNATURE_WINDOW_MS = 5 * 60_000;
 const KEYS_TTL_MS = 60 * 60_000;
 const UNKNOWN_KID_REFETCH_MS = 60_000;
 
-export interface CodecastPublicKey {
+export interface SwarmPublicKey {
   kty: "OKP";
   crv: "Ed25519";
   x: string;
@@ -50,7 +50,7 @@ export interface CanonicalParts {
   nonce: string;
 }
 
-/** The signed string: seven lines joined by "\n" (codecastSignature.ts documents each). */
+/** The signed string: seven lines joined by "\n" (swarmSignature.ts documents each). */
 export function canonicalSignatureString(p: CanonicalParts): string {
   return [SIGNATURE_SCHEME, p.method.toUpperCase(), p.pathAndQuery, p.bodySha256, p.timestamp, p.source, p.workspace, p.nonce].join("\n");
 }
@@ -81,7 +81,7 @@ function base64urlDecode(text: string): Bytes | null {
 }
 
 /** The Ed25519 keys in a fetched key set. */
-export function jwksKeys(doc: unknown): CodecastPublicKey[] {
+export function jwksKeys(doc: unknown): SwarmPublicKey[] {
   const keys = (doc as { keys?: unknown } | null)?.keys;
   if (!Array.isArray(keys)) return [];
   return keys
@@ -90,7 +90,7 @@ export function jwksKeys(doc: unknown): CodecastPublicKey[] {
 }
 
 const imported = new Map<string, Promise<CryptoKey>>();
-function importPublic(k: CodecastPublicKey): Promise<CryptoKey> {
+function importPublic(k: SwarmPublicKey): Promise<CryptoKey> {
   const id = `${k.kid}:${k.x}`;
   let key = imported.get(id);
   if (!key) {
@@ -116,9 +116,9 @@ export interface VerifyParts {
 }
 
 /** One request against a fixed key set and source list (no fetching). */
-export async function verifyCodecastSignature(
+export async function verifySwarmSignature(
   req: VerifyParts,
-  opts: { keys: readonly CodecastPublicKey[]; sources: readonly ExpectedSource[]; now?: number; seenNonce?: (nonce: string, expiresAt: number) => boolean },
+  opts: { keys: readonly SwarmPublicKey[]; sources: readonly ExpectedSource[]; now?: number; seenNonce?: (nonce: string, expiresAt: number) => boolean },
 ): Promise<VerifyResult> {
   const h = (name: string) => req.header(name)?.trim() ?? "";
   const signature = h(SIGNATURE_HEADERS.signature);
@@ -127,18 +127,18 @@ export async function verifyCodecastSignature(
   const source = h(SIGNATURE_HEADERS.source);
   const workspace = h(SIGNATURE_HEADERS.workspace);
   const nonce = h(SIGNATURE_HEADERS.nonce);
-  if (!signature || !kid || !timestamp || !source || !workspace || !nonce) return { ok: false, error: "not a codecast-signed request: a signature header is missing" };
-  if (!/^\d{1,12}$/.test(timestamp)) return { ok: false, error: "bad Codecast-Timestamp" };
+  if (!signature || !kid || !timestamp || !source || !workspace || !nonce) return { ok: false, error: "not a swarm-signed request: a signature header is missing" };
+  if (!/^\d{1,12}$/.test(timestamp)) return { ok: false, error: "bad Swarm-Timestamp" };
   const now = opts.now ?? Date.now();
   const at = Number(timestamp) * 1000;
-  if (Math.abs(now - at) > SIGNATURE_WINDOW_MS) return { ok: false, error: "Codecast-Timestamp is outside the 5 minute window" };
+  if (Math.abs(now - at) > SIGNATURE_WINDOW_MS) return { ok: false, error: "Swarm-Timestamp is outside the 5 minute window" };
   if (!opts.sources.some((s) => s.id === source && s.workspace === workspace)) {
     return { ok: false, error: `signed for ${source} in ${workspace}, which is not a source this app is configured for` };
   }
   const key = opts.keys.find((k) => k.kid === kid);
-  if (!key) return { ok: false, error: `no codecast key ${kid}`, unknownKid: kid };
+  if (!key) return { ok: false, error: `no swarm key ${kid}`, unknownKid: kid };
   const sig = base64urlDecode(signature);
-  if (!sig || sig.length !== 64) return { ok: false, error: "bad Codecast-Signature" };
+  if (!sig || sig.length !== 64) return { ok: false, error: "bad Swarm-Signature" };
   const canonical = canonicalSignatureString({ method: req.method, pathAndQuery: req.pathAndQuery, bodySha256: await bodySha256Hex(req.body), timestamp, source, workspace, nonce });
   let valid = false;
   try {
@@ -166,8 +166,8 @@ export function nonceMemory(max = 10_000, now: () => number = Date.now): (nonce:
   };
 }
 
-export interface CodecastVerifierOptions {
-  /** The app's committed codecast.json (parsed JSON): which sources may call, and where codecast's keys are. */
+export interface SwarmVerifierOptions {
+  /** The app's committed swarm.json (parsed JSON): which sources may call, and where swarm's keys are. */
   config: unknown;
   /** Only these source names from the file (default: every source it lists). */
   sources?: string[];
@@ -177,29 +177,29 @@ export interface CodecastVerifierOptions {
   now?: () => number;
 }
 
-export interface CodecastVerifier {
+export interface SwarmVerifier {
   /** A Fetch Request (the body is read from a clone, so the handler can still read it). */
   verify(request: Request): Promise<VerifyResult>;
   /** Any server's request: method, path and query as requested, the raw body, and a header lookup. */
   verifyParts(parts: VerifyParts): Promise<VerifyResult>;
 }
 
-/** A verifier that fetches codecast's key set (cached an hour, refetched on an unknown kid) and remembers nonces. */
-export function createCodecastVerifier(options: CodecastVerifierOptions): CodecastVerifier {
-  const parsed = parseCodecastJson(options.config);
-  if (!parsed.ok) throw new Error(`codecast.json: ${parsed.errors.join("; ")}`);
-  const file: CodecastJson = parsed.config;
+/** A verifier that fetches swarm's key set (cached an hour, refetched on an unknown kid) and remembers nonces. */
+export function createSwarmVerifier(options: SwarmVerifierOptions): SwarmVerifier {
+  const parsed = parseSwarmJson(options.config);
+  if (!parsed.ok) throw new Error(`swarm.json: ${parsed.errors.join("; ")}`);
+  const file: SwarmJson = parsed.config;
   const names = options.sources ?? Object.keys(file.sources);
   const sources = names.map((n) => {
     const s = file.sources[n];
-    if (!s) throw new Error(`codecast.json lists no source "${n}"`);
+    if (!s) throw new Error(`swarm.json lists no source "${n}"`);
     return s;
   });
-  const keysUrl = options.keysUrl ?? codecastKeysUrl(file);
+  const keysUrl = options.keysUrl ?? swarmKeysUrl(file);
   const now = options.now ?? (() => Date.now());
   const doFetch = options.fetch ?? globalThis.fetch.bind(globalThis);
   const seenNonce = nonceMemory(10_000, now);
-  let keys: CodecastPublicKey[] = [];
+  let keys: SwarmPublicKey[] = [];
   let fetchedAt = 0;
   let lastForced = 0;
   let inflight: Promise<void> | null = null;
@@ -213,7 +213,7 @@ export function createCodecastVerifier(options: CodecastVerifierOptions): Codeca
           fetchedAt = now();
         }
       } catch {
-        // Codecast unreachable: keep the keys already held.
+        // Swarm unreachable: keep the keys already held.
       } finally {
         inflight = null;
       }
@@ -221,11 +221,11 @@ export function createCodecastVerifier(options: CodecastVerifierOptions): Codeca
 
   const verifyParts = async (parts: VerifyParts): Promise<VerifyResult> => {
     if (!keys.length || now() - fetchedAt > KEYS_TTL_MS) await refresh();
-    let out = await verifyCodecastSignature(parts, { keys, sources, now: now(), seenNonce });
+    let out = await verifySwarmSignature(parts, { keys, sources, now: now(), seenNonce });
     if (!out.ok && out.unknownKid && now() - lastForced > UNKNOWN_KID_REFETCH_MS) {
       lastForced = now();
       await refresh();
-      out = await verifyCodecastSignature(parts, { keys, sources, now: now(), seenNonce });
+      out = await verifySwarmSignature(parts, { keys, sources, now: now(), seenNonce });
     }
     return out;
   };

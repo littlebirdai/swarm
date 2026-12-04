@@ -117,17 +117,17 @@ export function extractRepoFromRemoteUrl(
 }
 
 /** The path of the codecast page for a pull request. */
-export function codecastPrPath(repository: string, number: number): string {
+export function swarmPrPath(repository: string, number: number): string {
   return `/pr/${repository}/${number}`;
 }
 
 /** The full codecast page URL for a pull request. */
-export function codecastPrUrl(
+export function swarmPrUrl(
   repository: string,
   number: number,
   origin = "https://swarm.littlebird.ai",
 ): string {
-  return `${origin.replace(/\/+$/, "")}${codecastPrPath(repository, number)}`;
+  return `${origin.replace(/\/+$/, "")}${swarmPrPath(repository, number)}`;
 }
 
 /**

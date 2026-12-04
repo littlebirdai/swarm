@@ -304,7 +304,7 @@ describe("changes.buildDay", () => {
     ]);
     await t.run(async (ctx) =>
       ctx.db.insert("external_events", {
-        source: "codecast",
+        source: "swarm",
         team_id: ids.team,
         repository: REPO,
         kind: "deploy",

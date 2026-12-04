@@ -573,7 +573,7 @@ export function sessionDmRefusal(
   const ask = `swarm decide "<why you need it>. Let this session read ${opts.personInRoom ? "your" : "the"} direct message with ${people}? The lines go into its transcript." --run "${opts.readCommand}"`;
   const how = `To read it, ask: ${ask} (Yes runs that one read as your person and its output comes back to you).`;
   if (!scope.conversation) {
-    return `That is ${room}. A session reads only the direct messages it is part of, and codecast cannot match this session to one of yours. ${how}`;
+    return `That is ${room}. A session reads only the direct messages it is part of, and swarm cannot match this session to one of yours. ${how}`;
   }
   return `That is ${room}, and session ${scope.label} is not part of it: a session reads a direct message only when it was started from it or a person @mentioned it there. ${how}`;
 }

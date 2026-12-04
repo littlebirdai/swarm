@@ -116,10 +116,10 @@ export const orgRoleTables = {
         line_on: v.optional(v.boolean()),
       }),
     ),
-    // What a person lets the role do OUTSIDE codecast (org-hire.md H4): spend
+    // What a person lets the role do OUTSIDE swarm (org-hire.md H4): spend
     // on an account, publish to destinations, write into a project, connect a
     // service, each with a limit and an expiry. Independent of trust, which is
-    // authority inside codecast. Human only, like trust and caps.
+    // authority inside swarm. Human only, like trust and caps.
     authority: v.optional(
       v.array(
         v.object({

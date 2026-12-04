@@ -503,7 +503,7 @@ export function testEventCommand(
   return [
     `curl -X POST ${ingestEndpoint(convexUrl)}/${keyVar} \\`,
     `  -H 'Content-Type: application/json' \\`,
-    `  -d '{"sdk":{"name":"curl","version":"1"},"items":[{"type":"event","name":"codecast.test","at":'$(date +%s000)'}]}'`,
+    `  -d '{"sdk":{"name":"curl","version":"1"},"items":[{"type":"event","name":"swarm.test","at":'$(date +%s000)'}]}'`,
   ].join("\n");
 }
 

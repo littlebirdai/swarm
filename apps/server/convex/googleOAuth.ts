@@ -318,7 +318,7 @@ export function googleAuthorizeUrl(state: string, scopes: string[]): string {
 // orphans stored ciphertexts — users reconnect (Google would also invalidate
 // the tokens' client binding on rotation, so nothing extra is lost).
 
-const REFRESH_TOKEN_HKDF_INFO = "codecast-google-refresh-token-v1";
+const REFRESH_TOKEN_HKDF_INFO = "swarm-google-refresh-token-v1";
 const REFRESH_TOKEN_ENC_VERSION = "v1";
 
 /** In slices: spreading a whole Vault secret (up to 512 KB) into one call overflows the stack. */

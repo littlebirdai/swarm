@@ -11,7 +11,7 @@ doctrine sections — every consumer brings its own catalog.
 ```
 src/types.ts       SectionSpec, SnippetSection, SnippetDefinition, SnippetTarget, SnippetFs
 src/sections.ts    findOwnedSections, cutOwnedSections, applySnippet (pure string engine)
-src/hash.ts        snippetContentHash (FNV-1a; byte compatible with codecast's stored hashes)
+src/hash.ts        snippetContentHash (FNV-1a; byte compatible with swarm's stored hashes)
 src/rewriteKey.ts  snippetStale, stampSnippet, snippetHashKey
 src/gating.ts      planGatedSnippets (server gated enables, predicate injected)
 src/fs.ts          nodeFs (atomic writes via @platform/cli-kit), memoryFs (tests, previews)
@@ -43,7 +43,7 @@ Exports: `@platform/snippets` (the engine) and `@platform/snippets/doctrine`.
   constants. A body edit with no version bump reinstalls; a version bump with
   identical bytes writes nothing. The version is stamped alongside the hash as
   a display value and as a shadow for older binaries. The hash function is
-  byte compatible with the values codecast fleets already have in config, so
+  byte compatible with the values swarm fleets already have in config, so
   adoption triggers no rewrite pass.
 
 ## Using it
@@ -86,7 +86,7 @@ The platform ships doctrine: engine rules every app built on `@platform`
 packages should hold its agents to, written once here instead of copied into
 each repo by hand. The first section is the local first store rules (render
 from the store, feed it from queries, write through `action()`), generalized
-from the codecast chapter that proved them.
+from the swarm chapter that proved them.
 
 ```ts
 import { stampDoctrine, DOCTRINE } from "@platform/snippets/doctrine";
@@ -102,9 +102,9 @@ place. Add a new doctrine section by adding a `SnippetDefinition` under
 recognized by its own spec and contains no `## ` line that would break the
 boundary scan.
 
-## Codecast adoption
+## Swarm adoption
 
-Codecast's catalog (bodies, slugs, config keys) stays in
+Swarm's catalog (bodies, slugs, config keys) stays in
 `packages/snippets/src/snippets.ts`; its `SnippetDescriptor` satisfies
 `SnippetDefinition` structurally. Two CLI files become imports:
 
@@ -112,7 +112,7 @@ Codecast's catalog (bodies, slugs, config keys) stays in
   `applySnippet`, `installSectionToFile`, `installSectionToTargets` come from
   here (the CLI passes `nodeFs` and the targets it resolves from its agent
   client registry via `resolveTargets`). `snippetStale`/`stampSnippet` come
-  from here too; codecast keeps a thin wrapper that resolves a slug against
+  from here too; swarm keeps a thin wrapper that resolves a slug against
   its catalog and throws on a typo, plus `ensureMessagingForMemory`, which is
   product policy.
 - `packages/cli/src/gatedSnippets.ts` — `planGatedSnippets` comes from here;
@@ -122,11 +122,11 @@ Deletable on adoption: the engine halves of those two files, and the engine
 tests now ported here — `snippets.sections.test.ts` (the pure suites and the
 file suites), `snippets.rewriteKey.test.ts`, `snippets.fileMode.test.ts`,
 `gatedSnippets.test.ts`, and the resolution logic under
-`snippets.targets.test.ts`. What stays in codecast: the catalog and its table
+`snippets.targets.test.ts`. What stays in swarm: the catalog and its table
 tests (unique headings and markers across real specs, the regression matrix
 replayed over every shipped body), `install.golden.test.ts` (byte goldens of
 the real CLI subprocess), `snippets.wiring.test.ts` and the index.ts gate
-checks (they pin codecast's wiring, not the engine), and
+checks (they pin swarm's wiring, not the engine), and
 `getSnippetTargets`'s registry driven candidate list.
 
 ## Another app's adoption

@@ -1,6 +1,6 @@
-// The codecast sink: errors, warning logs, job failures, checks, counted
-// events, deploys and replay manifests, batched to codecast's ingest door
-// (POST <endpoint>/<ingestKey>, codecast docs/architecture/external-data.md X2).
+// The swarm sink: errors, warning logs, job failures, checks, counted
+// events, deploys and replay manifests, batched to swarm's ingest door
+// (POST <endpoint>/<ingestKey>, swarm docs/architecture/external-data.md X2).
 //
 // Transport agnostic: plain fetch everywhere, gzip where CompressionStream
 // exists, and a beacon flush on pagehide when there is a window. No React, no
@@ -8,18 +8,18 @@
 //
 // The ingest key is write-only and safe to ship in a browser bundle. Like the
 // rest of the package this file reads no env: the app passes its committed
-// codecast.json in (`config`), which `cast sources add` writes, or the key
+// swarm.json in (`config`), which `swarm sources add` writes, or the key
 // itself. An explicit ingestKey or endpoint wins over the file's.
 
 import { runScrub, type UrlScrubber } from "./scrub";
 
-/** Codecast's prod ingest door. The Caddy proxy in front of the Convex site forwards /cli. */
-export const DEFAULT_CODECAST_INGEST_ENDPOINT = "https://convex.codecast.sh/cli/ingest";
+/** Swarm's prod ingest door. The Caddy proxy in front of the Convex site forwards /cli. */
+export const DEFAULT_SWARM_INGEST_ENDPOINT = "https://convex.swarm.littlebird.ai/cli/ingest";
 
-export const CODECAST_SDK = { name: "@platform/analytics", version: "0.1.0" } as const;
+export const SWARM_SDK = { name: "@platform/analytics", version: "0.1.0" } as const;
 
-/** The door's per request caps (codecast INGEST_LIMITS.max_items and max_bytes). */
-export const CODECAST_BATCH_LIMITS = { max_items: 500, max_bytes: 1024 * 1024 } as const;
+/** The door's per request caps (swarm INGEST_LIMITS.max_items and max_bytes). */
+export const SWARM_BATCH_LIMITS = { max_items: 500, max_bytes: 1024 * 1024 } as const;
 
 // Beacons are capped near 64 KB by every browser; stay under it with room for the envelope.
 const BEACON_MAX_BYTES = 60 * 1024;
@@ -28,31 +28,31 @@ const QUEUE_LIMIT = 2_000;
 const BACKOFF_BASE_MS = 1_000;
 const BACKOFF_MAX_MS = 60_000;
 
-// The item shapes match codecast packages/ingest/src/ingest.ts IngestItem.
-// The platform package must not import codecast, so they are spelled here.
-export type CodecastLogLevel = "debug" | "info" | "warn" | "error" | "fatal";
+// The item shapes match swarm packages/ingest/src/ingest.ts IngestItem.
+// The platform package must not import swarm, so they are spelled here.
+export type SwarmLogLevel = "debug" | "info" | "warn" | "error" | "fatal";
 
-export interface CodecastUser {
+export interface SwarmUser {
   id?: string;
   email?: string;
   name?: string;
 }
 
-export type CodecastIngestItem =
+export type SwarmIngestItem =
   | {
       type: "error";
       message: string;
       stack?: string;
-      level?: CodecastLogLevel;
+      level?: SwarmLogLevel;
       fingerprint?: string;
       tags?: Record<string, string>;
       context?: Record<string, unknown>;
       url?: string;
-      user?: CodecastUser;
+      user?: SwarmUser;
       replay_id?: string;
       at: number;
     }
-  | { type: "log"; level: CodecastLogLevel; message: string; fingerprint?: string; context?: Record<string, unknown>; at: number }
+  | { type: "log"; level: SwarmLogLevel; message: string; fingerprint?: string; context?: Record<string, unknown>; at: number }
   | { type: "job_failed"; job: string; error: string; attempt?: number; job_id?: string; at: number }
   | { type: "check"; id: string; ok: boolean; title?: string; detail?: string; at: number }
   | { type: "event"; name: string; props?: Record<string, unknown>; at: number }
@@ -61,7 +61,7 @@ export type CodecastIngestItem =
       type: "replay";
       replay_id: string;
       url?: string;
-      user?: CodecastUser;
+      user?: SwarmUser;
       started_at?: number;
       duration_ms?: number;
       chunks?: number;
@@ -72,16 +72,16 @@ export type CodecastIngestItem =
     };
 
 /**
- * codecast.json, the committed codecast config (codecast
- * packages/connectors/src/codecastConfig.ts; spelled here because the
- * platform package must not import codecast). Nothing in it is secret.
+ * swarm.json, the committed swarm config (swarm
+ * packages/connectors/src/swarmConfig.ts; spelled here because the
+ * platform package must not import swarm). Nothing in it is secret.
  */
-export interface CodecastJson {
+export interface SwarmJson {
   endpoint?: string;
   ingestKey?: string;
   sources: Record<string, { id: string; workspace: string }>;
   /** How the app's replay recorder runs (./replay). Absent: semantic only, errors upload. */
-  replay?: CodecastReplayConfig;
+  replay?: SwarmReplayConfig;
 }
 
 /**
@@ -92,21 +92,21 @@ export interface CodecastJson {
 export const REPLAY_DOM_MODES = ["off", "onError", "sampled"] as const;
 export type ReplayDomMode = (typeof REPLAY_DOM_MODES)[number];
 
-export interface CodecastReplayConfig {
+export interface SwarmReplayConfig {
   dom?: ReplayDomMode;
   /** Share of sessions recorded from the start, 0 to 1. */
   sampleRate?: number;
 }
 
-/** A codecast.json's replay block, checked: what it holds, plus any problems appended to errors. */
-export function parseReplayConfig(raw: unknown, errors: string[]): CodecastReplayConfig | undefined {
+/** A swarm.json's replay block, checked: what it holds, plus any problems appended to errors. */
+export function parseReplayConfig(raw: unknown, errors: string[]): SwarmReplayConfig | undefined {
   if (raw === undefined) return undefined;
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     errors.push('replay must be an object { "dom"?, "sampleRate"? }');
     return undefined;
   }
   const r = raw as Record<string, unknown>;
-  const out: CodecastReplayConfig = {};
+  const out: SwarmReplayConfig = {};
   for (const key of Object.keys(r)) if (key !== "dom" && key !== "sampleRate") errors.push(`unknown key "replay.${key}"`);
   if (r.dom !== undefined) {
     if (!(REPLAY_DOM_MODES as readonly unknown[]).includes(r.dom)) errors.push(`replay.dom must be one of ${REPLAY_DOM_MODES.map((m) => `"${m}"`).join(", ")}`);
@@ -122,13 +122,13 @@ export function parseReplayConfig(raw: unknown, errors: string[]): CodecastRepla
 const SOURCE_ID = /^src-\d+$/;
 const WORKSPACE = /^(team|user):[A-Za-z0-9_-]+$/;
 
-/** A codecast.json as read (JSON already parsed), or why it is not one. Unknown keys are refused. */
-export function parseCodecastJson(raw: unknown): { ok: true; config: CodecastJson } | { ok: false; errors: string[] } {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ok: false, errors: ["codecast.json is not a JSON object"] };
+/** A swarm.json as read (JSON already parsed), or why it is not one. Unknown keys are refused. */
+export function parseSwarmJson(raw: unknown): { ok: true; config: SwarmJson } | { ok: false; errors: string[] } {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ok: false, errors: ["swarm.json is not a JSON object"] };
   const r = raw as Record<string, unknown>;
   const errors: string[] = [];
   for (const key of Object.keys(r)) if (!["$schema", "endpoint", "ingestKey", "sources", "replay"].includes(key)) errors.push(`unknown key "${key}"`);
-  const config: CodecastJson = { sources: {} };
+  const config: SwarmJson = { sources: {} };
   const replay = parseReplayConfig(r.replay, errors);
   if (replay) config.replay = replay;
   if (r.endpoint !== undefined) {
@@ -152,20 +152,20 @@ export function parseCodecastJson(raw: unknown): { ok: true; config: CodecastJso
   return errors.length ? { ok: false, errors } : { ok: true, config };
 }
 
-/** Where a codecast.json's codecast publishes its signing keys: the ingest endpoint's origin. */
-export function codecastKeysUrl(config: Pick<CodecastJson, "endpoint"> | null | undefined): string {
-  return `${new URL(config?.endpoint || DEFAULT_CODECAST_INGEST_ENDPOINT).origin}/.well-known/codecast-keys.json`;
+/** Where a swarm.json's swarm publishes its signing keys: the ingest endpoint's origin. */
+export function swarmKeysUrl(config: Pick<SwarmJson, "endpoint"> | null | undefined): string {
+  return `${new URL(config?.endpoint || DEFAULT_SWARM_INGEST_ENDPOINT).origin}/.well-known/swarm-keys.json`;
 }
 
-export type CodecastErrorItem = Extract<CodecastIngestItem, { type: "error" }>;
-export type CodecastReplayManifest = Omit<Extract<CodecastIngestItem, { type: "replay" }>, "type" | "at">;
+export type SwarmErrorItem = Extract<SwarmIngestItem, { type: "error" }>;
+export type SwarmReplayManifest = Omit<Extract<SwarmIngestItem, { type: "replay" }>, "type" | "at">;
 
-export interface CodecastSinkConfig {
-  /** The app's committed codecast.json (parsed JSON): its ingestKey and endpoint, unless given below. */
+export interface SwarmSinkConfig {
+  /** The app's committed swarm.json (parsed JSON): its ingestKey and endpoint, unless given below. */
   config?: unknown;
   /** Write-only ingest key (cc_ing_...). Required unless `config` carries one. */
   ingestKey?: string;
-  /** Ingest door base, without the key. Defaults to `config`'s, then codecast prod. */
+  /** Ingest door base, without the key. Defaults to `config`'s, then swarm prod. */
   endpoint?: string;
   release?: string;
   environment?: string;
@@ -189,7 +189,7 @@ export interface CaptureErrorOptions {
   context?: Record<string, unknown>;
   tags?: Record<string, string>;
   fingerprint?: string;
-  level?: CodecastLogLevel;
+  level?: SwarmLogLevel;
   url?: string;
 }
 
@@ -215,7 +215,7 @@ export async function sha256Hex(bytes: Uint8Array<ArrayBuffer>): Promise<string>
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-export interface CodecastSink {
+export interface SwarmSink {
   readonly endpoint: string;
   readonly ingestKey: string;
   /** The door answered 401: the key is gone, so the sink dropped its queue and sends nothing more. */
@@ -224,19 +224,19 @@ export interface CodecastSink {
   readonly pending: number;
   captureError(error: unknown, options?: CaptureErrorOptions): void;
   /** Only warn and above reach the door; lower levels are dropped here rather than there. */
-  log(level: CodecastLogLevel, message: string, context?: Record<string, unknown>): void;
+  log(level: SwarmLogLevel, message: string, context?: Record<string, unknown>): void;
   jobFailed(job: string, error: unknown, options?: { attempt?: number; jobId?: string }): void;
   check(id: string, ok: boolean, options?: { title?: string; detail?: string }): void;
   event(name: string, props?: Record<string, unknown>): void;
   deploy(version: string, options?: { sha?: string; environment?: string }): void;
-  replay(manifest: CodecastReplayManifest): void;
-  setUser(user: CodecastUser | null): void;
+  replay(manifest: SwarmReplayManifest): void;
+  setUser(user: SwarmUser | null): void;
   /** Error items carry this id, so a sample links to the recording that saw it. */
   setReplayId(replayId: string | undefined): void;
   /** Called with every error item as it is captured. The replay recorder listens here. */
-  onError(listener: (item: CodecastErrorItem) => void): () => void;
+  onError(listener: (item: SwarmErrorItem) => void): () => void;
   /**
-   * Ask the door for a presigned PUT for one replay chunk (codecast
+   * Ask the door for a presigned PUT for one replay chunk (swarm
    * replaysHttp.ts). The key is content addressed by the sha256 of the bytes
    * that will be PUT, so a chunk already stored answers exists. null when the
    * request failed.
@@ -250,8 +250,8 @@ export interface CodecastSink {
   close(): void;
 }
 
-/** Whether a log level is grouped at the door (codecast isGroupedLogLevel). */
-export function isReportedLogLevel(level: CodecastLogLevel): boolean {
+/** Whether a log level is grouped at the door (swarm isGroupedLogLevel). */
+export function isReportedLogLevel(level: SwarmLogLevel): boolean {
   return level === "warn" || level === "error" || level === "fatal";
 }
 
@@ -301,25 +301,25 @@ export function backoffMs(attempt: number, retryAfterHeader?: string | null, ran
   return Math.round(cap / 2 + (random() * cap) / 2);
 }
 
-/** The key and door a sink uses: explicit values first, then codecast.json's. Throws on a codecast.json that does not parse. */
-export function resolveSinkTarget(config: Pick<CodecastSinkConfig, "config" | "ingestKey" | "endpoint">): { ingestKey?: string; endpoint: string } {
-  let file: CodecastJson | undefined;
+/** The key and door a sink uses: explicit values first, then swarm.json's. Throws on a swarm.json that does not parse. */
+export function resolveSinkTarget(config: Pick<SwarmSinkConfig, "config" | "ingestKey" | "endpoint">): { ingestKey?: string; endpoint: string } {
+  let file: SwarmJson | undefined;
   if (config.config !== undefined) {
-    const parsed = parseCodecastJson(config.config);
-    if (!parsed.ok) throw new Error(`codecast.json: ${parsed.errors.join("; ")}`);
+    const parsed = parseSwarmJson(config.config);
+    if (!parsed.ok) throw new Error(`swarm.json: ${parsed.errors.join("; ")}`);
     file = parsed.config;
   }
   return {
     ingestKey: config.ingestKey || file?.ingestKey,
-    endpoint: (config.endpoint || file?.endpoint || DEFAULT_CODECAST_INGEST_ENDPOINT).replace(/\/+$/, ""),
+    endpoint: (config.endpoint || file?.endpoint || DEFAULT_SWARM_INGEST_ENDPOINT).replace(/\/+$/, ""),
   };
 }
 
-export function createCodecastSink(config: CodecastSinkConfig): CodecastSink {
+export function createSwarmSink(config: SwarmSinkConfig): SwarmSink {
   const target = config ? resolveSinkTarget(config) : null;
   const ingestKey = target?.ingestKey;
   if (!target || typeof ingestKey !== "string" || !ingestKey) {
-    throw new Error("ingestKey is required (pass it, or a codecast.json that carries one)");
+    throw new Error("ingestKey is required (pass it, or a swarm.json that carries one)");
   }
   const endpoint = target.endpoint;
   if (!/^https?:\/\//.test(endpoint)) throw new Error(`endpoint must be an http(s) URL, got ${JSON.stringify(endpoint)}`);
@@ -336,14 +336,14 @@ export function createCodecastSink(config: CodecastSinkConfig): CodecastSink {
   });
   const clearTimer = config.clearTimeout ?? ((handle: unknown) => clearTimeout(handle as ReturnType<typeof setTimeout>));
   const flushMs = config.flushMs ?? 5_000;
-  const maxBatch = Math.max(1, Math.min(config.maxBatch ?? 100, CODECAST_BATCH_LIMITS.max_items));
+  const maxBatch = Math.max(1, Math.min(config.maxBatch ?? 100, SWARM_BATCH_LIMITS.max_items));
   const envelope = {
-    sdk: config.sdk ?? CODECAST_SDK,
+    sdk: config.sdk ?? SWARM_SDK,
     ...(config.release ? { release: config.release } : {}),
     ...(config.environment ? { environment: config.environment } : {}),
   };
 
-  let queue: CodecastIngestItem[] = [];
+  let queue: SwarmIngestItem[] = [];
   let timer: unknown = null;
   let sending: Promise<void> | null = null;
   let attempt = 0;
@@ -351,9 +351,9 @@ export function createCodecastSink(config: CodecastSinkConfig): CodecastSink {
   let backingOff = false;
   let stopped = false;
   let closed = false;
-  let user: CodecastUser | undefined;
+  let user: SwarmUser | undefined;
   let replayId: string | undefined;
-  const errorListeners = new Set<(item: CodecastErrorItem) => void>();
+  const errorListeners = new Set<(item: SwarmErrorItem) => void>();
 
   const schedule = (ms: number) => {
     if (timer !== null || closed || stopped) return;
@@ -363,7 +363,7 @@ export function createCodecastSink(config: CodecastSinkConfig): CodecastSink {
     }, ms);
   };
 
-  const enqueue = (item: CodecastIngestItem) => {
+  const enqueue = (item: SwarmIngestItem) => {
     if (stopped || closed) return;
     queue.push(item);
     if (queue.length > QUEUE_LIMIT) queue.splice(0, queue.length - QUEUE_LIMIT);
@@ -371,10 +371,10 @@ export function createCodecastSink(config: CodecastSinkConfig): CodecastSink {
     else schedule(flushMs);
   };
 
-  const body = (items: CodecastIngestItem[]) => JSON.stringify({ ...envelope, items });
+  const body = (items: SwarmIngestItem[]) => JSON.stringify({ ...envelope, items });
 
   /** POST one batch; resolves to what to do with it. */
-  const post = async (items: CodecastIngestItem[]): Promise<{ outcome: SendOutcome; retryAfter?: string | null }> => {
+  const post = async (items: SwarmIngestItem[]): Promise<{ outcome: SendOutcome; retryAfter?: string | null }> => {
     if (!doFetch) return { outcome: "drop" };
     const text = body(items);
     const gz = await gzipText(text);
@@ -400,7 +400,7 @@ export function createCodecastSink(config: CodecastSinkConfig): CodecastSink {
   };
 
   /** Send one batch and follow its outcome. Returns false when the loop should pause. */
-  const sendBatch = async (items: CodecastIngestItem[]): Promise<boolean> => {
+  const sendBatch = async (items: SwarmIngestItem[]): Promise<boolean> => {
     const { outcome, retryAfter } = await post(items);
     if (outcome === "ok" || outcome === "drop") {
       attempt = 0;
@@ -501,7 +501,7 @@ export function createCodecastSink(config: CodecastSinkConfig): CodecastSink {
       const { message, stack } = errorParts(error);
       const at = options?.url ?? pageUrl();
       const where = at && runScrub(config.scrubUrl, at);
-      const item: CodecastErrorItem = {
+      const item: SwarmErrorItem = {
         type: "error",
         message,
         ...(stack ? { stack } : {}),

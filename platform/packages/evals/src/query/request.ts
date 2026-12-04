@@ -1,7 +1,7 @@
 // What every evals handler does with a request before and after its route:
 // the checks a query or body goes through, the two errors a route throws, and
 // the answer that turns a route's value or error into a bridge response. A
-// product's own routes (codecast's run files, bisect starts, sim) take the
+// product's own routes (swarm's run files, bisect starts, sim) take the
 // same checks and the same answer, so every route reports errors one way.
 
 import { EVALS_BATCH_TOKEN_RE, EVALS_SHA_RE, resolveEvalsBatchRef, type EvalsBridgeRequest, type EvalsBridgeResponse, type EvalsErrorBody, type RunRowCore } from '../contract';
@@ -83,7 +83,7 @@ export type AnyRouteHandler = (a: { params: Record<string, string>; query: Recor
 
 // ── The answer ──────────────────────────────────────────────────────────────
 
-/** The reply to a request. A request that carries a line protocol's id (codecast's daemon bridge) gets it back. */
+/** The reply to a request. A request that carries a line protocol's id (swarm's daemon bridge) gets it back. */
 export type EvalsReply<Req extends EvalsBridgeRequest> = EvalsBridgeResponse & (Req extends { id: infer I } ? { id: I } : unknown);
 
 const replyTo = <Req extends EvalsBridgeRequest>(req: Req, r: EvalsBridgeResponse): EvalsReply<Req> =>

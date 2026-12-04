@@ -58,7 +58,7 @@ export function poll(tick: () => unknown, policy: PollPolicy, visibility: Visibi
   };
 }
 
-/** Whether a change answer holds anything new: any list in it that is not empty (runs, bisects, a product's own such as codecast's jobs). */
+/** Whether a change answer holds anything new: any list in it that is not empty (runs, bisects, a product's own such as swarm's jobs). */
 export const hasNews = (c: object): boolean => Object.values(c).some((v) => Array.isArray(v) && v.length > 0);
 
 /**

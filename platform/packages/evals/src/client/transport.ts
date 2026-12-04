@@ -1,6 +1,6 @@
 // How a page asks the evals handler: every request is an EvalsBridgeRequest,
 // whatever carries it (a local handler in the same process, plain HTTP, or a
-// product's own bridge such as codecast's daemon loopback), so every
+// product's own bridge such as swarm's daemon loopback), so every
 // transport takes the same value and a route table types both ends.
 
 import type { EvalsBridgeRequest, EvalsBridgeResponse, EvalsErrorBody, EvalsViewRoutes } from '../contract';
@@ -78,7 +78,7 @@ export async function sendEvals(transport: EvalsTransport, req: EvalsBridgeReque
   return body;
 }
 
-/** Requests, cache keys and calls typed by a route table: the neutral one, or a product's wider one (codecast: EvalsRoutes). */
+/** Requests, cache keys and calls typed by a route table: the neutral one, or a product's wider one (swarm: EvalsRoutes). */
 export interface EvalsCalls<T> {
   request<K extends keyof T & string>(key: K, args: EvalsArgs<T, K>): EvalsRequest;
   cacheKey<K extends keyof T & string>(key: K, args: EvalsArgs<T, K>): string;
@@ -97,7 +97,7 @@ export function evalsCalls<T>(): EvalsCalls<T> {
 /** The neutral routes' calls. */
 export const { request: evalsRequest, cacheKey: evalsCacheKey, call: callEvals } = evalsCalls<EvalsViewRoutes>();
 
-/** The URL path a bridge request travels on, under a base (codecast's daemon: `/evals`). */
+/** The URL path a bridge request travels on, under a base (swarm's daemon: `/evals`). */
 export function evalsUrlPath(req: Pick<EvalsBridgeRequest, 'path' | 'query'>, basePath: string): string {
   const qs = new URLSearchParams(req.query ?? {}).toString();
   return `${basePath.replace(/\/+$/, '')}${req.path}${qs ? `?${qs}` : ''}`;

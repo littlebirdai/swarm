@@ -111,7 +111,7 @@ describe("enqueueStartSession execution-protocol gate", () => {
   });
 });
 
-describe("enqueueStartSession codecast default model", () => {
+describe("enqueueStartSession swarm default model", () => {
   const USER = "users_1" as any;
   const CONVERSATION = "conversations_1" as any;
 

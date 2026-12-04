@@ -35,18 +35,18 @@ describe("direction", () => {
   test("both flows both ways; one way flows one way; paused flows nowhere", () => {
     expect(linkSendsOutbound(link)).toBe(true);
     expect(linkReceivesInbound(link)).toBe(true);
-    expect(linkSendsOutbound({ ...link, direction: "slack_to_codecast" })).toBe(
+    expect(linkSendsOutbound({ ...link, direction: "slack_to_swarm" })).toBe(
       false,
     );
-    expect(
-      linkReceivesInbound({ ...link, direction: "slack_to_codecast" }),
-    ).toBe(true);
-    expect(linkSendsOutbound({ ...link, direction: "codecast_to_slack" })).toBe(
+    expect(linkReceivesInbound({ ...link, direction: "slack_to_swarm" })).toBe(
       true,
     );
-    expect(
-      linkReceivesInbound({ ...link, direction: "codecast_to_slack" }),
-    ).toBe(false);
+    expect(linkSendsOutbound({ ...link, direction: "swarm_to_slack" })).toBe(
+      true,
+    );
+    expect(linkReceivesInbound({ ...link, direction: "swarm_to_slack" })).toBe(
+      false,
+    );
     expect(linkSendsOutbound({ ...link, paused: true })).toBe(false);
     expect(linkReceivesInbound({ ...link, paused: true })).toBe(false);
   });
@@ -70,7 +70,7 @@ describe("outboundSkipReason", () => {
     );
     expect(outboundSkipReason({ ...link, paused: true }, msg())).toBe("paused");
     expect(
-      outboundSkipReason({ ...link, direction: "slack_to_codecast" }, msg()),
+      outboundSkipReason({ ...link, direction: "slack_to_swarm" }, msg()),
     ).toBe("direction");
     expect(
       outboundSkipReason(

@@ -16,7 +16,7 @@ import {
   envMachineUserData,
   parseInstance,
   validPublicKey,
-} from "./castCloudEnv";
+} from "./swarmCloudEnv";
 
 setDefaultTimeout(60_000);
 
@@ -120,7 +120,7 @@ describe("swarm cloud machines", () => {
     expect(run.get("LaunchTemplate.LaunchTemplateName")).toBe("cast-cloud-env");
     expect(atob(run.get("UserData")!)).toContain(KEY);
     const rows = await t.run((ctx) =>
-      ctx.db.query("cast_env_machines").collect(),
+      ctx.db.query("swarm_env_machines").collect(),
     );
     expect(rows).toMatchObject([
       { instance_id: "i-0abc", ssh_public_key: KEY },

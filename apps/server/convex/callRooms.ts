@@ -216,7 +216,7 @@ export async function recRoutingTeam(
 /** May this user read a call with no room behind it (a `rec:` recording or a
  *  `meet:` meeting a bot attended)? The call's own record is the whole answer,
  *  since there is no room to ask: its creator always; a teammate the bot
- *  heard speak in a meeting (filed under their codecast id when Recall
+ *  heard speak in a meeting (filed under their swarm id when Recall
  *  matched their email, meetingBots.speakerOf) or whose calendar the bot
  *  attended for (recorded_people); and teammates once the
  *  creator shared it into the team. Team membership and the calls feature
@@ -566,7 +566,7 @@ export async function liveSeat(
 
 /** Why a team cannot hold calls, or null when it can: the calls feature is
  *  off, or the team holds regulated data and LiveKit, which carries every
- *  call's audio and video, has no BAA with Codecast yet (lib/vendorGuard). */
+ *  call's audio and video, has no BAA with Swarm yet (lib/vendorGuard). */
 export async function callsOffReason(
   ctx: { db: any },
   teamId: Id<"teams">,

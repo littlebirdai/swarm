@@ -13,7 +13,7 @@ import { allModules } from "./testModules.testkit";
 const api = anyApi as any;
 const TOKEN = "e".repeat(64);
 const T0 = 1_790_000_000_000;
-const PATH = "/Users/ashot/src/codecast";
+const PATH = "/Users/ashot/src/swarm";
 const BIG = "x".repeat(20_000);
 const ROWS = 200;
 const READ_CAP = 2 * 1024 * 1024;

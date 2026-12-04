@@ -2181,7 +2181,7 @@ describe("the anchor in a thread", () => {
     expect(queued.length).toBe(1);
     expect(String(queued[0].conversation_id)).toBe("conv-alice");
     expect(queued[0].client_id).toBe(`chat-relay:${reply.message_id}`);
-    expect(queued[0].content).toContain("[codecast team chat — #general");
+    expect(queued[0].content).toContain("[swarm team chat — #general");
     expect(queued[0].content).toContain("replied in a thread you are part of.");
     // The session's own root reads as its own words; the human reply carries
     // the person's NAME even though session and host share a user_id — the
@@ -5940,7 +5940,7 @@ describe("agent channels: roles and sessions in chat", () => {
   test("a teammate session's reply to a hosted assistant's mention is skipped, and the post stands", async () => {
     const base = seed();
     base.conversations = base.conversations.map((c: any) =>
-      c._id === "conv-alice" ? { ...c, agent_type: "codecast" } : c,
+      c._id === "conv-alice" ? { ...c, agent_type: "swarm" } : c,
     );
     const ctx = context(ALICE, base);
     const root = await askBob(ctx);
@@ -6808,7 +6808,7 @@ describe("community channels", () => {
         ...teams(),
         {
           _id: COMMUNITY_TEAM,
-          name: "Codecast Community",
+          name: "Swarm Community",
           invite_code: "COMM",
           created_at: 1,
           features: { chat: true, org: true },

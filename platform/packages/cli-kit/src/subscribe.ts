@@ -6,10 +6,10 @@ import { plural } from "./format.js";
 import { stripAnsi } from "./render.js";
 
 // Subscriptions: "wake me when this changes", for a CLI over something an
-// agent waits on: a person's messages (imsg, whisk), a browser tab (cast).
+// agent waits on: a person's messages (imsg, whisk), a browser tab (swarm).
 //
 // An agent that needs an answer or a change subscribes to the thread, the
-// contact or the page. The CLI stores a cursor and arms a codecast trigger bound
+// contact or the page. The CLI stores a cursor and arms a swarm trigger bound
 // to the calling session; the trigger's precheck is the CLI's own
 // `subscription check <id>`, which exits 0 once for each batch of incoming
 // messages past the cursor and moves the cursor on. A check is one shell
@@ -64,8 +64,8 @@ export type SubscriptionSource = {
 export type CastRunner = (args: string[], stdin?: string) => { status: number | null; stdout: string; stderr: string };
 
 const runCast: CastRunner = (args, stdin) => {
-  const r = spawnSync("cast", args, { input: stdin, encoding: "utf8" });
-  if (r.error) throw new Error(`cast is not available (${r.error.message}); subscriptions wake agents through codecast triggers`);
+  const r = spawnSync("swarm", args, { input: stdin, encoding: "utf8" });
+  if (r.error) throw new Error(`swarm is not available (${r.error.message}); subscriptions wake agents through swarm triggers`);
   return { status: r.status, stdout: r.stdout ?? "", stderr: r.stderr ?? "" };
 };
 
@@ -104,9 +104,9 @@ export function expiryFrom(text: string, now = Date.now()): number {
   return at <= now ? 2 * now - at : at;
 }
 
-/** The codecast session this process runs in, when it runs in one. */
+/** The swarm session this process runs in, when it runs in one. */
 export function currentSession(env = process.env): string | undefined {
-  return env.CODECAST_CONVERSATION_ID || undefined;
+  return env.SWARM_CONVERSATION_ID || undefined;
 }
 
 /** "Oct 26, 7:58 PM": when a subscription stops looking. */
@@ -183,7 +183,7 @@ export async function subscribe(
   const armed = cast(args, wakePrompt(source, sub));
   const trigger = stripAnsi(armed.stdout).match(/\btr-\d+\b/)?.[0];
   if (armed.status !== 0 || !trigger) {
-    throw new Error(`cast trigger add failed: ${(armed.stderr || armed.stdout).trim() || `exit ${armed.status}`}`);
+    throw new Error(`swarm trigger add failed: ${(armed.stderr || armed.stdout).trim() || `exit ${armed.status}`}`);
   }
   sub.trigger = trigger;
   updateSubscriptions(source.file, (subs) => [...subs, sub]);
@@ -272,7 +272,7 @@ export function registerSubscriptions(program: CommandLike, source: Subscription
       console.log(
         sub.session
           ? `A new ${noun} wakes this session. End it with: ${cli} unsubscribe ${sub.id}`
-          : `Not inside a codecast session, so each ${noun} starts a fresh session with only the wake prompt: give it the whole job with --note. End it with: ${cli} unsubscribe ${sub.id}`,
+          : `Not inside a swarm session, so each ${noun} starts a fresh session with only the wake prompt: give it the whole job with --note. End it with: ${cli} unsubscribe ${sub.id}`,
       );
     });
 

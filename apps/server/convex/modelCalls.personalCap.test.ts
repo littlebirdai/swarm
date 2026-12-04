@@ -1,4 +1,4 @@
-// A personal workspace's model budget spends codecast's key with no payment
+// A personal workspace's model budget spends swarm's key with no payment
 // behind it, so its owner may set it only up to PERSONAL_BUDGET_CEILING_USD.
 // A cap already stored above that keeps working, staff are not held to it,
 // and teams stay under their admin's rule.

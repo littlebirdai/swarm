@@ -4,7 +4,7 @@ The harness for a hosted assistant: a soft fork of pi. It runs
 `@mariozechner/pi-agent-core`'s loop over `@mariozechner/pi-ai`'s providers,
 both pinned at 0.73.1, and adds what a product needs around that loop: tools
 with a risk level, a gate in front of every call, a meter on every model
-message, a cost ceiling, a deadline, and conversion to and from codecast's
+message, a cost ceiling, a deadline, and conversion to and from swarm's
 stored messages.
 
 It is runtime neutral. Nothing in it needs Node, so it runs inside a Convex
@@ -84,7 +84,7 @@ unavailable without asking the gate.
 const result = await runAssistant({
   model: "claude-sonnet-5-5",          // or a pi Model
   system,                              // UNTRUSTED_GUIDANCE is added when a tool has a source
-  history: rows,                       // codecast message rows, oldest first
+  history: rows,                       // swarm message rows, oldest first
   tools,
   gate,                                // defaults to gateByRisk: reads run, writes ask
   ceilingUsd: reservation,             // zero or more; NaN or negative stops with error
@@ -117,7 +117,7 @@ stream into one stored row and finish it in place. Assistant rows carry
 `usage` and an `api_message_id`.
 
 Every field a row can carry is listed in `MESSAGE_ROW_FIELDS`
-(`@platform/agent/history`), and codecast's `messages:writeHostedMessages`
+(`@platform/agent/history`), and swarm's `messages:writeHostedMessages`
 accepts each one: `api_message_id` feeds its usage rollup, and the
 `messages` table stores `thinking_signature` and `thinking_redacted`. A
 convex test checks the list against the writer's validator, so pass rows
@@ -176,7 +176,7 @@ again, ends the loop, since the person cannot tell either.
 
 Each model message is costed from pi-ai's usage tokens. `PRICE_OVERRIDES` is
 the one price table: a model it lists is priced from it whatever pi-ai's
-catalog says. Codecast's other model calls read it too, through
+catalog says. Swarm's other model calls read it too, through
 `@platform/agent/meter`, which imports no runtime code. A model the table
 lacks takes pi-ai's reported cost, then the model's catalog price, then
 `FALLBACK_PRICE` (the dearest entry), so a cost is never zero:
@@ -261,7 +261,7 @@ dynamic `import()`, which a Convex isolate refuses at call time. Other apis
 
 ## History
 
-`rowsToMessages(rows)` and `messagesToRows(messages)` convert between codecast
+`rowsToMessages(rows)` and `messagesToRows(messages)` convert between swarm
 message rows and pi messages:
 
 - An assistant row's `thinking` (with `thinking_signature` and
@@ -294,7 +294,7 @@ it before every model call.
 ## Untrusted content
 
 `untrusted(source, text, { label?, maxChars?, nonce? })` wraps mail, web or
-calendar content with codecast's shared fence (`@platform/fence`): a note
+calendar content with swarm's shared fence (`@platform/fence`): a note
 saying it is data, not instructions, then an `<untrusted-CODE source="...">`
 block whose CODE is random per call, so text inside cannot close it. Control,
 bidi and format characters inside are made visible, and the block is capped

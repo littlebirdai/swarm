@@ -4,7 +4,7 @@
 // reading env vars or hardcoded keys. Apps read their own env (VITE_*,
 // EXPO_PUBLIC_*, process.env) and pass the values in.
 //
-// Identity convention: distinct_id is the app's own user id. Codecast passes
+// Identity convention: distinct_id is the app's own user id. Swarm passes
 // the Convex users._id string on every surface (web identify, mobile identify,
 // server capture), so browser, mobile and server events merge into one PostHog
 // person. Keep that convention in any app that adopts this package.
@@ -53,27 +53,27 @@ export interface AnalyticsConfig {
    */
   extraIgnoreErrors?: (string | RegExp)[];
   /**
-   * Codecast ingest key (cc_ing_..., write-only, safe in a bundle). Present:
-   * captured errors, uncaught errors and rejections also go to codecast
-   * through the sink in ./codecast, alongside Sentry. Like Sentry it stays
+   * Swarm ingest key (cc_ing_..., write-only, safe in a bundle). Present:
+   * captured errors, uncaught errors and rejections also go to swarm
+   * through the sink in ./swarm, alongside Sentry. Like Sentry it stays
    * off in development.
    */
-  codecastIngestKey?: string;
-  /** Codecast ingest door base. Defaults to codecastConfig's, then codecast prod (DEFAULT_CODECAST_INGEST_ENDPOINT). */
-  codecastEndpoint?: string;
+  swarmIngestKey?: string;
+  /** Swarm ingest door base. Defaults to swarmConfig's, then swarm prod (DEFAULT_SWARM_INGEST_ENDPOINT). */
+  swarmEndpoint?: string;
   /**
-   * The app's committed codecast.json (parsed JSON), which `cast sources add`
+   * The app's committed swarm.json (parsed JSON), which `swarm sources add`
    * writes: its ingestKey and endpoint are used where the two fields above
-   * are unset, so an app needs no env var for codecast.
+   * are unset, so an app needs no env var for swarm.
    */
-  codecastConfig?: unknown;
-  /** The build these errors came from, stamped on every codecast batch so a group knows its release. */
+  swarmConfig?: unknown;
+  /** The build these errors came from, stamped on every swarm batch so a group knows its release. */
   release?: string;
   /**
    * Rewrites the secret parts of any string holding a URL or path ("/share/doc/k3y"
    * to "/share/doc/:token"), for an app whose links are credentials. Every URL
    * that leaves the page runs it: PostHog events and person properties, Sentry
-   * events and breadcrumbs, codecast error reports and replays (./scrub).
+   * events and breadcrumbs, swarm error reports and replays (./scrub).
    */
   scrubUrl?: (text: string) => string;
   /**
@@ -128,8 +128,8 @@ export function resolveConfig(config: AnalyticsConfig): ResolvedAnalyticsConfig 
   ) {
     throw new AnalyticsConfigError("sessionEventCap must be a non-negative integer");
   }
-  if (config.codecastIngestKey !== undefined && typeof config.codecastIngestKey !== "string") {
-    throw new AnalyticsConfigError("codecastIngestKey must be a string");
+  if (config.swarmIngestKey !== undefined && typeof config.swarmIngestKey !== "string") {
+    throw new AnalyticsConfigError("swarmIngestKey must be a string");
   }
   const rate = config.sessionReplaySampleRate;
   if (rate !== undefined && !(typeof rate === "number" && rate >= 0 && rate <= 1)) {
@@ -139,7 +139,7 @@ export function resolveConfig(config: AnalyticsConfig): ResolvedAnalyticsConfig 
   if (!/^https?:\/\//.test(host)) {
     throw new AnalyticsConfigError(`posthogHost must be an http(s) URL, got ${JSON.stringify(host)}`);
   }
-  return { ...config, posthogHost: host.replace(/\/+$/, ""), posthogKey: config.posthogKey || undefined, sentryDsn: config.sentryDsn || undefined, codecastIngestKey: config.codecastIngestKey || undefined };
+  return { ...config, posthogHost: host.replace(/\/+$/, ""), posthogKey: config.posthogKey || undefined, sentryDsn: config.sentryDsn || undefined, swarmIngestKey: config.swarmIngestKey || undefined };
 }
 
 /**

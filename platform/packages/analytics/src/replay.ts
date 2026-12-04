@@ -1,4 +1,4 @@
-// The semantic replay recorder (codecast docs/architecture/external-data.md X5).
+// The semantic replay recorder (swarm docs/architecture/external-data.md X5).
 //
 // A replay is what a person did and what the page said back, as events an
 // agent reads as text and turns into a repro: navigation, clicks, typed
@@ -7,12 +7,12 @@
 // Never pixels, never an input value.
 //
 // Overhead is the design constraint, after the August 2026 rrweb slowdown in
-// codecast: one capture listener per event type, a patch on history, console,
+// swarm: one capture listener per event type, a patch on history, console,
 // fetch and XHR, and a throttled outline walk at navigation and before an
 // error. No MutationObserver, nothing per frame, nothing per DOM change.
 //
 // DOM mode (replayDom, off by default) adds the page itself, as rrweb records
-// it, so the replay plays visually in codecast's player. It is the one part
+// it, so the replay plays visually in swarm's player. It is the one part
 // that observes DOM changes, so it costs what rrweb costs (about 2.5 ms per
 // burst of changes, a ~16 ms snapshot to start), and it runs only while a
 // person is there to see the page: the tab visible and an input in the last
@@ -32,13 +32,13 @@
 // door's replay-sign endpoint, then a replay manifest item goes through the
 // sink.
 
-import { gzipText, sha256Hex, type CodecastErrorItem, type CodecastSink, type ReplayDomMode } from "./codecast";
+import { gzipText, sha256Hex, type SwarmErrorItem, type SwarmSink, type ReplayDomMode } from "./swarm";
 
-export { REPLAY_DOM_MODES, type ReplayDomMode } from "./codecast";
+export { REPLAY_DOM_MODES, type ReplayDomMode } from "./swarm";
 
-// The event shapes match codecast packages/replay/src/replay.ts exactly
-// (codecast typechecks the two against each other). The platform package must
-// not import codecast, so they are spelled here.
+// The event shapes match swarm packages/replay/src/replay.ts exactly
+// (swarm typechecks the two against each other). The platform package must
+// not import swarm, so they are spelled here.
 export const REPLAY_KEYS = ["Enter", "Escape", "Tab"] as const;
 export type ReplayKey = (typeof REPLAY_KEYS)[number];
 export const REPLAY_CONSOLE_LEVELS = ["warn", "error"] as const;
@@ -81,8 +81,8 @@ export const REPLAY_LIMITS = {
 } as const;
 
 /**
- * The DOM capture's own caps (codecast packages/replay/src/replayPlayer.ts, held equal
- * by codecast's drift test). A chunk is a gzipped JSON array of rrweb events
+ * The DOM capture's own caps (swarm packages/replay/src/replayPlayer.ts, held equal
+ * by swarm's drift test). A chunk is a gzipped JSON array of rrweb events
  * with epoch timestamps, packed to about chunk_target_raw_bytes of JSON.
  */
 export const REPLAY_DOM_LIMITS = {
@@ -132,7 +132,7 @@ const yieldToPage = () =>
     if (sched?.yield) sched.yield().then(resolve, resolve);
     else globalThis.setTimeout(resolve, 0);
   });
-/** Stylesheets one recording uploads, and one sheet's gzipped size (codecast REPLAY_STYLE_LIMITS). */
+/** Stylesheets one recording uploads, and one sheet's gzipped size (swarm REPLAY_STYLE_LIMITS). */
 export const REPLAY_STYLE_MAX = 100;
 export const REPLAY_STYLE_MAX_BYTES = 4 * 1024 * 1024;
 
@@ -198,7 +198,7 @@ const OUTLINE_AFTER_NAV_MS = 500;
 const OUTLINE_MAX_NODES = 4_000;
 
 export interface ReplayOptions {
-  sink: CodecastSink;
+  sink: SwarmSink;
   /** Share of sessions recorded and uploaded from the start. Errors always upload. Default 0. */
   sampleRate?: number;
   /**
@@ -420,8 +420,8 @@ export function visibleOutline(root: Element | null, max: number = REPLAY_LIMITS
 
 /**
  * A hostname's site, roughly: its last two labels (three when the second to
- * last is a short public suffix part like co.uk), so codecast.sh and
- * convex.codecast.sh are one site. Good enough to tell an app's own requests
+ * last is a short public suffix part like co.uk), so swarm.littlebird.ai and
+ * convex.swarm.littlebird.ai are one site. Good enough to tell an app's own requests
  * from a third party's; never used for security.
  */
 export function siteOf(hostname: string): string {
@@ -1108,7 +1108,7 @@ export function startReplay(options: ReplayOptions): ReplayRecorder {
   // Errors arrive through the sink, so the recorder sees exactly what was
   // reported, after the same dedupe and filters, with no listener of its own.
   cleanups.push(
-    sink.onError((item: CodecastErrorItem) => {
+    sink.onError((item: SwarmErrorItem) => {
       counts.errors++;
       takeOutline();
       push({

@@ -18,7 +18,7 @@ function context(user: string | null, seed: Record<string, any[]> = {}) {
         { _id: USER, name: "Ashot" },
         { _id: OTHER, name: "Sam" },
       ],
-      teams: [{ _id: TEAM, name: "Codecast" }],
+      teams: [{ _id: TEAM, name: "Swarm" }],
       team_memberships: [
         { _id: "m1", user_id: USER, team_id: TEAM },
         { _id: "m2", user_id: OTHER, team_id: TEAM },
@@ -80,7 +80,7 @@ describe("reviewNotes.add", () => {
     expect(row.line_number).toBe(42);
     expect(row.git_root).toBe(ROOT);
     expect(row.diff_identity).toBe("blob:aaaaaaaaaaaa");
-    expect(row.codecast_origin).toBe(true);
+    expect(row.swarm_origin).toBe(true);
     expect(row.sent_at).toBeUndefined();
     // An unmapped directory is the author's own workspace, never the team's.
     expect(row.workspace).toBe(`user:${USER}`);

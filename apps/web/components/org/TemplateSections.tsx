@@ -495,7 +495,7 @@ export function TemplateSections({
           </li>
           {instance.template?.workspace && (
             <li data-template-publisher={instance.template.workspace}>
-              {instance.template.workspace === "codecast"
+              {instance.template.workspace === "swarm"
                 ? "From Codecast's library"
                 : "This workspace's own copy"}
             </li>

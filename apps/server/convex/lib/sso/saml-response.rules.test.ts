@@ -96,7 +96,7 @@ describe("SAML response signature", () => {
     expect(result).toMatchObject({ ok: true, fields: { audiences: [] } });
     const both = samlResponseXml(base).replace(
       "</saml:AudienceRestriction>",
-      "</saml:AudienceRestriction><saml:AudienceRestriction><saml:Audience>https://convex.codecast.test/auth/sso/saml/metadata</saml:Audience><saml:Audience>https://other.example/sp</saml:Audience></saml:AudienceRestriction>",
+      "</saml:AudienceRestriction><saml:AudienceRestriction><saml:Audience>https://convex.swarm.test/auth/sso/saml/metadata</saml:Audience><saml:Audience>https://other.example/sp</saml:Audience></saml:AudienceRestriction>",
     );
     expect(
       verifySamlResponse(b64(signXml(both, idp.privatePem, "Assertion")), [
@@ -105,7 +105,7 @@ describe("SAML response signature", () => {
     ).toMatchObject({
       ok: true,
       fields: {
-        audiences: ["https://convex.codecast.test/auth/sso/saml/metadata"],
+        audiences: ["https://convex.swarm.test/auth/sso/saml/metadata"],
       },
     });
   });

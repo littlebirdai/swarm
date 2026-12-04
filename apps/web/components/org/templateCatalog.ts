@@ -126,12 +126,10 @@ export function visibleCatalog(
   templates: CatalogTemplate[],
 ): CatalogTemplate[] {
   const own = new Set(
-    templates
-      .filter((t) => t.workspace !== "codecast")
-      .map((t) => t.template_id),
+    templates.filter((t) => t.workspace !== "swarm").map((t) => t.template_id),
   );
   return templates.filter(
-    (t) => t.workspace !== "codecast" || !own.has(t.template_id),
+    (t) => t.workspace !== "swarm" || !own.has(t.template_id),
   );
 }
 

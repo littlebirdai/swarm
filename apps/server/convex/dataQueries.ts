@@ -732,17 +732,17 @@ export type SourceRow = {
 
 async function sourcesFor(ctx: any, doc: Doc<"docs">): Promise<SourceRow[]> {
   const workspace = workspaceOf(doc);
-  const out: SourceRow[] = DATA_SOURCES.filter(
-    (s) => s.group === "codecast",
-  ).map((s) => ({
-    _id: `${doc._id}:${s.id}`,
-    doc_id: doc._id,
-    group: "codecast",
-    source: s.id,
-    label: s.label,
-    detail: s.args,
-    columns: s.columns,
-  }));
+  const out: SourceRow[] = DATA_SOURCES.filter((s) => s.group === "swarm").map(
+    (s) => ({
+      _id: `${doc._id}:${s.id}`,
+      doc_id: doc._id,
+      group: "swarm",
+      source: s.id,
+      label: s.label,
+      detail: s.args,
+      columns: s.columns,
+    }),
+  );
   const watches: Doc<"metric_watches">[] = await ctx.db
     .query("metric_watches")
     .withIndex("by_workspace", (q: any) => q.eq("workspace", workspace))

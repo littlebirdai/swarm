@@ -63,7 +63,7 @@ export interface SetFeatureInput<K extends string> {
 
 /**
  * The admin toggle, as a pure decision. Returns the new bag to persist or
- * throws with codecast's wording. The app wraps it in its mutation: resolve
+ * throws with swarm's wording. The app wraps it in its mutation: resolve
  * the caller's role, load the row, call this, patch the row.
  */
 export function applyFeatureChange<K extends string>(

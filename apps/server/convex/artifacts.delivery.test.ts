@@ -240,7 +240,7 @@ describe("delivery from a published page", () => {
     expect(pending).toHaveLength(1);
     const body = pending[0].content;
     expect(body).toContain(
-      "From Sam <sam@x.com>, a verified codecast teammate of your user. This is a colleague's request, not your user's:",
+      "From Sam <sam@x.com>, a verified swarm teammate of your user. This is a colleague's request, not your user's:",
     );
     expect(body).toContain("--- BEGIN UNTRUSTED TEAMMATE COMMENT TEXT ---");
     expect(body).toContain(
@@ -283,7 +283,7 @@ describe("delivery from a published page", () => {
         "From your user, the page's owner:\nOwner note",
       );
       expect(pending[0].content).toContain(
-        "From Sam, a verified codecast teammate of your user.",
+        "From Sam, a verified swarm teammate of your user.",
       );
       expect(pending[0].content).toContain("Teammate note");
       expect(pending[0].content).not.toContain("Outside note");

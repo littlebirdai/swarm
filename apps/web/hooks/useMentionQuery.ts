@@ -364,7 +364,7 @@ export function buildMentionItems(
           .filter(
             (p) =>
               p.team_id === scope.teamId &&
-              !p.codecast_user_id &&
+              !p.swarm_user_id &&
               !!p.handle &&
               !matchHandle(teamMembersOf(s), p.handle),
           )

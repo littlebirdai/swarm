@@ -1000,7 +1000,7 @@ describe("comments write-choke coverage", () => {
       command_id: "create-line",
       conversation_id: CONVERSATION,
       content: "this null check is wrong",
-      file_path: "codecast/apps/web/foo.ts",
+      file_path: "swarm/apps/web/foo.ts",
       line_number: 42,
       client_id: "client-line",
     });
@@ -1008,19 +1008,19 @@ describe("comments write-choke coverage", () => {
       command_id: "create-other-line",
       conversation_id: CONVERSATION,
       content: "unrelated other-line note",
-      file_path: "codecast/apps/web/foo.ts",
+      file_path: "swarm/apps/web/foo.ts",
       line_number: 7,
       client_id: "client-other-line",
     });
     expect(commentsFor(ctx)[1]).toMatchObject({
-      file_path: "codecast/apps/web/foo.ts",
+      file_path: "swarm/apps/web/foo.ts",
       line_number: 42,
     });
 
     const receipt = await (askAgentInThreadV2 as any)._handler(ctx, {
       command_id: "ask-agent-line",
       conversation_id: CONVERSATION,
-      file_path: "codecast/apps/web/foo.ts",
+      file_path: "swarm/apps/web/foo.ts",
       line_number: 42,
       client_id: "optimistic-line-agent",
     });
@@ -1031,14 +1031,14 @@ describe("comments write-choke coverage", () => {
       (c: any) => c.author_kind === "agent",
     );
     expect(placeholder).toMatchObject({
-      file_path: "codecast/apps/web/foo.ts",
+      file_path: "swarm/apps/web/foo.ts",
       line_number: 42,
       agent_status: "thinking",
     });
 
     // The delivered prompt names the anchor and carries ONLY this line's thread.
     const prompt = ctx.db._tables.pending_messages[0].content as string;
-    expect(prompt).toContain("codecast/apps/web/foo.ts:42");
+    expect(prompt).toContain("swarm/apps/web/foo.ts:42");
     expect(prompt).toContain("this null check is wrong");
     expect(prompt).not.toContain("global note");
     expect(prompt).not.toContain("unrelated other-line note");
@@ -1067,7 +1067,7 @@ describe("comments write-choke coverage", () => {
       command_id: "create-line",
       conversation_id: CONVERSATION,
       content: "line-anchored note",
-      file_path: "codecast/apps/web/foo.ts",
+      file_path: "swarm/apps/web/foo.ts",
       line_number: 42,
       client_id: "client-line",
     });
@@ -1084,7 +1084,7 @@ describe("comments write-choke coverage", () => {
 
   test("resolveThread stamps one thread, reopening clears it, and a late reply reopens", async () => {
     const ctx = context(OWNER, { conversations: [conversation()] });
-    const anchor = { file_path: "codecast/foo.ts", line_number: 42 };
+    const anchor = { file_path: "swarm/foo.ts", line_number: 42 };
     await (addCommentV2 as any)._handler(ctx, {
       command_id: "create-line",
       conversation_id: CONVERSATION,
@@ -1108,7 +1108,7 @@ describe("comments write-choke coverage", () => {
     });
     expect(stamped).toBe(1);
     const line = commentsFor(ctx).find(
-      (c: any) => c.file_path === "codecast/foo.ts",
+      (c: any) => c.file_path === "swarm/foo.ts",
     );
     expect(line.resolved_at).toBeGreaterThan(0);
     expect(String(line.resolved_by)).toBe(String(OWNER));
@@ -1333,7 +1333,7 @@ describe("comments write-choke coverage", () => {
         user(surviving, "Survivor", { email: "same@example.test" }),
       ],
       conversations: [
-        { ...conversation(CONVERSATION, OTHER), agent_type: "codecast" },
+        { ...conversation(CONVERSATION, OTHER), agent_type: "swarm" },
       ],
       local_view_heads: [
         {

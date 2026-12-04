@@ -30,7 +30,7 @@ import {
 } from "./lib/anchorBootstrap";
 import { installationForTeam } from "./lib/slackOutbound";
 
-// An Anchor is codecast's standing agent member: one per team (shared) and one
+// An Anchor is swarm's standing agent member: one per team (shared) and one
 // per user (personal). It owns a long-lived `persistent` conversation that is
 // pinned in the inbox, rendered under a synthetic bot identity, woken by events,
 // and delegates code work to ephemeral `swarm spawn` hands.

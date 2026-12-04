@@ -203,7 +203,7 @@ export const cliDisconnect = action({
         ok: false,
         error:
           provider === "slack"
-            ? "Slack has no server-side uninstall — remove the Codecast app from the Slack workspace"
+            ? "Slack has no server-side uninstall — remove the Swarm app from the Slack workspace"
             : `Disconnecting ${provider} needs a team admin`,
       };
     }

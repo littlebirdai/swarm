@@ -745,7 +745,7 @@ describe("a hosted conversation's title pass", () => {
     const hosted = titleRequest(
       selectTitleInput(
         { spine: rows, latest: rows },
-        { agent_type: "codecast", message_count: 1 },
+        { agent_type: "swarm", message_count: 1 },
       ),
     );
     expect(hosted.prompt).toStartWith(

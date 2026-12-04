@@ -1,7 +1,7 @@
 // The client's verbs over a transport and a cache: `call` one route for its
 // answer (a start, a stop, a price), `load` an answer into the cache, and
 // `invalidate` the answers a write made stale. Framework-free, so a React
-// provider, a product's own store (codecast's evalsStore) and a test share
+// provider, a product's own store (swarm's evalsStore) and a test share
 // the one implementation of when a load runs and what a failure keeps.
 
 import type { EvalsViewRoutes } from '../contract';
@@ -12,7 +12,7 @@ export interface EvalsClientOptions {
   /** The transport to send on, read per call: a product connects (or reconnects) after the client exists. Null until it has one. */
   transport: () => EvalsTransport | null;
   cache: EvalsResourceCache;
-  /** Every failed call, before it is thrown: where a product decides whether the whole area is unreachable (codecast: classifyEvalsFailure). */
+  /** Every failed call, before it is thrown: where a product decides whether the whole area is unreachable (swarm: classifyEvalsFailure). */
   onFailure?(e: unknown): void;
   /** The clock a loaded answer is stamped with. */
   now?(): number;
@@ -29,7 +29,7 @@ export interface EvalsClient<T> {
   cacheKey<K extends keyof T & string>(key: K, args: EvalsArgs<T, K>): string;
 }
 
-/** The client over route table T (the neutral routes by default; codecast passes its wider EvalsRoutes). */
+/** The client over route table T (the neutral routes by default; swarm passes its wider EvalsRoutes). */
 export function createEvalsClient<T = EvalsViewRoutes>(o: EvalsClientOptions): EvalsClient<T> {
   const calls = evalsCalls<T>();
   const now = o.now ?? Date.now;

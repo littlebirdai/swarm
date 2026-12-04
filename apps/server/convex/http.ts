@@ -2,8 +2,8 @@ import { selectWorkerHealth } from "./lib/worker-health.validators";
 import { httpRouter } from "convex/server";
 import { ConvexError } from "convex/values";
 import { httpAction } from "./_generated/server";
-import { SWARM_MODEL_PROXY_PATH, castModelProxy } from "./castMachineProxy";
-import { SWARM_ENV_PATH, envMachineRoute } from "./castCloudEnv";
+import { SWARM_MODEL_PROXY_PATH, castModelProxy } from "./swarmMachineProxy";
+import { SWARM_ENV_PATH, envMachineRoute } from "./swarmCloudEnv";
 import { sha256Hex } from "./lib/awsSigV4";
 import { auth } from "./auth";
 import { internal, api } from "./_generated/api";
@@ -38,8 +38,8 @@ import {
   type CliRouteOptions,
 } from "./lib/cliRoute";
 import { INGEST_PREFIXES, ingestPreflight, ingestServe } from "./ingestHttp";
-import { publishedKeys } from "./lib/codecastSigning";
-import { SWARM_KEYS_PATH } from "@swarm/connectors/codecastSignature";
+import { publishedKeys } from "./lib/swarmSigning";
+import { SWARM_KEYS_PATH } from "@swarm/connectors/swarmSignature";
 import { ENROLL_PATH, enrollHttp } from "./lib/enrollHttp";
 import { TEAM_SESSIONS_PATH, teamSessionsHttp } from "./lib/teamReadKeyHttp";
 import {
@@ -178,9 +178,9 @@ http.route({
       }
 
       // A swarm machine's first boot redeems the voucher its launch minted:
-      // that names the machine's device (castMachines.bindDevice).
+      // that names the machine's device (swarmMachines.bindDevice).
       if (typeof body.device_id === "string") {
-        await ctx.runMutation(internal.castMachines.bindDevice, {
+        await ctx.runMutation(internal.swarmMachines.bindDevice, {
           voucher_hash: await sha256Hex(setupToken),
           device_id: body.device_id,
         });
@@ -3237,7 +3237,7 @@ http.route({
         }
       }
 
-      // What codecast changed in this machine's agent harness since the last
+      // What swarm changed in this machine's agent harness since the last
       // accepted beat (harnessChanges.ts). Same fire-and-log rule: a failure
       // here must not fail presence, and the daemon resends what was not taken.
       if (
@@ -4248,7 +4248,7 @@ cliRoute("/cli/anchor/channels", async (ctx, body) => {
 cliRoute("/cli/anchor/say", async (ctx, body) => {
   return await ctx.runAction(api.slack.postMessage, body);
 });
-// The anchor speaking in codecast chat on its own: a channel post, a thread
+// The anchor speaking in swarm chat on its own: a channel post, a thread
 // reply, or a DM. Authorizes the caller as the anchor's host inside.
 cliRoute("/cli/anchor/say-chat", async (ctx, body) => {
   return await ctx.runMutation(api.chat.sendAsAnchor, body);
@@ -4293,7 +4293,7 @@ cliRoute("/cli/org/reset", async (ctx, body) =>
   ctx.runMutation(api.orgRoles.reset, body),
 );
 // Where a request lands (org-staffing.md S35): `swarm route`, and the one door
-// for scripts and systems outside codecast to hand codecast a request.
+// for scripts and systems outside swarm to hand swarm a request.
 cliRoute("/cli/route", async (ctx, body) =>
   ctx.runAction(api.orgRoute.route, body),
 );
@@ -4476,7 +4476,7 @@ cliRoute("/cli/line/fixloop/summary", async (ctx, body) =>
 cliRoute("/cli/deploys/get", async (ctx, body) =>
   ctx.runQuery(api.deploys.get, body),
 );
-// Deploy targets (deploys.md DP10 to DP14): the checkout's declared targets, each one's live sha and waiting queue, a deploy of one from codecast, a ship pass.
+// Deploy targets (deploys.md DP10 to DP14): the checkout's declared targets, each one's live sha and waiting queue, a deploy of one from swarm, a ship pass.
 cliRoute(
   "/cli/deploys/targets/publish",
   async (ctx, body) => ctx.runMutation(api.deployTargets.publish, body),
@@ -4630,7 +4630,7 @@ cliRoute("/cli/org/proposal/hire", async (ctx, body) =>
 // Roles hired from a template (docs/architecture/org-hire.md W8): the template
 // as a server object, the instance row and its record, lessons back to the
 // publisher. Reads are one equality against the caller's workspace key or the
-// value "codecast"; writes carry the rules the CLI applies locally.
+// value "swarm"; writes carry the rules the CLI applies locally.
 cliRoute("/cli/org/template/publish", async (ctx, body) =>
   ctx.runMutation((api as any).orgTemplates.publish, body),
 );
@@ -4684,7 +4684,7 @@ cliRoute("/cli/org/template/activate", async (ctx, body) =>
 );
 // The learning loop (org-hire.md H12). The opt-in is a person's (an agent
 // session is refused); the pass, its status and the canary rollout are the
-// Codecast publishers'. The pass is an action: it asks a model per instance.
+// Swarm publishers'. The pass is an action: it asks a model per instance.
 cliRoute("/cli/org/template/learning", async (ctx, body) =>
   ctx.runQuery((api as any).orgTemplateLearning.learning, body),
 );
@@ -4895,7 +4895,7 @@ cliRoute("/cli/signal/show", async (ctx, body) => {
 cliRoute("/cli/signal/move", async (ctx, body) => {
   return await ctx.runMutation(api.signals.moveForCli, body);
 });
-// A product's issues merged or split (learning-loop.md LL3): codecast follows.
+// A product's issues merged or split (learning-loop.md LL3): swarm follows.
 cliRoute("/cli/signal/merge", async (ctx, body) => {
   return await ctx.runMutation(api.signals.mergeForCli, body);
 });
@@ -6311,7 +6311,7 @@ http.route({
   handler: artifactPlayerJs,
 });
 // Live data on published pages: the runtime pages with <cast-chart>/<cast-stat>
-// load (lib/castData.ts), and the owner's view behind `swarm publish data`.
+// load (lib/swarmData.ts), and the owner's view behind `swarm publish data`.
 // The data itself is served under the page (/cli/a/<slug>/_data), past its gates.
 http.route({ path: "/cli/data.js", method: "GET", handler: artifactDataJs });
 cliRoute("/cli/artifacts/data", async (ctx, body) =>
@@ -6585,10 +6585,10 @@ for (const prefix of INGEST_PREFIXES) {
   });
 }
 
-// Codecast's public signing keys (external-data.md X8, signed requests): an
+// Swarm's public signing keys (external-data.md X8, signed requests): an
 // app verifies the signature on every connector request against these. The
 // Caddy proxy forwards /.well-known. Cached an hour; a verifier refetches at
-// once when a request names a kid it has not seen (lib/codecastSigning.ts).
+// once when a request names a kid it has not seen (lib/swarmSigning.ts).
 http.route({
   path: SWARM_KEYS_PATH,
   method: "GET",
@@ -6659,7 +6659,7 @@ cliRoute("/cli/suggestion-profile", async (ctx, body) =>
   }),
 );
 
-// --- Codecast for outside agents: the MCP server and its OAuth (mcpHttp.ts,
+// --- Swarm for outside agents: the MCP server and its OAuth (mcpHttp.ts,
 // docs/architecture/agent-mcp.md). Each answers at its backend path
 // (MCP_ROUTES); swarm.littlebird.ai forwards the public path agents see. ---
 import {

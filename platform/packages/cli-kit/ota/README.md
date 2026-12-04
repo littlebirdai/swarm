@@ -1,7 +1,7 @@
 # Mobile OTA convention
 
 Expo Updates ship JavaScript to an installed binary. The convention below is
-what codecast and aurora (Sapling) converged on. Copy the files in this
+what swarm and aurora (Sapling) converged on. Copy the files in this
 directory into the app and follow the three rules.
 
 ## Channel layout
@@ -26,14 +26,14 @@ module evaluation, expo-updates marks the update failed, and the app silently
 rolls back to the previous bundle. Everything native must load through a
 synchronous `require` inside try/catch that falls back to a no-op, called at
 first use. Never a top level import, never a dynamic `import()` (a production
-bundle resolves it differently). `guardedRequire.ts` is the helper. Codecast
+bundle resolves it differently). `guardedRequire.ts` is the helper. Swarm
 uses this shape in `packages/mobile/lib/analytics.ts` for Sentry and PostHog
 and in `lib/dispatchOutbox.ts`.
 
 ## Rule 2: never reload mid session
 
 `useOtaOnOpen.ts` checks, fetches and reloads when the app comes to the
-foreground, before the user is doing anything. Codecast's variant applies when
+foreground, before the user is doing anything. Swarm's variant applies when
 the app goes to the background. Both avoid `reloadAsync()` during use:
 expo-updates can mark the update launched and then silently roll it back, and
 a reload yanks state out from under the user.
@@ -41,7 +41,7 @@ a reload yanks state out from under the user.
 ## Rule 3: the minimum version kill switch applies to mobile too
 
 The backend holds a `system_config` row per surface (`min_cli_version`,
-`min_desktop_version`; add `min_mobile_version`). The pattern is codecast's
+`min_desktop_version`; add `min_mobile_version`). The pattern is swarm's
 `packages/convex/convex/systemConfig.ts`: one admin gated upsert, one query per
 key. For mobile the client reads the key on open, compares its
 `Updates.runtimeVersion` (the app version) with `compareVersions` from

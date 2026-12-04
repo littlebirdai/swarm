@@ -1,5 +1,5 @@
 // The drag-to-zoom brush a day chart shares: the seismograph's, and the app's
-// activity charts (codecast's ActivityCharts re-exports it). BrushRect draws it.
+// activity charts (swarm's ActivityCharts re-exports it). BrushRect draws it.
 
 import { useRef, useState } from "react";
 

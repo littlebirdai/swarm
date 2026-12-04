@@ -3,7 +3,7 @@
 // answers cached on page_queries and refreshed when a viewer reads one older
 // than its interval. The readers are lib/pageReaders.ts; the HTTP door is the
 // page's own serve route (artifactsHttp.ts hands /_data here after the page's
-// gates), and the runtime the page loads is lib/castData.ts.
+// gates), and the runtime the page loads is lib/swarmData.ts.
 
 import { v } from "convex/values";
 import {

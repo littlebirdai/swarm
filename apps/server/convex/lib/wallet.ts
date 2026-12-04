@@ -14,7 +14,7 @@
 //
 // The arithmetic (money, periods, room, charge splitting, proration, the
 // allowance a period grants, debt, the summary's rollover) is
-// @platform/assistant's wallet module, bound here to codecast's plan catalog.
+// @platform/assistant's wallet module, bound here to swarm's plan catalog.
 // This module keeps the reads and writes of the wallet rows and the ledger.
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
@@ -50,7 +50,7 @@ export {
 
 const EPSILON = 1e-9;
 
-/** The wallet rules that read codecast's plans. */
+/** The wallet rules that read swarm's plans. */
 const rules = walletRules(PLAN_CATALOG);
 const { allowanceUsd, freshPeriod, nextPeriod } = rules;
 
@@ -737,7 +737,7 @@ export interface WalletAccountLine {
 
 /** What the simple lane's plan screen renders (`wallet.mine`, store key
  *  `wallet`). Numbers are this period's, rollover applied; the figures are
- *  @platform/assistant's (WalletSummaryFigures), the lines codecast's. */
+ *  @platform/assistant's (WalletSummaryFigures), the lines swarm's. */
 export interface WalletSummary extends WalletSummaryFigures<PlanId> {
   /** Whether Stripe holds a customer for this person (any plan or top-up was
    *  bought), so the billing portal has something to show. */

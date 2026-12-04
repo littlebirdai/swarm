@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { codecastAuthConfig } from "./auth";
+import { swarmAuthConfig } from "./auth";
 import { ssoAuthMethodOf, withSsoAdmission } from "./lib/sso/admission.rules";
 import {
   CLIENT_SECRET,
@@ -59,7 +59,7 @@ describe("sign-in admission", () => {
     await s
       .as(s.ada)
       .mutation(api.teamSso.startRecoveryBypass, { team_id: s.team });
-    const callback = codecastAuthConfig().callbacks!.createOrUpdateUser!;
+    const callback = swarmAuthConfig().callbacks!.createOrUpdateUser!;
     const bypassEvents = async () =>
       (await s.events()).filter(
         (e) => e.kind === "sso_recovery_bypass_sign_in",
@@ -98,7 +98,7 @@ describe("sign-in admission", () => {
 
   test("the OAuth and email-code account callback refuses an enforced member", async () => {
     const s = await enforcedOidcTeam();
-    const config = codecastAuthConfig();
+    const config = swarmAuthConfig();
     const callback = config.callbacks!.createOrUpdateUser!;
     for (const [type, provider] of [
       ["oauth", "github"],
@@ -155,7 +155,7 @@ describe("sign-in admission", () => {
       ["user-password", "password"],
       ["user-apple-native", "oauth"],
     ]);
-    const ids = (codecastAuthConfig().providers as any[]).map(
+    const ids = (swarmAuthConfig().providers as any[]).map(
       (p) => p.options?.id ?? p.id,
     );
     expect(ids).toContain("sso");

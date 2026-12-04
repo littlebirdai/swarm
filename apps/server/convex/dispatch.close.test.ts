@@ -198,7 +198,7 @@ describe("closeSession stops what has nothing in flight", () => {
     expectClosed(await s.read());
   });
 
-  test("a codecast flow run it started (its own station sessions) does not hold it: it comes back when the run reports", async () => {
+  test("a swarm flow run it started (its own station sessions) does not hold it: it comes back when the run reports", async () => {
     const s = await setup();
     await s.t.run(async (ctx) => {
       const run = await ctx.db.insert("workflow_runs", {

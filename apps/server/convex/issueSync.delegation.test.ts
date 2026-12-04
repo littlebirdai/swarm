@@ -91,7 +91,7 @@ describe("maybeDelegate", () => {
     ).toHaveLength(1);
   });
 
-  describe("delegation to the Codecast app", () => {
+  describe("delegation to the Swarm app", () => {
     const teamConn = (over: Record<string, any> = {}) => ({
       _id: "inst_team",
       provider: "linear",
@@ -107,7 +107,7 @@ describe("maybeDelegate", () => {
       ...over,
     });
     const delegatedTo = (id: string | undefined) =>
-      sameIssue({ delegate: id ? { id, name: "Codecast" } : null });
+      sameIssue({ delegate: id ? { id, name: "Swarm" } : null });
 
     test("a delegate equal to the team connection's app user starts a session", async () => {
       expect(

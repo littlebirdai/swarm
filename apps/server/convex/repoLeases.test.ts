@@ -328,7 +328,7 @@ describe("repo leases", () => {
       repo_sources: [
         { _id: "rs1", repository: "codecast-sh/codecast", team_id: TEAM },
       ],
-      // The outsider's run is theirs, in their own workspace, which works on nothing of codecast's.
+      // The outsider's run is theirs, in their own workspace, which works on nothing of swarm's.
       workflow_runs: [
         {
           _id: "workflow_runs_theirs",

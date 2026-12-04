@@ -60,7 +60,7 @@ export async function editableGraph(
   Doc<"workflows"> & { origin: NonNullable<Doc<"workflows">["origin"]> }
 > {
   const drawn: Doc<"workflows"> | null = await ctx.db.get(workflowId);
-  if (!drawn) throw new ConvexError("This graph is not saved in codecast");
+  if (!drawn) throw new ConvexError("This graph is not saved in swarm");
   const own: Doc<"workflows"> | null =
     drawn.user_id === userId
       ? drawn
@@ -90,7 +90,7 @@ export async function editableGraph(
     );
   }
   throw new ConvexError(
-    `codecast does not know which file ${drawn.name} lives in: push it once from its checkout (swarm workflow push <its .cast file>), then edit it here`,
+    `swarm does not know which file ${drawn.name} lives in: push it once from its checkout (swarm workflow push <its .cast file>), then edit it here`,
   );
 }
 

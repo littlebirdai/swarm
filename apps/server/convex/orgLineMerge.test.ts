@@ -314,7 +314,7 @@ describe("recordMergeCore", () => {
       {
         run_id: "workflow_runs_1",
         sha: "abc123def4567890",
-        branch: "codecast/line-ct-7",
+        branch: "swarm/line-ct-7",
         into: "main",
         pr_url: "https://github.com/o/r/pull/5",
       },
@@ -329,7 +329,7 @@ describe("recordMergeCore", () => {
     expect(role().counters).toMatchObject({ merges: 1 });
     expect(tables.workflow_runs[0].merge).toEqual({
       sha: "abc123def4567890",
-      branch: "codecast/line-ct-7",
+      branch: "swarm/line-ct-7",
       into: "main",
       at: NOW,
       pr_url: "https://github.com/o/r/pull/5",
@@ -340,13 +340,13 @@ describe("recordMergeCore", () => {
       comment_type: "review",
     });
     expect(comment.text).toBe(
-      "merged codecast/line-ct-7 into main at abc123def4 (https://github.com/o/r/pull/5): merge 1 of 2 today",
+      "merged swarm/line-ct-7 into main at abc123def4 (https://github.com/o/r/pull/5): merge 1 of 2 today",
     );
     const told = tables.pending_messages.find(
       (p) => p.conversation_id === STANDING,
     );
     expect(String(told.content)).toContain(
-      "The flow merged ct-7 (Add the thing) from codecast/line-ct-7 into main at abc123def4: merge 1 of 2 today",
+      "The flow merged ct-7 (Add the thing) from swarm/line-ct-7 into main at abc123def4: merge 1 of 2 today",
     );
     expect(String(told.content)).toContain(
       "Report it in one line to the person you report to",
@@ -376,7 +376,7 @@ describe("recordMergeCore", () => {
       {
         run_id: "workflow_runs_1",
         sha: "abc123def4567890",
-        branch: "codecast/line-ct-7",
+        branch: "swarm/line-ct-7",
         into: "main",
         observed: true,
       },
@@ -385,7 +385,7 @@ describe("recordMergeCore", () => {
     expect(out).toEqual({ observed: true });
     expect(tables.workflow_runs[0].merge).toEqual({
       sha: "abc123def4567890",
-      branch: "codecast/line-ct-7",
+      branch: "swarm/line-ct-7",
       into: "main",
       at: NOW,
     });
@@ -402,7 +402,7 @@ describe("recordMergeCore", () => {
     const { ctx, tables } = world({ line_merge: true, authority: [grant()] });
     const recorded = {
       sha: "aaa111",
-      branch: "codecast/line-ct-7",
+      branch: "swarm/line-ct-7",
       into: "main",
       at: NOW - 5,
     };
@@ -653,7 +653,7 @@ describe("a merge no role is behind", () => {
   const merged = {
     run_id: "workflow_runs_1",
     sha: "abc123def456",
-    branch: "codecast/line-ct-7",
+    branch: "swarm/line-ct-7",
     into: "main",
   };
   const check = (ctx: any) =>
@@ -724,7 +724,7 @@ describe("a merge no role is behind", () => {
       authorized: { user_id: HOST, why },
     });
     expect(tables.task_comments.at(-1).text).toBe(
-      `merged codecast/line-ct-7 into main at abc123def4: authorized by ${why}`,
+      `merged swarm/line-ct-7 into main at abc123def4: authorized by ${why}`,
     );
   });
 
@@ -1579,7 +1579,7 @@ describe("a merge no role is behind", () => {
           node_id: "ship",
           status: "failed",
           result_preview:
-            "line: codecast/line-ct-7 is behind origin/main; rebase it first",
+            "line: swarm/line-ct-7 is behind origin/main; rebase it first",
         },
       ],
     });

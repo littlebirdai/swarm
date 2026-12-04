@@ -9,7 +9,7 @@
 // holds the door: a raw `ctx.db.patch` of a synced field on a task fails it.
 //
 // The inbound path (issueSync.applyRemote) patches tasks directly and never
-// schedules a push: that asymmetry is what keeps provider and codecast from
+// schedules a push: that asymmetry is what keeps provider and swarm from
 // echoing at each other (S4.1). This module is for OUR writes only.
 
 import { internal } from "../_generated/api";

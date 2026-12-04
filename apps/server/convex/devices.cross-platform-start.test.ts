@@ -6,7 +6,7 @@ import { makeFakeDb } from "./testDb";
 test("a Codex start fails visibly when the checkout holder is offline", async () => {
   const user = "users_1" as any;
   const conversation = "conversations_1" as any;
-  const path = "/Users/ashot/src/codecast";
+  const path = "/Users/ashot/src/swarm";
   const db = makeFakeDb({
     users: [{ _id: user }],
     conversations: [

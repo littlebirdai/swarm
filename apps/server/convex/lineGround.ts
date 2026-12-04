@@ -89,7 +89,7 @@ const GROUND_SCAN = 25;
 /**
  * The oldest ungrounded causes whose workspace's budget has room, at most
  * `limit`. A workspace whose budget is off or spent waits without holding
- * back another's: the oldest causes in the index were Codecast's, budget off,
+ * back another's: the oldest causes in the index were Swarm's, budget off,
  * and they took five of every pass's eight while Union's grounding fell
  * behind by 877 (2026-10-26).
  */

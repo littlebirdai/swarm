@@ -1,15 +1,15 @@
 // The verifier copies of the signature scheme must agree with the one
-// statement of it (codecastSignature.ts): the copy in @platform/analytics
-// (the vendored mirror, platform/packages/analytics/src/codecastVerify.ts)
+// statement of it (swarmSignature.ts): the copy in @platform/analytics
+// (the vendored mirror, platform/packages/analytics/src/swarmVerify.ts)
 // and Union's inline copy (union-mobile outreach/backend/src/lib/
-// codecastSignature.ts). Each must build the same canonical string and accept
+// swarmSignature.ts). Each must build the same canonical string and accept
 // every committed vector. Union lives in another repository, so its half runs
 // only where that checkout exists (a laptop), and is skipped in CI.
 import { describe, expect, test } from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import vectors from "../src/__fixtures__/codecastSignature.vectors.json";
+import vectors from "../src/__fixtures__/swarmSignature.vectors.json";
 import {
   SIGNATURE_HEADERS,
   SIGNATURE_WINDOW_MS,
@@ -17,13 +17,13 @@ import {
   canonicalSignatureString,
   pathAndQueryOf,
   publicJwks,
-  type CodecastJwk,
-} from "../src/codecastSignature";
-import * as platform from "../../../platform/packages/analytics/src/codecastVerify";
+  type SwarmJwk,
+} from "../src/swarmSignature";
+import * as platform from "../../../platform/packages/analytics/src/swarmVerify";
 
 const UNION = path.join(
   os.homedir(),
-  "src/union-mobile/outreach/backend/src/lib/codecastSignature.ts",
+  "src/union-mobile/outreach/backend/src/lib/swarmSignature.ts",
 );
 
 type Copy = {
@@ -33,7 +33,7 @@ type Copy = {
   bodySha256Hex: (b: string | undefined) => Promise<string>;
   SIGNATURE_HEADERS: typeof SIGNATURE_HEADERS;
   SIGNATURE_WINDOW_MS: number;
-  verifyCodecastSignature: (
+  verifySwarmSignature: (
     req: {
       method: string;
       pathAndQuery: string;
@@ -51,7 +51,7 @@ type Copy = {
 async function agrees(copy: Copy) {
   expect(copy.SIGNATURE_HEADERS).toEqual(SIGNATURE_HEADERS);
   expect(copy.SIGNATURE_WINDOW_MS).toBe(SIGNATURE_WINDOW_MS);
-  const keys = publicJwks(vectors.keys as CodecastJwk[]).keys.map(
+  const keys = publicJwks(vectors.keys as SwarmJwk[]).keys.map(
     ({ kty, crv, x, kid }) => ({ kty, crv, x, kid }),
   );
   for (const v of vectors.vectors) {
@@ -81,13 +81,12 @@ async function agrees(copy: Copy) {
     };
     const sources = [{ id: v.request.source, workspace: v.request.workspace }];
     expect(
-      (await copy.verifyCodecastSignature(req, { keys, sources, now: v.now }))
-        .ok,
+      (await copy.verifySwarmSignature(req, { keys, sources, now: v.now })).ok,
     ).toBe(true);
     // And refuses the same vector with its body or path changed.
     expect(
       (
-        await copy.verifyCodecastSignature(
+        await copy.verifySwarmSignature(
           { ...req, body: `${v.request.body ?? ""} ` },
           { keys, sources, now: v.now },
         )
@@ -95,7 +94,7 @@ async function agrees(copy: Copy) {
     ).toBe(false);
     expect(
       (
-        await copy.verifyCodecastSignature(
+        await copy.verifySwarmSignature(
           { ...req, pathAndQuery: `${parts.pathAndQuery}x` },
           { keys, sources, now: v.now },
         )
@@ -104,13 +103,13 @@ async function agrees(copy: Copy) {
   }
 }
 
-describe("verifier copies of the codecast signature scheme", () => {
-  test("@platform/analytics/codecast-verify agrees with codecastSignature.ts", async () => {
+describe("verifier copies of the swarm signature scheme", () => {
+  test("@platform/analytics/swarm-verify agrees with swarmSignature.ts", async () => {
     await agrees(platform as unknown as Copy);
   });
 
   test.skipIf(!fs.existsSync(UNION))(
-    "Union's inline copy agrees with codecastSignature.ts",
+    "Union's inline copy agrees with swarmSignature.ts",
     async () => {
       await agrees((await import(UNION)) as Copy);
     },

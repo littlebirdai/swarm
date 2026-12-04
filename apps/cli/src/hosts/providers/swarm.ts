@@ -1,7 +1,7 @@
 /**
- * A host on codecast's account (provider "codecast", `swarm cloud`): the EC2
+ * A host on swarm's account (provider "swarm", `swarm cloud`): the EC2
  * calls the host code makes (describe, start, stop) go to the backend's
- * /cli/cast/env-machine route, since this laptop holds no AWS keys for that
+ * /cli/swarm/env-machine route, since this laptop holds no AWS keys for that
  * account. Synchronous, like the aws CLI calls they stand in for, and the
  * describe answer has describe-instances' shape.
  */
@@ -15,21 +15,21 @@ import { resolveSiteUrl } from "../../config/types.js";
 import { ec2HourlyUsd, ec2Inspection, ec2State } from "./aws.js";
 import type { HostProvider } from "./types.js";
 
-export const SWARM_MACHINE_PATH = "/cli/cast/env-machine";
+export const SWARM_MACHINE_PATH = "/cli/swarm/env-machine";
 
-export type CodecastMachineOp = "request" | "describe" | "start" | "stop";
+export type SwarmMachineOp = "request" | "describe" | "start" | "stop";
 
-export class CodecastMachineError extends Error {
+export class SwarmMachineError extends Error {
   constructor(
     message: string,
     readonly status?: number,
   ) {
     super(message);
-    this.name = "CodecastMachineError";
+    this.name = "SwarmMachineError";
   }
 }
 
-export interface CodecastMachineDeps {
+export interface SwarmMachineDeps {
   config?: { auth_token?: string; convex_url?: string } | null;
   post?: (url: string, body: string) => { status: number; text: string };
 }
@@ -59,8 +59,8 @@ function curlPost(url: string, body: string): { status: number; text: string } {
     },
   );
   if (r.status !== 0)
-    throw new CodecastMachineError(
-      `could not reach codecast (${(r.stderr ?? "").trim().split("\n").pop() || `curl exit ${r.status}`})`,
+    throw new SwarmMachineError(
+      `could not reach swarm (${(r.stderr ?? "").trim().split("\n").pop() || `curl exit ${r.status}`})`,
     );
   const out = r.stdout ?? "";
   const nl = out.lastIndexOf("\n");
@@ -68,17 +68,17 @@ function curlPost(url: string, body: string): { status: number; text: string } {
 }
 
 /** One call to the route for this laptop's machine. Throws with the backend's reason. */
-export function codecastMachine(
-  op: CodecastMachineOp,
+export function swarmMachine(
+  op: SwarmMachineOp,
   extra: { ssh_public_key?: string } = {},
-  deps: CodecastMachineDeps = {},
+  deps: SwarmMachineDeps = {},
 ): any {
   const config =
     deps.config === undefined
       ? readAuthConfig(defaultConfigDir())
       : deps.config;
   if (!config?.auth_token || !config.convex_url)
-    throw new CodecastMachineError("not signed in to codecast: swarm login");
+    throw new SwarmMachineError("not signed in to swarm: swarm login");
   const url = `${resolveSiteUrl(config)}${SWARM_MACHINE_PATH}`;
   const { status, text } = (deps.post ?? curlPost)(
     url,
@@ -88,48 +88,48 @@ export function codecastMachine(
   try {
     body = JSON.parse(text);
   } catch {
-    throw new CodecastMachineError(
-      `codecast answered ${status} with no JSON`,
+    throw new SwarmMachineError(
+      `swarm answered ${status} with no JSON`,
       status,
     );
   }
   if (status >= 400 || body?.error)
-    throw new CodecastMachineError(
-      body?.error ?? `codecast answered ${status}`,
+    throw new SwarmMachineError(
+      body?.error ?? `swarm answered ${status}`,
       status,
     );
   return body;
 }
 
-function codecastDescribe(): any {
-  return codecastMachine("describe")?.Reservations?.[0]?.Instances?.[0];
+function swarmDescribe(): any {
+  return swarmMachine("describe")?.Reservations?.[0]?.Instances?.[0];
 }
 
-export const codecastProvider: HostProvider = {
+export const swarmProvider: HostProvider = {
   images: false,
   clones: false,
   resizes: false,
   macOnly: false,
   display: true,
   systemd: true,
-  describe: codecastDescribe,
+  describe: swarmDescribe,
   hourlyUsd: ec2HourlyUsd,
-  state: () => ec2State(codecastDescribe()),
+  state: () => ec2State(swarmDescribe()),
   inspect() {
-    const inst = codecastDescribe();
+    const inst = swarmDescribe();
     return inst ? ec2Inspection(inst) : { state: "missing" };
   },
   stop() {
-    codecastMachine("stop");
+    swarmMachine("stop");
   },
   async start(host, hooks) {
     const { bootEc2 } = await import("./ec2Start.js");
     return bootEc2(
       host,
       {
-        describe: codecastDescribe,
+        describe: swarmDescribe,
         start: () => {
-          codecastMachine("start");
+          swarmMachine("start");
         },
         healSecurityGroup: false,
       },

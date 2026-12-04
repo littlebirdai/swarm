@@ -19,7 +19,7 @@
 //
 // The brand (name, URL, colors, font) is injected: `createRenderer(brand)`
 // returns a render function, or call `renderEmail(def, brand)` directly.
-// Output for codecast's brand is byte identical to codecast's original
+// Output for swarm's brand is byte identical to swarm's original
 // renderer (see render.golden.test.ts).
 
 import { type Brand, resolveBrand } from "./brand";

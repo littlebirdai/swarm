@@ -3,7 +3,7 @@
 // that proves a pasted token). Every call:
 //   - refuses a host inside our own network (loopback, private, link-local,
 //     CGNAT, unique-local, the deployment's own hosts), since Convex runs
-//     these fetches from inside codecast's network;
+//     these fetches from inside swarm's network;
 //   - refuses redirects, so a token is never carried to a host nobody named,
 //     and cancels the redirect's body;
 //   - is aborted after a timeout;
@@ -70,7 +70,7 @@ export interface TokenHttpRequest {
   method?: string;
   /** Sent as is; a JSON body is the caller's to stringify. */
   body?: string;
-  /** The bearer secret. Absent for a codecast-signed app connection, which carries its signature in `headers`. */
+  /** The bearer secret. Absent for a swarm-signed app connection, which carries its signature in `headers`. */
   token?: string;
   headers?: Record<string, string>;
   maxBytes?: number;
@@ -132,7 +132,7 @@ export async function tokenHttp(
   if (refused)
     return fail(
       "refused_host",
-      `${req.vendor} is not called inside codecast's network (${refused})`,
+      `${req.vendor} is not called inside swarm's network (${refused})`,
     );
   const origin = new URL(req.url).origin;
   let res: Response;

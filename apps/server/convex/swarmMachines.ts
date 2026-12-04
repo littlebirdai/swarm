@@ -1,6 +1,6 @@
 import { isClosedSession } from "@swarm/inbox/closedSession";
 // Cast machines (sd-3042): a person with no CLI starts a session and it runs
-// on a cloud machine of their own, in codecast's AWS account, with pi on our
+// on a cloud machine of their own, in swarm's AWS account, with pi on our
 // model key. This backend launches the machine (RunInstances from a fixed
 // launch template), its first boot signs its daemon in with a one-hour setup
 // token minted here, and the session starts on it like on any remote device.
@@ -10,7 +10,7 @@ import { isClosedSession } from "@swarm/inbox/closedSession";
 // Guard rails, from the decision: one region (us-west-2) away from prod
 // Convex (us-east-1), a hard cap on machines running at once checked against
 // AWS before every launch or wake, AWS keys that can only touch instances
-// carrying SWARM_MACHINE_TAG, and a model proxy (castMachineProxy) so our model
+// carrying SWARM_MACHINE_TAG, and a model proxy (swarmMachineProxy) so our model
 // key never sits on a machine a person controls.
 import { v } from "convex/values";
 import {
@@ -28,21 +28,21 @@ import {
   SWARM_MACHINE_LAUNCH_TEMPLATE,
   SWARM_MACHINE_REGION,
   SWARM_MACHINE_TAG,
-  castMachineCapacityLeft,
+  swarmMachineCapacityLeft,
   ec2,
   Ec2Error,
-} from "./lib/castMachineAws";
+} from "./lib/swarmMachineAws";
 import { enqueueStartSession } from "./devices";
-import { SWARM_MODEL_PROXY_PATH } from "./castMachineProxy";
+import { SWARM_MODEL_PROXY_PATH } from "./swarmMachineProxy";
 import { DEVICE_ONLINE_MS } from "./deviceRouting";
 
 const LAUNCH_RETRY_MS = 60_000;
 const MAX_LAUNCH_ATTEMPTS = 30;
-const refs = () => (internal as any).castMachines;
+const refs = () => (internal as any).swarmMachines;
 
 /** Who may start a swarm machine: SWARM_MACHINES_USERS, comma-separated user
  *  ids, or "*" for everyone. Unset is nobody. */
-export function castMachinesEnabledFor(userId: string): boolean {
+export function swarmMachinesEnabledFor(userId: string): boolean {
   const list = (process.env.SWARM_MACHINES_USERS ?? "")
     .split(",")
     .map((s) => s.trim())
@@ -52,14 +52,14 @@ export function castMachinesEnabledFor(userId: string): boolean {
 
 async function machineOf(ctx: { db: any }, userId: Id<"users">) {
   return await ctx.db
-    .query("cast_machines")
+    .query("swarm_machines")
     .withIndex("by_user", (q: any) => q.eq("user_id", userId))
     .first();
 }
 
 /** First boot: write pi's model route (our proxy, this machine's own key),
  *  sign the daemon in as the person, start it. Runs once, as root. */
-export function castMachineUserData(o: {
+export function swarmMachineUserData(o: {
   site: string;
   proxyKey: string;
   setupToken: string;
@@ -87,8 +87,8 @@ printf '%s' '${settings}' > "$H/.pi/agent/settings.json"
 chown ubuntu:ubuntu "$H/.pi/agent/models.json" "$H/.pi/agent/settings.json"
 chmod 600 "$H/.pi/agent/models.json" "$H/.pi/agent/settings.json"
 sudo -u ubuntu -H /usr/local/bin/swarm login ${o.setupToken} </dev/null || true
-systemctl enable codecast-daemon
-systemctl restart codecast-daemon
+systemctl enable swarm-daemon
+systemctl restart swarm-daemon
 `;
 }
 
@@ -144,7 +144,7 @@ export async function startOnCastMachine(
   let row = await machineOf(ctx, userId);
   const now = Date.now();
   if (!row) {
-    const id = await ctx.db.insert("cast_machines", {
+    const id = await ctx.db.insert("swarm_machines", {
       user_id: userId,
       region: SWARM_MACHINE_REGION,
       status: "launching",
@@ -188,7 +188,7 @@ export const mine = query({
   }> => {
     const userId = await getAuthUserId(ctx);
     if (!userId) return null;
-    const enabled = castMachinesEnabledFor(userId);
+    const enabled = swarmMachinesEnabledFor(userId);
     const row = await machineOf(ctx, userId);
     if (!row)
       return enabled ? { status: "none", online: false, enabled } : null;
@@ -216,13 +216,13 @@ export const mine = query({
 // ---------------------------------------------------------------------------
 
 export const getMachine = internalQuery({
-  args: { machine_id: v.id("cast_machines") },
+  args: { machine_id: v.id("swarm_machines") },
   handler: async (ctx, args) => await ctx.db.get(args.machine_id),
 });
 
 /** Mint the first boot's secrets and keep only their hashes. */
 export const mintBootSecrets = internalMutation({
-  args: { machine_id: v.id("cast_machines") },
+  args: { machine_id: v.id("swarm_machines") },
   handler: async (
     ctx,
     args,
@@ -242,7 +242,7 @@ export const mintBootSecrets = internalMutation({
 
 export const recordLaunch = internalMutation({
   args: {
-    machine_id: v.id("cast_machines"),
+    machine_id: v.id("swarm_machines"),
     status: v.union(
       v.literal("booting"),
       v.literal("waiting_capacity"),
@@ -273,7 +273,7 @@ export const recordLaunch = internalMutation({
 });
 
 export const launch = internalAction({
-  args: { machine_id: v.id("cast_machines") },
+  args: { machine_id: v.id("swarm_machines") },
   handler: async (ctx, args): Promise<void> => {
     const row: any = await ctx.runQuery(refs().getMachine, args);
     if (
@@ -283,7 +283,7 @@ export const launch = internalAction({
     )
       return;
     try {
-      if (!(await castMachineCapacityLeft())) {
+      if (!(await swarmMachineCapacityLeft())) {
         await ctx.runMutation(refs().recordLaunch, {
           machine_id: row._id,
           status: "waiting_capacity",
@@ -295,7 +295,7 @@ export const launch = internalAction({
       if (!site) throw new Ec2Error("NoSiteUrl");
       const secrets: { setupToken: string; proxyKey: string } =
         await ctx.runMutation(refs().mintBootSecrets, args);
-      const userData = btoa(castMachineUserData({ site, ...secrets }));
+      const userData = btoa(swarmMachineUserData({ site, ...secrets }));
       const xml = await ec2({
         Action: "RunInstances",
         MinCount: "1",
@@ -307,7 +307,7 @@ export const launch = internalAction({
         "TagSpecification.1.ResourceType": "instance",
         "TagSpecification.1.Tag.1.Key": SWARM_MACHINE_TAG.Key,
         "TagSpecification.1.Tag.1.Value": SWARM_MACHINE_TAG.Value,
-        "TagSpecification.1.Tag.2.Key": "codecast-user",
+        "TagSpecification.1.Tag.2.Key": "swarm-user",
         "TagSpecification.1.Tag.2.Value": String(row.user_id),
         "TagSpecification.1.Tag.3.Key": "Name",
         "TagSpecification.1.Tag.3.Value": `cast-${String(row.user_id).slice(-8)}`,
@@ -323,7 +323,7 @@ export const launch = internalAction({
       });
     } catch (error) {
       const code = error instanceof Ec2Error ? error.code : "LaunchFailed";
-      console.warn("cast_machine_launch_failed", { machine: row._id, code });
+      console.warn("swarm_machine_launch_failed", { machine: row._id, code });
       const fatal = [
         "MissingCredentials",
         "NoSiteUrl",
@@ -352,7 +352,7 @@ export const bindDevice = internalMutation({
   args: { voucher_hash: v.string(), device_id: v.string() },
   handler: async (ctx, args) => {
     const row = await ctx.db
-      .query("cast_machines")
+      .query("swarm_machines")
       .withIndex("by_voucher_hash", (q: any) =>
         q.eq("voucher_hash", args.voucher_hash),
       )
@@ -375,7 +375,7 @@ export const bindDevice = internalMutation({
 /** Start the sessions that waited for the machine, once its daemon's first
  *  heartbeat has made its device row (a start names a device that exists). */
 export const startHeld = internalMutation({
-  args: { machine_id: v.id("cast_machines"), tries: v.number() },
+  args: { machine_id: v.id("swarm_machines"), tries: v.number() },
   handler: async (ctx, args) => {
     const row = await ctx.db.get(args.machine_id);
     if (!row?.device_id || row.held_conversation_ids.length === 0) return;
@@ -410,12 +410,12 @@ export const machineForProxyKey = internalQuery({
   args: { key_hash: v.string() },
   handler: async (ctx, args): Promise<{ user_id: Id<"users"> } | null> => {
     const row = await ctx.db
-      .query("cast_machines")
+      .query("swarm_machines")
       .withIndex("by_proxy_key_hash", (q: any) =>
         q.eq("proxy_key_hash", args.key_hash),
       )
       .first();
-    return row && castMachinesEnabledFor(row.user_id)
+    return row && swarmMachinesEnabledFor(row.user_id)
       ? { user_id: row.user_id }
       : null;
   },

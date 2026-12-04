@@ -33,7 +33,7 @@ describe("a cadence baseline in words", () => {
 });
 
 describe("the cadence toggle's items", () => {
-  it("offers codecast's filters by default, a host's own in their place, and none for a host with none", () => {
+  it("offers swarm's filters by default, a host's own in their place, and none for a host with none", () => {
     expect(cadenceItems("All").map((c) => c.key)).toEqual(["all", "nightly", "named"]);
     expect(cadenceItems("All batches", [{ key: "full", label: "Full runs" }])).toEqual([
       { key: "all", label: "All batches" },

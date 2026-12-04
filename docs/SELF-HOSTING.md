@@ -579,7 +579,7 @@ Each is off until its variables are set on the Convex deployment (`npx convex en
 | Token-based connections (stored API tokens) | `CONNECTION_SECRETS_KEY` (rotating it orphans every stored token)                                                      |
 | iOS push notifications                      | `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_AUTH_KEY`, `APNS_ENV`                                                             |
 | Media (images, published-page video)        | `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `MEDIA_PUBLIC_BASE`                            |
-| Signed outbound requests                    | `CODECAST_SIGNING_KEY` (generate with `bun apps/server/scripts/codecast-signing-key.ts`)                               |
+| Signed outbound requests                    | `CODECAST_SIGNING_KEY` (generate with `bun apps/server/scripts/swarm-signing-key.ts`)                                  |
 | Sentry issue webhooks                       | `SENTRY_WEBHOOK_SECRET`                                                                                                |
 
 ### Linear

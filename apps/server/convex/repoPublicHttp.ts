@@ -17,7 +17,7 @@
 // two answers are byte for byte the same.
 //
 // The payloads are the cache rows as written, never the enriched ones. Every
-// viewer-facing query in repos.ts joins codecast's own rows onto its answer —
+// viewer-facing query in repos.ts joins swarm's own rows onto its answer —
 // the session that wrote a commit, the tasks it names, the pull request being
 // shepherded — and none of that may leave through a route that never asked who
 // is reading. publicRead is the read with no joins for exactly that reason.
@@ -51,7 +51,7 @@ export const PUBLIC_KINDS = [
   "lastcommits",
   "pulls",
   "search",
-  // Answered from codecast's own tables rather than the cache, after the same
+  // Answered from swarm's own tables rather than the cache, after the same
   // gate: every session reduced to what a stranger may see (repoSessions).
   "sessions",
   "commitsessions",
@@ -344,7 +344,7 @@ export const serve = httpAction(async (ctx, request) => {
 /**
  * The pulse. The visibility check above already refreshed the meta row when it
  * was stale, so stars come from the cache as written and cost no GitHub call;
- * the live count is codecast's own (repoSessions.publicPulse).
+ * the live count is swarm's own (repoSessions.publicPulse).
  */
 export function pulseBody(
   meta: { stargazers_count?: number } | null,

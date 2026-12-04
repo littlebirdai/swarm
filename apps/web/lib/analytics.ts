@@ -27,8 +27,8 @@ import {
 } from "@swarm/analytics";
 import { CHUNK_LOAD_ERROR_PATTERNS } from "./chunkReloadGuard";
 import { DOC_REWRITTEN_ERROR } from "@swarm/docs";
-import codecastJson from "../swarm.json";
-import { parseCodecastConfig } from "@swarm/connectors/codecastConfig";
+import swarmJson from "../swarm.json";
+import { parseSwarmConfig } from "@swarm/connectors/swarmConfig";
 
 type AnalyticsRuntime = typeof import("@platform/analytics/web-runtime");
 
@@ -107,8 +107,8 @@ export function initAnalytics(): Promise<void> {
       // and VITE_SWARM_INGEST_KEY overrides it. Off with neither, and in
       // development like Sentry. The release is the build sha boot.tsx
       // publishes on window, so an error group knows which deploy it came from.
-      codecastIngestKey: META_ENV.VITE_SWARM_INGEST_KEY || undefined,
-      codecastConfig: codecastJson,
+      swarmIngestKey: META_ENV.VITE_SWARM_INGEST_KEY || undefined,
+      swarmConfig: swarmJson,
       release: (globalThis as { __SWARM_BUILD?: { sha?: string } })
         .__SWARM_BUILD?.sha,
       // Codecast's links that are keys, named by their shape wherever a URL
@@ -125,7 +125,7 @@ export function initAnalytics(): Promise<void> {
 
 // The replay recorder rides the codecast sink: with no sink (no key, or
 // development) it never loads. Its own chunk, loaded after init, so the boot
-// path pays nothing for it. codecast.json's `replay` block sets it: a 5%
+// path pays nothing for it. swarm.json's `replay` block sets it: a 5%
 // sample, plus every session something keeps (an error, a rage click, a 5xx
 // or slow request, a frozen page, a person's first week), carrying the minute
 // before it. The DOM capture (rrweb, its own chunk again) ships only for
@@ -133,9 +133,9 @@ export function initAnalytics(): Promise<void> {
 // 2.5 ms per burst of DOM churn and a ~16 ms snapshot when they come back
 // (docs/architecture/external-data.md X5).
 function startReplayOnError(analytics: AnalyticsRuntime) {
-  const sink = analytics.getCodecastSink();
+  const sink = analytics.getSwarmSink();
   if (!sink || regulated || typeof window === "undefined") return;
-  const parsed = parseCodecastConfig(codecastJson);
+  const parsed = parseSwarmConfig(swarmJson);
   const replay = parsed.ok ? parsed.config.replay : undefined;
   void import("@platform/analytics/replay")
     .then(({ startReplay }) => {

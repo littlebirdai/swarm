@@ -800,7 +800,7 @@ describe("createSession side effect", () => {
         {
           _id: "m1",
           user_id: userId,
-          team_id: "teams_codecast",
+          team_id: "teams_swarm",
           path_prefix: "/repo",
           auto_share: true,
         },

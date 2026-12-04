@@ -48,7 +48,7 @@ describe("runFacts", () => {
       runFacts(repo, [
         run({ event: "pull_request" }),
         run({ head_branch: "feature" }),
-        run({ head_repository: { full_name: "someone/codecast" } }),
+        run({ head_repository: { full_name: "someone/swarm" } }),
         run({ conclusion: "cancelled" }),
         run({ status: "in_progress" }),
       ]),

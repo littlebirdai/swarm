@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from "bun:test";
 import { Window } from "happy-dom";
-import { sha256Hex, type CodecastErrorItem, type CodecastReplayManifest, type CodecastSink, type ReplayChunkSign, type ReplaySignResult } from "./codecast";
+import { sha256Hex, type SwarmErrorItem, type SwarmReplayManifest, type SwarmSink, type ReplayChunkSign, type ReplaySignResult } from "./swarm";
 import { absoluteCssUrls, cleanUrl, labelOf, siteOf, startReplay, visibleOutline, DOM_CHECKOUT_MS, DOM_IDLE_MS, REPLAY_LIMITS, type DomEvent, type ReplayEvent, type ReplayRecorder, type StartDomRecording } from "./replay";
 
 // A real DOM for the recorder, installed as the globals it reads.
@@ -12,8 +12,8 @@ let clock = 0;
 const timers: Array<{ fn: () => void; ms: number }> = [];
 
 function fakeSink(sign: (chunk: number) => ReplaySignResult | null = () => ({ upload_url: `https://r2.test/chunk` })) {
-  const listeners = new Set<(item: CodecastErrorItem) => void>();
-  const manifests: CodecastReplayManifest[] = [];
+  const listeners = new Set<(item: SwarmErrorItem) => void>();
+  const manifests: SwarmReplayManifest[] = [];
   const signs: ReplayChunkSign[] = [];
   let replayId: string | undefined;
   const sink = {
@@ -21,7 +21,7 @@ function fakeSink(sign: (chunk: number) => ReplaySignResult | null = () => ({ up
     ingestKey: "cc_ing_x",
     stopped: false,
     pending: 0,
-    onError: (fn: (item: CodecastErrorItem) => void) => {
+    onError: (fn: (item: SwarmErrorItem) => void) => {
       listeners.add(fn);
       return () => listeners.delete(fn);
     },
@@ -30,16 +30,16 @@ function fakeSink(sign: (chunk: number) => ReplaySignResult | null = () => ({ up
     },
     // The app's secret paths (config.scrubUrl): a link that is a key.
     scrubUrl: (text: string) => text.replace(/\/meet\/[^/?#]+/g, "/meet/:token"),
-    replay: (m: CodecastReplayManifest) => manifests.push(m),
+    replay: (m: SwarmReplayManifest) => manifests.push(m),
     signReplayChunk: async (chunk: ReplayChunkSign) => {
       signs.push(chunk);
       return sign(chunk.seq);
     },
     captureError: (error: unknown) => {
-      const item: CodecastErrorItem = { type: "error", message: (error as Error).message, stack: (error as Error).stack, at: clock };
+      const item: SwarmErrorItem = { type: "error", message: (error as Error).message, stack: (error as Error).stack, at: clock };
       for (const l of listeners) l(item);
     },
-  } as unknown as CodecastSink;
+  } as unknown as SwarmSink;
   return { sink, manifests, signs, replayId: () => replayId };
 }
 
@@ -713,8 +713,8 @@ describe("absoluteCssUrls", () => {
 
 describe("siteOf", () => {
   it("folds a host to its site", () => {
-    expect(siteOf("convex.codecast.sh")).toBe("codecast.sh");
-    expect(siteOf("codecast.sh")).toBe("codecast.sh");
+    expect(siteOf("convex.swarm.littlebird.ai")).toBe("littlebird.ai");
+    expect(siteOf("swarm.littlebird.ai")).toBe("littlebird.ai");
     expect(siteOf("a.b.example.co.uk")).toBe("example.co.uk");
     expect(siteOf("localhost")).toBe("localhost");
     expect(siteOf("127.0.0.1")).toBe("127.0.0.1");

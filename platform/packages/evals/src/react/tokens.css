@@ -1,7 +1,7 @@
 /* The Evals area's tokens: every colour and font the shared views read, each
    declared once. A token resolves the host's own value when the host has one
-   (codecast's --sol-* and --font-*, so light, .dark and .minimal-style flow
-   through unchanged) and falls back to codecast's light look when it has none.
+   (swarm's --sol-* and --font-*, so light, .dark and .minimal-style flow
+   through unchanged) and falls back to swarm's light look when it has none.
    The views and their CSS read only --ev-*; nothing here or there declares
    --sol-*.
 
@@ -41,7 +41,7 @@
 /* The dark fallbacks, for a host without --sol-* that asks for dark, on its
    root or on one area. An area under a dark root needs its own match: it
    declares the light values on itself above, which would win over what it
-   inherits. Codecast never sets the attribute: its .dark already moves the
+   inherits. Swarm never sets the attribute: its .dark already moves the
    --sol-* values. */
 :where([data-ev-theme="dark"], [data-ev-theme="dark"] .ev-area) {
   --ev-text: var(--sol-text, #fdf6e3);

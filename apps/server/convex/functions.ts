@@ -15,7 +15,7 @@ import { makeSessionStartsDb } from "./lib/sessionStarts";
 import { withApprovalPolicyWrites } from "./lib/approval-policy-writes.state";
 import { makeWellFormedDb } from "./lib/wellFormed";
 
-const SYNC_ACK = Symbol.for("codecast.syncAckCollector");
+const SYNC_ACK = Symbol.for("swarm.syncAckCollector");
 
 function withChangeLog(ctx: any): any {
   // Compose both infrastructural write boundaries. The principal-view wrapper

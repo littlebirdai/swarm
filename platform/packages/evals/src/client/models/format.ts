@@ -43,14 +43,14 @@ export function splitBatchNames(text: string): Array<string | { batch: string }>
 
 export const shortSha = (sha: string | null | undefined, n = 8) => (sha ? sha.slice(0, n) : "none");
 /**
- * Dollars as codecast's change cards write them (formatUsd in
+ * Dollars as swarm's change cards write them (formatUsd in
  * packages/line/src/changeCardHtml.ts: cents under $10, whole dollars above), with
  * the sub-dime precision a single rep needs. The foundation test holds the
  * two rules together.
  */
 export const usd = (v: number) => (v >= 10 ? `$${Math.round(v).toLocaleString("en-US")}` : v >= 0.1 ? `$${v.toFixed(2)}` : v > 0 ? `$${v.toFixed(3)}` : "$0");
 
-/** What a product calls one case its evals replay: codecast's freeze, union's scenario. */
+/** What a product calls one case its evals replay: swarm's freeze, union's scenario. */
 export interface CaseNoun {
   one: string;
   many: string;

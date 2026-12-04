@@ -10,7 +10,7 @@
 //                    teammate's bot for the same meeting); one they no longer
 //                    want, or that moved or vanished, has its bot taken back
 //                    or rescheduled while it has not joined yet
-// Outlook calendars need a Microsoft connection codecast does not have yet.
+// Outlook calendars need a Microsoft connection swarm does not have yet.
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import {

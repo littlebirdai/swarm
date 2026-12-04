@@ -1,5 +1,5 @@
 // A team's monthly model budget (docs/architecture/learning-loop.md LL10).
-// Every model call codecast makes for a product's loop (a judge, grouping, a
+// Every model call swarm makes for a product's loop (a judge, grouping, a
 // graph's call node) reserves its worst case before it is sent and settles
 // what it really cost after, inside the cap a person set. A cap of 0 is off:
 // nothing that needs the budget runs, and each refusal is counted so the

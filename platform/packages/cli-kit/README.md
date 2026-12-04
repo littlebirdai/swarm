@@ -3,8 +3,8 @@
 The update and distribution toolkit: how a compiled CLI finds, verifies and
 installs its next version; a small `doctor` framework; a persistent retry queue;
 and the release pipeline, npm shim, Homebrew formula and mobile OTA convention
-as templates. It is not the codecast `cast` CLI. That product stays in
-codecast and imports this.
+as templates. It is not the `swarm` CLI. That product stays in
+swarm and imports this.
 
 ```
 src/update      self update: version and channel logic, manifest, checksum, Updater
@@ -39,7 +39,7 @@ and restarts itself after a forced update. The release side is `release/`.
 **Desktop.** `@platform/desktop` owns the macOS updater (manual `latest-mac.yml`
 parse, resumable download, sha512, codesign check, rename swap). It shares
 `compareVersions` and `decideUpdate` from here, and reads `min_desktop_version`
-the same way. Codecast's daemon applies a desktop update even while the app is
+the same way. Swarm's daemon applies a desktop update even while the app is
 running when the installed app is below the minimum.
 
 **Mobile.** Expo OTA with `preview` and `production` channels and the
@@ -88,7 +88,7 @@ production. The deploy guard scripts live in `templates/deploy` (refuse unless
 - `formatCheckLine(record, opts?)`, `formatDoctorReport(report, opts?)`,
   `formatDoctorJson(report)`. `opts.color` takes the product's color functions.
 
-Codecast's checks stay in codecast and become `DoctorCheck` objects: auth,
+Swarm's checks stay in swarm and become `DoctorCheck` objects: auth,
 device (machine key), daemon (pid, launchd, heartbeat), convex connection,
 sync backlog, cursor sync, the runtime identity warning, the per client self
 test, and the tmux end to end loop with its evidence printing.
@@ -110,7 +110,7 @@ test, and the tmux end to end loop with its evidence printing.
 - Helpers: `parseRateLimitDelay`, `isNetworkError`, `isBackendOverloadError`,
   `defaultClassifyError`, `atomicWriteFile(path, content, { mode? })`.
 
-What stayed in codecast: the conversation shape. Message coalescing against
+What stayed in swarm: the conversation shape. Message coalescing against
 already queued uuids, chunking by count and bytes, per conversation compaction,
 the split on timeout with a per conversation chunk limit, stale conversation
 errors, the logical queue size and message counts in health. They map onto the
@@ -126,7 +126,7 @@ to reach the same drop when the product has nothing to add to the wording.
 Not here. The CLI side of the nonce relay (deposit, claim, sweep) is
 `@platform/auth/cli`. This package does not duplicate it.
 
-## Adoption for codecast
+## Adoption for swarm
 
 `packages/cli/src/update.ts` becomes an `Updater` instance plus the snippet
 version constants, which move next to `snippets.ts` where they belong:
@@ -134,16 +134,16 @@ version constants, which move next to `snippets.ts` where they belong:
 ```ts
 import { createUpdater } from "@platform/cli-kit/update";
 export const updater = createUpdater({
-  productName: "Codecast", binaryName: "codecast", aliasName: "cast",
-  currentVersion: pkg.version, releaseBaseUrl: "https://dl.codecast.sh",
-  stateDir: `${process.env.HOME}/.codecast`, updateCommand: "cast update",
+  productName: "Swarm", binaryName: "swarm", aliasName: "sw",
+  currentVersion: pkg.version, releaseBaseUrl: "https://dl.swarm.littlebird.ai",
+  stateDir: `${process.env.HOME}/.swarm`, updateCommand: "swarm update",
   minVersion: () => syncService.getMinCliVersion(),
   download: (url, dest) => { execSync(`curl -fsSL "${url}" -o "${dest}"`, { timeout: 180000, stdio: "ignore" }); },
 });
 ```
 
 Files that become imports: `update.ts` (the update half), `retryQueue.ts` (the
-generic machine; the conversation hooks stay as a thin `codecastRetryQueue.ts`),
+generic machine; the conversation hooks stay as a thin `swarmRetryQueue.ts`),
 `atomicWrite.ts`, the runner and formatter inside `doctor.ts`, the private
 `compareVersions` copy in `daemon.ts`. Scripts that become copies of the
 templates: `packages/cli/scripts/build-binaries.sh`, `deploy.sh` (its upload
@@ -156,7 +156,7 @@ and mirror halves), `make-formula.sh`, `npm/`, and the two workflows.
 2. In the CLI: `createUpdater({...})`; on startup call `checkForUpdates()` and
    `showUpdateNotice()`; add an `update` command that calls `performUpdate()`;
    if there is a daemon, call `decide()` on its heartbeat and restart on `forced`.
-3. Backend: a `system_config` table with `min_cli_version` (codecast's
+3. Backend: a `system_config` table with `min_cli_version` (swarm's
    `systemConfig.ts` is the shape) and a `force-update <version>` admin command.
 4. `doctor`: write the product's `DoctorCheck[]`, print with `formatDoctorReport`.
 5. A `dl.` origin in front of the R2 bucket with tiered cache on the zone.

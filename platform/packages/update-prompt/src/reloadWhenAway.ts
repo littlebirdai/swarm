@@ -4,7 +4,7 @@
 // worker's autoUpdate flow. A deploy activates a new worker in EVERY open
 // window (clientsClaim), and the default response is an instant
 // location.reload(), which blinks visible windows out from under the person
-// (codecast's always-alive palette popup repainted from scratch and lost its
+// (swarm's always-alive palette popup repainted from scratch and lost its
 // compose draft).
 //
 // The idle leg is for the window that never hides: a desktop main window on

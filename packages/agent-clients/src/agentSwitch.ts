@@ -13,9 +13,9 @@ import {
 } from "@swarm/agent-clients/agentClients";
 
 /** First line of every in-place switch notice. Historical rows match this too. */
-export const AGENT_SWITCH_NOTICE_PREFIX = "[codecast] Now using";
+export const AGENT_SWITCH_NOTICE_PREFIX = "[swarm] Now using";
 
-const NOTICE_LINE_RE = /^\[codecast\] Now using (.+?)(?: \(was (.+?)\))?\.\s*$/;
+const NOTICE_LINE_RE = /^\[swarm\] Now using (.+?)(?: \(was (.+?)\))?\.\s*$/;
 
 export type AgentSwitchNotice = {
   /** Caption after "Now using", e.g. "Codex" or "Codex · GPT-5.6 Sol". */

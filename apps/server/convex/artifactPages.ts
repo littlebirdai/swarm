@@ -10,7 +10,7 @@
 // in-memory value for the life of the page. Secrets travel only in URL
 // fragments (#o / #ed / #em), never query strings.
 
-// The codecast mark (components/Logo.tsx paths, 1024 canvas). C follows
+// The swarm mark (components/Logo.tsx paths, 1024 canvas). C follows
 // currentColor via the bar's text color; the coral arrow is theme-stable.
 const LOGO_C =
   "M484.642334,414.398438 C441.085785,414.100739 407.961426,431.836365 389.038177,470.938019 C359.991791,530.957275 397.919464,599.922302 462.212036,610.452393 C488.377197,614.737732 512.859131,609.315125 534.993835,594.283020 C536.985901,592.930176 538.769653,590.998291 541.395325,590.790649 C542.830750,592.057068 542.358704,593.648865 542.360229,595.064209 C542.383118,615.894470 542.245728,636.725830 542.454224,657.553894 C542.495239,661.645569 540.944946,663.478516 537.347595,664.804260 C457.310547,694.300720 365.884827,658.371399 330.527679,577.853210 C318.822357,551.196838 314.364532,523.336731 317.783875,494.457825 C326.474518,421.058838 381.311096,368.253448 444.614929,354.822266 C476.047852,348.153107 507.120667,349.994629 537.405273,361.541992 C541.135986,362.964569 542.456543,364.823730 542.420715,368.821503 C542.237122,389.316772 542.366028,409.814758 542.335571,430.311707 C542.333191,431.888306 542.886780,433.635895 541.039673,435.579559 C524.470764,423.311615 505.857056,415.935822 484.642334,414.398438z";
@@ -161,7 +161,7 @@ function barHtml(o: BrandOpts): string {
   };
   return `
 <style id="__cc_style">
-  /* codecast's Modern style: Instrument Sans for the interface (JetBrains
+  /* swarm's Modern style: Instrument Sans for the interface (JetBrains
      Mono only for key caps) on neutral surfaces, as in the web app. */
   @import url("https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@600&display=swap");
   /* Pinned to the viewport top; the html margin reserves exactly the bar's
@@ -455,7 +455,7 @@ function barHtml(o: BrandOpts): string {
     z-index: 2147483647; background: var(--cc-ink); color: var(--cc-card); padding: 11px 18px; border-radius: 999px;
     font: 500 12px/1 "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif; box-shadow: 0 6px 20px rgba(0,0,0,.3); white-space: nowrap; }
   html.__cc_pinmode, html.__cc_pinmode * { cursor: crosshair !important; }
-  /* Notes: the codecast gallery's pins on a page. A numbered yellow dot where
+  /* Notes: the swarm gallery's pins on a page. A numbered yellow dot where
      the reader clicked, its note as a dark label beside it, and the note's
      editor opening at the dot. */
   #__cc_notes { position: absolute; top: 0; left: 0; width: 100%; height: 0; overflow: visible; z-index: 2147483646;
@@ -536,7 +536,7 @@ function barHtml(o: BrandOpts): string {
   }
 </style>
 <div id="__cc_bar">
-  <a class="__cc_brand" href="https://swarm.littlebird.ai" target="_blank" rel="noopener noreferrer" title="Published with codecast">${logoSvg(18)}</a>
+  <a class="__cc_brand" href="https://swarm.littlebird.ai" target="_blank" rel="noopener noreferrer" title="Published with swarm">${logoSvg(18)}</a>
   <span class="__cc_title">${escAttr(o.title)}</span>
   ${sessionLink}
   ${latestLink}<button id="__cc_new" type="button" hidden></button>
@@ -547,7 +547,7 @@ function barHtml(o: BrandOpts): string {
   ${menuBtn}
   ${hideBtn}
 </div>
-<button id="__cc_pill" type="button" title="Show the codecast bar">${logoSvg(13)}</button>
+<button id="__cc_pill" type="button" title="Show the swarm bar">${logoSvg(13)}</button>
 <div id="__cc_hist" class="__cc_panel" hidden></div>
 <div id="__cc_menupanel" class="__cc_panel" hidden></div>
 <div id="__cc_cpanel" class="__cc_panel" hidden></div>
@@ -638,7 +638,7 @@ function barHtml(o: BrandOpts): string {
   if(pillB)pillB.addEventListener("click",function(e){e.stopPropagation();setMin(false,true);});
   var minPref=sGet(minKey);
   if(minPref==="1"||(framed&&minPref!=="0"))setMin(true,false);
-  // A codecast conversation frames the page frameless (?embed=1) and carries
+  // A swarm conversation frames the page frameless (?embed=1) and carries
   // every verb in its own toolbar, so neither the bar nor its pill shows.
   if(framed&&/[?&]embed=1(&|$)/.test(location.search))document.documentElement.classList.add("__cc_embed");
   // --- the page's timeline ---
@@ -656,11 +656,11 @@ function barHtml(o: BrandOpts): string {
     markers:function(list){var t=TL.get();if(t&&typeof t.setMarkers==="function")try{t.setMarkers(list);}catch(e){}}
   };
   // --- notes layer ---
-  // The codecast gallery's way of commenting on a picture, on a page: pin
+  // The swarm gallery's way of commenting on a picture, on a page: pin
   // mode turns a click into a numbered dot, its note opens beside the dot, and
   // a written note shows as a label until clicked again. Selecting text offers
   // a note anchored to those words. The notes come from a source: this page's
-  // own discussion drafts, or, framed in a codecast conversation, that
+  // own discussion drafts, or, framed in a swarm conversation, that
   // conversation's quote batch, which the parent window owns and mirrors here.
   var NL=(function(){
     var src=null,layer=null,hintEl=null,qb=null,on=false,nodes={},edKey=null,edNode=null;
@@ -803,7 +803,7 @@ function barHtml(o: BrandOpts): string {
       on:function(){return on;}
     };
   })();
-  // Framed in a codecast conversation, the parent speaks first: its notes
+  // Framed in a swarm conversation, the parent speaks first: its notes
   // message hands this page's notes over to the conversation's quote batch,
   // and every gesture here goes back to it as a message.
   var qNotes=[],qEditing=null;
@@ -1282,7 +1282,7 @@ function barHtml(o: BrandOpts): string {
       head.appendChild(mh);
     }else if(meLoaded){
       var sa=document.createElement("a");sa.className="__cc_signin";sa.href=signinUrl();
-      sa.textContent="Sign in";sa.title="Comment with your codecast profile \\u2014 hops to swarm.littlebird.ai and comes right back";
+      sa.textContent="Sign in";sa.title="Comment with your swarm profile \\u2014 hops to swarm.littlebird.ai and comes right back";
       head.appendChild(sa);
     }
     cpanel.appendChild(head);
@@ -1404,7 +1404,7 @@ function barHtml(o: BrandOpts): string {
         row.appendChild(avatarNode({name:c.author_name,avatar:c.author_avatar}));
         var hd=el("div","__cc_cmhead");
         hd.appendChild(el("span","__cc_cname",c.author_name));
-        if(c.verified){var ck=el("span","__cc_vck","\\u2713");ck.title="Signed-in codecast user";hd.appendChild(ck);}
+        if(c.verified){var ck=el("span","__cc_vck","\\u2713");ck.title="Signed-in swarm user";hd.appendChild(ck);}
         hd.appendChild(el("span","__cc_ctime",rel(c.created_at)));
         var an0=parseAnchor(c);
         if(an0&&typeof an0.t==="number"&&TL.has()){
@@ -1757,15 +1757,15 @@ function ogMeta(o: BrandOpts): string {
       : `\n<meta name="twitter:card" content="summary">`;
   return `
 <meta property="og:title" content="${escAttr(o.title)}">
-<meta property="og:description" content="A page published${author} with codecast">
+<meta property="og:description" content="A page published${author} with swarm">
 <meta property="og:url" content="${escAttr(o.shareUrl)}">
-<meta property="og:site_name" content="codecast">
+<meta property="og:site_name" content="swarm">
 <meta property="og:type" content="article">${image}
 <meta name="robots" content="noindex">`;
 }
 
 /**
- * Inject the codecast header bar (after <body>, else prepended) and og meta
+ * Inject the swarm header bar (after <body>, else prepended) and og meta
  * (after <head>, when one exists) into an artifact's HTML. The artifact's own
  * markup — including its <title> — is never modified, only added to.
  */
@@ -2001,7 +2001,7 @@ ${PAGE_GATE_SIGNAL}
   <div class="glyph">${LOCK_SVG}</div>
   <h1 style="font-size:16px;color:var(--ink);margin:0 0 6px">${team} members only</h1>
   <p style="margin:0 0 18px;opacity:.7">Sign in with an account in ${team} to open it.</p>
-  <a class="primary" id="go" href="${escAttr(open)}" style="display:block;text-align:center;text-decoration:none">Open in Codecast</a>
+  <a class="primary" id="go" href="${escAttr(open)}" style="display:block;text-align:center;text-decoration:none">Open in Swarm</a>
 </div>
 <script>(function(){var a=document.getElementById("go");try{var u=new URL(a.href);u.searchParams.set("back",location.href);a.href=u.toString();}catch(e){}})();</script>`;
   return pageShell("Members only", body);

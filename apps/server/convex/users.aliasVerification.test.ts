@@ -117,7 +117,7 @@ describe("alternate addresses do not prove Slack identity", () => {
       call(mapSlackPerson, ctx, {
         team_id: "team",
         slack_user_id: "slack-victim",
-        codecast_user_id: "member",
+        swarm_user_id: "member",
       }),
     ).rejects.toThrow(/Sign in with Slack or verify/);
     expectNoAuthorityWrites(ctx);
@@ -131,7 +131,7 @@ describe("alternate addresses do not prove Slack identity", () => {
       team_id: "team",
       profile: { profile: { email: "victim@example.test" } },
     });
-    expect(row.codecast_user_id).toBeUndefined();
+    expect(row.swarm_user_id).toBeUndefined();
     expectNoAuthorityWrites(ctx);
   });
 
@@ -151,7 +151,7 @@ describe("alternate addresses do not prove Slack identity", () => {
         email: "victim@example.test",
       }),
     ).toEqual({ claimed: 1 });
-    expect((await ctx.db.get("person")).codecast_user_id).toBe("member");
+    expect((await ctx.db.get("person")).swarm_user_id).toBe("member");
     expect(
       ctx.scheduled.find((s) => s.name === "slackSync:retargetPersonRooms")
         ?.args,
@@ -240,9 +240,9 @@ describe("alternate addresses do not prove Slack identity", () => {
     await call(mapSlackPerson, ctx, {
       team_id: "team",
       slack_user_id: "slack-victim",
-      codecast_user_id: "member",
+      swarm_user_id: "member",
     });
-    expect((await ctx.db.get("person")).codecast_user_id).toBe("member");
+    expect((await ctx.db.get("person")).swarm_user_id).toBe("member");
   });
 
   test("a stored Slack OAuth identity permits the exact subject without an email match", async () => {
@@ -260,9 +260,9 @@ describe("alternate addresses do not prove Slack identity", () => {
     await call(mapSlackPerson, ctx, {
       team_id: "team",
       slack_user_id: "slack-victim",
-      codecast_user_id: "member",
+      swarm_user_id: "member",
     });
-    expect((await ctx.db.get("person")).codecast_user_id).toBe("member");
+    expect((await ctx.db.get("person")).swarm_user_id).toBe("member");
   });
 
   test.each([
@@ -285,7 +285,7 @@ describe("alternate addresses do not prove Slack identity", () => {
         call(mapSlackPerson, ctx, {
           team_id: "team",
           slack_user_id: "slack-victim",
-          codecast_user_id: "member",
+          swarm_user_id: "member",
         }),
       ).rejects.toThrow(/Sign in with Slack or verify/);
       expectNoAuthorityWrites(ctx);
@@ -307,7 +307,7 @@ describe("alternate addresses do not prove Slack identity", () => {
           workspace_id: "workspace",
           slack_user_id: "slack-victim",
           email: "victim@example.test",
-          codecast_user_id: "manual-owner",
+          swarm_user_id: "manual-owner",
           mapped_by: "manual",
         },
       ],

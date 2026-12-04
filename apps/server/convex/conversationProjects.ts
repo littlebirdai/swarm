@@ -103,7 +103,7 @@ export const getProjectInfo = query({
     const conv = await ctx.db.get(args.conversation_id);
     if (!conv) return null;
     if (!(await canOwnerOrTeamAccess(ctx, userId, conv))) return null;
-    // A session started from codecast has no repo recorded until its agent
+    // A session started from swarm has no repo recorded until its agent
     // reports one, but the machine starting it needs the repo to find or clone
     // its checkout. The owner's earlier sessions in the same folder name it.
     const repo = conv.git_remote_url

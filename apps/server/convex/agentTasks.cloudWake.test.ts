@@ -557,7 +557,7 @@ describe("dispatchCloudTriggers", () => {
 
 describe("cloud trigger authorization and daemon exclusion", () => {
   // Without a host the dispatcher reads only hosted routines (hosted_home):
-  // hosted conversations (agent_type "codecast") take their routines from the
+  // hosted conversations (agent_type "swarm") take their routines from the
   // server on every deployment. A daemon conversation's routine is not even
   // read, and keeps legacy scheduling.
   test.each([undefined, "", "[]", "malformed-json"])(

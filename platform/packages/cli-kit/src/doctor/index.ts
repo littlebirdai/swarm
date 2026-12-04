@@ -1,9 +1,9 @@
-// A small framework for `<cli> doctor`. Ported from the shape of codecast's
+// A small framework for `<cli> doctor`. Ported from the shape of swarm's
 // packages/cli/src/doctor.ts: each check records a name, a status, a one line
 // detail, and an optional timing; the runner collects them and the formatter
 // prints one line per check plus a verdict. The product supplies the checks.
-// Codecast's own checks (auth, device, daemon, convex, sync backlog, cursor
-// sync, client self tests, the tmux end to end loop) stay in codecast.
+// Swarm's own checks (auth, device, daemon, convex, sync backlog, cursor
+// sync, client self tests, the tmux end to end loop) stay in swarm.
 
 export type CheckStatus = "pass" | "warn" | "fail" | "skip";
 

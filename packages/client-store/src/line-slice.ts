@@ -416,7 +416,7 @@ export function createLineSlice(): LineSliceActions {
         previous_sha: stub.previous_sha,
         version: null,
         url: null,
-        source: "codecast",
+        source: "swarm",
         started_by: stub.started_by,
         note: null,
         commits: stub.commits,

@@ -1,7 +1,7 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
 
-/** What a person (or Codecast staff) did with a regulated team's data. */
+/** What a person (or Swarm staff) did with a regulated team's data. */
 export const accessActionValidator = v.union(
   v.literal("open"),
   v.literal("export"),

@@ -36,23 +36,19 @@ describe("several Slack workspaces per team", () => {
         },
         {
           _id: "su-2",
-          workspace_id: "T0CODECAST",
+          workspace_id: "T0SWARM",
           slack_user_id: "UASH",
           name: "Ashot",
           fetched_at: 1,
         },
       ],
     });
-    const res = await call(
-      storeInstallation,
-      ctx,
-      install("T0CODECAST", "Codecast"),
-    );
+    const res = await call(storeInstallation, ctx, install("T0SWARM", "Swarm"));
     expect(res.ok).toBe(true);
     const rows = ctx.db._tables.slack_installations
       .map((i: any) => i.workspace_id)
       .sort();
-    expect(rows).toEqual(["T0CODECAST", WS]);
+    expect(rows).toEqual(["T0SWARM", WS]);
     expect((await ctx.db.get(LINK)).installation_id).toBe(INSTALL);
     // The member panel names people from every connected workspace.
     const people = await call(listSlackPeople, ctx, { team_id: TEAM });

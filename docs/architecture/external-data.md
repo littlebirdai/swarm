@@ -113,7 +113,7 @@ bundle. Only the hash is stored; the key is shown once and can be rotated.
 **Committed config: codecast.json.** A product sets up codecast with no env
 vars and no shared secret in its own deployment. Everything it needs is in a
 committed `codecast.json` (schema and merge in
-`packages/connectors/src/codecastConfig.ts`), which holds nothing secret:
+`packages/connectors/src/swarmConfig.ts`), which holds nothing secret:
 
 ```
 {
@@ -125,7 +125,7 @@ committed `codecast.json` (schema and merge in
 ```
 
 `cast sources add` and `cast sources key rotate` write it (`apps/cli/src/
-codecastJson.ts`): `--write <path>` names the file (a directory means its
+swarmJson.ts`): `--write <path>` names the file (a directory means its
 codecast.json), otherwise the nearest existing codecast.json from the working
 directory up to the checkout root, else one at the root; `--no-write` writes
 nothing, and outside a checkout nothing is written and the command says so.
@@ -134,9 +134,9 @@ key per file; a new one replaces the old and the command says so) and a
 non-prod endpoint, keeps a `replay` block as it is, keeps key order stable,
 and prints every change; a file
 that does not parse, or carries a key the schema does not know, is left
-alone. The web's Add source shows the same file (`codecastJsonFor`,
+alone. The web's Add source shows the same file (`swarmJsonFor`,
 `components/ops/opsModel.ts`). Readers: the platform SDK
-(`createCodecastSink({ config })`, `initAnalytics({ codecastConfig })`), the
+(`createSwarmSink({ config })`, `initAnalytics({ swarmConfig })`), the
 verifier (X8) and Union's client. An explicit value or env var still wins
 over the file, as an override. `cast sources test` reads the key from the
 file before `$CODECAST_INGEST_KEY`. Codecast's own web reads the committed
@@ -952,7 +952,7 @@ the app deploys, `cast connector refresh` recovers it.
 **Signed requests.** Codecast signs every request it makes to an app
 connector (the manifest, `read`, `do`, watch polls) with one Ed25519 key, so a
 product verifies codecast with no shared secret. The scheme is one module,
-`packages/connectors/src/codecastSignature.ts`. Headers:
+`packages/connectors/src/swarmSignature.ts`. Headers:
 `Codecast-Signature` (base64url Ed25519 signature), `Codecast-Key-Id`,
 `Codecast-Timestamp` (unix seconds), `Codecast-Source` (src-N),
 `Codecast-Workspace` (`team:<id>` or `user:<id>`), `Codecast-Nonce` (16
@@ -971,11 +971,11 @@ codecast-signature-v1
 ```
 
 The private key is `CODECAST_SIGNING_KEY`, a Convex deployment env var on
-codecast's side only (`convex/lib/codecastSigning.ts`): one private Ed25519
+codecast's side only (`convex/lib/swarmSigning.ts`): one private Ed25519
 JWK with a `kid`, or a JSON array of them. The first signs and every one is
 published as a JWKS at `GET /.well-known/codecast-keys.json` on the Convex
 site (the Caddy proxy forwards `/.well-known`; cached an hour). Generate one
-with `bun apps/server/scripts/codecast-signing-key.ts <kid>`. To rotate,
+with `bun apps/server/scripts/swarm-signing-key.ts <kid>`. To rotate,
 put the new key first in the array (a verifier refetches the key set when a
 request names a kid it has not seen), then drop the old one once its last
 requests are past the 5 minute window. WebCrypto Ed25519 runs in Convex's
@@ -987,13 +987,13 @@ A verifier accepts a request when the signature verifies under the published
 key the kid names, the timestamp is within 5 minutes of its clock, the nonce
 was not seen in that window (an in-memory memory; only a valid signature
 spends a nonce), and `Codecast-Source` and `Codecast-Workspace` name a source
-its codecast.json lists. Two copies verify: `@platform/analytics/codecast-verify`
+its codecast.json lists. Two copies verify: `@platform/analytics/swarm-verify`
 (`createCodecastVerifier({ config })`, `verify(request)` for a Fetch Request or
 `verifyParts` for any server; fetches and caches the key set) for any product,
 and Union's inline copy (`outreach/backend/src/lib/codecastSignature.ts`,
 which takes no dependency). Both are drift tested against the committed
-vectors (`packages/connectors/src/__fixtures__/codecastSignature.vectors.json`) in
-`codecastSignature.drift.test.ts`; Union's half runs where that checkout
+vectors (`packages/connectors/src/__fixtures__/swarmSignature.vectors.json`) in
+`swarmSignature.drift.test.ts`; Union's half runs where that checkout
 exists and is skipped in CI. A path rewriting proxy in front of an app must
 hand its verifier the path codecast requested.
 

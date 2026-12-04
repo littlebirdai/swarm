@@ -40,7 +40,7 @@ export function buildChannelRoster(opts: {
     slackById.set(p.slack_user_id, p);
     // A teammate with several Slack accounts is represented by the one in
     // the channel, so their row says "in" rather than offering an invite.
-    const uid = p.codecast_user_id ? String(p.codecast_user_id) : null;
+    const uid = p.swarm_user_id ? String(p.swarm_user_id) : null;
     if (uid && (!slackByUser.has(uid) || inSlack.has(p.slack_user_id)))
       slackByUser.set(uid, p);
   }
@@ -92,7 +92,7 @@ export function buildChannelRoster(opts: {
       if (seenSlack.has(sid)) continue;
       const sp = slackById.get(sid);
       // Mapped to a teammate the roster above already placed.
-      if (sp?.codecast_user_id && seenUsers.has(String(sp.codecast_user_id)))
+      if (sp?.swarm_user_id && seenUsers.has(String(sp.swarm_user_id)))
         continue;
       rows.push({
         key: `s:${sid}`,

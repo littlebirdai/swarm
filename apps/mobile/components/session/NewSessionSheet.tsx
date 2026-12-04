@@ -157,7 +157,7 @@ const agentAccents: Record<AgentClientId, string> = {
   grok: Theme.text,
   muse: Theme.greenBright,
   antigravity: Theme.violet,
-  codecast: Theme.cyan,
+  swarm: Theme.cyan,
 };
 
 // Web's MODE_ITEMS (StableContextCards), verbatim: same four stops, same

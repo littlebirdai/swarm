@@ -63,7 +63,7 @@ export async function resolveTaskGitContext(
   // trusted past that when it already sits inside the task's team, because the
   // web sends the viewer's open repo as the seed when the task pins nothing —
   // and that repo may belong to another team entirely (a Union task launched
-  // three sessions into ~/src/codecast this way). Otherwise the team's mapped
+  // three sessions into ~/src/swarm this way). Otherwise the team's mapped
   // directory routes, and a foreign seed is the last resort that keeps a task
   // whose team has no mapping startable at all.
   const project = task.project_id

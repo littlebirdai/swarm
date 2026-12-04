@@ -1,4 +1,4 @@
-// Codecast judges (docs/architecture/learning-loop.md LL3, LL8): a judge is a
+// Swarm judges (docs/architecture/learning-loop.md LL3, LL8): a judge is a
 // model call step of the loop. It lives in the product's repo as
 // .swarm/judges/<name>.md, a small header and the prompt, and reads one
 // moment against the expectations of the projects it names. Its findings are
@@ -30,7 +30,7 @@ export const JUDGE_NAME = /^[a-z][a-z0-9_-]{0,63}$/;
 
 /**
  * shadow: the judge runs and its findings are kept with the run, but nothing
- * files; how a codecast judge proves itself beside the product's own (LL5).
+ * files; how a swarm judge proves itself beside the product's own (LL5).
  * live: its findings file and group into problems.
  */
 export const JUDGE_MODES = ["shadow", "live"] as const;

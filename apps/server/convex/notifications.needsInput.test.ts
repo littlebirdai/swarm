@@ -419,7 +419,7 @@ describe("needs-input push — exclusions (mirrors the idle sound's guards)", ()
     const { ctx, tables } = settledIdleWorld({
       conv: {
         worktree_name: "cloud-d03aaa",
-        worktree_branch: "codecast/cloud-d03aaa",
+        worktree_branch: "swarm/cloud-d03aaa",
       },
     });
     const res = await performNeedsInputCheck(ctx as any, {

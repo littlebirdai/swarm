@@ -1330,7 +1330,7 @@ describe("placeProjectableRow — the park facts", () => {
   test("a hosted row that just settled done files as done, without the idle grace", () => {
     const hosted = (extra: Record<string, any>) => {
       const facts = row("h", {
-        agent_type: "codecast",
+        agent_type: "swarm",
         message_count: 4,
         updated_at: EPOCH - 2_000,
         agent_status_updated_at: EPOCH - 1_000,

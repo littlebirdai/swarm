@@ -1,4 +1,4 @@
-// Part of the shared evals wire contract (codecast docs/architecture/evals-ui.md):
+// Part of the shared evals wire contract (swarm docs/architecture/evals-ui.md):
 // attribution from records (section 5, Tier 0) and the bisect that follows it
 // (section 5). PURE isomorphic data: no Node or DOM APIs.
 

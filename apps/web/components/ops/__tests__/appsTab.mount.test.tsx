@@ -155,7 +155,7 @@ test("no manifest description, route or raw error is on the board until its row 
   const closed = text(container);
   for (const hidden of [
     "Enqueue a job again",
-    "/codecast/jobs",
+    "/swarm/jobs",
     "jobs.rerun",
     "no answer in 15s",
     "Connection reset by peer",
@@ -173,7 +173,7 @@ test("no manifest description, route or raw error is on the board until its row 
     "Enqueue a job again",
   );
   expect(text(rerun.querySelector(".ops-row-detail"))).toContain(
-    "POST /codecast/jobs/rerun",
+    "POST /swarm/jobs/rerun",
   );
   expect(
     [...rerun.querySelectorAll('.ops-param[data-required="true"]')].map(text),
@@ -200,7 +200,7 @@ test("no manifest description, route or raw error is on the board until its row 
     "true",
   );
   expect(text(readers.querySelector(".ops-chip-detail"))).toContain(
-    "GET /codecast/errors/stats",
+    "GET /swarm/errors/stats",
   );
   await click(chip(readers, "Invariants"));
   expect(readers.querySelectorAll(".ops-chip-detail")).toHaveLength(1);
@@ -485,7 +485,7 @@ test("an app with no manifest read says what to serve and reads it again on a pr
     source: source({ last_error: "manifest: could not reach the app" }),
   });
   const box = container.querySelector<HTMLElement>("[data-ops-no-manifest]")!;
-  expect(text(box)).toContain("GET /codecast/manifest");
+  expect(text(box)).toContain("GET /swarm/manifest");
   expect(text(box)).toContain("manifest: could not reach the app");
   await click(box.querySelector("[data-ops-manifest-check]"));
   expect(refreshed).toBe(1);

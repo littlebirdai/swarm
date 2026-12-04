@@ -1,5 +1,5 @@
 // A fetch from our servers to a URL someone else chose (a mod's API call, a
-// deploy target's live reader). Convex runs these from inside codecast's
+// deploy target's live reader). Convex runs these from inside swarm's
 // network, beside services and the cloud metadata endpoint, so before any
 // request leaves:
 //   - the URL's literal host must be public (@swarm/network/internalHost);
@@ -133,7 +133,7 @@ export async function fetchTargetRefusal(
 /** A URL refused as one inside our own network. Its message names the host and why, never anything the server read. */
 export class RefusedHostError extends Error {
   constructor(reason: string) {
-    super(`not reachable from codecast's servers: ${reason}`);
+    super(`not reachable from swarm's servers: ${reason}`);
     this.name = "RefusedHostError";
   }
 }

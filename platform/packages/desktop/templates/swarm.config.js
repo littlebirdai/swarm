@@ -1,4 +1,4 @@
-// Codecast's desktop config: what packages/electron/main.js hardcoded, as data.
+// Swarm's desktop config: what packages/electron/main.js hardcoded, as data.
 // The app's main.js becomes:
 //
 //   const path = require("path");
@@ -11,12 +11,12 @@
 const path = require("path");
 
 module.exports = {
-  productName: "Codecast",
-  appId: "sh.codecast.desktop",
-  protocol: "codecast", // codecast://… deep links; also the slug → __CODECAST_ELECTRON__, codecast-navigate
+  productName: "Swarm",
+  appId: "ai.littlebird.swarm.desktop",
+  protocol: "swarm", // swarm://… deep links; also the slug → __SWARM_ELECTRON__, swarm-navigate
   urls: {
-    prod: "https://codecast.sh",
-    local: "https://local.codecast.sh", // mkcert host; trusted for its dev cert only
+    prod: "https://swarm.littlebird.ai",
+    local: "https://local.swarm.littlebird.ai", // mkcert host; trusted for its dev cert only
   },
   assets: {
     icon: path.join(__dirname, "assets", "icon.png"),
@@ -36,8 +36,8 @@ module.exports = {
       { label: "Inbox", path: "/inbox" },
     ],
     helpLinks: [
-      { label: "Documentation", url: "https://codecast.sh/documentation" },
-      { label: "What's New", url: "https://codecast.sh/changelog" },
+      { label: "Documentation", url: "https://swarm.littlebird.ai/documentation" },
+      { label: "What's New", url: "https://swarm.littlebird.ai/changelog" },
     ],
     settingsPath: "/settings",
     newSessionLabel: "New Session",
@@ -50,27 +50,27 @@ module.exports = {
       newSession: "Control+Shift+N",
       toggleEnv: "CommandOrControl+Alt+L",
     },
-    // Codecast's merge carries a legacy key migration (toggleCompose → newSession).
+    // Swarm's merge carries a legacy key migration (toggleCompose → newSession).
     // That module is @platform/keys' to own; pass it here once it lands:
     // settings: require("@platform/keys/shortcutSettings"),
   },
   update: {
-    baseUrl: "https://dl.codecast.sh/desktop",
+    baseUrl: "https://dl.swarm.littlebird.ai/desktop",
     channel: "latest", // latest-mac.yml
     teamId: "WRG9THCK9Q",
-    // The kill switch. Codecast keeps the fleet floor in Convex systemConfig
-    // (min_desktop_version, set by `cast desktop-force-update <version>`).
+    // The kill switch. Swarm keeps the fleet floor in Convex systemConfig
+    // (min_desktop_version, set by `swarm desktop-force-update <version>`).
     // Read it through any https endpoint the app can reach anonymously, for
     // example a web route that proxies the query:
     minVersion: async () => {
-      const res = await fetch("https://codecast.sh/api/desktop/min-version", { cache: "no-store" });
+      const res = await fetch("https://swarm.littlebird.ai/api/desktop/min-version", { cache: "no-store" });
       if (!res.ok) return null;
       const data = await res.json();
       return typeof data?.version === "string" ? data.version : null;
     },
   },
   about: {
-    copyright: "Codecast",
-    website: "https://codecast.sh",
+    copyright: "Swarm",
+    website: "https://swarm.littlebird.ai",
   },
 };

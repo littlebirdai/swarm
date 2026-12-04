@@ -5,7 +5,7 @@
  * so it always fires *before* any useEffect-based addEventListener calls.
  * The handler ref is stored on `window` and survives dev-server HMR
  * re-evaluations — only the provider swaps the callback. The window key
- * predates the extraction (it shipped inside codecast) and stays unchanged so
+ * predates the extraction (it shipped inside swarm) and stays unchanged so
  * an app upgrading from an inlined copy hands off to the same slot.
  *
  * Being first is also what makes key claims work: a surface that owns the

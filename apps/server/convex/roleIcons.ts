@@ -6,7 +6,7 @@
 // shapes, a concept no other live role in the boundary holds, an accent.
 //
 // Model spend: the generator runs on the deployment's own key like the other
-// codecast features that call a model for the product itself (titles, the
+// swarm features that call a model for the product itself (titles, the
 // router, template learning), not on a team's model budget (lib/teamBudget),
 // which meters the calls a product's own loop makes inside a cap its people
 // set. About seven Opus calls a drawing; the action reports what it cost.

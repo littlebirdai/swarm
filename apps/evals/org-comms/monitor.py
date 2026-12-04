@@ -61,7 +61,7 @@ def relation(msg, convs, short):
     sender = msg["sender"]
     # Codecast's own notices (a reporting line moved, a send still queued) carry
     # no agent sender either: they are neither huddle talk nor agent traffic.
-    if sender == "codecast": return "system"
+    if sender == "swarm": return "system"
     if sender == "unknown":
         head = re.sub(r"^<session-message[^>]*>\s*", "", msg["content"])[:120]
         return "huddle-feed" if re.search(r"huddle|talking in this session|voice in the call", head, re.I) else "system"
@@ -119,7 +119,7 @@ def fill_long_lived(convs, short, msgs, user):
             add({"_id": x["conversation_id"], "short_id": x["short_id"], "title": x.get("name"), "parent_conversation_id": None,
                  "standing_role_id": x.get("org_role_id"), "session_id": None, "user_id": x.get("bot_user_id")})
     want = {m["conversation_id"] for m in msgs if m["conversation_id"] not in convs}
-    want |= {m["sender"] for m in msgs if m["sender"] not in ("unknown", "codecast") and not short.get(m["sender"])}
+    want |= {m["sender"] for m in msgs if m["sender"] not in ("unknown", "swarm") and not short.get(m["sender"])}
     want = sorted(want)
     for i in range(0, len(want), 25):
         out = subprocess.run(["cast", "sessions", *want[i:i + 25], "--json"], capture_output=True, text=True, timeout=300).stdout

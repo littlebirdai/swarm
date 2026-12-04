@@ -381,7 +381,7 @@ async function racedBrief(
     `Edit only the ${one ? "file" : "files"} named here. ${LEVEL_FORBID}`,
     "Once your file carries upstream's change, nothing else is needed.",
   );
-  return formatSessionMessage("codecast", lines.join("\n"), {
+  return formatSessionMessage("swarm", lines.join("\n"), {
     name: "level sweep",
   });
 }

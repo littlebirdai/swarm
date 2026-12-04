@@ -1,6 +1,6 @@
 # @platform/email
 
-Transactional email for the platform apps, extracted from codecast's
+Transactional email for the platform apps, extracted from swarm's
 `convex/emails` and aurora's `lib/email.ts`. Three layers, all pure
 TypeScript with no framework imports (no `convex/server`, no Cloudflare
 types):
@@ -9,11 +9,11 @@ types):
    definition: table based HTML that survives real email clients (dark mode,
    Outlook, Gmail) and a plain text twin that never drifts from it. The brand
    (name, URL, logo, support address, colors, font) is injected. With
-   codecast's brand values the output is byte identical to codecast's
+   swarm's brand values the output is byte identical to swarm's
    renderer; `src/render.golden.test.ts` proves it against fixtures dumped
    from the donor.
 2. **Transports** — `Transport { send(message, opts) }` with two
-   implementations: Resend (codecast's deliver logic over Resend's HTTP API,
+   implementations: Resend (swarm's deliver logic over Resend's HTTP API,
    key and fetch injected) and a Cloudflare Worker relay (aurora's). Both
    warn and skip when unconfigured, so dev deployments without secrets stay
    usable. The matching Worker handler ships as a reference under
@@ -53,10 +53,10 @@ Typical wiring:
 
 ```ts
 const BRAND: Brand = {
-  name: "Codecast",
-  url: "https://codecast.sh",
+  name: "Swarm",
+  url: "https://swarm.littlebird.ai",
   tagline: "Mission control for your coding agents",
-  supportEmail: "support@codecast.sh",
+  supportEmail: "support@swarm.littlebird.ai",
 };
 
 const templates = createTemplates(BRAND);
@@ -73,9 +73,9 @@ copy overrides (subject, heading, intro, body blocks, call to action) so an
 app can keep its own voice; the defaults derive from the brand.
 
 App specific templates stay in the app and use the same DSL: build an
-`EmailDef` and call the renderer from `createRenderer(brand)`. Codecast's
+`EmailDef` and call the renderer from `createRenderer(brand)`. Swarm's
 `teamInvite`, `artifactComment`, and the `notificationDigest` body are this
-kind — they reference codecast products and routes, so they do not live
+kind — they reference swarm products and routes, so they do not live
 here.
 
 ## Env vars
@@ -92,17 +92,17 @@ when both relay vars are set, and a warn and skip transport otherwise.
 
 ## Adoption
 
-### codecast (`packages/convex/convex/emails`)
+### swarm (`packages/convex/convex/emails`)
 
 Becomes imports from this package:
 
 - `emails/render.ts` — delete. `palette`, `monoStack`, `escapeHtml`, the
-  block types, and the renderer come from here; codecast defines its `Brand`
+  block types, and the renderer come from here; swarm defines its `Brand`
   once (name, url, tagline, supportEmail — the values in the golden test)
   and calls `createRenderer(brand)`. Output is byte identical.
 - `emails/templates.ts` — shrinks. `verifyEmail`, `passwordReset`,
   `passwordChanged` come from `createTemplates(brand)` unchanged; `welcome`
-  becomes a two line wrapper passing codecast's copy (the exact params are
+  becomes a two line wrapper passing swarm's copy (the exact params are
   in `src/render.golden.test.ts`). `teamInvite`, `artifactComment`, and
   `notificationDigest` stay, importing `EmailBlock`/`RenderedEmail` and the
   bound renderer.
@@ -116,7 +116,7 @@ Becomes imports from this package:
   `digestEligible`, the sweep loop (`runDigestSweep` with hooks over the
   Convex db), token minting, `listUnsubscribeHeaders`, and
   `unsubscribeByToken` (pass a lookup over `by_email_unsub_token` and the
-  preferences patch as `apply`). Codecast keeps what is codecast:
+  preferences patch as `apply`). Swarm keeps what is swarm:
   `EMAIL_WORTHY`, `entityUrl`, `notificationEntry`, `digestSubject`,
   `countableChatMessage`, and `buildDigestForUser` — that is the injected
   entity mapping. `oslo` is no longer needed for the token.
@@ -124,7 +124,7 @@ Becomes imports from this package:
   `unsubscribeResponse({ ok, method: request.method, brand, settingsUrl })`.
 - Tests: the `digestEligible` cases in `emails/digest.test.ts` and the
   generic template cases in `emails/templates.test.ts` are covered here;
-  codecast keeps its app specific cases.
+  swarm keeps its app specific cases.
 
 ### aurora (`packages/convex/convex/lib/email.ts`, `packages/web/worker.js`)
 
@@ -150,8 +150,8 @@ brand)`. Adopt the digest policy only when whisk grows notifications: supply
 
 ## Tests
 
-`bun test` — 58 tests: golden byte comparison against codecast fixtures
-(`src/__fixtures__/codecast-golden.json`), template invariants and escaping,
+`bun test` — 58 tests: golden byte comparison against swarm fixtures
+(`src/__fixtures__/swarm-golden.json`), template invariants and escaping,
 both transports against a fake fetch, the digest policy and sweep against
 fake hooks, the unsubscribe responses, and the Worker handler against a fake
 binding.

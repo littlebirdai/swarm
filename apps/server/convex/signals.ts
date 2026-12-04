@@ -169,7 +169,7 @@ const signalArgs = {
   judge: v.optional(v.string()),
   judge_version: v.optional(v.string()),
   severity: v.optional(v.number()),
-  // Bring moments (learning-loop.md LL8, LL9): the moment a codecast judge
+  // Bring moments (learning-loop.md LL8, LL9): the moment a swarm judge
   // read, and what happened in words, which grouping compares by meaning.
   moment: v.optional(v.string()),
   similar_text: v.optional(v.string()),

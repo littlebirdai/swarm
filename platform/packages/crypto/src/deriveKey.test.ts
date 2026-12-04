@@ -12,7 +12,7 @@ for (let i = 0; i < 32; i++) master[i] = i;
 
 describe("deriveKey known answers", () => {
   // These come from running the donor implementation
-  // (codecast packages/shared/encryption/deriveKey.ts) on the seed above. They
+  // (swarm packages/shared/encryption/deriveKey.ts) on the seed above. They
   // pin the derivation byte for byte, so any change to the tree, the labels or
   // the child prefix breaks this test instead of silently locking data out.
   it("derives the root from the seed and the usage label", async () => {

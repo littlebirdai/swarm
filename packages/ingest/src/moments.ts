@@ -483,7 +483,7 @@ export function publishedFor<T extends { source?: string }>(
 }
 
 /** Where moment bodies live: on the extractor's host (the default, nothing leaves it to storage) or in codecast. */
-export const MOMENT_STORAGES = ["host", "codecast"] as const;
+export const MOMENT_STORAGES = ["host", "swarm"] as const;
 
 /** How long codecast keeps a source's bodies: 30 days (the default), or for as long as the moment exists. */
 export const MOMENT_RETENTIONS = ["30d", "keep"] as const;

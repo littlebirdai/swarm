@@ -1,8 +1,8 @@
-// Ported from codecast packages/cli/src/snippets.sections.test.ts. The pure
+// Ported from swarm packages/cli/src/snippets.sections.test.ts. The pure
 // engine suites carry over unchanged; the file suites run on the injected
 // in-memory filesystem, with write counts standing in for "the mtime did not
-// move". The catalog matrix (every real codecast spec replayed through the
-// regressions) stays in codecast with the catalog itself.
+// move". The catalog matrix (every real swarm spec replayed through the
+// regressions) stays in swarm with the catalog itself.
 
 import { describe, expect, test } from "bun:test";
 import {

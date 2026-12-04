@@ -714,7 +714,7 @@ const VOLUME_DAYS = 30;
 
 /**
  * What a volume watch reads (packages/ingest/src/volumeWatch): its source's hour
- * counters and the groups it saw in the last 30 days, from codecast's own
+ * counters and the groups it saw in the last 30 days, from swarm's own
  * tables. `history` adds the past those reach.
  */
 export const volumeRead = internalQuery({
