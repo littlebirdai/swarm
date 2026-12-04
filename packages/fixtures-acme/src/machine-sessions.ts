@@ -277,7 +277,7 @@ const BROWSER_SETUP = (now: number): Msg[] => {
       tool_results: [
         result(
           "hero-ms-tc1",
-          `Chrome extension not connected on this machine.\nIn a codecast session the human now sees a setup card under this command: ask them to finish it there, then retry.\n${agentSetupMarker("browser")}`,
+          `Chrome extension not connected on this machine.\nIn a swarm session the human now sees a setup card under this command: ask them to finish it there, then retry.\n${agentSetupMarker("browser")}`,
           true,
         ),
       ],

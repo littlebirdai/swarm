@@ -177,7 +177,7 @@ export function PullRequestHoverContent({
   );
 }
 
-// A pull request or commit codecast holds no row for: the reference itself
+// A pull request or commit swarm holds no row for: the reference itself
 // (number or sha, repository), whether the lookup is still running or came
 // back empty, and why it can be empty. The band below the content offers
 // GitHub, which always has the object.

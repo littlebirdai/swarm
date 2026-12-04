@@ -367,7 +367,7 @@ test("a problem no sign-in fixes (the provider changed, a limit, a workspace tha
     onToggleIsolated: () => {},
   };
   const sentence =
-    "Codex Cloud changed in a way codecast can't read yet. Syncing on Mac is paused and checks again every 5 minutes.";
+    "Codex Cloud changed in a way swarm can't read yet. Syncing on Mac is paused and checks again every 5 minutes.";
   const paused = mount(
     <SessionModeToggles
       {...props}

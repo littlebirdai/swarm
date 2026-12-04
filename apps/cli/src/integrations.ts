@@ -441,7 +441,7 @@ export function registerIntegrationsCommand(
     .argument("<ref>", "Candidate to import: its key, name, or external id")
     .option(
       "--project <ref>",
-      "Codecast project the imported tasks land in (ID, short ID, or title substring)",
+      "Swarm project the imported tasks land in (ID, short ID, or title substring)",
     )
     .option("--kind <kind>", `Narrow the match: ${SOURCE_KINDS.join(", ")}`)
     .action(async (providerRaw: string, ref: string, options: any) => {

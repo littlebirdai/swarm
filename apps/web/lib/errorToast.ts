@@ -38,10 +38,10 @@ export function showErrorToast(title: string, fullTrace: string) {
 function spawnFixSession(errorText: string) {
   const store = useInboxStore.getState();
   const conv = store.currentConversation;
-  // The trace is always a crash of the codecast client itself, so the fix
-  // session must start in a codecast checkout — never in whatever project the
+  // The trace is always a crash of the swarm client itself, so the fix
+  // session must start in a swarm checkout — never in whatever project the
   // user happens to be viewing. The compose default still wins when it already
-  // points inside codecast (e.g. a codecast worktree is more precise than the
+  // points inside swarm (e.g. a swarm worktree is more precise than the
   // main checkout), and remains the last resort when no checkout is known.
   const composePath = defaultNewSessionPath(store);
   const insideCodecast = composePath?.split("/").includes("codecast");

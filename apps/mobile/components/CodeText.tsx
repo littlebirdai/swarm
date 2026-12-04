@@ -36,7 +36,7 @@ export function useLinkLongPress(url: string): () => void {
 
 /**
  * A tapped link. Every link in the app is this component, so they all open the
- * same way (in-app for codecast objects, in-app browser otherwise) and all
+ * same way (in-app for swarm objects, in-app browser otherwise) and all
  * carry the same long-press-to-copy affordance.
  */
 export function LinkText({

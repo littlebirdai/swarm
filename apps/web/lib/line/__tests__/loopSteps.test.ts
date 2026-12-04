@@ -153,7 +153,7 @@ const run = (over: Partial<LoopJudgeRunRow>): LoopJudgeRunRow => ({
   ...over,
 });
 
-/** Codecast judging: one extractor, one live judge, its runs, and the finding it filed. */
+/** Swarm judging: one extractor, one live judge, its runs, and the finding it filed. */
 function momentsRows(): LoopRows {
   const filed = sig({
     _id: "j1",
@@ -386,7 +386,7 @@ describe("bring findings: the product's own judges are steps", () => {
   });
 });
 
-describe("bring moments: codecast's extractors and judges are steps", () => {
+describe("bring moments: swarm's extractors and judges are steps", () => {
   const loop = buildLoopSteps(momentsRows());
 
   test("observe and judge steps, with their kind, where they run, and their version", () => {
@@ -447,7 +447,7 @@ describe("bring moments: codecast's extractors and judges are steps", () => {
     expect(j.health.costUsd).toBeCloseTo(0.003);
   });
 
-  test("a codecast judge's filed finding is not mistaken for a product judge", () => {
+  test("a swarm judge's filed finding is not mistaken for a product judge", () => {
     expect(
       Object.keys(loop.steps).some((id) => id.startsWith("product:")),
     ).toBe(false);

@@ -236,9 +236,9 @@ export const CHANGE_KIND_META: Record<
       "Retires a role; its area falls back to the role that covers it, else its sessions to their owners.",
   },
   authority: {
-    label: "Permissions outside codecast",
+    label: "Permissions outside swarm",
     describe:
-      "Lets a role spend, publish, write or connect outside codecast, inside limits you set.",
+      "Lets a role spend, publish, write or connect outside swarm, inside limits you set.",
   },
   hire: {
     label: "Hires from a template",
@@ -285,7 +285,7 @@ export function kindLabel(kind: string | undefined): string {
 export function kindDescription(kind: string | undefined): string {
   return (
     CHANGE_KIND_META[kind as OrgChange["kind"]]?.describe ??
-    `This version of codecast does not know this kind of change${kind ? ` ("${kind}")` : ""}. Update codecast, or ask the head of people what it does.`
+    `This version of swarm does not know this kind of change${kind ? ` ("${kind}")` : ""}. Update swarm, or ask the head of people what it does.`
   );
 }
 

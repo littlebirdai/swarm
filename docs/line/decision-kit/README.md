@@ -1,6 +1,6 @@
 # The decision page kit
 
-A decision's report page (`cast decide --report page.html`) is where the person deciding sees the thing itself: the real conversation that went wrong, the exact change, what it does to that conversation, and the question. The kit is the page's design, so you write content and no CSS. It is typography first: one reading column, a few wider artifacts, light and dark from codecast's own colours.
+A decision's report page (`swarm decide --report page.html`) is where the person deciding sees the thing itself: the real conversation that went wrong, the exact change, what it does to that conversation, and the question. The kit is the page's design, so you write content and no CSS. It is typography first: one reading column, a few wider artifacts, light and dark from swarm's own colours.
 
 Put one line in the page's `<head>`:
 
@@ -8,9 +8,9 @@ Put one line in the page's `<head>`:
 <link rel="stylesheet" href="cast:decision-kit">
 ```
 
-`cast decide --report` and `cast publish` replace that line with the kit, inline, so the published page is one self-contained file. Write the body as plain HTML inside `<main>`, using the pieces below. `example.html` beside this file shows the pieces on invented data.
+`swarm decide --report` and `swarm publish` replace that line with the kit, inline, so the published page is one self-contained file. Write the body as plain HTML inside `<main>`, using the pieces below. `example.html` beside this file shows the pieces on invented data.
 
-Look before you post: `cast decide kit page.html --serve` serves the page exactly as it will be published on a local address (it reloads from the file, so keep it running while you write). Open that in the cast browser at a wide and a narrow width, with `?theme=dark` and `?theme=light`, and read it as the person who has to decide. Without `--serve` it writes `page.preview.html` instead.
+Look before you post: `swarm decide kit page.html --serve` serves the page exactly as it will be published on a local address (it reloads from the file, so keep it running while you write). Open that in the cast browser at a wide and a narrow width, with `?theme=dark` and `?theme=light`, and read it as the person who has to decide. Without `--serve` it writes `page.preview.html` instead.
 
 ## What makes a page good
 
@@ -71,7 +71,7 @@ A message's `time` is read as when the person received it, so a line inside a ca
 
 A side holds anything: a message, a `<dk-event>` for an outcome that is not a message (a booking made, nothing sent), a paragraph, a `<dk-gap>`. In a side, each item is a slot of its own, so several runs of one moment read as a list: an outcome that is not a message is framed like the messages beside it, never as a divider.
 
-**A screen.** When the change alters something people see in the product, the picture of it is a screenshot of the product itself, never text or markup drawn to stand for it. Run the product as it was and as changed, on the same records, and capture the same screen from both; `cast image` (or `cast browser shot --share`) turns a capture into the address `src` takes. Capture at a width the screen is really used at and clip to the part the decision is about, so it still reads on a phone. Two or more shots of one screen share a frame and flip by their labels, so the change reads in place; one shot stands alone, and either sits in a case or a side like any other piece.
+**A screen.** When the change alters something people see in the product, the picture of it is a screenshot of the product itself, never text or markup drawn to stand for it. Run the product as it was and as changed, on the same records, and capture the same screen from both; `swarm image` (or `swarm browser shot --share`) turns a capture into the address `src` takes. Capture at a width the screen is really used at and clip to the part the decision is about, so it still reads on a phone. Two or more shots of one screen share a frame and flip by their labels, so the change reads in place; one shot stands alone, and either sits in a case or a side like any other piece.
 
 ```html
 <dk-shots>
@@ -206,7 +206,7 @@ A number written as a count out of a whole (`57 of 300`) draws its share as a ba
 <dk-view ref="union:conversation/<contact uuid>@2026-10-08T00:56:00Z">Open her whole conversation in Union</dk-view>
 ```
 
-`ref` is `<app>:<view>/<id>`, with `@<ISO time>` to show a conversation as it stood at that moment. The link opens codecast's `/view` page, which frames the app's screen for the signed-in reader. The same reference alone on a line of the decision's `--context` markdown draws the view inline there. `href` replaces the link with one of your own. Inside a sentence, a list item or a table cell a view is an inline link.
+`ref` is `<app>:<view>/<id>`, with `@<ISO time>` to show a conversation as it stood at that moment. The link opens swarm's `/view` page, which frames the app's screen for the signed-in reader. The same reference alone on a line of the decision's `--context` markdown draws the view inline there. `href` replaces the link with one of your own. Inside a sentence, a list item or a table cell a view is an inline link.
 
 **The people behind a count.** Who a count is made of, grouped by what happened to each, every one a click from their whole conversation. The kit counts each group's people and sets the number above its heading, and `of` names the whole, so a count on the tally is always the number of people it lists. Each group reads as a band, its people in even columns, and a long group shows its first few with the rest one click away. Put a person in exactly one group; a few words after their name say what decides their group. Reach, coverage and the people a change misses read here, not as a paragraph of names.
 
@@ -225,7 +225,7 @@ A number written as a count out of a whole (`57 of 300`) draws its share as a ba
 </dk-tally>
 ```
 
-**Answers.** The decision's options are drawn once, by the decision card around the page, so a page posted with `cast decide --report` ends on what makes the question open and what you would do, and carries no answers of its own. `<dk-answers>` is for a page read on its own: the decision's options in the same order, `lean` on the one you would pick.
+**Answers.** The decision's options are drawn once, by the decision card around the page, so a page posted with `swarm decide --report` ends on what makes the question open and what you would do, and carries no answers of its own. `<dk-answers>` is for a page read on its own: the decision's options in the same order, `lean` on the one you would pick.
 
 ```html
 <dk-answers>

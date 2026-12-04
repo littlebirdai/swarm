@@ -34,7 +34,7 @@ export function effortGlyph(effort: string | undefined | null): string {
 }
 
 /**
- * True when codecast can change this session's model: its agent has a model
+ * True when swarm can change this session's model: its agent has a model
  * rail, and it is not a cloud agent (the provider picks the model, and a
  * `/model` message would reach it as a prompt). Every surface that offers the
  * model picker asks this.

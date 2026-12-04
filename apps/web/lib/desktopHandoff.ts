@@ -230,7 +230,7 @@ export function isAutoHandoffHost(host: string): boolean {
 // A genuine foreground tab: visible AND the window holds OS focus. The handoff
 // gate requires this so it stays inert in background or automated tabs — e.g.
 // agent/headless browser tabs that load app pages with no human looking. Those
-// must never yank the desktop app to the front (the "Codecast keeps jumping to
+// must never yank the desktop app to the front (the "Swarm keeps jumping to
 // random sessions" bug: every background page-load was firing a deep link).
 export function isForegroundTab(): boolean {
   if (typeof document === "undefined") return false;
@@ -575,7 +575,7 @@ export type HandoffScreenOptions = {
 };
 
 /**
- * Show the static "Opened in Codecast desktop" screen from index.html and wire
+ * Show the static "Opened in Swarm desktop" screen from index.html and wire
  * its actions. Both the inlined pre-boot script and the React fallback use it,
  * so there is exactly one screen. Returns a function that hides it again.
  *

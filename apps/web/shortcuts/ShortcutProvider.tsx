@@ -1,6 +1,6 @@
 "use client";
 
-// Codecast's binding of the @platform/keys provider. The dispatch mechanics —
+// Swarm's binding of the @platform/keys provider. The dispatch mechanics —
 // capture-phase listener, decline semantics, input/modal guards — live in the
 // package; this file supplies what is codecast's: the catalog, the tips
 // milestone callback, and the surfaces with special keyboard ownership

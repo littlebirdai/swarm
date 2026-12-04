@@ -635,7 +635,7 @@ export default function SheetView({
     (hit: GridHit) => {
       if (hit.zone !== "cell") return;
       const v = S.current.wb.value(S.current.activeTabId, hit.col, hit.row);
-      // A live-query row names a codecast object: double-click opens it.
+      // A live-query row names a swarm object: double-click opens it.
       if (
         queryTabRef.current &&
         typeof v === "string" &&

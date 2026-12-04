@@ -129,7 +129,7 @@ const LIMITS: { q: string; a: ReactNode }[] = [
     q: "Does every commit get a Codecast-Session trailer?",
     a: (
       <>
-        No. The trailer comes from codecast&apos;s hook in Claude Code, and only
+        No. The trailer comes from swarm&apos;s hook in Claude Code, and only
         for sessions your team can see. Commits from other agents, or without a
         trailer, are matched by hash, then by subject and time. That match is
         usually right but can be wrong, while a trailer names the session
@@ -430,7 +430,7 @@ export function Closing() {
               className="text-[16px] leading-7 mb-6"
               style={{ color: SOL.base1 }}
             >
-              Install codecast and your sessions become searchable, askable and
+              Install swarm and your sessions become searchable, askable and
               blameable. Answer yes to agent memory and your agents start
               reading it too.
             </p>

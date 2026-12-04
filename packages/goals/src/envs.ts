@@ -1,6 +1,6 @@
 // Environments and attempts (pl-1049, ct-96178; design "Goals that agents
 // can climb" §4, §7 item 3). A goal names an ordered set of environments at
-// levels L0..L5, each a runnable world a product brings: codecast holds the
+// levels L0..L5, each a runnable world a product brings: swarm holds the
 // declaration's shape (`.swarm/envs.toml` in the product repo), the
 // result a runner prints, the attempt record and the goal wiring. Products
 // keep their runners.
@@ -12,7 +12,7 @@
 // Held split: a runner prints ids and scores only. Anything more on a held
 // case (a note, the case's text) or an unknown field anywhere in a held
 // result is refused, the CLI files each held id as a hash (heldCaseId), the
-// version must be a hex hash and the label a name codecast gives, and a held
+// version must be a hex hash and the label a name swarm gives, and a held
 // result carries no link, so sealed content never reaches the registry.
 //
 // Trust: the label, sha and repo on an attempt are the filer's word. `swarm
@@ -303,7 +303,7 @@ export function parseEnvResult(
       fail(
         `the result is for the ${split} split, but ${expect.split} was asked for`,
       );
-    // Held: the version is a hash and the label a name codecast gives (base, a task id, a sha), so neither can carry words.
+    // Held: the version is a hash and the label a name swarm gives (base, a task id, a sha), so neither can carry words.
     const env_version = held
       ? token(
           r.env_version,
@@ -844,7 +844,7 @@ export type EnvStanding = {
     finished_at: number;
   };
   link?: EnvLink;
-  /** The env's case sets kept by codecast (packages/goals/src/envCases.ts): size, version, fetches, last attempt per split; never a case. */
+  /** The env's case sets kept by swarm (packages/goals/src/envCases.ts): size, version, fetches, last attempt per split; never a case. */
   dev?: EnvCaseSetStanding;
   held?: EnvCaseSetStanding;
 };

@@ -84,7 +84,7 @@ describe("a saved image", () => {
   });
 });
 
-test("a new Mac needs no image: it starts from codecast's base image", () => {
+test("a new Mac needs no image: it starts from swarm's base image", () => {
   const command = remoteMachineSetupCommand({
     platform: "mac",
     mode: "new",

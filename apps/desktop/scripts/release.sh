@@ -63,7 +63,7 @@ bun "$REPO_ROOT/scripts/ci/release-version-gate.ts" \
 
 jq --arg v "$NEW_VERSION" '.version = $v' package.json > package.json.tmp && mv package.json.tmp package.json
 
-echo "=== Releasing Codecast Desktop v$NEW_VERSION (was v$OLD_VERSION) ==="
+echo "=== Releasing Swarm Desktop v$NEW_VERSION (was v$OLD_VERSION) ==="
 echo ""
 
 # Build (includes code signing + notarization via afterSign hook)
@@ -75,7 +75,7 @@ PATH="$DMG_BUILD_PATH" npm run build 2>&1
 # (v1.1.85: main.js required ./updaterNet but the asar didn't contain it).
 echo ""
 echo "[1.5/4] Verifying asar contains every local require..."
-ASAR="dist/mac-arm64/Codecast.app/Contents/Resources/app.asar"
+ASAR="dist/mac-arm64/Swarm.app/Contents/Resources/app.asar"
 ASAR_LIST=$(npx asar list "$ASAR")
 # Every packaged module, not just the entry points: osPermissions.js is what
 # requires the native addon. A .node keeps its extension and must also sit
@@ -98,10 +98,10 @@ done
 echo ""
 echo "[2/4] Uploading to R2..."
 ARTIFACTS=(
-  "dist/Codecast-${NEW_VERSION}-arm64-mac.zip"
-  "dist/Codecast-${NEW_VERSION}-arm64.dmg"
-  "dist/Codecast-${NEW_VERSION}-arm64-mac.zip.blockmap"
-  "dist/Codecast-${NEW_VERSION}-arm64.dmg.blockmap"
+  "dist/Swarm-${NEW_VERSION}-arm64-mac.zip"
+  "dist/Swarm-${NEW_VERSION}-arm64.dmg"
+  "dist/Swarm-${NEW_VERSION}-arm64-mac.zip.blockmap"
+  "dist/Swarm-${NEW_VERSION}-arm64.dmg.blockmap"
   "dist/latest-mac.yml"
 )
 # Versioned binaries are immutable, but latest-mac.yml is polled for new releases.
@@ -143,7 +143,7 @@ echo "  Verified: $REMOTE"
 # zone, at the upper tier every other edge fills from. Best-effort — a warm
 # failure must never fail the release.
 echo "  Prewarming CDN..."
-for f in "Codecast-${NEW_VERSION}-arm64-mac.zip" "Codecast-${NEW_VERSION}-arm64.dmg"; do
+for f in "Swarm-${NEW_VERSION}-arm64-mac.zip" "Swarm-${NEW_VERSION}-arm64.dmg"; do
   curl -so /dev/null --max-time 300 -w "    $f: %{speed_download} B/s\n" "https://dl.swarm.littlebird.ai/desktop/$f" || echo "    $f: prewarm failed (non-fatal)"
 done
 
@@ -161,7 +161,7 @@ fi
 echo ""
 echo "[4/4] Updating web download URL and committing..."
 WEB_SERVER="$REPO_ROOT/apps/web/server/index.ts"
-sed -i '' -E "s|Codecast-[0-9]+\\.[0-9]+\\.[0-9]+-arm64\\.dmg|Codecast-${NEW_VERSION}-arm64.dmg|g" "$WEB_SERVER"
+sed -i '' -E "s|Swarm-[0-9]+\\.[0-9]+\\.[0-9]+-arm64\\.dmg|Swarm-${NEW_VERSION}-arm64.dmg|g" "$WEB_SERVER"
 sed -i '' -E "s|MAC_DMG_VERSION = \"[0-9]+\\.[0-9]+\\.[0-9]+\"|MAC_DMG_VERSION = \"${NEW_VERSION}\"|g" "$WEB_SERVER"
 
 cd "$REPO_ROOT"
@@ -173,15 +173,15 @@ else
   git push origin main
 fi
 
-# The desktop target's deploy in codecast (docs/architecture/deploys.md DP11),
-# finishing the deploy codecast asked for when it ran this. Non-fatal. With
+# The desktop target's deploy in swarm (docs/architecture/deploys.md DP11),
+# finishing the deploy swarm asked for when it ran this. Non-fatal. With
 # --no-git the caller commits, so it marks (scripts/deploy-all.sh).
 if [ "$NO_GIT" != "1" ]; then
   swarm ship mark --surface desktop --sha "$(git rev-parse HEAD)" --version "$NEW_VERSION" ${SWARM_DEPLOY_ID:+--deploy "$SWARM_DEPLOY_ID"} \
-    || echo "  desktop deploy not recorded in codecast (non-fatal)"
+    || echo "  desktop deploy not recorded in swarm (non-fatal)"
 fi
 
 echo ""
 echo "=== Desktop v$NEW_VERSION released ==="
 echo "  https://dl.swarm.littlebird.ai/desktop/latest-mac.yml"
-echo "  https://dl.swarm.littlebird.ai/desktop/Codecast-${NEW_VERSION}-arm64.dmg"
+echo "  https://dl.swarm.littlebird.ai/desktop/Swarm-${NEW_VERSION}-arm64.dmg"

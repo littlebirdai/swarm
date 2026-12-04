@@ -143,7 +143,7 @@ export function getBuiltinCommands(agentType?: string): Skill[] {
   return BUILTIN_COMMANDS[agentType || "claude_code"] || CLAUDE_CODE;
 }
 
-/** Codecast's own composer command: `/btw <question>` asks a side question
+/** Swarm's own composer command: `/btw <question>` asks a side question
  *  about the session (lib/sideAnswers), answered beside the conversation and
  *  never sent to the agent. In a conversation's composer it replaces the
  *  agent's command of the same name, whose answer would only show in the
@@ -162,7 +162,7 @@ export function parseSideQuestion(text: string): string | null {
   return m ? (m[1] ?? "").trim() : null;
 }
 
-/** A slash list with codecast's `/btw` first, in place of any command of that name. */
+/** A slash list with swarm's `/btw` first, in place of any command of that name. */
 export function withSideQuestionCommand(skills: Skill[] | undefined): Skill[] {
   return [
     SIDE_QUESTION_COMMAND,
@@ -172,7 +172,7 @@ export function withSideQuestionCommand(skills: Skill[] | undefined): Skill[] {
   ];
 }
 
-/** Codecast's own `/goal`, offered only by a composer that runs it itself (ConversationView handleGoalCommand). */
+/** Swarm's own `/goal`, offered only by a composer that runs it itself (ConversationView handleGoalCommand). */
 export const GOAL_COMMAND: Skill = {
   name: "goal",
   description:

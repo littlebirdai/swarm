@@ -41,7 +41,7 @@ Put the filter before `--trace`: a bare word after `--trace` is read as its labe
 
 A filtered run takes about 15 seconds on a loaded laptop, most of it importing the store and convex once; the whole sim (every scenario and self-test) about 80 seconds.
 
-Typecheck the harness with `cast check sim` (its tsconfig adds bun types and covers the legacy sims and `apps/web/scripts/sim.ts`). The convex half is in `cast check convex`.
+Typecheck the harness with `swarm check sim` (its tsconfig adds bun types and covers the legacy sims and `apps/web/scripts/sim.ts`). The convex half is in `swarm check convex`.
 
 ## Population baseline
 
@@ -231,13 +231,13 @@ sim failure: visibilityFlip [scripted seed 174182] at step "expect window bo-hos
   replay:
     bun run sim visibilityFlip --seed 174182 --trace ada/g1
     bun run sim visibilityFlip --seed 174182 --order="scripted conn:ada-host conn:ada-host ..."
-  artifacts: $TMPDIR/codecast-sim/visibilityFlip-scripted-174182
+  artifacts: $TMPDIR/swarm-sim/visibilityFlip-scripted-174182
 ```
 
 - Ids print as labels everywhere (`ada/s`, `task:t`, `pending_messages#3`); an unknown id prints as its first 8 characters.
 - The row diff shows fields only, key order blind, and never prints a field in `PAYLOAD_DENYLIST`.
 - The first replay line reruns the seed and streams the deliveries that name the row, which is often only the actor verbs; trace the window the report names (`--trace ada-host`) to see everything it did. The second line replays the exact channel order and fails at the same step and delivery. A scripted run's order starts with the word `scripted`, which tells the replay to drain after each verb as the recorded run did.
-- Artifacts go to `$SIM_OUT/<scenario>-<mode>-<seed>/`, or under `<tmpdir>/codecast-sim/` when `SIM_OUT` is unset: `result.json` (the facts and the rendered diff, never raw rows), `events.jsonl` (every delivery of the run, one line each), `world.json` (labels and devices) and `final.json` (delivery and write totals, producers, server calls, actor outcomes, window errors). They are always written on a failure, and on a pass only when `SIM_OUT` is set.
+- Artifacts go to `$SIM_OUT/<scenario>-<mode>-<seed>/`, or under `<tmpdir>/swarm-sim/` when `SIM_OUT` is unset: `result.json` (the facts and the rendered diff, never raw rows), `events.jsonl` (every delivery of the run, one line each), `world.json` (labels and devices) and `final.json` (delivery and write totals, producers, server calls, actor outcomes, window errors). They are always written on a failure, and on a pass only when `SIM_OUT` is set.
 - A net error is reported the same way under `net.no-quiescence`, `net.write-budget` or `net.order-mismatch`.
 
 Runs are deterministic: the DSL self-test runs one scenario twice and requires identical `events.jsonl`. Scenario seeds are `fnv1a32(name) % 1_000_000 + i`, so adding a scenario never moves another's seeds. By default a scenario runs scripted at its first seed and interleave at two seeds, three runs in all.
@@ -303,11 +303,11 @@ The `test-web` job runs `bun test --isolate` in `apps/web`, which includes `sim/
 
 The in-process server cannot show real optimistic concurrency conflicts, real scheduler timing, HTTP routes, the exact production error shape, or exactly-once delivery across a real reconnect. For those, run the backend locally as an anonymous deployment in a scratch copy of the tree. `bun scripts/rig/stack.mjs up` (from `apps/web`) runs steps 1 to 4 below with the guards they state, sets the auth keys Convex Auth signs with, and starts a vite on port 3297 pointed at the deployment; it is what the browser smoke suite runs on (`apps/web/scripts/README.md`). Its scratch copy is `/tmp/codecast-smoke-deploy` and its pane `smoke-deploy`. The recipe below is the same thing by hand.
 
-1. **Make a scratch copy** of the tracked and untracked but not ignored files, so no `.env.local` travels, and link the dependencies. Never use the main checkout or a `cast ws` worktree: both carry the production admin key.
+1. **Make a scratch copy** of the tracked and untracked but not ignored files, so no `.env.local` travels, and link the dependencies. Never use the main checkout or a `swarm ws` worktree: both carry the production admin key.
 
    ```bash
    SCRATCH=$(mktemp -d /tmp/codecast-sim-deploy.XXXXXX)
-   cd ~/src/codecast
+   cd ~/src/swarm
    git ls-files -co --exclude-standard -z | perl -0ne 'chomp; print "$_\0" if -f' | tar -c --null -T - -f - | tar -x -C "$SCRATCH"
    for d in node_modules packages/*/node_modules; do ln -s "$PWD/$d" "$SCRATCH/$d"; done
    ```

@@ -677,7 +677,7 @@ describe("the shipped line template", () => {
     const values: Record<string, string> = {
       instance: "codecast",
       "project.ref": "pr-1",
-      "project.name": "Codecast",
+      "project.name": "Swarm",
       "project.dir": "/src/codecast",
       "template.root": "/r",
       "instance.file": "/f",

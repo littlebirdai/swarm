@@ -194,12 +194,12 @@ export function addressParts(url: string): { host: string; rest: string } {
 // Embed mode: the app, framed inside one of its own panes
 // ---------------------------------------------------------------------------
 //
-// A pane can be pointed at codecast itself — someone types the address, an
-// agent offers a codecast link, a published page links back. Framed as it
+// A pane can be pointed at swarm itself — someone types the address, an
+// agent offers a swarm link, a published page links back. Framed as it
 // stands, the app draws its whole shell a second time: a nav rail, a tab bar
 // and a session rail, nested inside a pane of the app they belong to.
 //
-// So a framed codecast route carries a flag, and the shell that reads it
+// So a framed swarm route carries a flag, and the shell that reads it
 // renders the route alone. The flag rides the URL because the iframe's `src`
 // is the only channel that exists before the framed document boots.
 
@@ -207,7 +207,7 @@ export const EMBED_PARAM = "embed";
 
 /** Hosts that serve this same app. `window.location.origin` covers the usual
  *  case; these two cover the cross-environment one, so a prod link framed on a
- *  local checkout is still codecast inside codecast. */
+ *  local checkout is still swarm inside codecast. */
 const APP_HOSTS = new Set(["swarm.littlebird.ai", "local.swarm.littlebird.ai"]);
 
 /** True when this address is served by the app doing the framing. */
@@ -228,7 +228,7 @@ export function isAppOrigin(url: string): boolean {
   return APP_HOSTS.has(u.hostname.toLowerCase());
 }
 
-/** The in-app path an absolute codecast URL names (path, query and hash), or
+/** The in-app path an absolute swarm URL names (path, query and hash), or
  *  null for any other address. A prod link read on a local checkout or in the
  *  desktop app is still a place in this app, not a page to leave for. */
 export function appPathOf(url: string): string | null {
@@ -278,7 +278,7 @@ export function withoutEmbedFlag(url: string): string {
   });
 }
 
-/** What a frame actually loads. A codecast route gets the flag; every other
+/** What a frame actually loads. A swarm route gets the flag; every other
  *  address is loaded exactly as it was given. */
 export function paneSrc(url: string): string {
   return isAppOrigin(url) ? withEmbedFlag(url) : url;
@@ -342,7 +342,7 @@ export function keepEmbedFlagOnUrl(history?: HistoryLike): void {
 if (PANE_EMBED) keepEmbedFlagOnUrl();
 
 /** A window's document title: the surface it is on, then the thing it shows,
- *  "Codecast Inbox | Fix the auth race". Window switchers list windows by this
+ *  "Swarm Inbox | Fix the auth race". Window switchers list windows by this
  *  title, so it names what the window shows. A pane's page gives the bare
  *  thing: the pane strip reads it, and the strip already says which app it is
  *  in. */
@@ -353,8 +353,8 @@ export function appDocumentTitle(
 ): string {
   if (embedded) return thing || surface;
   return thing && thing !== surface
-    ? `Codecast ${surface} | ${thing}`
-    : `Codecast ${surface}`;
+    ? `Swarm ${surface} | ${thing}`
+    : `Swarm ${surface}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -396,7 +396,7 @@ export function hasPaneHost(
  *
  * The message goes only to an app origin: the framing window when Chrome names
  * it and it serves this app (a prod page framed on a local checkout), else this
- * document's own origin. A foreign site that frames a codecast page hears
+ * document's own origin. A foreign site that frames a swarm page hears
  * nothing.
  */
 export function postToPaneHost(

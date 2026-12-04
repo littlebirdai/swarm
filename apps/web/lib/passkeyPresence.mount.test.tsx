@@ -132,7 +132,7 @@ const AUTH_OPTIONS = {
 };
 const REG_OPTIONS = {
   challenge: "Y2hhbGxlbmdl",
-  rp: { id: "swarm.littlebird.ai", name: "Codecast" },
+  rp: { id: "swarm.littlebird.ai", name: "Swarm" },
   user: { id: "dXNlcg", name: "a@b.c", displayName: "A" },
   pubKeyCredParams: [{ type: "public-key", alg: -7 }],
   excludeCredentials: [],
@@ -339,7 +339,7 @@ describe("confirmPresence", () => {
   test("the desktop app opens /confirm in the browser and goes on when the challenge is granted", async () => {
     Object.defineProperty(dom.window.navigator, "userAgent", {
       value:
-        "Mozilla/5.0 (Macintosh) Codecast/1.1.200 Chrome/140.0 Electron/44.0.0 Safari/537.36",
+        "Mozilla/5.0 (Macintosh) Swarm/1.1.200 Chrome/140.0 Electron/44.0.0 Safari/537.36",
       configurable: true,
     });
     const client = fakeClient({ "passkeys:presenceBegin": () => begun });

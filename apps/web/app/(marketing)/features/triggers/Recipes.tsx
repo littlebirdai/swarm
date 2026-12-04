@@ -85,7 +85,7 @@ const RECIPES: Recipe[] = [
     when: "every 7d · fresh session",
     why: (
       <>
-        Codecast&apos;s own blog runs on one.{" "}
+        Swarm&apos;s own blog runs on one.{" "}
         <Link
           href="/blog/this-post-wrote-itself"
           className="underline"

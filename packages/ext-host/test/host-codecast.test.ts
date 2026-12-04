@@ -16,7 +16,7 @@ const LIMITS = {
 };
 
 test(
-  "a codecast call is refused when the machine has no codecast adapter",
+  "a swarm call is refused when the machine has no swarm adapter",
   async () => {
     const host = startExtHost({
       machineId: MACHINE,
@@ -28,7 +28,7 @@ test(
       await host.start("bare");
       await expect(
         host.invoke("bare", "publish", { key: "k", value: 1 }),
-      ).rejects.toThrow("No codecast adapter on this machine");
+      ).rejects.toThrow("No swarm adapter on this machine");
     } finally {
       await host.close();
     }
@@ -37,7 +37,7 @@ test(
 );
 
 test(
-  "a codecast call reaches the adapter with the calling extension and its grant, and logs reach onLog",
+  "a swarm call reaches the adapter with the calling extension and its grant, and logs reach onLog",
   async () => {
     const seen: HostCodecastCall[] = [];
     const logs: string[] = [];

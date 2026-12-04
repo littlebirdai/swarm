@@ -90,7 +90,7 @@ export function ModSurfaceView({
       name={`mod:${runtime.row.name}`}
       fallback={({ error }) => (
         <ErrorBox
-          title={`${name} drew something codecast cannot show`}
+          title={`${name} drew something swarm cannot show`}
           text={error.message}
           retry={state.retry}
         />

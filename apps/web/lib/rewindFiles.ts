@@ -76,7 +76,7 @@ export function rewindFailure(
   }
   if (row.error)
     return /Unknown command/i.test(row.error)
-      ? "Update codecast on that machine"
+      ? "Update swarm on that machine"
       : row.error.replace(/^Rewind failed: /, "");
   return rewindReply(row) ? null : "No answer from the machine";
 }

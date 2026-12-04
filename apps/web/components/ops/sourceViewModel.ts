@@ -370,7 +370,7 @@ export function usualBefore(
   return xs.length % 2 ? xs[mid] : Math.round((xs[mid - 1] + xs[mid]) / 2);
 }
 
-/** How a source's events reach codecast, for the overview's last tile. */
+/** How a source's events reach swarm, for the overview's last tile. */
 export function deliveryWord(
   source: Pick<OpsSource, "provider" | "keyed">,
 ): string {

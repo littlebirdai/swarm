@@ -4,8 +4,8 @@
 
 ## Why this matters
 
-Codecast's learning loop turns what happens in a product into problems it can
-fix (https://github.com/codecast-sh/codecast/blob/main/docs/architecture/learning-loop.md).
+Swarm's learning loop turns what happens in a product into problems it can
+fix (https://github.com/littlebirdai/swarm/blob/main/docs/architecture/learning-loop.md).
 Its senses are judges. A judge reads one thing that happened and says which of
 the project's expectations it broke. It can only be as right as the
 expectations it grades against and the facts it is shown: a missing
@@ -26,12 +26,12 @@ decides the work:
 
 - **It brings findings.** The product already judges itself: judge prompts
   and the code that groups their findings live in its repository, and their
-  findings reach codecast as problems. Then the work is reviewing those
+  findings reach swarm as problems. Then the work is reviewing those
   judges against the expectations and proposing changes to them as ordinary
   changes to the product, made the way its repository says changes are made.
 - **It brings moments.** Nothing judges the product yet, or a judge is moving
-  to codecast. Then the work is drafting the events, extractors and judges
-  codecast runs.
+  to swarm. Then the work is drafting the events, extractors and judges
+  swarm runs.
 
 Learn it from the record, not the names: the repository's
 `.swarm/line.toml` and docs, `swarm flow profile`, `swarm sources ls`,
@@ -64,7 +64,7 @@ Every line carries the words of the person who said it. Propose; never apply.
 - **One judge per kind** (`.swarm/judges/<name>.md`: a header naming the
   moment kind and projects, then the prompt). The prompt says what good looks
   like for this kind of moment and what a person on the other side would feel
-  as a miss. Codecast already gives every judge the clock, the expectations
+  as a miss. Swarm already gives every judge the clock, the expectations
   with their ids and the output format, so the prompt does not repeat them.
   Leave the mode at shadow.
 
@@ -82,7 +82,7 @@ repository.
 Run what you drafted on a sample of recent real cases, enough to see both
 what it catches and how often it is wrong, with ordinary cases that went well
 among them. Run an extractor with `bun` on an event on stdin. `swarm flow
-judges try <judge> <moment.json>...` runs a judge exactly as codecast will,
+judges try <judge> <moment.json>...` runs a judge exactly as swarm will,
 on the team's model budget; when the budget is off it says so and names the
 most one call can cost. For a product that judges itself, use its own way of
 replaying a judge. Read every finding you get and say which you believe.

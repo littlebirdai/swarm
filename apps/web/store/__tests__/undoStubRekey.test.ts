@@ -4,7 +4,7 @@ import { useInboxStore, type InboxSession } from "../inboxStore";
 import { performUndo } from "../undoStack";
 
 // An entry recorded on an optimistic row names the stub id. When the server
-// row supersedes the stub, codecast's own rekey (rekeyId, behind both the
+// row supersedes the stub, swarm's own rekey (rekeyId, behind both the
 // syncTable altKey loop and resolveSessionId) must move the entry with it, or
 // its undo reads the stub's row as gone and reports a conflict.
 const STUB = "session-stub-abc";

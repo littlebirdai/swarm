@@ -1,6 +1,6 @@
 "use client";
 // The judge route's card (packages/judges/src/judgeFix.ts, learning-loop.md
-// LL11): a fix to one of codecast's judges, its extractor or an expectation,
+// LL11): a fix to one of swarm's judges, its extractor or an expectation,
 // measured on the moments its cases were ruled on. The reviewer reads, in
 // this order: what changes, whether it worked (the ruled cases stop being
 // found, the kept findings stay), the edited lines, and each case.

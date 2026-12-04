@@ -326,7 +326,7 @@ Use --mine for only your sessions, -g for all teams.
 });
 
 describe("swarm install --disable", () => {
-  test("also disables stable mode and removes only Codecast's SessionStart hook", async () => {
+  test("also disables stable mode and removes only Swarm's SessionStart hook", async () => {
     const home = scratchHome();
     const codecastDir = path.join(home, ".swarm");
     const claudeDir = path.join(home, ".claude");

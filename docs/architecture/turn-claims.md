@@ -2,7 +2,7 @@
 
 When the agent process behind a session dies in the middle of a turn (a
 machine reboot, a tmux server crash, a Claude crash, an SDK host killed),
-codecast continues that turn once, with a capped number of attempts, and
+swarm continues that turn once, with a capped number of attempts, and
 leaves every other session alone. It knows which sessions were mid-turn from
 a claim written when the turn started, not from heartbeats or pane scrapes.
 
@@ -147,7 +147,7 @@ server lookup. For each claim:
    taken back when the queue call fails or is declined. A continue still
    queued when the session fails is cancelled. A claim that goes 24 hours silent after a resume of its own fails
    the same way (with the "too old" message when no resume ever got its continue in) rather than being marked completed. Release, report stopped,
-   and set the session error: "Codecast restarted this session 3 times after
+   and set the session error: "Swarm restarted this session 3 times after
    its agent process died, and it did not come back to finish, so it stopped
    trying. The conversation is intact; send a message to continue."
 7. Otherwise: bump `attempts` on disk (fsynced) **before** queueing the
@@ -174,7 +174,7 @@ working when the machine went down are the ones a person is waiting on.
 
 ## Where the claim lives
 
-On this machine only: `~/.codecast/turn-claims.json`, one atomic write when a
+On this machine only: `~/.swarm/turn-claims.json`, one atomic write when a
 claim opens, is released or spends an attempt. Only the attempt is fsynced
 (the file, then its directory) before its continue is queued, which survives a
 crash of the daemon or the OS; on macOS fsync does not flush the drive's own

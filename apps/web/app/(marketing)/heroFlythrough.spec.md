@@ -12,7 +12,7 @@ Companion documents: `heroFly/ARCHITECTURE.md` (the sandbox, the container/view 
 
 - People: Ashot (the viewer), Sarah Chen, Maya Ortiz.
 - Sessions: the lead **Retry failed webhooks** (claude_code, `jx7c4mq`), **Webhook API half** (codex, `jx7d2wk`), **Dashboard retry UI** (cursor, `jx7f9np`), and the fork **Try fixed backoff** (codex, `jx7gk3t`). Project `~/src/billing`.
-- Objects: task `ct-4182` "Retry queue for failed webhooks", plan `pl-312` "Webhook reliability", the decision "Exponential or fixed backoff?", the trigger "Check CI every 4h", PR acme/billing#482 "Retry failed webhooks with exponential backoff", the page codecast.sh/a/webhook-retries "Webhook retry report", `src/billing/retry.ts:42`, channel #eng, hosts linux-host-1 and macbook.
+- Objects: task `ct-4182` "Retry queue for failed webhooks", plan `pl-312` "Webhook reliability", the decision "Exponential or fixed backoff?", the trigger "Check CI every 4h", PR acme/billing#482 "Retry failed webhooks with exponential backoff", the page swarm.littlebird.ai/a/webhook-retries "Webhook retry report", `src/billing/retry.ts:42`, channel #eng, hosts linux-host-1 and macbook.
 - The prompt: "retry failed webhooks with backoff".
 
 ## Globals
@@ -135,14 +135,14 @@ Times are film seconds; named cues are in `fixtures/story.ts`. "Light interactio
 
 ### 3 Fan out (15 to 21)
 
-- `spawnA` 15.6, `spawnB` 16.0: two `cast spawn --subagent` command blocks appear in the lead's transcript, and the session constellation pulses.
+- `spawnA` 15.6, `spawnB` 16.0: two `swarm spawn --subagent` command blocks appear in the lead's transcript, and the session constellation pulses.
 - Flyers `fanout.spawnA` and `fanout.spawnB`: a card with each worker's title lifts off its spawn block, arcs over the pane divider (z +260) and lands as a subagent row under the lead, `workerRowA` 16.6 and `workerRowB` 16.9, `DROP`; rows below push down.
 - 17.6 to 18.6: crest east to the pair. 18.6 to 20.6: both workers boot on their own surfaces: header, the prompt they were handed, first tool call.
 - Light interaction: hovering a worker row lights its node in the constellation.
 
 ### 4 Chat (19.8 to 29.7)
 
-The code is chapters/phone.motion.ts (`PHONE_AT`); the phone's screen is the codecast iOS app's session screen (components/PhoneSession.tsx, drawn from the same spec, @swarm/render/mobileSessionStyle, as mobile/app/session/[id].tsx), dark, inside the iOS status bar and keyboard.
+The code is chapters/phone.motion.ts (`PHONE_AT`); the phone's screen is the swarm iOS app's session screen (components/PhoneSession.tsx, drawn from the same spec, @swarm/render/mobileSessionStyle, as mobile/app/session/[id].tsx), dark, inside the iOS status bar and keyboard.
 
 The pair sits dashboard worker west, API worker east and a step lower; the phone stands east of the API worker, far enough that a hold on it shows the phone alone. Every move in this chapter is a pan that carries windows off the side of the page.
 
@@ -156,7 +156,7 @@ The pair sits dashboard worker west, API worker east and a step lower; the phone
 ### 5 Agents talk (28 to 34)
 
 - 28.8: the camera holds on the pair.
-- 29.0 to 29.6: pairA types `cast send jx7f9np "API is on /v2/hooks/retry, schema in the doc"` as a real cast command block.
+- 29.0 to 29.6: pairA types `swarm send jx7f9np "API is on /v2/hooks/retry, schema in the doc"` as a real cast command block.
 - Flyer `talk.envelope` at `messageSent` 29.6: the message lifts off pairA and lands on pairB as a "Message from Webhook API half" block, with the doc reference as a real entity pill.
 - Flyer `talk.envelopeBack` at `replySent` 31.2: the reply "Retry states are in, staging green" flies back.
 - `forked` 32.4: pairB's user prompt shows a fork child, **Try fixed backoff**.
@@ -171,7 +171,7 @@ The pair sits dashboard worker west, API worker east and a step lower; the phone
 
 ### 7 Track (40 to 47)
 
-- `taskFiled` 40.2: the lead runs `cast task create` and its transcript shows the task pill.
+- `taskFiled` 40.2: the lead runs `swarm task create` and its transcript shows the task pill.
 - Flyer `work.task` 40.2 to 41.5: the pill falls on a parabola from the desk to the board as the camera makes the biggest swoop, and at `taskLands` 41.6 unfolds into a new top row: status open, `ct-4182`, the title, the plan pill, an empty assignee, priority high, "now".
 - `taskClaimed` 43.0: the assignee flips to the codex worker, the status crossfades to in progress, and the active-session badge appears.
 - 44.4: the plan's progress bar advances and its graph lights the next wave.
@@ -200,7 +200,7 @@ The pair sits dashboard worker west, API worker east and a step lower; the phone
 ### 11 Publish (68 to 74)
 
 - 69.0: a cast-canvas report (a retry-rate chart) in an assistant block.
-- `published` 69.8: `cast publish` turns it into the page card, which unfolds into the published page "Webhook retry report".
+- `published` 69.8: `swarm publish` turns it into the page card, which unfolds into the published page "Webhook retry report".
 - 71.0: two viewer comments drop into the margin; the viewer count pops.
 - Light interaction: the page's real comments panel (inside its sandboxed iframe).
 
@@ -213,7 +213,7 @@ The pair sits dashboard worker west, API worker east and a step lower; the phone
 
 ### 13 Anywhere (80 to 84)
 
-- 80.4 to 81.4: the desk's inset: machine chips for macbook and linux-host-1, a tmux attach pill, a browser tab pill over a static screenshot, a `cast computer` command block.
+- 80.4 to 81.4: the desk's inset: machine chips for macbook and linux-host-1, a tmux attach pill, a browser tab pill over a static screenshot, a `swarm computer` command block.
 - The seam: the camera eases home to the opening frame with a small pull-back, and the desk window never leaves: over its content a copy of the window as it stands at t=0 (the same views on a clock held at 0, written frame(0) by the driver; surfaces.tsx `SeamGhost`) dissolves in over 1.3s until it covers it wholly, so the film's last frame shows exactly its first and the loop hands from the copy to the live window with nothing changing on screen (timeline.ts `SEAM_GHOST`).
 
 ## Flyers and arcs
@@ -244,7 +244,7 @@ No flight, flips or drops: each chapter's settled frame (`STILLS`, the end of it
 ## Controls, captions, accessibility
 
 - Under the stage (DOM, outside the 3D tree and the sandbox): a pause/play button, 13 chapter ticks with names and a progress bar on the active one (tick dots reuse TourFilm's `DOTS`), and the caption strip (chapter name plus caption, 350ms `settle` crossfade on change).
-- Root: `<figure role="group" aria-label="Codecast product tour">` with a visually hidden description of all 13 chapters; the stage is `aria-hidden`.
+- Root: `<figure role="group" aria-label="Swarm product tour">` with a visually hidden description of all 13 chapters; the stage is `aria-hidden`.
 
 ## Scrub hook
 

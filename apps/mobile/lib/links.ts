@@ -3,10 +3,10 @@
  *
  * Three destinations, in order of preference:
  *
- *  1. A codecast object URL (https://swarm.littlebird.ai/tasks/ct-42, /conversation/…,
+ *  1. A swarm object URL (https://swarm.littlebird.ai/tasks/ct-42, /conversation/…,
  *     /share/<token>) routes INSIDE the app. `Linking.openURL` cannot do this:
  *     iOS never re-enters your own app through a universal link you opened
- *     yourself, so a codecast link used to bounce the reader out to Safari and
+ *     yourself, so a swarm link used to bounce the reader out to Safari and
  *     a signed-out web page.
  *  2. Any other http(s) URL opens in the in-app browser (Safari View
  *     Controller): the reader keeps their place in the conversation, and the

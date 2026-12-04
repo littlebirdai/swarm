@@ -133,7 +133,7 @@ class Server {
   /** An apply path that ignores the proposal's line (line-profile.md LP7). */
   dropsLine = false;
   dropsTrust = false;
-  /** Whose row `get` answers with: Codecast's library, or a workspace's own copy. */
+  /** Whose row `get` answers with: Swarm's library, or a workspace's own copy. */
   templateWorkspace = "swarm";
   constructor(readonly dir: string) {
     this.project = {
@@ -3162,7 +3162,7 @@ describe("tools a template ships", () => {
       class: "content",
       workspace: "team:team-1",
     });
-    // Codecast's template, edited in a team: filed upstream before the instance left it, then published as the team's own copy.
+    // Swarm's template, edited in a team: filed upstream before the instance left it, then published as the team's own copy.
     expect(server.lessons).toHaveLength(1);
     expect(server.lessons[0].body).toContain(
       "Greets with the version that ran.",

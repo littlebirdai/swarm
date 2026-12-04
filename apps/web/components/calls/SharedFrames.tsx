@@ -11,7 +11,7 @@ import { firstName } from "./speakers";
 import { modernButton } from "../ui/modernLook";
 
 // The pictures of a call on public links (`swarm call snap --share`), under
-// the call's share control: what anyone outside codecast can open of it
+// the call's share control: what anyone outside swarm can open of it
 // besides the link itself. A picture of a face or a screen reaches as far as
 // the video on the link does, so the people who can read the call see each
 // one (the moment, whose screen or the room, who shared it), open it as the

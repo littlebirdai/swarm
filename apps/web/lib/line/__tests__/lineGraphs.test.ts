@@ -261,7 +261,7 @@ describe("projectGraphs", () => {
     ).toBeNull();
   });
 
-  test("a run with no slug falls back to its name, and to codecast's line", () => {
+  test("a run with no slug falls back to its name, and to swarm's line", () => {
     expect(graphKeyOf({ workflow_name: "AgentWatch" })).toBe("agentwatch");
     expect(graphKeyOf({})).toBe("line");
   });
@@ -359,7 +359,7 @@ describe("what a station is for", () => {
     expect(stationWho({ id: "tidy_up", type: "command" })).toBe("script");
   });
 
-  test("a phase for a station codecast's line does not name", () => {
+  test("a phase for a station swarm's line does not name", () => {
     expect(guessPhase("eval_scope")).toBe("check");
     expect(guessPhase("ground")).toBe("understand");
     expect(guessPhase("shared", "Shared text", true)).toBe("understand");

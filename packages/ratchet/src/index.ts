@@ -62,6 +62,8 @@ export type RatchetSpec = {
    *  pruned, so a file that was split cannot quietly grow back to its old size.
    *  Unset, a pin only caps growth. */
   shrinkFloor?: number;
+  files?: (root: string) => readonly string[];
+  write?: "prune" | "init";
 };
 
 export type RatchetOffender = { key: string; value: number };
@@ -174,30 +176,41 @@ export function formatAllowlist(
   return `${header}${lines.join("\n")}\n`;
 }
 
+function walkedFiles(spec: RatchetSpec): { file: string; rel: string }[] {
+  const extensions = spec.extensions ?? DEFAULT_EXTENSIONS;
+  const ignoreDirs = new Set([...DEFAULT_IGNORED, ...(spec.ignoreDirs ?? [])]);
+  return (spec.dirs ?? ["."]).flatMap((dir) =>
+    walkFiles(join(spec.root, dir), extensions, ignoreDirs).map((file) => ({
+      file,
+      rel: file
+        .slice(spec.root.length + 1)
+        .split("\\")
+        .join("/"),
+    })),
+  );
+}
+
+function listedFiles(
+  spec: RatchetSpec,
+  files: (root: string) => readonly string[],
+): { file: string; rel: string }[] {
+  return files(spec.root).map((rel) => ({ file: join(spec.root, rel), rel }));
+}
+
 function scan(spec: RatchetSpec): {
   scanned: number;
   offenders: RatchetOffender[];
 } {
-  const extensions = spec.extensions ?? DEFAULT_EXTENSIONS;
-  const ignoreDirs = new Set([...DEFAULT_IGNORED, ...(spec.ignoreDirs ?? [])]);
-  const dirs = spec.dirs ?? ["."];
   const offenders: RatchetOffender[] = [];
   let scanned = 0;
-  for (const dir of dirs) {
-    for (const file of walkFiles(
-      join(spec.root, dir),
-      extensions,
-      ignoreDirs,
-    )) {
-      const rel = file
-        .slice(spec.root.length + 1)
-        .split("\\")
-        .join("/");
-      if (spec.exempt?.(rel)) continue;
-      scanned++;
-      const n = spec.count(readFileSync(file, "utf8"), rel);
-      if (n > 0) offenders.push({ key: rel, value: n });
-    }
+  const entries = spec.files
+    ? listedFiles(spec, spec.files)
+    : walkedFiles(spec);
+  for (const { file, rel } of entries) {
+    if (spec.exempt?.(rel)) continue;
+    scanned++;
+    const n = spec.count(readFileSync(file, "utf8"), rel);
+    if (n > 0) offenders.push({ key: rel, value: n });
   }
   offenders.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
   return { scanned, offenders };
@@ -260,7 +273,7 @@ export function checkRatchet(spec: RatchetSpec): RatchetResult {
     };
   }
   const { scanned, offenders } = scan(spec);
-  const write = process.env.RATCHET_WRITE;
+  const write = spec.write ?? process.env.RATCHET_WRITE;
   if (write === "prune" || write === "init")
     syncAllowlist(spec, offenders, write);
 

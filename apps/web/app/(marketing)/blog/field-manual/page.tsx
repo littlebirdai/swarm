@@ -65,7 +65,7 @@ export default function FieldManualHub() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={chapterImage("inbox-hero.webp")}
-            alt="The codecast inbox beside an open conversation"
+            alt="The swarm inbox beside an open conversation"
             className="w-full block"
           />
         </div>
@@ -77,7 +77,7 @@ export default function FieldManualHub() {
           and most of it is overhead: finding the session that is waiting on
           you, remembering which agent owns which area, carrying a half-finished
           thought from Claude to Codex, noticing that a check went red at two in
-          the morning. Codecast exists to take that overhead away. This manual
+          the morning. Swarm exists to take that overhead away. This manual
           walks through how, one piece at a time, with the real product on every
           page.
         </P>

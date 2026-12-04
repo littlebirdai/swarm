@@ -12,7 +12,7 @@
 # rebooting, or the docker daemon itself being restarted. Railway did both for
 # us implicitly; a bare host does neither unless asked.
 [Unit]
-Description=Codecast Convex backend
+Description=Swarm Convex backend
 Requires=docker.service
 After=docker.service network-online.target
 # The data volume is a separate EBS device. Starting the backend before /srv is

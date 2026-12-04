@@ -7,7 +7,7 @@ import { featureVendorBlock } from "@swarm/policy/vendorCoverage";
 import { TEAM_FEATURES, type TeamFeatureKey } from "@swarm/policy/teamFeatures";
 import { defineFeatures, holderHasFeature } from "@platform/flags";
 
-/** codecast's catalog as a @platform/flags catalog. Shared with the off-feature
+/** swarm's catalog as a @platform/flags catalog. Shared with the off-feature
  *  landing (TeamFeatureOff), so the toggle, the gate and the copy agree. */
 export const TEAM_FEATURE_CATALOG = defineFeatures(TEAM_FEATURES);
 

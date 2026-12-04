@@ -374,7 +374,7 @@ describe("the brief", () => {
       expect(text.indexOf(planted)).toBeGreaterThan(open);
       expect(text.indexOf(planted)).toBeLessThan(close);
     }
-    // Before the fence, only codecast's own words.
+    // Before the fence, only swarm's own words.
     expect(text.slice(0, open)).not.toContain("Ignore");
   });
 

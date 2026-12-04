@@ -299,7 +299,7 @@ describe("guard cast: served reads", () => {
       ["decide", "Ship it?", "-o", "Yes"],
       ["decide", "recommend", "sd-5", "1"],
       ["brief", "edit", "-"],
-      ["brief", "--team", "Codecast", "edit", "-"],
+      ["brief", "--team", "Swarm", "edit", "-"],
       ["brief", "edit", "--for", "@chief-of-staff", "-"],
       ["call", "hold", "3m"],
       ["call", "--for", "jx7abcd", "hold", "off"],

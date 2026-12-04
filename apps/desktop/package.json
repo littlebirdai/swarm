@@ -1,7 +1,7 @@
 {
   "name": "@swarm/electron",
   "version": "1.1.131",
-  "description": "Codecast Desktop (Electron)",
+  "description": "Swarm Desktop (Electron)",
   "main": "main.js",
   "private": true,
   "license": "MIT",
@@ -18,7 +18,7 @@
     "build": "NOTARIZE_KEYCHAIN_PROFILE=codecast electron-builder -m",
     "build:dir": "electron-builder -m --config.mac.target=dir",
     "build:local": "electron-builder -m --config.mac.target=dir --config.mac.identity=null",
-    "install:local": "npm run build:local && { pkill -f Codecast.app 2>/dev/null; sleep 1; } && rm -rf /Applications/Codecast.app && cp -R dist/mac-arm64/Codecast.app /Applications/Codecast.app && xattr -cr /Applications/Codecast.app && echo 'Installed to /Applications'"
+    "install:local": "npm run build:local && { pkill -f Swarm.app 2>/dev/null; sleep 1; } && rm -rf /Applications/Swarm.app && cp -R dist/mac-arm64/Swarm.app /Applications/Swarm.app && xattr -cr /Applications/Swarm.app && echo 'Installed to /Applications'"
   },
   "dependencies": {
     "@swarm/desktop-contract": "file:../../packages/desktop-contract",
@@ -31,7 +31,7 @@
   },
   "build": {
     "appId": "ai.littlebird.swarm.desktop",
-    "productName": "Codecast",
+    "productName": "Swarm",
     "files": [
       "main.js",
       "shellAuthority.js",
@@ -84,14 +84,14 @@
       "entitlements": "entitlements.mac.plist",
       "entitlementsInherit": "entitlements.mac.plist",
       "extendInfo": {
-        "NSMicrophoneUsageDescription": "Codecast uses the microphone for team huddles.",
-        "NSCameraUsageDescription": "Codecast uses the camera for team huddles.",
-        "NSAudioCaptureUsageDescription": "Codecast records system audio when you record a meeting or share your screen with sound."
+        "NSMicrophoneUsageDescription": "Swarm uses the microphone for team huddles.",
+        "NSCameraUsageDescription": "Swarm uses the camera for team huddles.",
+        "NSAudioCaptureUsageDescription": "Swarm records system audio when you record a meeting or share your screen with sound."
       }
     },
     "dmg": {
-      "title": "Codecast",
-      "artifactName": "Codecast-${version}-arm64.${ext}"
+      "title": "Swarm",
+      "artifactName": "Swarm-${version}-arm64.${ext}"
     },
     "protocols": [
       {

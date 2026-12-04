@@ -6,7 +6,7 @@ import { BlogNav, SOL, H2, P, Code, Screenshot } from "../blogChrome";
 import { useRouteMeta } from "../../pageMeta";
 import { getPost } from "../posts";
 
-// Screenshots are the codecast web app against the public repository
+// Screenshots are the swarm web app against the public repository
 // codecast-sh/codecast: #47 on 2026-09-17, the Pull requests tab and #52 on
 // 2026-10-09. The #47 event history is from `cast pr events` the same day.
 
@@ -55,15 +55,15 @@ export default function PullRequestKnowsItsSessionsPost() {
             style={{ color: SOL.base00 }}
           >
             When agents write most of the code, a pull request is the end of a
-            conversation you were not in. Codecast keeps the two attached: every
-            PR carries its checks, its reviews, and the sessions that made it,
-            and a review can wake the agent that owns it.
+            conversation you were not in. Swarm keeps the two attached: every PR
+            carries its checks, its reviews, and the sessions that made it, and
+            a review can wake the agent that owns it.
           </p>
           <div
             className="mt-6 flex items-center gap-3 font-mono text-sm"
             style={{ color: SOL.base1 }}
           >
-            <span>{post?.author ?? "the codecast team"}</span>
+            <span>{post?.author ?? "the swarm team"}</span>
             <span aria-hidden>&middot;</span>
             <time dateTime={post?.date}>
               {post?.dateLabel ?? "September 2026"}
@@ -86,18 +86,18 @@ export default function PullRequestKnowsItsSessionsPost() {
           that. The session can.
         </P>
         <P>
-          So codecast treats a pull request the way it treats a session or a
-          task: as an object with an address, a state, and links to the
-          conversations around it. Every repository in codecast has a{" "}
-          <em>Pull requests</em> tab, filtered by <em>Open</em>, <em>Merged</em>
-          , <em>Closed</em>, <em>Mine</em> and <em>Shepherded</em>. Here it is
-          on our own repository today:
+          So swarm treats a pull request the way it treats a session or a task:
+          as an object with an address, a state, and links to the conversations
+          around it. Every repository in swarm has a <em>Pull requests</em> tab,
+          filtered by <em>Open</em>, <em>Merged</em>, <em>Closed</em>,{" "}
+          <em>Mine</em> and <em>Shepherded</em>. Here it is on our own
+          repository today:
         </P>
 
         <Screenshot
           wide
           src="/blog/the-pull-request-that-knows-its-sessions/pr-list.png"
-          alt="The Pull requests tab of codecast-sh/codecast in the codecast web app, with filters Open, Merged, Closed, Mine and Shepherded, listing one open pull request, #52 Fix stash, kill and restore failing on large session groups, with checks failing and a shepherded tag"
+          alt="The Pull requests tab of codecast-sh/codecast in the swarm web app, with filters Open, Merged, Closed, Mine and Shepherded, listing one open pull request, #52 Fix stash, kill and restore failing on large session groups, with checks failing and a shepherded tag"
           caption="The repository's Pull requests tab. The shepherded tag means a session owns this one."
         />
 
@@ -120,7 +120,7 @@ export default function PullRequestKnowsItsSessionsPost() {
 
         <Screenshot
           src="/blog/the-pull-request-that-knows-its-sessions/pr-checks.png"
-          alt="The codecast pull request page for codecast-sh/codecast#47: author and branch, check counts, review state, merge state, diff size, tabs for Conversation, Files, Commits and Checks, twelve checks listed with three failures, and a Sessions panel showing the shepherd session card"
+          alt="The swarm pull request page for codecast-sh/codecast#47: author and branch, check counts, review state, merge state, diff size, tabs for Conversation, Files, Commits and Checks, twelve checks listed with three failures, and a Sessions panel showing the shepherd session card"
           caption="codecast.sh/pr/codecast-sh/codecast/47, Checks tab. Three failed, four passed, five skipped, and the session that owns it on the right."
         />
 
@@ -129,7 +129,7 @@ export default function PullRequestKnowsItsSessionsPost() {
           titles: a crash fix, two verification passes across machines, a React
           error debug, and three that read or touched the change without being
           about it. Each opens with a click. The first comment on the GitHub
-          side is titled <em>Codecast Conversation</em>: a link from the pull
+          side is titled <em>Swarm Conversation</em>: a link from the pull
           request back to the session that made it. The paper trail runs both
           ways. (A terminal gets the same summary from <Code>cast pr show</Code>
           .)
@@ -138,7 +138,7 @@ export default function PullRequestKnowsItsSessionsPost() {
         <H2>A timeline, not a notification pile</H2>
         <P>
           GitHub tells you a check failed by email, one at a time, out of order.
-          Codecast keeps the pull request&apos;s history as a timeline on its{" "}
+          Swarm keeps the pull request&apos;s history as a timeline on its{" "}
           <em>Conversation</em> tab, with a marker for what changed since you
           last looked, and a comment box whose comments are mirrored to GitHub.
           The shepherd session sees the same events as rows in its own
@@ -167,8 +167,8 @@ export default function PullRequestKnowsItsSessionsPost() {
 
         <H2>A review that wakes the author</H2>
         <P>
-          When a session owns a pull request, codecast calls it the shepherd. On
-          a pull request with none, the header offers{" "}
+          When a session owns a pull request, swarm calls it the shepherd. On a
+          pull request with none, the header offers{" "}
           <em>Assign a shepherd session</em> and lists the sessions that worked
           on it; the shipping flow assigns one itself when it opens the pull
           request. Once set, the header names the shepherd and carries a switch,{" "}
@@ -178,7 +178,7 @@ export default function PullRequestKnowsItsSessionsPost() {
         <Screenshot
           wide
           src="/blog/the-pull-request-that-knows-its-sessions/pr-shepherd.png"
-          alt="The header of pull request #52 in the codecast web app: the title, Open, the author, a Shepherd control naming the session that shipped it with the note branch is behind its base and the switch Wakes on changes, the Review and Merge buttons, and the summary row of checks, review, merge, open comments and diff"
+          alt="The header of pull request #52 in the swarm web app: the title, Open, the author, a Shepherd control naming the session that shipped it with the note branch is behind its base and the switch Wakes on changes, the Review and Merge buttons, and the summary row of checks, review, merge, open comments and diff"
           caption="#52's header: the shepherd session, what it is waiting on, and Wakes on changes switched on."
         />
 
@@ -226,7 +226,7 @@ export default function PullRequestKnowsItsSessionsPost() {
           className="my-8 border-l-2 pl-5 text-xl leading-relaxed font-mono"
           style={{ borderColor: SOL.yellow, color: SOL.base03 }}
         >
-          Codecast is where your team sees, steers, and remembers every coding
+          Swarm is where your team sees, steers, and remembers every coding
           agent session — any agent, any machine.
         </blockquote>
 
@@ -260,15 +260,14 @@ export default function PullRequestKnowsItsSessionsPost() {
           className="mt-10 text-sm leading-relaxed"
           style={{ color: SOL.base1 }}
         >
-          All three screenshots are the pull request pages in the codecast web
-          app for the public repository codecast-sh/codecast, whose pull
-          requests and author handles are public on GitHub: #47&apos;s Checks
-          tab on 2026-09-17, cropped to the content column with the
-          author&apos;s avatar blurred, and the Pull requests tab and #52&apos;s
-          header on 2026-10-09. The linked sessions and the event history of #47
-          were read with <Code>cast pr show</Code> and{" "}
-          <Code>cast pr events</Code> on 2026-09-17; the timeline above
-          summarizes those events in order.
+          All three screenshots are the pull request pages in the swarm web app
+          for the public repository codecast-sh/codecast, whose pull requests
+          and author handles are public on GitHub: #47&apos;s Checks tab on
+          2026-09-17, cropped to the content column with the author&apos;s
+          avatar blurred, and the Pull requests tab and #52&apos;s header on
+          2026-10-09. The linked sessions and the event history of #47 were read
+          with <Code>cast pr show</Code> and <Code>cast pr events</Code> on
+          2026-09-17; the timeline above summarizes those events in order.
         </p>
       </article>
     </main>

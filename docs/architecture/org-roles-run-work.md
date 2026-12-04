@@ -1,6 +1,6 @@
 # Roles that run their part of the company (W7)
 
-> Current rules for how a role wakes, what it owns and how a request reaches a person are org-staffing.md S25 to S28. Where this record describes escalation (`cast escalate`, escalation lines, handing a session back) or a scopeless role owning the whole workspace, it is history: escalation was removed and scope made opt in on 2026-09-29.
+> Current rules for how a role wakes, what it owns and how a request reaches a person are org-staffing.md S25 to S28. Where this record describes escalation (`swarm escalate`, escalation lines, handing a session back) or a scopeless role owning the whole workspace, it is history: escalation was removed and scope made opt in on 2026-09-29.
 
 Written 2026-09-18 from the founder's five asks after the S19 page landed:
 roles triage the sessions in their scope and decide what reaches a person;
@@ -19,7 +19,7 @@ under their own.
 
 ## R1. A role's sessions are the role's to triage
 
-> Superseded in part on 2026-09-29 by org-staffing.md S28: `cast escalate`,
+> Superseded in part on 2026-09-29 by org-staffing.md S28: `swarm escalate`,
 > the count on the role's card and the person's Put in my inbox / Hand back
 > gestures are gone. A request travels up the reporting line as messages and
 > the role that reports to a person raises it in its own thread. The ride
@@ -34,10 +34,10 @@ role's own state and one number: how many of its sessions it has put in front
 of the person. Opening the role's card shows its sessions grouped by who acts
 next, the same grouping the scope page's Sessions tab uses (F4.3).
 
-**Escalation is the role's verb.** `cast escalate <session> "<one line>"`
+**Escalation is the role's verb.** `swarm escalate <session> "<one line>"`
 puts one of its sessions in front of the person: the session becomes a first
 class card in the host's needs input with the role's face and line on it
-("@growth: the pricing copy is ready and needs your eye"). `cast escalate
+("@growth: the pricing copy is ready and needs your eye"). `swarm escalate
 --clear <session>` takes it back under the role. A person has the same two
 gestures on the row (Put in my inbox, Hand back to @growth). A role may
 escalate at any trust level; answering a session's question itself needs the
@@ -77,11 +77,11 @@ takeover is `sessionOwnership.performRehomeSessions`, called by
 `orgInit.takeOverSessions`. A live role gains scope in exactly one place, the
 role update (`orgRoles.performUpdateRole`), so the takeover and the person's
 one edit live there and every door inherits them: the scope editor in Settings
-and on the chart's panel (`orgRoles.update`), `cast role scope`
+and on the chart's panel (`orgRoles.update`), `swarm role scope`
 (`orgRoles.setScope`), a project's lead and an initiative's owner
 (`performCoverProjects`), and a move or scope change (`applyMove`). A new role
 takes over after its seat exists: `applyRole` and `applyAdopt` for a proposal,
-`performHireRole` for a hire from the form or `cast role create`. Only a change
+`performHireRole` for a hire from the form or `swarm role create`. Only a change
 that ADDS scope takes over, a role that looks after the whole workspace takes
 over nothing, and one apply moves at most 100 sessions and counts the rest in
 its note. "An open escalation to the person"
@@ -90,7 +90,7 @@ stays in front of the person with a line that says why. The person's one edit
 is `leave_sessions`: on a role, scope, move or adopt change (an edit on the
 row, or on an ask accepted whole through `orgProposals.decideAsk`), and as an
 argument of `orgRoles.update`, `setScope`, `setProjectLead` and `create`
-(`--leave-sessions` on `cast role scope` and `cast role create`).
+(`--leave-sessions` on `swarm role scope` and `swarm role create`).
 `orgInit.takeoverPreview` is the dry count before accept. It takes every row a
 page shows in one call and scans the workspace's sessions once for all of
 them; `@swarm/org/orgProposal.orgChangeTakeover` says which changes take over
@@ -116,7 +116,7 @@ and rule 6 of `ROLE_RULES`; its dry run (4 of 4 samples escalate the brand
 call with a reason and answer the charter question themselves; 0 of 4 escalate
 with the bullet cut) is in `/tmp/r1dry`.
 
-Two limits, decided 2026-09-18. The hand refusal on `cast escalate` is the
+Two limits, decided 2026-09-18. The hand refusal on `swarm escalate` is the
 T4 limit (org-roles-standing.md): a hand runs under its host's token, so a
 hand that strips its session variables passes as the person; the refusal
 keeps an honest hand from escalating itself and is not a boundary. And a
@@ -195,15 +195,15 @@ assignee shows a role the same way it shows a person, hover card included.
 Filters and pickers list roles with people, grouped under "Roles" and
 "People".
 
-**A session that takes a task assigns it to its role.** `cast task start`
+**A session that takes a task assigns it to its role.** `swarm task start`
 from a session that reports to a role assigns the task to the role (the
 session stays bound to it as today), unless the task already names a person.
-`cast task start` from a role's standing session does the same. A person
+`swarm task start` from a role's standing session does the same. A person
 assigning a task to a role wakes the role (a fold row, T3) with the task in
 the frame.
 
 **Taking over, not creating.** The founder's words were "if an agent is
-taking over tasks it should assign it to themselves". So `cast task start`
+taking over tasks it should assign it to themselves". So `swarm task start`
 hands the task to the role only when the session is taking work over: the
 task was not filed by that same session, and it is not a subtask. A task a
 session files for its own bookkeeping and then starts stays unassigned and
@@ -225,7 +225,7 @@ roles and people as peers, each group headed by its face and name. A new axis,
 Chain, groups by the person at the top of the reporting chain: a person's
 group holds their own tasks and, nested, one group per role that reports to
 them (and roles under those), so a founder sees everything in their chain
-and a lead sees theirs. `cast task ls --assignee @growth` and `cast task ls
+and a lead sees theirs. `swarm task ls --assignee @growth` and `swarm task ls
 --chain me` are the CLI forms. The chain is read from the org tree
 (`reports_to`), never stored on the task.
 
@@ -238,7 +238,7 @@ with no change of Source. This is the existing board rule and not a new one:
 task with an assignee on the board, and a role is an assignee. An agent filed
 task with no assignee stays hidden as today. Ledger tasks (W8, type `ledger`)
 stay off the board whoever holds them; that exclusion is W8's to write, in
-the same predicate. `cast task ls` applies no board filter, so `--chain me`
+the same predicate. `swarm task ls` applies no board filter, so `--chain me`
 already lists the same tasks the Chain axis shows.
 
 **As built (review fixes, 2026-09-20).** One resolver,
@@ -312,7 +312,7 @@ reports to, and the goal section above, where a task matched to a goal is
 reported on whether the role or the person holds it.
 
 **As built.** Who reports is `org_roles.reports_user_ids`, set from the
-role's Settings tab or `cast role reports @handle --add me`; a person adds or
+role's Settings tab or `swarm role reports @handle --add me`; a person adds or
 removes themself, an admin of the role anyone in the workspace, and a new
 report wakes the role at once so it asks for goals. Goals are text under
 `## Goals: <name>` in the brief (parser: `packages/org/src/roleGoals.ts`); the short
@@ -336,19 +336,19 @@ assigned to someone else, and nothing in its instructions said to. The model
 inferred a permission boundary from the assignee field. Assignee means who is
 accountable for the task, never who may act on it; any session may work a
 task, and the assignee is who answers for it being done. The task context
-the CLI prints (`cast task context`, `cast task start`, the bound task line
+the CLI prints (`swarm task context`, `swarm task start`, the bound task line
 in the system text) says so in one sentence, so no model guesses the
 stricter reading. This matters more once roles hold tasks (R5).
 
 **As built.** `ASSIGNEE_MEANS` (`packages/org/src/orgAssignee.ts`) is the sentence,
-printed by `cast task start`, by `cast task context` beside the assignee, and
+printed by `swarm task start`, by `swarm task context` beside the assignee, and
 in the tasks snippet. The role page's Settings tab says where the seat runs:
 the host, the machine of the standing session (`devices.getConversationMachine`)
 and the model. When the standing session is parked on a usage limit, the same
-section says what codecast does on that machine, in the sentence `cast usage`
+section says what swarm does on that machine, in the sentence `swarm usage`
 prints (`describeLimitRecovery` in `packages/usage/src/usageLimits.ts`, one body for
 both), and what a person can do: move the session to another machine from its
-header chip, or add an account with `cast accounts save <name>`.
+header chip, or add an account with `swarm accounts save <name>`.
 
 ## R1, revised: an escalation reaches the person through the role
 
@@ -371,7 +371,7 @@ relays, or opens the child from the pill. A role with several escalations
 has one card with several lines, newest first. This is the default because
 the role is the colleague the person deals with; its sessions are its own.
 
-**The child lands only as the exception.** `cast escalate --direct <session>
+**The child lands only as the exception.** `swarm escalate --direct <session>
 "<line>"` puts the child session itself in front of the person as a first
 class card with the line, and it exists for the case where the person must
 act inside that session: an open permission prompt, an interactive question,
@@ -398,7 +398,7 @@ role's card and the child's strip cannot disagree. The chime and the digest
 follow the same rule: the role's card, or the child when direct.
 
 **As shipped (2026-09-21).** `escalated_by_role` gained `direct`; it is set by
-`cast escalate --direct`, by a person's own gesture (always direct), and
+`swarm escalate --direct`, by a person's own gesture (always direct), and
 when the role escalates its own standing session or has no standing session
 to reach the person through. The projection rule is one place:
 `inboxProjection.rideLeadPlacements` lifts a role's standing session into
@@ -430,9 +430,9 @@ paragraphs, the only cap is `ESCALATION_LINE_MAX` (4,000, refused above it),
 and every strip, chime and CLI row shows its first line through one helper
 (`escalationFirstLine`) while both dividers render all of it. The role's
 card carries its lines on the phone (`SessionItem`, from the store's
-`escalationsByLead`) and in `cast sessions` (`inboxForCLI` ships
+`escalationsByLead`) and in `swarm sessions` (`inboxForCLI` ships
 `escalations`, `formatMonitor` prints one row per line with the hand back);
-`cast escalate --clear` is the hand back there. The copy of the divider that
+`swarm escalate --clear` is the hand back there. The copy of the divider that
 lands in the caller's own thread rides the held rail (`enqueuePendingMessage`
 `hold`), so a role is not woken to read what it just wrote. A visibility
 change that a team role may no longer hold (`roleMayHoldSession`) clears

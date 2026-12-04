@@ -220,10 +220,10 @@ export function Surfaces() {
       lede={
         <>
           The same mod can give your team a screen of its own. A pane is a full
-          page drawn with codecast's own cards, tables, stats and charts. It
-          reads your sessions, tasks, plans and pull requests from the app's
-          local store, so it fills instantly and updates as sessions move, with
-          no server of your own behind it.
+          page drawn with swarm's own cards, tables, stats and charts. It reads
+          your sessions, tasks, plans and pull requests from the app's local
+          store, so it fills instantly and updates as sessions move, with no
+          server of your own behind it.
         </>
       }
     >
@@ -539,10 +539,10 @@ export function Local() {
       lede={
         <>
           Some facts live on a laptop or a server: a log file, a running
-          process, a GPU, a local database. A mod's local half runs in the
-          codecast daemon on your own machines, reads what they can read, and
-          publishes values its panes and blocks draw from. It can file objects
-          too, so a spike in a log becomes an incident on the board.
+          process, a GPU, a local database. A mod's local half runs in the swarm
+          daemon on your own machines, reads what they can read, and publishes
+          values its panes and blocks draw from. It can file objects too, so a
+          spike in a log becomes an incident on the board.
         </>
       }
       aside={
@@ -725,7 +725,7 @@ export function Trust() {
             <b style={{ color: TEXT, fontWeight: 600 }}>
               Keys never reach a browser.
             </b>{" "}
-            Requests that need one are sent from codecast's server.
+            Requests that need one are sent from swarm's server.
           </li>
           <li>
             <b style={{ color: TEXT, fontWeight: 600 }}>
@@ -906,7 +906,7 @@ export function Cta() {
             className="mt-5 text-[16px] leading-7 max-w-lg"
             style={{ color: SOL.base1 }}
           >
-            Install codecast, open{" "}
+            Install swarm, open{" "}
             <b style={{ color: SOL.base2 }}>Agent features</b> from your account
             menu and switch on <b style={{ color: SOL.base2 }}>Mods</b>. Then
             ask an agent for the first one: the incident desk, the customer

@@ -2,7 +2,7 @@
 //
 // Every desktop window loads this bundle from swarm.littlebird.ai, so the web layer is
 // the one channel that reaches a shell whose own update path is broken. Two
-// facts are readable with no bridge at all: Electron stamps `Codecast/<version>`
+// facts are readable with no bridge at all: Electron stamps `Swarm/<version>`
 // into the user agent and no preload can take it away, and the floor is a
 // public query. Pure, so the decision is testable without a window.
 
@@ -20,12 +20,12 @@ export function cmpVersions(a: string, b: string): number {
 }
 
 // The running desktop app's version from a user agent, or null when the agent
-// is not a Codecast shell.
+// is not a Swarm shell.
 export function parseShellVersion(
   userAgent: string | null | undefined,
 ): string | null {
   if (!userAgent || !/ Electron\//.test(userAgent)) return null;
-  return userAgent.match(/ Codecast\/(\d+(?:\.\d+)+)/)?.[1] ?? null;
+  return userAgent.match(/ Swarm\/(\d+(?:\.\d+)+)/)?.[1] ?? null;
 }
 
 export function isBelowFloor(

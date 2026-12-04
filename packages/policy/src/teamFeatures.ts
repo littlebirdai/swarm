@@ -48,7 +48,7 @@ export interface TeamFeatureDescriptor {
    */
   onByDefault?: boolean;
   /**
-   * Still in development, and it spends codecast's vendor accounts. Only staff
+   * Still in development, and it spends swarm's vendor accounts. Only staff
    * turn it on; a team that has it on keeps it, and any admin turns it off.
    */
   inDevelopment?: boolean;

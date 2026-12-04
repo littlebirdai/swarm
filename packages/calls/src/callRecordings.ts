@@ -567,7 +567,7 @@ export function lineSaidAt(
  * none of whom the call's own access rule was asked about, and would outlive
  * the recording it came from. The reference renders as that frame for a
  * reader the call admits, and as nothing once the recording is deleted. The
- * agent's own model input is untouched: this is only what codecast keeps.
+ * agent's own model input is untouched: this is only what swarm keeps.
  */
 export function callFrameSeenText(ref: string): string {
   return `Frame of the call: ${ref}`;

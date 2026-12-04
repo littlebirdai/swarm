@@ -7,7 +7,7 @@ import {
 describe("unreachable terminal hold reason", () => {
   test("names the terminal and reads back", () => {
     const reason = unreachableTerminalHoldReason("Ghostty");
-    expect(reason).toBe("runs in Ghostty, which Codecast can't type into");
+    expect(reason).toBe("runs in Ghostty, which Swarm can't type into");
     expect(unreachableTerminalOf(reason)).toBe("Ghostty");
   });
 
@@ -17,12 +17,12 @@ describe("unreachable terminal hold reason", () => {
       "turn it on in System Settings",
     );
     expect(reason).toBe(
-      "runs in Ghostty, which Codecast can't type into: turn it on in System Settings",
+      "runs in Ghostty, which Swarm can't type into: turn it on in System Settings",
     );
     expect(unreachableTerminalOf(reason)).toBe("Ghostty");
     expect(
       unreachableTerminalOf(
-        "runs in Ghostty, which Codecast can't type into, or so",
+        "runs in Ghostty, which Swarm can't type into, or so",
       ),
     ).toBeNull();
   });

@@ -18,7 +18,7 @@ export function agentLogoBg(agentType?: string): string {
   const bg = agentType ? MOBILE_AGENT_LOGO_BG[agentType] : undefined;
   if (bg) return bg;
   if (agentType === "grok") return Theme.text;
-  // The hosted Cast agent wears codecast's cyan, as on the web.
+  // The hosted Cast agent wears swarm's cyan, as on the web.
   if (isHostedAgentType(agentType)) return Theme.cyan;
   return "#cb4b16";
 }
@@ -155,7 +155,7 @@ export function AgentLogoSvg({
     );
   }
   if (isHostedAgentType(agentType)) {
-    // The codecast mark, tight-cropped, in white on the assistant's cyan.
+    // The swarm mark, tight-cropped, in white on the assistant's cyan.
     return (
       <RNView
         style={{
@@ -377,7 +377,7 @@ export function AgentGlyph({
     );
   }
   if (isHostedAgentType(agentType)) {
-    // Web's AssistantMark: the codecast mark knocked out of an ink disc.
+    // Web's AssistantMark: the swarm mark knocked out of an ink disc.
     return (
       <RNView
         style={{

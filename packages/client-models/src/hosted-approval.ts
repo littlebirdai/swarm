@@ -153,7 +153,7 @@ const LEGACY_SHOWS_UP =
  *  once they were refused (web RoutineNotifyLine, the phone's card). */
 export const ROUTINE_NOTIFY_OFF = {
   ask: "Notifications are off on this device, so each run will only wait in your inbox.",
-  off: "Notifications are blocked for Codecast on this device, so each run will only wait in your inbox.",
+  off: "Notifications are blocked for Swarm on this device, so each run will only wait in your inbox.",
 } as const;
 
 export function yesWords(description: string): string {

@@ -79,7 +79,7 @@ describe("parseConnectorReturn", () => {
     expect(parseConnectorReturn("", "?error=install_not_fresh")).toEqual({
       kind: "error",
       provider: "github",
-      reason: expect.stringContaining("Uninstall the Codecast app"),
+      reason: expect.stringContaining("Uninstall the Swarm app"),
     });
   });
 

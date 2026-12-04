@@ -70,7 +70,7 @@ export async function fixtureTransport(
   if (mode === "no-checkout") {
     const body: EvalsErrorBody = {
       error:
-        "no codecast checkout has run ./evals on this machine (EVALS_HOME/checkout.json is missing)",
+        "no swarm checkout has run ./evals on this machine (EVALS_HOME/checkout.json is missing)",
       reason: "no-checkout",
     };
     return fixture(async () => ({ status: 503, body }));

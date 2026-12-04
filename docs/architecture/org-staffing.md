@@ -74,8 +74,8 @@ never make a structural split on their own, and the ledger never does.
 The numbers are defaults with a reason each (in the module). The analyzer
 reasons with them; it may argue for an exception in its rationale.
 
-Measured against the Codecast workspace on 2026-09-16, the day the model was
-revised (`cast org health`, the row's own `counted` note: 1 project and 29
+Measured against the Swarm workspace on 2026-09-16, the day the model was
+revised (`swarm org health`, the row's own `counted` note: 1 project and 29
 plans in scope, every open task plus the week's closes). The seat the ledger
 model told to split twice over (@product; ledger 93 open and 50 in flight by
 the scope rule, where the older capped read had shown 63 and 24) had 0 hands,
@@ -131,13 +131,13 @@ window (`updatedSince`), and real work only (`@swarm/tasks` `isActiveTask`: a
 mined suggestion awaiting triage or a dismissed one is not a claim anyone
 filed, so it is neither ledger, nor load, nor unfiled, nor a record to bring
 in line). A workspace-wide "newest N" read is the wrong shape for this: on
-the Codecast workspace the newest 2000 rows were mostly suggestions and
+the Swarm workspace the newest 2000 rows were mostly suggestions and
 closes, only 11 of the 120 quiet in-progress rows reached the stale detector,
 and 142 of the 157 rows it did flag were suggestions. Rows closed before the
 window are not read, so `tasks.by_status` counts done and dropped inside the
 window only and says so; a status slice at its cap is reported as a floor.
 
-`cast org health [--json]` prints it. The org page shows a small flag badge on
+`swarm org health [--json]` prints it. The org page shows a small flag badge on
 a node with the detail on hover; the staffing pane lists the company's flags.
 
 ## S4. Proposals
@@ -177,7 +177,7 @@ Ordering: projects first, then roles (parents before children), then moves,
 scope, budget, trust, routines, adopt, retire; accept all follows it.
 
 Supersession. A newer review replaces an older one in the open, never in
-silence. `create` takes `supersedes: "op-N"` (`cast org propose --supersedes
+silence. `create` takes `supersedes: "op-N"` (`swarm org propose --supersedes
 op-N`). The older proposal must be open, in the same workspace, and the
 author's own: the same session, the same role, a role over the session that
 spoke for it, or the same person. Any other author is refused. The new row
@@ -191,9 +191,9 @@ Withdraw button (an optimistic store action with an org intent, dispatched to
 The queue: creating a proposal inserts one advisory decision for the person
 it addresses ("Head of People proposes N changes", link `/org?proposal=op-N`,
 default "review on the org page"); answering it does nothing but clear the card.
-The existing decision stack path (`cast org init`, templates) stays; `cast org
-init` and `cast org update` now write a proposal and print its short id, and
-`cast org apply op-N` prints the proposal and the page link, since a shell
+The existing decision stack path (`swarm org init`, templates) stays; `swarm org
+init` and `swarm org update` now write a proposal and print its short id, and
+`swarm org apply op-N` prints the proposal and the page link, since a shell
 cannot decide. The stack
 apply (`ds-N`) keeps working for stacks already created.
 
@@ -252,8 +252,8 @@ whole company, reports to the hiring person, trust understand, charter from
 the template below), provisions its standing session (or adopts the given
 conversation: sets standing_role_id and persistent on the existing row and
 creates the anchors row pointing at it), arms one routine on the standing
-session ("Company review", every 7 days, prompt: run `cast org review`), and
-runs the first review at once. Idempotent per company. `cast org staff
+session ("Company review", every 7 days, prompt: run `swarm org review`), and
+runs the first review at once. Idempotent per company. `swarm org staff
 [--adopt] [--every 7d]` is the CLI; "Hire a Head of People" is the button.
 
 The charter (principle level, in orgRoles.ts next to the role charter
@@ -292,7 +292,7 @@ projects  + goal?: string, success_metrics?: string[], priority?: "p0" | "p1" | 
 plans     + success_metrics?, priority?, owner_role_id?, non_goals?
 ```
 
-CLI: `cast project update <ref> --goal - --metric "..." (repeatable) --priority p1 --owner @handle --non-goal "..." --risk "..." --budget-tokens N`; `cast plan update` takes the same flags. Web: a Charter block at the top of the project page and the plan page (goal, metrics as a checklist, priority pill, owner role chip linking to /org/or-N, non goals, risks; each editable inline through the store). The role frame's "Your scope now" section and the brief's fact block lead with each project's goal, priority and metrics, so a role directs its hands toward the goal rather than the task list. The analyzer proposes charters where they are missing (project_meta changes) and never invents metrics it cannot ground in the project's own tasks and docs.
+CLI: `swarm project update <ref> --goal - --metric "..." (repeatable) --priority p1 --owner @handle --non-goal "..." --risk "..." --budget-tokens N`; `swarm plan update` takes the same flags. Web: a Charter block at the top of the project page and the plan page (goal, metrics as a checklist, priority pill, owner role chip linking to /org/or-N, non goals, risks; each editable inline through the store). The role frame's "Your scope now" section and the brief's fact block lead with each project's goal, priority and metrics, so a role directs its hands toward the goal rather than the task list. The analyzer proposes charters where they are missing (project_meta changes) and never invents metrics it cannot ground in the project's own tasks and docs.
 
 ## S8. The analyzer prompt
 
@@ -300,11 +300,11 @@ CLI: `cast project update <ref> --goal - --metric "..." (repeatable) --priority 
 It is written at principle level and says:
 
 - The company framing (S1) and that staffing is budgeting.
-- What to read: `cast org inputs --json`, `cast org health --json`, each git root's layout, the project charters, the roles' briefs.
+- What to read: `swarm org inputs --json`, `swarm org health --json`, each git root's layout, the project charters, the roles' briefs.
 - The capacity model (S2, rendered from the shared module) and how to size a scope so one agent can hold it; how to decide when a role needs a report, when a person needs a layer, when a role should be split or merged, and when a project needs an owner.
 - How to design from scratch: start from business lines and their goals, name an owner per line, check span, allocate budget from the person's total, size every role against the model, and explain every role with evidence (counts, session titles, commits) or propose an intake draft instead of inventing work.
 - How to review: read the flags, the chatter graph, decision latency, review stalls, unowned and unfiled work; propose the smallest change that removes the bottleneck; respect the stability rules; say what you expect to change and how you will know.
-- How to write: a proposal spec (`cast org propose --spec proposal.json`) with a rationale, evidence links, expected effect and risk per change; a summary a founder can read on a phone.
+- How to write: a proposal spec (`swarm org propose --spec proposal.json`) with a rationale, evidence links, expected effect and risk per change; a summary a founder can read on a phone.
 - The honesty rules (empty project: intake draft; inaccessible: could not verify; no manufactured tasks) and what to escalate.
 - When no head of people exists and the company has two or more roles or three or more projects, counted after the proposal's own changes, offer an adopt change: this session becomes the head of people.
 
@@ -385,7 +385,7 @@ lands before the cascade reads its plan. `open` (and `backlog`, a status
 category of every board) puts a row marked in progress but never worked back
 where it belongs instead of dropping real backlog. The three kinds rank
 before `projects` in the apply order, and the pane groups them under "Bring
-records in line" at the top of a proposal. `cast org update` proposes them on
+records in line" at the top of a proposal. `swarm org update` proposes them on
 every review.
 
 ## S10. Standing and program roles
@@ -425,9 +425,9 @@ the same tick through the org intent journal.
 ## S12. The Head of People is the workspace's standing agent
 
 The word anchor leaves the product. The workspace's root standing agent is
-the Head of People: `cast org staff` adopts the existing anchor conversation
+the Head of People: `swarm org staff` adopts the existing anchor conversation
 as the Head of People's standing session when one exists, so nothing restarts and
-the Slack binding, `@anchor` in chat and `cast anchor say` keep working as
+the Slack binding, `@anchor` in chat and `swarm anchor say` keep working as
 aliases of the Head of People (`@head-of-people`). The org page draws the root seat as
 "Head of People"; `/anchor` redirects to its scope page; the anchors table
 stays as the implementation detail it is. Coalescing default is two minutes.
@@ -458,7 +458,7 @@ contact sheet, and a judge picks the best, rejecting a concept another role in
 the boundary already holds or one too close in shape (two rounds at most,
 about $0.10). Hiring schedules a drawing; `roleIcons:backfill` draws for
 roles that have none, one per run; Redraw on the scope page draws a fresh one
-behind the consequential confirm; `cast role icon @h --svg` sets a hand drawn
+behind the consequential confirm; `swarm role icon @h --svg` sets a hand drawn
 one. A drawing never overwrites an icon a person set. A hire's drawing that
 fails (the model key out of credit) is retried by `roleIcons.redrawMissing`
 every 6 hours for roles hired in the last 3 days.
@@ -541,7 +541,7 @@ wakes. Nothing in the product may assume otherwise, and the first thing they
 meet is usually a proposal, not the documentation.
 
 **The pane leads with what this is.** Above the ask, two sentences that
-survive a cold read: what codecast is proposing (people and standing agents
+survive a cold read: what swarm is proposing (people and standing agents
 with a named area of work, so the agents know what to look after) and what
 accepting costs (nothing moves until you accept a change; each one is
 reversible except where it says otherwise). It carries one "how this works"
@@ -597,7 +597,7 @@ talk to. `orgProposals.say({ proposal, change?, body })` puts a person's
 words into that thread as an ordinary turn on the pending message rail,
 wrapped the way a chat mention is: `<proposal-message proposal="op-N"
 change="3" from="Name">`, the shared "About op-N change 3 (...)" header, the
-words, and a tail naming `cast org revise`. `orgProposals.revise({ proposal,
+words, and a tail naming `swarm org revise`. `orgProposals.revise({ proposal,
 ops })` takes `{ op: "remove" | "amend", seq, edits?, rationale?, note? }` and
 `{ op: "add", change, note? }`: the caller must be the author (the session
 that posted it, or the standing session of the role that did; a person with
@@ -609,11 +609,11 @@ one bad op writes nothing. A removed change keeps its row as `status:
 id, the new change replaces the old and `revision.before` keeps it; an added
 one is a new row with the next seq. Every touched row carries `revision: {
 kind, note, at, before? }` and the proposal appends to `revisions: [{ op,
-seq, at, by, line, was?, note? }]`, the journal the pane and `cast org apply`
+seq, at, by, line, was?, note? }]`, the journal the pane and `swarm org apply`
 list. A revise that leaves nothing to decide settles the proposal: resolved
 when a person decided any change, withdrawn when the author removed them all.
 Otherwise the queue card is rewritten to the changes that remain.
-The CLI verb is `cast org revise op-N --remove <seq> | --amend <seq> --edits
+The CLI verb is `swarm org revise op-N --remove <seq> | --amend <seq> --edits
 <json> --rationale <text> | --add <file> [--note <text>]`, session only.
 
 **A verdict is read against what the page showed.** A revise moves what a
@@ -687,7 +687,7 @@ the arithmetic one tap away, not three scenarios in a paragraph.
 
 **Who writes the asks.** The analyzer does, at propose time: `asks: [{ title,
 why, effect, seqs }]` on the spec, every change in exactly one ask, in the
-words the letter already uses. `cast org propose` validates that partition
+words the letter already uses. `swarm org propose` validates that partition
 and refuses a spec that leaves a change out or names one twice. A proposal
 from before this section, or one a person posted without asks, derives them
 from the groups the pane already computes (the records group is one ask; each
@@ -821,7 +821,7 @@ role's Scope view filtered to that role. Newest first, grouped by day, one
 entry per gesture: who, when, through which door, one sentence, and the
 count of rows inside behind a fold ("Accepted "Close the plans and tasks the
 work has already passed": 100 records"). An entry that was undone stays in
-place, struck, with who undid it and when. `cast org log [--role @h]
+place, struck, with who undid it and when. `swarm org log [--role @h]
 [--since 7d]` prints the same entries.
 
 **Undo is a new change, never an erasure.** Undoing an entry applies the
@@ -863,7 +863,7 @@ moved since. An initiative's owner change restores the owner and the scope.
 
 **Who.** Undo and redo are a person's, in the browser, by someone who could
 have made the original change (`refuseUnlessHuman`, admin where the change
-needed one). A role or a session never undoes; `cast org undo` from a
+needed one). A role or a session never undoes; `swarm org undo` from a
 session says so and gives the page.
 
 **For us.** The analyzer's evaluation (docs/architecture/org-eval.md) applies
@@ -906,7 +906,7 @@ session page (I3): conversation on the left, Scope on the right. The sidebar
 entry under Agents is the root role by its name and face, not the word
 Anchor, and it opens that page. The anchor chip in the app shell and the
 anchor panel become the root role's chip and panel: same face, same name,
-same conversation. `cast anchor say` and `@anchor` in chat stay as aliases
+same conversation. `swarm anchor say` and `@anchor` in chat stay as aliases
 of the root role's handle and print nothing about anchors.
 
 **One card.** The chart draws the root role once, at the top under the
@@ -938,9 +938,9 @@ left for a person; one whose root a person retired while keeping the agent is
 still seated, and the plan names it `retired_root` with the seat it replaces.
 `orgRootSeat:rootSeatPlan` is the read only listing, and `anchor_ids` on the
 run seats only the rows named (the rest are reported `held`), which is how
-the founder seated the Codecast team's and their own personal agent on
+the founder seated the Swarm team's and their own personal agent on
 2026-09-22 (or-23, or-22) and left two other people's for them to hire. There is no door that
-provisions a bare anchor any more: `/cli/anchor/create`, `cast anchor create`
+provisions a bare anchor any more: `/cli/anchor/create`, `swarm anchor create`
 and the web onboarding all run `orgRoles.staff`, and each names the team
 outright (`staffTeamFor` refuses a team scope with no team; the CLI resolves
 a bare `--team` through the same write resolver every other verb uses). `listAnchors`
@@ -953,7 +953,7 @@ Slack connection is a section on the root role's Settings tab. The layout has
 no anchor node kind; `orgRows` on the phone follows. The guard is
 `lib/__tests__/anchorWord.guard.test.ts`: it reads string literals and JSX
 text under web, mobile, the CLI, the shared contracts and convex, and fails on
-the word outside the verb sense and the `cast anchor` command name.
+the word outside the verb sense and the `swarm anchor` command name.
 
 ## S23. Less to reason about: no stages, no budgets, no rows under a role
 
@@ -961,7 +961,7 @@ A person who opens the inbox should meet their agents the way they meet a collea
 
 ### S23.1 A role has one switch, not three stages
 
-The trust stages (understand, decide, direct) collapse into one switch on the role's page: **Starts work on its own**. On, the role starts hands and answers decisions inside its scope. Off, it reads, answers questions, and recommends; what needs doing goes to the person as one recommendation, and the person starts it or flips the switch. Every role's switch defaults to on when a person hires it, the root role included (revised 2026-10-22: the Head of People does org design, the Executive Assistant is the person's right hand, and neither needs to wait on a person to start work; org changes still go through proposals a person approves), whether through an accepted proposal, the org skill or `cast role create`, because a person who hired a lead wants it to lead.
+The trust stages (understand, decide, direct) collapse into one switch on the role's page: **Starts work on its own**. On, the role starts hands and answers decisions inside its scope. Off, it reads, answers questions, and recommends; what needs doing goes to the person as one recommendation, and the person starts it or flips the switch. Every role's switch defaults to on when a person hires it, the root role included (revised 2026-10-22: the Head of People does org design, the Executive Assistant is the person's right hand, and neither needs to wait on a person to start work; org changes still go through proposals a person approves), whether through an accepted proposal, the org skill or `swarm role create`, because a person who hired a lead wants it to lead.
 
 The words trust, stage, understand, decide and direct leave every person facing surface: the role page, the chart, the proposals, the history lines, the CLI's output and help. The stored field stays for one release under its name, mapped both ways (on is direct, off is understand; decide reads as on and is never written again), so nothing that reads it breaks while the surfaces move, and a source test pins the words gone the way S22's pins the old name.
 
@@ -981,11 +981,11 @@ A role's sessions are subagent rows under the role's card: the same small row a 
 
 ### S23.4 The line a person reads names who did it
 
-(Written for `cast escalate`, which S28 removed. The principle stands for every line a role writes into a person's view: it says who asks and why, in the role's own name, never with a person's name filled in.)
+(Written for `swarm escalate`, which S28 removed. The principle stands for every line a role writes into a person's view: it says who asks and why, in the role's own name, never with a person's name filled in.)
 
 ### What this changes
 
-Web: the role page's Settings tab (one switch, Limits disclosure), the chart's role card, the inbox card (count, no nested rows), the proposal thread and asks, history lines, the first visit copy. CLI: `cast role trust` becomes `cast role autonomy on|off` with the old verb as an alias for one release; `cast role caps` moves under `cast role limits`. Convex: the switch mapping, the actor resolution in `performEscalateSession`, the analyzer input and prompt (sizing gone), the standing text and the frame. Eval: the sizing rubric line removed; one round on Union to confirm no ask about limits appears and the cards still stand alone.
+Web: the role page's Settings tab (one switch, Limits disclosure), the chart's role card, the inbox card (count, no nested rows), the proposal thread and asks, history lines, the first visit copy. CLI: `swarm role trust` becomes `swarm role autonomy on|off` with the old verb as an alias for one release; `swarm role caps` moves under `swarm role limits`. Convex: the switch mapping, the actor resolution in `performEscalateSession`, the analyzer input and prompt (sizing gone), the standing text and the frame. Eval: the sizing rubric line removed; one round on Union to confirm no ask about limits appears and the cards still stand alone.
 
 **As built (2026-09-23).** The switch is one shared mapping,
 `@swarm/org/roleAutonomy`: `autonomyOn(trust)` is true for
@@ -1009,7 +1009,7 @@ root_off, retired), a `dry_run`, and an explicit `role_ids` list that holds
 the rest; the founder decided every non root role turns on and the root
 stays off, and the run is theirs to start. The standing text and the frame
 carry no stage, cap, budget or token word: the frame names the role, its
-parent, its scope and its authority outside codecast, and no counters; rule
+parent, its scope and its authority outside swarm, and no counters; rule
 4 of `ROLE_RULES` says a day's limit is a line in the brief and the pinned
 state, then waited out. `performEscalateSession` (S23.4) reads a terminal
 call that names no session as one the server cannot see the author of:
@@ -1038,8 +1038,8 @@ card and the phone card draw as "N sessions" opening `/org/or-N`
 the role's own lines (R1, revised) stay. `lib/__tests__/roleWords.guard.test.ts`
 pins trust, the stage words in their stage sense, cap, budget and allowance
 out of the web's readable strings, the way S22's guard pins anchor. The CLI
-has `cast role autonomy <handle> on|off` (`trust` hidden as an alias for one
-release) and `cast role limits` (`caps` as its alias); `cast role ls` and
+has `swarm role autonomy <handle> on|off` (`trust` hidden as an alias for one
+release) and `swarm role limits` (`caps` as its alias); `swarm role ls` and
 `show` say whether a role starts work on its own and read today's use
 against its limits. The phone's org page and role rows carried none of the
 words; its inbox card gained the same count.
@@ -1058,7 +1058,7 @@ The card is answered, never clicked through. A person approves a change, rejects
 
 The same conversation runs on the org page, beside the chart, and from `/cast-org` in any session.
 
-**The thread offers the review itself (2026-10-02).** Nobody types a slash command to set the org up or bring it up to date: the Head of People's own thread (its role page, the inbox pane that renders it, the header panel) carries one calm row above the composer, `RoleOffer` (components/org/scope), read as the role's offer rather than a toolbar. "Set up the org" while no proposal has ever been made and "Review the org now" after, both the Company review trigger run now (`triggerAction(id, "runNow")`, the same run `cast trigger run` and the Triggers tab start, so it stays one trigger the person controls); "Plan the goal tree", the same run with a focus (`agent_tasks.requested_run_focus`, a key of `ORG_REVIEW_FOCUSES` in `packages/org/src/orgReview.ts`, carried into the run's frame as a `focus` attribute and the focus's words ahead of the routine's prompt, cleared when the run completes); and "Open the proposal" while one waits, with what is left to decide. The row derives one state (`roleOfferModel.ts`) from the seat's Company review trigger, the seat's work state and the workspace's proposals: a run asked for and not yet delivered reads as starting, a delivered run the seat is still working on reads as reviewing, and in both nothing on the row can start a second run. The proposal's card lands in the thread where the role posts its short id; the row never draws it twice. A pause the person set holds: the row offers to resume, never to run around it. A reader who may not talk to the seat gets the state and the proposal, no run buttons. `window.__roleOffer.fake(...)` moves the row on a real page without dispatching, for looking at its states.
+**The thread offers the review itself (2026-10-02).** Nobody types a slash command to set the org up or bring it up to date: the Head of People's own thread (its role page, the inbox pane that renders it, the header panel) carries one calm row above the composer, `RoleOffer` (components/org/scope), read as the role's offer rather than a toolbar. "Set up the org" while no proposal has ever been made and "Review the org now" after, both the Company review trigger run now (`triggerAction(id, "runNow")`, the same run `swarm trigger run` and the Triggers tab start, so it stays one trigger the person controls); "Plan the goal tree", the same run with a focus (`agent_tasks.requested_run_focus`, a key of `ORG_REVIEW_FOCUSES` in `packages/org/src/orgReview.ts`, carried into the run's frame as a `focus` attribute and the focus's words ahead of the routine's prompt, cleared when the run completes); and "Open the proposal" while one waits, with what is left to decide. The row derives one state (`roleOfferModel.ts`) from the seat's Company review trigger, the seat's work state and the workspace's proposals: a run asked for and not yet delivered reads as starting, a delivered run the seat is still working on reads as reviewing, and in both nothing on the row can start a second run. The proposal's card lands in the thread where the role posts its short id; the row never draws it twice. A pause the person set holds: the row offers to resume, never to run around it. A reader who may not talk to the seat gets the state and the proposal, no run buttons. `window.__roleOffer.fake(...)` moves the row on a real page without dispatching, for looking at its states.
 
 ## S25. A role wakes through triggers and messages, nothing else
 
@@ -1072,7 +1072,7 @@ A change in the role's area wakes nothing. When a trigger fires, its run arrives
 - The role card reminds the agent who it is, read fresh at firing, so a long running role never works from a stale idea of itself: its name and handle, who it reports to, what it looks after (or that it looks after no area of its own), its charter, and the goals written on the projects in its area. Its brief stays its memory; the card is its identity.
 - In the thread the run is one line at rest: the trigger's pill, the waiting session and how long it waited, when. It opens inline to the card, the waiting session's state and the prompt, and the pill opens the trigger, where the person changes it. In a folded thread the line stays, so a role's reply never reads as unprompted.
 
-**The check reads the initiatives it owns (2026-10-02).** `cast brief` lists the initiatives a role serves (`org.brief` facts `initiatives`, from `lib/roleInitiatives.roleServedInitiatives`: the ones it owns first, then the ones its projects carry), each with its health as last said and when (`health`, `health_at`), its chain and its numbers against their targets. The check prompt (`ROLE_CHECK_PROMPT`) tells the role to post the read with `cast initiative update` when what it reads differs from that health or the health is older than a week, so one "at risk" never stands for eleven days unread. The brief also carries the role's own standing session as the org card reads it (`facts.standing`: work state, pinned status and line), printed on the `standing session:` line of `cast brief` and `cast role show`.
+**The check reads the initiatives it owns (2026-10-02).** `swarm brief` lists the initiatives a role serves (`org.brief` facts `initiatives`, from `lib/roleInitiatives.roleServedInitiatives`: the ones it owns first, then the ones its projects carry), each with its health as last said and when (`health`, `health_at`), its chain and its numbers against their targets. The check prompt (`ROLE_CHECK_PROMPT`) tells the role to post the read with `swarm initiative update` when what it reads differs from that health or the health is older than a week, so one "at risk" never stands for eleven days unread. The brief also carries the role's own standing session as the org card reads it (`facts.standing`: work state, pinned status and line), printed on the `standing session:` line of `swarm brief` and `swarm role show`.
 
 ## S26. Work belongs to the most specific role that covers it
 
@@ -1092,11 +1092,11 @@ Resetting a workspace's org retires every role with its standing session and tri
 
 ## S28. A request goes up the reporting line
 
-Written 2026-09-29, replacing escalation (`cast escalate`, org-roles-run-work.md R1 and R1 revised). The founder's reading of the escalation card was that a role's line, crammed into the inbox card with its own buttons and a hand-back gesture, was a surface nobody wanted. The fix is not a better surface. The org already has a way for a request to travel: messages, up the line, with the person at the top of the tree.
+Written 2026-09-29, replacing escalation (`swarm escalate`, org-roles-run-work.md R1 and R1 revised). The founder's reading of the escalation card was that a role's line, crammed into the inbox card with its own buttons and a hand-back gesture, was a surface nobody wanted. The fix is not a better surface. The org already has a way for a request to travel: messages, up the line, with the person at the top of the tree.
 
-**The route.** A session under a role that is waiting on anyone, for any reason (an open prompt, a stopped process, a declared blocked state, a question asked in prose), fires its role's needs-input trigger (S25): one run per ask, where a declared block is one ask per pinned state line and a stall is one per settle, and the key clears when the session works again (`agentTasks.routeUpWaitingSession`). Any agent can also write to a role with `cast role wake @handle "<the request>"`. The role answers when it can. A role that cannot answer tells the role it reports to the same way: its own waiting fires its parent's trigger, speaking as the role. The role that reports to a person raises it in its own thread and nowhere else: its pinned state says what the person will decide and why (`cast state --status blocked`), and a real choice between options is a `cast decide` card posted there with the role's recommendation. That card reaches the person the role reports to, not whoever hosts its session.
+**The route.** A session under a role that is waiting on anyone, for any reason (an open prompt, a stopped process, a declared blocked state, a question asked in prose), fires its role's needs-input trigger (S25): one run per ask, where a declared block is one ask per pinned state line and a stall is one per settle, and the key clears when the session works again (`agentTasks.routeUpWaitingSession`). Any agent can also write to a role with `swarm role wake @handle "<the request>"`. The role answers when it can. A role that cannot answer tells the role it reports to the same way: its own waiting fires its parent's trigger, speaking as the role. The role that reports to a person raises it in its own thread and nowhere else: its pinned state says what the person will decide and why (`swarm state --status blocked`), and a real choice between options is a `swarm decide` card posted there with the role's recommendation. That card reaches the person the role reports to, not whoever hosts its session.
 
-**A decision travels the same way.** A `cast decide` posted by a session under a role fires that role's needs-input trigger, naming the session and the question (the waiting session's reason is "decision", with its short id); the role answers it when it holds the grant, or hands the same card up to its people: with the option it recommends, or passed up with no recommendation, and either way with a note giving the person what the role knows that the card does not say. The note shows on the role's line of the card's ladder; there is no second card and no separate surface. A role that does neither within five minutes hands it up by lapse, so a decision never waits on a role that stays silent. It reaches a person's queue at once only when the role cannot be told. A decision posted by a lead that reports to a person goes to that person.
+**A decision travels the same way.** A `swarm decide` posted by a session under a role fires that role's needs-input trigger, naming the session and the question (the waiting session's reason is "decision", with its short id); the role answers it when it holds the grant, or hands the same card up to its people: with the option it recommends, or passed up with no recommendation, and either way with a note giving the person what the role knows that the card does not say. The note shows on the role's line of the card's ladder; there is no second card and no separate surface. A role that does neither within five minutes hands it up by lapse, so a decision never waits on a role that stays silent. It reaches a person's queue at once only when the role cannot be told. A decision posted by a lead that reports to a person goes to that person.
 
 **A role's own session belongs to whom the role reports to.** Reporting to someone is being in their inbox, so there is one fact, `reports_to`, and the standing session's owners follow it (`sessionOwners.stampSeatOwners`, called wherever a role's parent is set: provisioning, a move, a retire's re-home, the backfill `migrations:stampStandingSeats`). Under a person, that person is its only owner; under a role, it has no person owner and rides the parent lead's card. The owner gesture on a standing session refuses and names the role move, the owner menu there offers "Reports to" instead of an owner list, and writing to it never claims it. The machine and account it runs on stay separate: that is where it runs, not whom it answers to.
 
@@ -1104,7 +1104,7 @@ Written 2026-09-29, replacing escalation (`cast escalate`, org-roles-run-work.md
 
 **What the person sees.** One card per lead that needs them, filed the way any session that needs input is: the standing session's own facts put it in needs input (a blocked declaration, an open prompt) or in questions (a pending decision in its thread; projection v14 stopped the anchor rule from hiding an asking standing session). Never the sessions under it, never a special block. The sessions under a role stay subagent rows under its card with no gesture of their own, and their settles ring nobody (`under_role`).
 
-**What is gone.** `cast escalate` and `/cli/sessions/escalate`; `conversations.escalated_by_role` and every reader (the inbox projection's lift of a role's card, the `escalations` lines on the role's card and the phone's, the "with you" tag, Hand back and Put in my inbox, the role page's "Needs you" section, the digest's "In front of you", the CLI's escalation rows); `performEscalateSession` and its dividers. The `<session-escalation>` machine message keeps a reader only, so threads written before this still draw their dividers; the schema keeps the field optional until `migrations:clearEscalationStamps` has run in prod, then drops it. A session that moves under a role with a question to a person open no longer carries a stamp: the role hears about it as a line.
+**What is gone.** `swarm escalate` and `/cli/sessions/escalate`; `conversations.escalated_by_role` and every reader (the inbox projection's lift of a role's card, the `escalations` lines on the role's card and the phone's, the "with you" tag, Hand back and Put in my inbox, the role page's "Needs you" section, the digest's "In front of you", the CLI's escalation rows); `performEscalateSession` and its dividers. The `<session-escalation>` machine message keeps a reader only, so threads written before this still draw their dividers; the schema keeps the field optional until `migrations:clearEscalationStamps` has run in prod, then drops it. A session that moves under a role with a question to a person open no longer carries a stamp: the role hears about it as a line.
 
 **A sub-lead rides its parent lead.** A role's standing session reports to what the role reports to. Under a role, the row carries that role's id in `org_role_id` (`lib/standingSeat.standingReportsToFields`, stamped on provisioning, on a role move and when a retire re-homes children; `migrations:stampStandingSeats` backfills seats from before the rule), so `isUnderRole` holds for it and it rides the parent lead's card exactly as a hand does: a sub row under the parent, never a card of its own in the host's inbox, whatever it declares; its settle rings nobody (`under_role`). Under a person the field is clear and the row is that person's own card. So the only card a person ever sees for their org is a role that reports to them, and what a sub-lead cannot answer reaches that top lead as a line in its thread. The org scan and `handsOf` leave standing sessions out of a role's hands, so a sub-lead is a child role on the page and the tree, not a hand.
 
@@ -1114,27 +1114,27 @@ Written 2026-09-29, replacing escalation (`cast escalate`, org-roles-run-work.md
 
 Written 2026-09-30. The org page's health panel ("Company health", the staffing pane with no proposal open) had become a list of 126 findings in the capacity model's own words: live hands, cap hit days, breach 2, ledger 563 open, "(model: 3)", a roles-per-person bar and "roles under strain" chips. None of it said what was happening or what to do, and hands no longer exist as a word. The panel is now the loop the org runs on: roles look after areas, the Head of People watches the whole and proposes changes, the person decides. It shows that loop in this order, on stubbed data and on the real org alike.
 
-**Needs you.** Only what a person must act on now: decisions the org routed to them (a lead's `cast decide` in its own thread, or one from a session under a role that no role could answer, read from the person's own decision queue), a role whose standing session declared itself waiting on a person, and a proposal still open that the pane is not already showing. A single-choice decision answers in place; everything else opens in one click. A decision and a blocked pin from the same thread are one ask. Empty, it says "Nothing needs you."
+**Needs you.** Only what a person must act on now: decisions the org routed to them (a lead's `swarm decide` in its own thread, or one from a session under a role that no role could answer, read from the person's own decision queue), a role whose standing session declared itself waiting on a person, and a proposal still open that the pane is not already showing. A single-choice decision answers in place; everything else opens in one click. A decision and a blocked pin from the same thread are one ask. Empty, it says "Nothing needs you."
 
 **Areas.** One row per role in tree order (the Head of People first, then each person's roles with their reports under them; retired roles left out): the face, the name, one status word, and the role's latest dated line from `## Where it stands` in its brief. The status is derived on the server from measures that exist in today's product and nothing else, most pressing first: _waiting on you_ (its standing session declared blocked, or stopped on a prompt), _stuck_ (a session under it waiting more than a day unanswered, a task in review more than a day, an open task whose session reported blocked), _overloaded_ (more reached it this week than one role answers: `orgCapacity.isOverloaded`, said in words), _quiet_ (nothing moved in its area for two weeks), else _on track_; _paused_ and _not started_ read from the role row. A row opens inline to its goals and progress (each project in its area with its goal and this week's counts), the sessions waiting under it (oldest first, each opening the session), at most three signals in plain words that change what a person would do, its check (last, next, pause, run now, the cadence editable in place, "change" to the trigger's page), and "Ask @role", one line into the role's own thread. Signals that matter only to structure (span, an unowned project, a stale record, a wide ledger) never reach a row; they are inputs to the Head of People's review.
 
 **The Head of People's read.** Its latest read of the company: the `Company:` line it writes under `## Where it stands` at the end of every review (the prompt asks for it; the trigger's last run summary stands in until the first), its newest proposal with how far it is decided, the next review with its trigger (cadence editable, Review now, pause), and the composer into its thread, which is where a person iterates on the structure.
 
-**One reading.** `org.health` carries the area beside the flags on every role row (`area`: status, status line, signals, the standing lines newest first, the waiting sessions, the goals, `checked_at`, the check trigger, the standing session), derived by `@swarm/org/orgAreas` from the counts health already holds, so the panel, `cast org health` (which now prints areas and hides the counts behind `--json`), the Head of People's review and the area watch say the same thing about an area. The flags stay as the Chief's evidence and are reworded in the same plain terms: no threshold in a sentence, no hand, cap, ledger or breach word, no "(model: N)". The daily limit (S23.2) is the one operating word a flag still carries, as "reached its daily limit".
+**One reading.** `org.health` carries the area beside the flags on every role row (`area`: status, status line, signals, the standing lines newest first, the waiting sessions, the goals, `checked_at`, the check trigger, the standing session), derived by `@swarm/org/orgAreas` from the counts health already holds, so the panel, `swarm org health` (which now prints areas and hides the counts behind `--json`), the Head of People's review and the area watch say the same thing about an area. The flags stay as the Chief's evidence and are reworded in the same plain terms: no threshold in a sentence, no hand, cap, ledger or breach word, no "(model: N)". The daily limit (S23.2) is the one operating word a flag still carries, as "reached its daily limit".
 
 **Continuous.** The loop keeps itself current without the person asking. Signals are live, roles write their line at every check, and a change that lasts reaches the Head of People through the trigger system the way a waiting session reaches a lead (S28): one event trigger on the Head of People's standing session, "An area needs your review" (`lib/orgRoutine.HEAD_AREA_CHANGE_SPEC`, event `org_area_change`), armed with its routine and route up (`ensureRoleEventTriggers`), visible and controllable on its page, fired once per episode with the change in its frame (`triggerFrameFor` carries an `<area-change>` block beside the waiting session; the run block draws it). The area watch (`orgWatch.ts`, a cron every six hours) reads health for every workspace with a live Head of People, remembers each area's status on its role row (`org_roles.area_watch`: status, since, passes, told), and fires when a status that needs the Head of People (stuck, overloaded) has held across two passes in a row and was not yet told for this episode, and once for each project with work and no owner (`org_roles.unowned_told` on the Head of People, pruned when the project gains an owner). A paused or cancelled trigger, or a workspace with the org off, is not told and the episode still counts as told, so nothing fires twice when it comes back; the panel shows the status live either way. What needs a person (waiting on you) never goes to the Head of People: it is already in front of the person.
 
 **What is gone.** The findings list, the roles-per-person bar, the strain chips, `spanOfControl` and `bottleneckRoles`, and every place the panel read a flag's detail to a person. `FLAG_LABEL` and the node badges on the chart stay for the flags that remain.
 
-**An overload says why (2026-10-02).** A lead's overload alert ("11 sessions at once, 15 threads stuck, 3 days at its daily limit") did not say where the load came from. Health now names how each session under a role reached it, by the route S35 defines: `task` (bound to a task in its area), `plan` (bound to a plan), `filed` (`conversations.org_role_hold === "filed"`: a person's drag, the owner menu, `cast org reparent`, the role's own hand start), or `folder` (under the role with neither a hold stamp nor a binding: the retired folder rule put it there, until `migrations:releaseFolderHeldSessions` hands it back). The reading is `orgAreas.handRouteOf` over the row's own facts; `org.health` carries `area.reached` (counts by route) and `area.sessions` (each session with its route, capped at 40). The overloaded status line and signal end with `reachedSentence`: "Most of its 11 sessions reached it by the folder rule (9); the rest 2 through a task." The area watch's alert carries the status line, so the Head of People reads the cause in the frame; `cast org health` prints a `reached` line per role and the panel's opened row shows the breakdown.
+**An overload says why (2026-10-02).** A lead's overload alert ("11 sessions at once, 15 threads stuck, 3 days at its daily limit") did not say where the load came from. Health now names how each session under a role reached it, by the route S35 defines: `task` (bound to a task in its area), `plan` (bound to a plan), `filed` (`conversations.org_role_hold === "filed"`: a person's drag, the owner menu, `swarm org reparent`, the role's own hand start), or `folder` (under the role with neither a hold stamp nor a binding: the retired folder rule put it there, until `migrations:releaseFolderHeldSessions` hands it back). The reading is `orgAreas.handRouteOf` over the row's own facts; `org.health` carries `area.reached` (counts by route) and `area.sessions` (each session with its route, capped at 40). The overloaded status line and signal end with `reachedSentence`: "Most of its 11 sessions reached it by the folder rule (9); the rest 2 through a task." The area watch's alert carries the status line, so the Head of People reads the cause in the frame; `swarm org health` prints a `reached` line per role and the panel's opened row shows the breakdown.
 
-**The Head of People reads a lead's standing session (2026-10-02).** It could not: `conversations.getThreadState` (`cast state show <id>`) accepted only a session the caller runs or owns, so a lead that reports to another person (Union's Agent Quality lead, hosted by Jason) answered "No session found" to the Head of People on Ashot's daemon (jx79zjy line 313). The read now takes the conversation's own access rule (`canAccessConversation`: run, own, or team-visible) through the ranked resolver; the write stays run-or-own. With `facts.standing` on the brief (S25) the Head of People sees a lead's state from `cast role show @lead` without a second read.
+**The Head of People reads a lead's standing session (2026-10-02).** It could not: `conversations.getThreadState` (`swarm state show <id>`) accepted only a session the caller runs or owns, so a lead that reports to another person (Union's Agent Quality lead, hosted by Jason) answered "No session found" to the Head of People on Ashot's daemon (jx79zjy line 313). The read now takes the conversation's own access rule (`canAccessConversation`: run, own, or team-visible) through the ranked resolver; the write stays run-or-own. With `facts.standing` on the brief (S25) the Head of People sees a lead's state from `swarm role show @lead` without a second read.
 
 ## S30. Head of People, and the Executive Assistant as the person's right hand
 
 Written 2026-10-02, from the founder. The one root role carried two jobs: it reviewed the structure every week and owned the remainder (S6, S26, S29), and it was the person's right hand that answers anything and routes the rest (the opening in `headOfPeoplePrompt.ts`). The jobs come apart. The structure role is the **Head of People**; the **Executive Assistant** is the person's right hand, separate from it, and a person may have more than one. (The right hand was called the Chief of Staff for its first day; the founder renamed it the same day, which leaves `chief-of-staff` meaning one thing only: the Head of People's old handle.)
 
-**Head of People** (`head-of-people`) is today's root role under a new name: one per workspace, proposes roles, scopes and record fixes in the weekly Company review, owns the work no narrower role covers (`isWholeWorkspaceRole`), reads the area watch (S29). Its opening loses the right hand paragraph and keeps the rest. The handle moves from `chief-of-staff` to `head-of-people` in `orgLead.ts` (`HEAD_OF_PEOPLE_HANDLE`; the old constant name stays as a deprecated alias for one release). A migration (`migrations:renameChiefOfStaffToHeadOfPeople`) rewrites every live or retired role row with the old handle (name "Head of People" where the name was the default "Chief of Staff", `handle`, the standing session's title through `seatTitlePatch`, and the review trigger's title and prompt where they carry the old words); it logs one org change batch per workspace. Old references keep resolving at ONE site: `rolesByHandle` in `lib/orgAccess.ts` answers either handle with the boundary's Head of People, always, and `handleTaken` keeps every other role off both, so `cast role wake @chief-of-staff`, `@chief-of-staff` in chat, a charter that sends unowned work to `@chief-of-staff`, and the anchor aliases all still land. The templates under `~/src/platform/packs` say `@head-of-people`.
+**Head of People** (`head-of-people`) is today's root role under a new name: one per workspace, proposes roles, scopes and record fixes in the weekly Company review, owns the work no narrower role covers (`isWholeWorkspaceRole`), reads the area watch (S29). Its opening loses the right hand paragraph and keeps the rest. The handle moves from `chief-of-staff` to `head-of-people` in `orgLead.ts` (`HEAD_OF_PEOPLE_HANDLE`; the old constant name stays as a deprecated alias for one release). A migration (`migrations:renameChiefOfStaffToHeadOfPeople`) rewrites every live or retired role row with the old handle (name "Head of People" where the name was the default "Chief of Staff", `handle`, the standing session's title through `seatTitlePatch`, and the review trigger's title and prompt where they carry the old words); it logs one org change batch per workspace. Old references keep resolving at ONE site: `rolesByHandle` in `lib/orgAccess.ts` answers either handle with the boundary's Head of People, always, and `handleTaken` keeps every other role off both, so `swarm role wake @chief-of-staff`, `@chief-of-staff` in chat, a charter that sends unowned work to `@chief-of-staff`, and the anchor aliases all still land. The templates under `~/src/platform/packs` say `@head-of-people`.
 
 **Executive Assistant** is a role (an `org_roles` row, so it has a face, a brief, a standing session, triggers, a page and a seat in the inbox like any role) marked by `org_roles.assistant?: { reach: "global" } | { reach: "team"; team_id }`. It names no scope and owns no work (S26 already allows the standing role). What tells one from another is where its row lives (ACCESS) and what it reaches (its brief and routine):
 
@@ -1146,9 +1146,9 @@ Written 2026-10-02, from the founder. The one root role carried two jobs: it rev
 
 It runs on its host's daemon as every role does, so it sees exactly what its host can see and nothing more. The global one reaches across workspaces with no new query and no new grant: its session is personal, and it reads each workspace the way the person does from a shell, `--team` on every write and the read defaults of `resolveWorkspaceForRead` (CLAUDE.md, "reads may default, writes must be explicit"). The server never joins across boundaries for it; `listAnchors` already returns every row the viewer may see, personal and per team, and that is what the header draws from. A personal per team assistant is the same row shape with its working directory and brief pointed at one team. A team assistant's thread is team visible through the same chokepoint a team seat uses today (`patchConversationVisibility` in `provisionStandingAgent`). Several assistants may stand in one boundary; the default handle is `executive-assistant` for the first and `executive-assistant-<team slug>` for a personal per team one, and the hire form lets the person change it as for any role.
 
-What an assistant can do is what the opening says today, scoped to its reach: answer anything, route a request in an owned area to that lead (`cast role wake @handle --team`), bring decisions with a recommendation, keep the person's goals in its brief, raise what needs the person in its own thread (S28). It never reviews the structure; that is the Head of People's. In team chat and Slack the "workspace's agent" (`@anchor`, `cast anchor say`, `anchor_channels`, decision talk) is the role a team admin chose under Team settings, "Answers for the team" (`teams.workspace_agent_role_id`), else the Head of People, else the team's own assistant. Hiring a team assistant never moves it. A person's own workspace answers as their global assistant, else their Head of People. The web reads the server's `listAnchors.is_root` and has no rule of its own. The workspace's agent has no sidebar row: it is a role in Org, the root scope page is `/org/workspace` (`/anchor` redirects there), and talking to it is a header pin.
+What an assistant can do is what the opening says today, scoped to its reach: answer anything, route a request in an owned area to that lead (`swarm role wake @handle --team`), bring decisions with a recommendation, keep the person's goals in its brief, raise what needs the person in its own thread (S28). It never reviews the structure; that is the Head of People's. In team chat and Slack the "workspace's agent" (`@anchor`, `swarm anchor say`, `anchor_channels`, decision talk) is the role a team admin chose under Team settings, "Answers for the team" (`teams.workspace_agent_role_id`), else the Head of People, else the team's own assistant. Hiring a team assistant never moves it. A person's own workspace answers as their global assistant, else their Head of People. The web reads the server's `listAnchors.is_root` and has no rule of its own. The workspace's agent has no sidebar row: it is a role in Org, the root scope page is `/org/workspace` (`/anchor` redirects there), and talking to it is a header pin.
 
-**Names.** Every role shows a person like name with its role as the subtitle: "Ada · Executive Assistant, global", "Rowan · Head of People", "Ember · Growth lead". The stored `org_roles.name` stays the role title (every reader keeps working); a new optional `org_roles.given_name` is the name a person chose, and until they do the role wears `characterNameFor(role._id, avatarOf(role))` from `sessionCharacter.ts`, the same bank sessions already use, so no migration invents names and every role has one on every device. One reader, `roleIdentity(role)` in `@swarm/org/orgIdentity.ts`, returns `{ name, title, subtitle }` (the subtitle adds an assistant's reach: "global", the team's name, or "personal, <team>"); the org node, the scope page header, the inbox card, the chat pill, the wake card, the proposal ghost, the header pin and `cast role show` draw from it. The hire form offers the name beside the face (the picker sessions have) and `cast role name <ref> <name>` sets it.
+**Names.** Every role shows a person like name with its role as the subtitle: "Ada · Executive Assistant, global", "Rowan · Head of People", "Ember · Growth lead". The stored `org_roles.name` stays the role title (every reader keeps working); a new optional `org_roles.given_name` is the name a person chose, and until they do the role wears `characterNameFor(role._id, avatarOf(role))` from `sessionCharacter.ts`, the same bank sessions already use, so no migration invents names and every role has one on every device. One reader, `roleIdentity(role)` in `@swarm/org/orgIdentity.ts`, returns `{ name, title, subtitle }` (the subtitle adds an assistant's reach: "global", the team's name, or "personal, <team>"); the org node, the scope page header, the inbox card, the chat pill, the wake card, the proposal ghost, the header pin and `swarm role show` draw from it. The hire form offers the name beside the face (the picker sessions have) and `swarm role name <ref> <name>` sets it.
 
 **Pins.** The app header pins roles or sessions. Storage is `clientState.ui.header_pins?: Array<{ kind: "role"; id } | { kind: "session"; id }>`, a stamped per user pref like `sidebar_pins` (one person, every device; an absent key is the default, never an empty list). The default pin is the person's global Executive Assistant when one stands; with none, the header keeps today's chip, the active workspace's agent, and that chip offers "Hire your Executive Assistant". A pinned role is drawn from the `anchors` collection (its seat row carries the role identity and the live status the chip reads now, `deriveAnchorStatus`); a pinned session from `sessions`. A pin whose row the viewer can no longer see (left the team, role retired, session gone) is not drawn and is dropped the next time the list is written, so access is still one equality per row and a pin grants nothing. Each pinned face opens the existing slide-over (`AnchorPanel`, generalised to take a conversation id instead of assuming the root agent) on its thread; `anchor.toggle` opens the first pin. "Pin to header" / "Unpin" sit in a role page's header menu and a session's header menu, and on the pinned face itself. The `useRootAgent` chip stays as the fallback and the onboarding cue; nothing else about the slide-over or `/anchor` changes.
 
@@ -1171,7 +1171,7 @@ edit, and a sibling gaining a share while the holder keeps it moves nothing. A
 role that held the area only as the workspace's remainder and wrote no line
 about it has nothing to hand over, and is not asked.
 
-**What codecast does** (`orgHandoff.beginAreaHandoff`):
+**What swarm does** (`orgHandoff.beginAreaHandoff`):
 
 1. Copies the outgoing role's standing lines for the moved areas into each
    receiver's brief, under its own `## Where it stands`, marked and dated:
@@ -1183,9 +1183,9 @@ about it has nothing to hand over, and is not asked.
    the rest came). The role page's Settings tab shows it as "Took over".
 3. Arms one trigger on the outgoing role's standing session, run once in its
    own thread (`Hand over <areas> to @receiver`): hand each receiver what the
-   lines do not say, in the shape `cast handoff` writes a brief (decisions and
+   lines do not say, in the shape `swarm handoff` writes a brief (decisions and
    why, direction, verified and not, open questions, people and threads, next
-   steps), delivered with `cast role handoff @receiver -`. The body lands at
+   steps), delivered with `swarm role handoff @receiver -`. The body lands at
    the end of the receiver's brief as `## Handed over from @outgoing (date):
 <areas>` and wakes the receiver with one line.
 4. Marks the outgoing role `handing_over` (reason, deadline, receivers, the
@@ -1207,15 +1207,15 @@ A role with people reporting to it sets the day's agenda with each of them.
 One recurring trigger on its standing session, "Morning agenda"
 (`lib/orgRoutine.ROLE_AGENDA_*`), armed when the first person reports to the
 role and paused when the last one leaves (`orgAgenda.syncRoleAgenda`, called
-from `cast role reports` and with the routine), daily at nine in the host's
+from `swarm role reports` and with the routine), daily at nine in the host's
 timezone (`nextMorningAt`). It is a real trigger on the role's page and the
 Triggers page, controllable like its check: a person's pause or cancel stands.
 
 The run reads each person's goals and what moved in their sessions since
-yesterday (`cast brief`) and sends each ONE card they answer in a line: `cast
+yesterday (`swarm brief`) and sends each ONE card they answer in a line: `cast
 decide --to <person> "Agenda for today" --line "Your plan for today" --context
 -`, where the context says how they progressed against each goal and names up
-to three things for today. `--to` is new on `cast decide`: an addressed card
+to three things for today. `--to` is new on `swarm decide`: an addressed card
 goes to the named people alone (resolved by name, email or id inside the
 session's workspace, `sessionDecisions.resolveAskedPeople`); no role hears it
 and nobody else is asked. `--line` is the one field form a person answers in a
@@ -1224,7 +1224,7 @@ line. Nothing from the agenda goes to the person the role reports to.
 ## S34. Split a role into two leads
 
 One gesture, on the role page (Settings, "Split into two leads") and
-`cast role split @role --into 'handle|Name|ref,ref' --into '…'`, turns one role
+`swarm role split @role --into 'handle|Name|ref,ref' --into '…'`, turns one role
 into two roles with disjoint areas split by projects or plans, both reporting
 where the original did. `orgSplit.partitionScopes` insists the two halves are
 disjoint, each own something, and together cover the whole area; the dialog
@@ -1237,7 +1237,7 @@ handoff of S32 runs from the original to each half for the areas it takes,
 with the retire waiting on it. A split is refused for a role with no area, a
 role already handing over, and the Head of People or an Executive Assistant.
 
-**As built (2026-10-02).** `HEAD_OF_PEOPLE_HANDLE`, `LEGACY_HEAD_OF_PEOPLE_HANDLE`, `EXECUTIVE_ASSISTANT_HANDLE`, `AssistantReach` and `isHeadOfPeopleRole` live in `packages/org/src/orgLead.ts`; the web (`orgStaffingTypes`), the CLI (`anchorAlias`, `orgInit`) and convex (`lib/orgAccess`) re-export them, so the handle has one home. The legacy rule is `rolesByHandle` in `lib/orgAccess.ts`: either handle finds the Head of People and nothing else, and `handleTaken` refuses both to any other role and to every assistant. `org_roles` gained `given_name`, `assistant` and `renamed_from`; `roleIdentity` (`packages/org/src/orgIdentity.ts`) is the one reader, and a legacy row still named "Chief of Staff" (`LEGACY_HEAD_OF_PEOPLE_NAME`) reads as the Head of People until migrated. The two openings are `headOfPeoplePrompt.ts` and `executiveAssistantPrompt.ts` (`lib/orgAssistant.assistantOpeningFor` fills a row's reach; `anchors.roleBootstrapOf` carries it as `assistantOpening`). Hiring: `orgRoles.hireAssistant` / `performHireAssistant`, `/cli/org/assistant`, `cast org assistant [--team] [--personal] [--name]` (`cast org chief` is a hidden alias), the web's `hireExecutiveAssistant` action and `HireAssistantCard` (the panel offers it until a global assistant stands; a personal workspace's onboarding hires the assistant, a team's the Head of People). The workspace agent rule is `anchors.workspaceAgentRoleOf`, read through `findExistingAnchor` (`listAnchors.is_root`, `@anchor` in `mentionResolve`, chat and Slack routing) and set by `anchors.setWorkspaceAgent`. Pins: `clientState.ui.header_pins`, `lib/headerPins.ts` (`resolveHeaderPins`, `toggleHeaderPin`), `HeaderPins` and the generalised slide-over in `components/anchor/AnchorPanel.tsx` (`anchorPanel.target`), "Pin to header" in the role page's menu. `cast role update --given-name` names a role; `cast role show` and every surface print name then title.
+**As built (2026-10-02).** `HEAD_OF_PEOPLE_HANDLE`, `LEGACY_HEAD_OF_PEOPLE_HANDLE`, `EXECUTIVE_ASSISTANT_HANDLE`, `AssistantReach` and `isHeadOfPeopleRole` live in `packages/org/src/orgLead.ts`; the web (`orgStaffingTypes`), the CLI (`anchorAlias`, `orgInit`) and convex (`lib/orgAccess`) re-export them, so the handle has one home. The legacy rule is `rolesByHandle` in `lib/orgAccess.ts`: either handle finds the Head of People and nothing else, and `handleTaken` refuses both to any other role and to every assistant. `org_roles` gained `given_name`, `assistant` and `renamed_from`; `roleIdentity` (`packages/org/src/orgIdentity.ts`) is the one reader, and a legacy row still named "Chief of Staff" (`LEGACY_HEAD_OF_PEOPLE_NAME`) reads as the Head of People until migrated. The two openings are `headOfPeoplePrompt.ts` and `executiveAssistantPrompt.ts` (`lib/orgAssistant.assistantOpeningFor` fills a row's reach; `anchors.roleBootstrapOf` carries it as `assistantOpening`). Hiring: `orgRoles.hireAssistant` / `performHireAssistant`, `/cli/org/assistant`, `swarm org assistant [--team] [--personal] [--name]` (`swarm org chief` is a hidden alias), the web's `hireExecutiveAssistant` action and `HireAssistantCard` (the panel offers it until a global assistant stands; a personal workspace's onboarding hires the assistant, a team's the Head of People). The workspace agent rule is `anchors.workspaceAgentRoleOf`, read through `findExistingAnchor` (`listAnchors.is_root`, `@anchor` in `mentionResolve`, chat and Slack routing) and set by `anchors.setWorkspaceAgent`. Pins: `clientState.ui.header_pins`, `lib/headerPins.ts` (`resolveHeaderPins`, `toggleHeaderPin`), `HeaderPins` and the generalised slide-over in `components/anchor/AnchorPanel.tsx` (`anchorPanel.target`), "Pin to header" in the role page's menu. `swarm role update --given-name` names a role; `swarm role show` and every surface print name then title.
 
 ## S35. How work finds its owner
 
@@ -1258,7 +1258,7 @@ A role holds a session for one of two reasons and no other:
    nothing else. A session bound to nothing has no owner by the rule, whatever
    directory it runs in.
 2. **Filed.** A person or a role put it there: the chart, the ownership menu,
-   `cast org reparent <session> --under @role`, `cast route --to @role`, or
+   `swarm org reparent <session> --under @role`, `swarm route --to @role`, or
    the role's own line starting it as a hand (`spawn.recordHandStart`). A
    filed session stays filed until someone moves it; the rule never undoes a
    person's placement.
@@ -1266,15 +1266,15 @@ A role holds a session for one of two reasons and no other:
 Otherwise a session stays with whoever started it. A project's folder
 (`projects.project_path`) still names the team a new session in that
 directory belongs to (`resolveTeamForPath`), still groups commits and
-sessions for the Head of People's review (S9), and still tells `cast project`
+sessions for the Head of People's review (S9), and still tells `swarm project`
 where the work lives. It puts nothing under a role: the takeover
 (`takeOverSessions`, `previewTakeover`), the scope's session list
 (`org.sessionsInScope`, F1) and org health's attribution all read holding as
 above, so a lead's scope feed shows what it holds and what is bound to its
 area, never the folder's bystanders.
 
-**Binding files.** When a session binds to work a lead owns (`cast task
-start`, `cast plan bind`) and sits under no role, it moves under that lead
+**Binding files.** When a session binds to work a lead owns (`swarm task
+start`, `swarm plan bind`) and sits under no role, it moves under that lead
 through the one reparent core, told the way a takeover tells it (S11). When
 the binding ends (task done or dropped, plan unbound) and nothing else holds
 it, it returns to its starter; a session that is done stays where it is,
@@ -1283,7 +1283,7 @@ never moved by a binding either way. So "a lead holds it only when bound or
 filed" is true at every moment, not only at the moment a scope changes.
 
 **The folder is editable.** A project's folder shows on the project page
-beside the lead chip and in `cast project show`, and changes with `cast
+beside the lead chip and in `swarm project show`, and changes with `cast
 project update --path <dir|none>` or inline on the page
 (`projects.update` / `projects.webUpdate` accept `project_path`; `null`
 clears it). Changing it moves no session, because the folder holds none.
@@ -1295,7 +1295,7 @@ by task or plan, and whose last move in the org log was a takeover (a batch of
 kind scope, role or hire) rather than a person's or role's own filing (a
 batch of kind session, or a hand start). It returns each to its starter
 (`owner_user_id ?? user_id`) through `performReparentSession`, one org change
-batch per role, so History and `cast org undo <batch>` take it back. Dry by
+batch per role, so History and `swarm org undo <batch>` take it back. Dry by
 default, filtered by `team`, `role` and `limit`, and the dry run names each
 session, its state, why it is released ("folder: <path>" or "no record") and
 whom it returns to. Its prod dry run is read by the founder before it runs
@@ -1314,7 +1314,7 @@ Where new work lands, in order; the first line that applies decides, and
 every landing says which line it was:
 
 1. **Named.** Work addressed to a person or a role goes there: `--to @role`
-   or `--to me` on `cast route`, an `@handle` in a chat line
+   or `--to me` on `swarm route`, an `@handle` in a chat line
    (`resolveChatMentions`, the role woken with `tellRole`), a task created
    with `--assignee`, a session a person reparents. Naming is filing.
 2. **Anchored.** Work that names a task, a plan or a project is owned by
@@ -1327,12 +1327,12 @@ every landing says which line it was:
    person whose daemon started it. A chat line that names nobody reaches
    nobody (a channel a role follows is the role's own reading). A task a
    session files for its own bookkeeping stays unassigned.
-4. **Read.** A request that is none of these, from `cast route` or
+4. **Read.** A request that is none of these, from `swarm route` or
    `POST /cli/route`, is read by the semantic router below. It files where the
    router is confident; otherwise it answers with the top choices and files
    nothing.
 
-**`cast route "<request>" [--to @role|me] [--task ct-N|--plan pl-N|--project
+**`swarm route "<request>" [--to @role|me] [--task ct-N|--plan pl-N|--project
 <ref>] [--team <name>] [--dry] [--json]`** applies the rule to one request and
 says where it went and why. It lands a request as a task in the owner's area
 (the anchor's project when there is one), assigned to the owner (a role's id
@@ -1342,8 +1342,8 @@ or the person's), and wakes a role with one line naming the task
 line (`→ @cold-email · line 2: pl-54 names the plan Warm the sender pool`) or
 JSON `{ owner, line, why, task, woke }`. `--dry` prints the landing and writes
 nothing. `POST /cli/route` is the same call for scripts and systems outside
-codecast (an api token in the body, as every `/cli` route), so an inbound
-email, a form, or a webhook handler can hand codecast one request and learn
+swarm (an api token in the body, as every `/cli` route), so an inbound
+email, a form, or a webhook handler can hand swarm one request and learn
 who has it. The rule itself is pure and lives in one place,
 `packages/org/src/orgRoute.ts` (`routeWork`), beside `ownerOf`; the
 server (`orgRoute.ts`), the CLI and the health attribution read it.
@@ -1379,7 +1379,7 @@ created on a task (`dispatch.createSession`, `tasks.run`). The stamp is
 `conversations.org_role_hold` (`bound` | `filed`), written by the reparent
 core's role target (`hold`, default `filed`; a takeover passes `bound`), by a
 hand start (`filed`) and cleared with the role pointer. The folder is edited
-with `cast project update --path <dir|none>` (`projects.update` and
+with `swarm project update --path <dir|none>` (`projects.update` and
 `webUpdate` take `project_path`, `null` clears) and inline on the project page
 under the lead chip. The migration is `migrations:releaseFolderHeldSessions`
 (`{dryRun, team, role, limit}`): it skips killed rows, keeps bound sessions,
@@ -1567,7 +1567,7 @@ The health map (`structureOnly`) has one level: its cards are the same size at e
 
 A role that runs for months learns things its next run would otherwise learn again: which diagnosis was wrong, what the person already decided, what was chased and found false. One long running session kept all of that by rewriting its own trigger prompt, 51 times, until the prompt was 154 KB and every wake reloaded it. The idea is right and the home was wrong. The learning belongs in the brief, which the role already reads at every wake and already writes at the end of every check, and it needs a budget.
 
-**The playbook is five sections of the brief**, written by the role with `cast brief edit -`, beside "Where it stands". Each is a list, one line per entry, and each line carries its date, so the wake frame, the role page and the learning loop read the same sentences (`packages/org/src/rolePlaybook.ts`, built on the `briefStanding.ts` line reader).
+**The playbook is five sections of the brief**, written by the role with `swarm brief edit -`, beside "Where it stands". Each is a list, one line per entry, and each line carries its date, so the wake frame, the role page and the learning loop read the same sentences (`packages/org/src/rolePlaybook.ts`, built on the `briefStanding.ts` line reader).
 
 | Section                 | A line holds                                                                                                                                                       |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -1577,19 +1577,19 @@ A role that runs for months learns things its next run would otherwise learn aga
 | `## Standing decisions` | What was decided, who decided it, when                                                                                                                             |
 | `## Open threads`       | What is open and what it waits for, when it opened, when it is due                                                                                                 |
 
-A section the role has nothing for is left out. `cast brief` prints the shape of an entry in each section under the brief, at every read, so the format lives in one place and the wake prompt carries none of it. It prints them every time, not only for a section the brief lacks: in the first dry runs the shapes showed only for missing sections, and a role condensing a full brief kept the facts and dropped every date and every "Learned from", which left a brief no reader could parse.
+A section the role has nothing for is left out. `swarm brief` prints the shape of an entry in each section under the brief, at every read, so the format lives in one place and the wake prompt carries none of it. It prints them every time, not only for a section the brief lacks: in the first dry runs the shapes showed only for missing sections, and a role condensing a full brief kept the facts and dropped every date and every "Learned from", which left a brief no reader could parse.
 
-**The brief has a size budget** (`BRIEF_BUDGET_CHARS`, 12,000 characters, about 3,000 tokens a wake). `cast brief` says how full it is once it passes three quarters. A save from the role's own session that is over the budget is refused with the reason, so the role condenses before it grows: it merges rules that say one thing, drops closed threads, and thins old metric readings down to the milestones. A person editing the brief on the role page is not capped.
+**The brief has a size budget** (`BRIEF_BUDGET_CHARS`, 12,000 characters, about 3,000 tokens a wake). `swarm brief` says how full it is once it passes three quarters. A save from the role's own session that is over the budget is refused with the reason, so the role condenses before it grows: it merges rules that say one thing, drops closed threads, and thins old metric readings down to the milestones. A person editing the brief on the role page is not capped.
 
-**How it wakes has one home: the routine itself.** The cadence, the precheck, the focus, and the reason for the last change are fields of the role's check trigger, never sentences the role repeats in its brief. `cast brief` and the role page print them from the trigger, so what the playbook says about the wake cannot drift from what the wake does.
+**How it wakes has one home: the routine itself.** The cadence, the precheck, the focus, and the reason for the last change are fields of the role's check trigger, never sentences the role repeats in its brief. `swarm brief` and the role page print them from the trigger, so what the playbook says about the wake cannot drift from what the wake does.
 
 - The focus is the role's own part of its wake: a short text (600 characters at most) the frame carries after the routine's prompt. The routine's prompt stays the product's, so a prompt change still reaches every seated role, and the role's part can never grow past its cap.
-- `cast role tune --every <1h to 7d> --precheck "<command>" --focus "<text>" --why "<reason>"` changes them. It takes no trigger id: from a role's session it finds that role's own check and nothing else, so a role never reads or writes the person's roster of triggers to tune itself. A reason is required.
-- Inside the bounds the change applies at once, with no proposal. It is one row in the org log (`routine_tune`: the cadence, precheck and focus before and after, and the reason), so the person sees it in History and on the role's page, and takes it back with the same undo as any other change. It is also a revision of the trigger, so `cast trigger history` shows it.
+- `swarm role tune --every <1h to 7d> --precheck "<command>" --focus "<text>" --why "<reason>"` changes them. It takes no trigger id: from a role's session it finds that role's own check and nothing else, so a role never reads or writes the person's roster of triggers to tune itself. A reason is required.
+- Inside the bounds the change applies at once, with no proposal. It is one row in the org log (`routine_tune`: the cadence, precheck and focus before and after, and the reason), so the person sees it in History and on the role's page, and takes it back with the same undo as any other change. It is also a revision of the trigger, so `swarm trigger history` shows it.
 - Outside the bounds (a cadence under an hour or over a week) the command refuses and says to propose a `routine` change, which the person accepts like any other. An accepted routine change that names the role's own check changes that check through the same writer (`applyRoutineTune`); it never arms a second trigger beside it.
 - A tune made from inside the check's own run is taken (the trigger is `running` then): the cadence, the gate, the focus and the reason are the only fields a running trigger accepts, and the new interval counts from the arming after that run.
 
-**The check ends by keeping the playbook.** `ROLE_CHECK_PROMPT` gains two short lines at principle level (`ROLE_PLAYBOOK_LINES`): the role ends a run by revising its brief with what the run taught it and keeps it short enough to read every time, and it changes its check when how often it runs no longer fits how fast the area moves. The prompt names no section and gives no example; the shapes come from `cast brief`. The lines are proven on the `role-wake` eval surface with four fixtures (a steady area that taught a rule, the same run on a brief with no playbook yet, an area gone quiet, a brief at its budget), old prompt against new, 8 reps a side, gates decided in code: every entry parses with its date and a rule with what taught it, the brief fits its budget, the role tunes when the rhythm changed and leaves its cadence alone when it did not. What the runs showed (2026-10-05, Sonnet 5.5): without the wake line no rep of 32 slowed a check on an area frozen for five weeks; with it 8 of 8 did, with a reason, and 0 of 24 on the other fixtures tuned at all. The playbook line itself moved no gate: the roles wrote dated rules with their mistakes under the old prompt too, because `cast brief` prints the shapes. A first draft of the wake line ("when it does, leave it alone") tuned 3 of 8; saying what a check costs moved it to 8 of 8. The Head of People's weekly review keeps its own prompt unchanged: it reads the same `cast brief` and may tune itself the same way, and its prompt changes only with a run of the `org-review` surface behind it.
+**The check ends by keeping the playbook.** `ROLE_CHECK_PROMPT` gains two short lines at principle level (`ROLE_PLAYBOOK_LINES`): the role ends a run by revising its brief with what the run taught it and keeps it short enough to read every time, and it changes its check when how often it runs no longer fits how fast the area moves. The prompt names no section and gives no example; the shapes come from `swarm brief`. The lines are proven on the `role-wake` eval surface with four fixtures (a steady area that taught a rule, the same run on a brief with no playbook yet, an area gone quiet, a brief at its budget), old prompt against new, 8 reps a side, gates decided in code: every entry parses with its date and a rule with what taught it, the brief fits its budget, the role tunes when the rhythm changed and leaves its cadence alone when it did not. What the runs showed (2026-10-05, Sonnet 5.5): without the wake line no rep of 32 slowed a check on an area frozen for five weeks; with it 8 of 8 did, with a reason, and 0 of 24 on the other fixtures tuned at all. The playbook line itself moved no gate: the roles wrote dated rules with their mistakes under the old prompt too, because `swarm brief` prints the shapes. A first draft of the wake line ("when it does, leave it alone") tuned 3 of 8; saying what a check costs moved it to 8 of 8. The Head of People's weekly review keeps its own prompt unchanged: it reads the same `swarm brief` and may tune itself the same way, and its prompt changes only with a run of the `org-review` surface behind it.
 
 **Rules feed the template learning loop** (org-hire.md H12). When a role hired from a template stands in an opted-in workspace, the pass reads the rules it learned since the last pass as one more signal beside what people typed and where the hire stalled. The model generalizes them into lessons about the template; every lesson still goes through the leak check, and a rule is read once (its key joins the instance's `seen` list). A role that was not hired from a template feeds nothing.
 
@@ -1623,7 +1623,7 @@ A limit is never a row or a number on a card (S23.2): it rides with its role's c
 
 **One component, four places.** (Superseded by S41: one place, the card in the conversation.) `ProposalSubjectCard` is callback driven and reads no store: it takes this card's pending answer and an `onAnswer` callback, and each host keys them to its batch. The hosts: the proposal card in a conversation (the letter's lead, the cards on hairlines, then a closing row with Chart on the left and "Approve the rest", Reply and, once the batch holds an answer for this proposal, "Send N answers" on the right; when nothing waits, the outcome in words, "7 approved, 2 rejected"), the org page's panel (the cards of each ask; a proposal with one ask draws them straight under the title), `/company`, and the chart's ghost strip, which reaches the same batch through `useGhostAnswers` (`ProposalLedger.tsx`): a change's answer is the answer of the card that holds it, numbered as the ledger numbers it, so a ghost answered on the chart shows pressed on the card and in one tray row. `answerProposalCard` keeps one answer per change across every surface: putting a card's answer withdraws any other card's answer over the same changes (the panel's ask over a card inside it, the chart's ghost over the ledger's card). `useSubjectLive` (`proposalHooks.ts`) is the one place the live records a card compares against are gathered.
 
-**One change, by its number: `op-N#seq`.** A change's number is its `seq`: given at create, kept through an amend and a remove, never reused, and printed by `cast org propose` and `cast org apply` as `#n` beside each change. The ref is the grammar the server already used (`findChange`, and its error lines), now parsed in one place (`parseProposalChangeRef`, `packages/entities/src`). It types as a proposal. In a sentence it is the proposal's pill with the number after its title, and it opens the org page with that change in focus (`/org?proposal=op-N&focus=n`; `#` in a URL is a fragment, so the link never carries it). Alone on its line it draws the card of the subject that holds that change, with every other change to the same subject: a second unit of verdict would leave riders behind, and a change that only makes sense beside its sibling reads cold. That card has no frame around it and no list: a line saying where it sits ("First of nine in" and the proposal's title as a link), the card and its controls; the answer shows in the composer's tray, and there is no closing row. A number the proposal does not have, a removed change and a proposal the reader may not see each draw one quiet line. The Head of People's prompt teaches the form in one sentence (`head-of-people-prompt.md`, "Talk it through"); the number it writes is the one `cast org propose` printed, never the change's place in the spec it posted, because the parser may fold two spec rows into one.
+**One change, by its number: `op-N#seq`.** A change's number is its `seq`: given at create, kept through an amend and a remove, never reused, and printed by `swarm org propose` and `swarm org apply` as `#n` beside each change. The ref is the grammar the server already used (`findChange`, and its error lines), now parsed in one place (`parseProposalChangeRef`, `packages/entities/src`). It types as a proposal. In a sentence it is the proposal's pill with the number after its title, and it opens the org page with that change in focus (`/org?proposal=op-N&focus=n`; `#` in a URL is a fragment, so the link never carries it). Alone on its line it draws the card of the subject that holds that change, with every other change to the same subject: a second unit of verdict would leave riders behind, and a change that only makes sense beside its sibling reads cold. That card has no frame around it and no list: a line saying where it sits ("First of nine in" and the proposal's title as a link), the card and its controls; the answer shows in the composer's tray, and there is no closing row. A number the proposal does not have, a removed change and a proposal the reader may not see each draw one quiet line. The Head of People's prompt teaches the form in one sentence (`head-of-people-prompt.md`, "Talk it through"); the number it writes is the one `swarm org propose` printed, never the change's place in the spec it posted, because the parser may fold two spec rows into one.
 
 **The before stamp.** Before an approval is applied, "what was there before" is the live record. After it, the live record is the new value, so a card that kept reading it would say "top priority, was top priority", and any later edit to the record would rewrite what the card says the person agreed to. So the apply stamps what it moved on the change row: `applied_diff` on `org_proposal_changes`, written by `acceptOne` in the same transaction as the apply, so a throw discards both. It is not computed a second time: the apply's own log rows are caught as they are written (`takeOrgRows`, `lib/orgChangeLog.ts`) and cut by `orgAppliedDiff` (`packages/org/src/orgChange.ts`) to the fields a card draws (`ORG_DIFF_FIELDS`), with the name of each id they mention and the log batch. A goal change's record lists are stamped as the entries it added, never as the whole lists. Nothing is stamped for a rejection, a failed apply, an apply that moved nothing, a limit, or a row applied before the field existed.
 
@@ -1751,13 +1751,13 @@ Written 2026-10-07. This section supersedes the split of S41 (a conversation bes
 
 A person ends up managing dozens of raw top-level sessions when nothing places them. The Head of People's job already says it keeps "where each of the person's sessions belongs" true; S43 gives it the means.
 
-**What it sees.** `cast org inputs` carries `sessions.loose`: the caller's own top-level sessions that nothing places (no role holds them, no task binds them, no seat), newest first, up to 40, each with its title, state, folder and size (`looseSessionsOf`, `convex/lib/orgSessionFiling.ts`).
+**What it sees.** `swarm org inputs` carries `sessions.loose`: the caller's own top-level sessions that nothing places (no role holds them, no task binds them, no seat), newest first, up to 40, each with its title, state, folder and size (`looseSessionsOf`, `convex/lib/orgSessionFiling.ts`).
 
 **What it proposes.** One change kind, `file_session: { session, title, to }`, where `to` is `@handle` (under that role, through the reparent core), `ct-N` (the session joins the task's work, and binds to it unless another live session owns the task) or `done` (out of the inbox, as the inbox's own done). Filings are their own kind of proposal work, uncapped like the records, so a tidy arrives as one card the person clears in one pass: one ask, "File N sessions where they belong", Approve all, and a per-row reject. Each apply lands in the org log, so History reads and undoes it.
 
 **Who decides a filing.** An admin, as for any proposal, and also the person whose sessions it files: a proposal that only files sessions, every one of them the caller's own, is theirs to accept on the card without being an admin (`filesOnlyOwnSessions`). A filing of anyone else's session, and every other kind of change, still needs an admin.
 
-**How often it looks.** Sessions gather every day, so the Head of People does not wait for its weekly review: a daily trigger on its standing session, "Look at the inbox" (`syncInboxLook`, `convex/orgInbox.ts`), armed with its routine from every door that arms one. Its precheck, `cast org loose --new`, exits 0 only when a loose session started since that trigger last ran, so a day with nothing new spends nothing. The run reads `cast org loose` (the loose sessions, the new ones marked, and the filing's shape) and keeps the inbox as its opening's job says; a person pauses or cancels it like any trigger, and a retire takes it with the role.
+**How often it looks.** Sessions gather every day, so the Head of People does not wait for its weekly review: a daily trigger on its standing session, "Look at the inbox" (`syncInboxLook`, `convex/orgInbox.ts`), armed with its routine from every door that arms one. Its precheck, `swarm org loose --new`, exits 0 only when a loose session started since that trigger last ran, so a day with nothing new spends nothing. The run reads `swarm org loose` (the loose sessions, the new ones marked, and the filing's shape) and keeps the inbox as its opening's job says; a person pauses or cancels it like any trigger, and a retire takes it with the role.
 
 **Who may file without asking.** A role whose "Starts work on its own" switch a person turned on: its filings apply as they are posted, each row marked as filed by it (`routeFilings`, `orgProposals.ts`). The Head of People's switch is off by default, so its filings wait on the card until the person turns it on. A role the Head of People hires for this work starts with the switch on, like every hire.
 
@@ -1781,4 +1781,4 @@ Written 2026-10-16. A review posts one proposal per kind of work, the chat adds 
 - **One set in the drawer** (`SuggestionSet`, split in `suggestionSetModel.ts`): the Head of People's open proposals (its role's, and any review or first chart whoever ran it) read as one list of pieces, oldest first. A line counts the whole set ("1 plan filed, 1 new role and 1 plan abandoned"; `proposalTotals` now reads mixed work, records by what they do); each piece is one sentence with its age (the latest revise of its changes, else its proposal's post; orange past seven days), and opens in place to its full card with the shared answer controls. "Accept all" stages an accept on every waiting piece across the set (`useAcceptRest`, the same logic as a single proposal's foot), through the hire review when a new role is in it; the composer's send applies them, one reply per proposal into each author's thread.
 - **What stays apart:** a proposal a newer one replaced (`superseded_by` an open one) is a struck row with Withdraw; a proposal another author posted (a lead's hire, a person's request) is listed under "Asked by others", because only its author can revise it and the Head of People cannot keep it current.
 - **Currency is the Head of People's job, stated in its prompts:** its opening and the review prompt say that everything it has open is one suggestion it keeps current (nothing out of date, said twice or contradicted; new work joins its open proposal of that kind), the review's reference lists every open proposal of its own with its age, and the daily look's prompt says the same of its filings. The opening reaches a standing session when it starts; the inbox look's prompt reaches live triggers through `syncInboxLook`.
-- **The drawer is resizable:** its left edge drags (`useEdgeResize`, per device under `codecast.org-panel-w`), 420px at least, 620px by default, the chart keeping 280px. What it pins over a thread (`PinnedLead`) takes at most 55% of its height and fades its hidden bottom, so the pinned view and the thread never read as one clipped run.
+- **The drawer is resizable:** its left edge drags (`useEdgeResize`, per device under `swarm.org-panel-w`), 420px at least, 620px by default, the chart keeping 280px. What it pins over a thread (`PinnedLead`) takes at most 55% of its height and fades its hidden bottom, so the pinned view and the thread never read as one clipped run.

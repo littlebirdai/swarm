@@ -9,8 +9,8 @@
 const RECOVERY_PREFIX = "data:text/html;charset=utf-8,";
 
 const TITLES = {
-  offline: "Codecast couldn’t load",
-  stalled: "Codecast stopped loading",
+  offline: "Swarm couldn’t load",
+  stalled: "Swarm stopped loading",
   crashed: "This window crashed",
 };
 
@@ -21,7 +21,7 @@ function escapeHtml(s) {
 function recoveryPageUrl(reason, retryUrl) {
   const title = TITLES[reason] ?? TITLES.offline;
   const target = JSON.stringify(String(retryUrl)).replace(/</g, "\\u003c");
-  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Codecast</title>
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Swarm</title>
 <style>
   html, body { margin: 0; height: 100%; background: #002b36; color: #93a1a1;
     font: 13px "JetBrains Mono", ui-monospace, SFMono-Regular, monospace; -webkit-app-region: drag; }

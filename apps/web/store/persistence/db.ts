@@ -172,7 +172,7 @@ db.use({
   },
 });
 
-// A schema upgrade needs every other Codecast tab on this origin to release
+// A schema upgrade needs every other Swarm tab on this origin to release
 // its connection; a tab that is mid-hydration for a few seconds holds the
 // upgrader, and every outbox write in THIS tab queues behind the blocked open
 // ("durable enqueue still uncommitted"). Dexie's own warning reads as noise —
@@ -197,7 +197,7 @@ function attachDbEvents(): void {
     subscribeWindowStoreStart(() => void db.deleteLegacyStoreOnce());
   db.on("blocked", (ev: any) => {
     console.warn(
-      `[idbCache] ${JOURNAL_DB_NAME} upgrade to schema v${JOURNAL_DB_VERSION} is blocked by another Codecast tab still on schema v${Math.ceil((ev?.oldVersion ?? 0) / 10)} — close or reload other tabs`,
+      `[idbCache] ${JOURNAL_DB_NAME} upgrade to schema v${JOURNAL_DB_VERSION} is blocked by another Swarm tab still on schema v${Math.ceil((ev?.oldVersion ?? 0) / 10)} — close or reload other tabs`,
     );
     upgradeBlockedListener?.(true);
   });

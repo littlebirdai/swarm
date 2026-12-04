@@ -307,7 +307,7 @@ export function authorFor(
   };
 }
 
-/** The session persona for a line a codecast session typed (origin "agent").
+/** The session persona for a line a swarm session typed (origin "agent").
  *
  *  Follows the same live-derivation rule as everything above: when the viewer
  *  can see the session, its CURRENT title and agent come from the store via

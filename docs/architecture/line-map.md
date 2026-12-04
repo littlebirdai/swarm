@@ -132,8 +132,8 @@ draws on the map from any item (`?trace=`).
 The line's definition is its profile, its graph and its station prompts, and
 all three live in the project's repo (LM6):
 
-- the profile in `.codecast/line.toml` (LP2);
-- the graph and the station prompts in `.codecast/line/*`: `line.cast` and one
+- the profile in `.swarm/line.toml` (LP2);
+- the graph and the station prompts in `.swarm/line/*`: `line.cast` and one
   file per station prompt or script, written out from the shipped line the
   first time a project changes a station. A reset that leaves every station as
   shipped removes the copy again, so the project follows the shipped line and
@@ -170,7 +170,7 @@ line runs it like any change, with its own prove and build stations:
   run's fail reason as the records hold them. When the line's files can be
   checked directly (a graph's routing, a profile value, a script), it also
   leaves a failing test as `repro.sh`.
-- **Red** checks every claim against the run records (`cast line
+- **Red** checks every claim against the run records (`swarm line
 proof-check`, `cli/src/lineProof.ts`) and fails a proof that names a run the
   line never recorded, or a status, outcome or reason the record does not
   hold; a `repro.sh` must also fail on the base. A comment is never proof.

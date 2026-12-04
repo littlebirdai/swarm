@@ -187,7 +187,7 @@ describe("buildProjectPathOptions", () => {
   });
 
   test("a bare name that matches recents does NOT offer a custom row", () => {
-    // Plain filtering stays clean: "co" means codecast, not ~/src/co.
+    // Plain filtering stays clean: "co" means swarm, not ~/src/co.
     expect(build("co").some((o) => o.custom)).toBe(false);
   });
 

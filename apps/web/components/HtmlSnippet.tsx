@@ -14,14 +14,14 @@ import { useRouter } from "next/navigation";
 //
 // Why Shadow DOM + sanitize rather than a sandboxed iframe:
 //  - Inheritance: fonts, text color, and --sol-* custom properties pierce the
-//    shadow boundary, so the canvas matches codecast (incl. light/dark) for free.
+//    shadow boundary, so the canvas matches swarm (incl. light/dark) for free.
 //  - Encapsulation: the agent's <style> is scoped to the shadow root (can't leak
-//    out and break the app); codecast's global .prose can't leak in and distort it.
+//    out and break the app); swarm's global .prose can't leak in and distort it.
 //  - Performance: plain DOM nodes, not a browsing context — cheap to mount in the
 //    virtualized message list, where an iframe per message would be ruinous.
 // Security: conversations sync across a team, so canvases are untrusted. All
 // script execution is stripped — there is no agent JS. (Charts are rendered by
-// codecast from declarative data, never by agent code.) The sanitization policy
+// swarm from declarative data, never by agent code.) The sanitization policy
 // lives in lib/canvasSanitize.ts so it stays testable without this component's
 // UI dependencies.
 
@@ -114,7 +114,7 @@ export function ShadowCanvas({
     if (!host) return;
     if (!rootRef.current) {
       rootRef.current = host.shadowRoot ?? host.attachShadow({ mode: "open" });
-      // Links to codecast's own objects (conversations, tasks, docs, …)
+      // Links to swarm's own objects (conversations, tasks, docs, …)
       // navigate the SPA. The sanitizer forces target="_blank" on every canvas
       // anchor, which is right for external links but bounces our own deep
       // links out to a browser tab — in the desktop app, out of the app
@@ -216,7 +216,7 @@ export function tryRenderCanvas(
   return null;
 }
 
-// Codecast's own structured envelopes (teammate sends, skill blocks, …) start
+// Swarm's own structured envelopes (teammate sends, skill blocks, …) start
 // with a tag too, but have dedicated renderers upstream — never treat them as
 // an HTML document. Hyphenated custom tags (session-message, system-reminder,
 // command-name) are already rejected by the tag regex below.

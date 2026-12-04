@@ -18,11 +18,11 @@ const ERRORS: Record<string, string> = {
   bad_state:
     "The link from Slack had expired or was altered. Start again from the page you came from.",
   wrong_user:
-    "This install was started by a different codecast account. Sign in as that account and try again.",
+    "This install was started by a different swarm account. Sign in as that account and try again.",
   not_admin: "Only a team admin can connect Slack for the team.",
   no_anchor: "Seat the workspace's agent first, then connect Slack.",
   workspace_taken:
-    "That Slack workspace is already connected to a different codecast team.",
+    "That Slack workspace is already connected to a different swarm team.",
   not_configured: "Slack is not configured on this server.",
   no_workspace:
     "Connect the team's Slack workspace first; then connect your own account.",
@@ -37,7 +37,7 @@ const ERRORS: Record<string, string> = {
   code_already_used:
     "This Slack link was already used. Check Integrations before starting another connection.",
   storage_unavailable:
-    "Your browser could not save this connection. Sign in to Codecast in this browser, then start the Slack connection again.",
+    "Your browser could not save this connection. Sign in to Swarm in this browser, then start the Slack connection again.",
 };
 
 export default function SlackConnectPage() {
@@ -143,7 +143,7 @@ export default function SlackConnectPage() {
               }
               className="mt-5 text-xs px-3 py-1.5 rounded-md border border-sol-border text-sol-text-muted hover:text-sol-text hover:bg-sol-bg-highlight/60"
             >
-              {isAuthenticated ? "Go back" : "Sign in to Codecast"}
+              {isAuthenticated ? "Go back" : "Sign in to Swarm"}
             </button>
           </>
         ) : (

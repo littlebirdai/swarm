@@ -8,7 +8,7 @@ import { SWARM_EVENTS, TELEMETRY_DISABLED_VAR } from "../src/events";
 
 const gate = () => createTrackGate({ catalog: SWARM_EVENTS, warn: () => {} });
 
-describe("the codecast event catalog", () => {
+describe("the swarm event catalog", () => {
   it("accepts every event exactly as its call site sends it", () => {
     const calls: Array<[string, Record<string, unknown>]> = [
       [
@@ -168,10 +168,10 @@ describe("the codecast event catalog", () => {
 });
 
 // The gate runs on every node surface (Convex, the web server), so these are
-// the variables that turn codecast telemetry off there. The browser has no env
+// the variables that turn swarm telemetry off there. The browser has no env
 // and reads navigator.doNotTrack instead.
-describe("the opt out codecast's node surfaces honour", () => {
-  it("sends nothing under DO_NOT_TRACK, in CI, or under the codecast kill switch", () => {
+describe("the opt out swarm's node surfaces honour", () => {
+  it("sends nothing under DO_NOT_TRACK, in CI, or under the swarm kill switch", () => {
     for (const env of [
       { DO_NOT_TRACK: "1" },
       { CI: "true" },

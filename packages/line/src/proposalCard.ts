@@ -250,7 +250,7 @@ export function validateProposalCard(
       )
         err(
           "case.quote",
-          "holds only codecast's marks; quote a line someone received, or set case to null",
+          "holds only swarm's marks; quote a line someone received, or set case to null",
         );
       text("case.missing", c.case.missing, MAX_FEW_WORDS);
       if (

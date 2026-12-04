@@ -125,6 +125,6 @@ export function internalHostRefusal(
   // A single-label name (postgres, convex-backend) only an internal resolver answers.
   if (!host.includes(".")) return `${host} is not a public host name`;
   if (ownHosts.some((own) => host === own || host.endsWith(`.${own}`)))
-    return `${host} is codecast's own host`;
+    return `${host} is swarm's own host`;
   return null;
 }

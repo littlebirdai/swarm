@@ -199,7 +199,7 @@ async function modFetch(url: string, init?: RequestInit) {
 /** A `$` bound to one dispatch, so the host knows which surface a read belongs to and re-renders it when that data changes. */
 function makeApi(key: string | undefined, origin: Origin): any {
   const local: Record<string, Record<string, unknown>> = {
-    // A fetch naming a secret runs on codecast's server, which attaches the key; any other runs here, in the sandbox.
+    // A fetch naming a secret runs on swarm's server, which attaches the key; any other runs here, in the sandbox.
     http: {
       fetch: (url: string, init?: RequestInit & { secret?: string }) =>
         init?.secret

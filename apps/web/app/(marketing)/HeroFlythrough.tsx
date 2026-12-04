@@ -48,7 +48,7 @@ const sceneAt = (t: number) => {
 const POSTER_SCENE = sceneAt(POSTER_T);
 
 const DESCRIPTION =
-  "A looping tour of codecast: a live inbox of Claude Code, Codex, Cursor, OpenCode and pi sessions; steering a session from its conversation; a lead session spawning two workers; a worker's question answered in chat from the codecast app on an iPhone, the worker replying and carrying on; two agents messaging each other and forking; a decision queued for a person; a task filed from the conversation, claimed by an agent and synced to Linear; a trigger and a workflow running on their own; the team's channel and a huddle with live captions; a pull request going green and merging; a report published as a page; a teammate finding the session weeks later and tracing a line of code to it with cast blame; and sessions running on a laptop and a cloud host, where a worker drives a browser to check its change on staging.";
+  "A looping tour of codecast: a live inbox of Claude Code, Codex, Cursor, OpenCode and pi sessions; steering a session from its conversation; a lead session spawning two workers; a worker's question answered in chat from the swarm app on an iPhone, the worker replying and carrying on; two agents messaging each other and forking; a decision queued for a person; a task filed from the conversation, claimed by an agent and synced to Linear; a trigger and a workflow running on their own; the team's channel and a huddle with live captions; a pull request going green and merging; a report published as a page; a teammate finding the session weeks later and tracing a line of code to it with cast blame; and sessions running on a laptop and a cloud host, where a worker drives a browser to check its change on staging.";
 
 type HeroFlyApi = {
   seek(seconds: number): void;
@@ -437,7 +437,7 @@ export function HeroFlythrough() {
   return (
     <figure
       role="group"
-      aria-label="Codecast product tour"
+      aria-label="Swarm product tour"
       className="m-0"
       style={{ containerType: "inline-size" }}
     >

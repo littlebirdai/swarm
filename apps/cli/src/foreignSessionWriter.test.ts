@@ -17,11 +17,11 @@ const DAEMON = 900;
 const PS = [
   `    1     0 ??       /sbin/launchd`,
   `  900     1 ??       /Users/x/.bun/bin/bun /Users/x/.swarm/cli/main.ts _daemon`,
-  // Codecast's own resume pane: per-session tmux server, shell, agent.
+  // Swarm's own resume pane: per-session tmux server, shell, agent.
   `12262     1 ??       /opt/homebrew/bin/tmux -L cast-cc-resume-outreach-0a671390 new-session -d -x 220 -y 50 -s cc-resume-outreach-0a671390`,
   `12263 12262 ttys000  -bash`,
   `12291 12263 ttys000  /Users/x/.swarm/bin/claude --resume ${SID} --model opus`,
-  // Codecast's Claude SDK host.
+  // Swarm's Claude SDK host.
   ` 1135     1 ??       /Users/x/.bun/bin/bun /Users/x/src/codecast/apps/cli/src/main.ts _claude-sdk-host /Users/x/.swarm/claude-sdk/${SID}`,
   ` 1136  1135 ??       /Users/x/.swarm/bin/claude --output-format stream-json --verbose --input-format stream-json --resume=${SID}`,
 ].join("\n");
@@ -34,7 +34,7 @@ const OTHER_APP = [
 ].join("\n");
 
 describe("another program running the session (GitHub #88)", () => {
-  test("Codecast's own panes and SDK hosts are not foreign", () => {
+  test("Swarm's own panes and SDK hosts are not foreign", () => {
     expect(foreignSessionWriter(parsePsRows(PS), SID, DAEMON)).toBeNull();
   });
 

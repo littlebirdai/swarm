@@ -1,6 +1,6 @@
 {
   "name": "swarm-blame",
-  "displayName": "Codecast — session blame",
+  "displayName": "Swarm — session blame",
   "description": "git blame, but the author column is the codecast session (and the person) that wrote each line. Open the conversation behind any line.",
   "version": "0.1.4",
   "publisher": "swarm",
@@ -33,23 +33,23 @@
     "commands": [
       {
         "command": "swarm.openSession",
-        "title": "Codecast: Open Session for Current Line",
-        "category": "Codecast"
+        "title": "Swarm: Open Session for Current Line",
+        "category": "Swarm"
       },
       {
         "command": "swarm.sessionLog",
-        "title": "Codecast: Session Log for File",
-        "category": "Codecast"
+        "title": "Swarm: Session Log for File",
+        "category": "Swarm"
       },
       {
         "command": "swarm.toggleInlineBlame",
-        "title": "Codecast: Toggle Inline Session Blame",
-        "category": "Codecast"
+        "title": "Swarm: Toggle Inline Session Blame",
+        "category": "Swarm"
       },
       {
         "command": "swarm.diagnostics",
-        "title": "Codecast: Run Diagnostics",
-        "category": "Codecast"
+        "title": "Swarm: Run Diagnostics",
+        "category": "Swarm"
       }
     ],
     "keybindings": [
@@ -76,7 +76,7 @@
       ]
     },
     "configuration": {
-      "title": "Codecast",
+      "title": "Swarm",
       "properties": {
         "swarm.cliPath": {
           "type": "string",

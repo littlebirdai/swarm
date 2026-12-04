@@ -4,7 +4,7 @@
 // from one of the person's computers (the browser cannot reach the provider's
 // API), so the dialog names that machine and fixes it when it opens. It says
 // so when no machine is online, when the one it names is offline, or when that
-// one runs a codecast too old for this, and closes with Done once the
+// one runs a swarm too old for this, and closes with Done once the
 // provider's own steps finish. Each provider's dialog (ConnectKeyDialog for a
 // key, ConnectCodexDialog) supplies only its steps, and pins its machine with
 // usePinnedCloudAgentMachine (machine.ts).
@@ -37,10 +37,10 @@ export function CloudConnectDialog({
   description: ReactNode;
   device: Device | null;
   machine: string;
-  /** Credentials cross codecast sealed to the machine's key, which older daemons lack. */
+  /** Credentials cross swarm sealed to the machine's key, which older daemons lack. */
   needsPubkey?: boolean;
   pubkey?: string;
-  /** The machine's codecast answered that it cannot do this yet (too old). */
+  /** The machine's swarm answered that it cannot do this yet (too old). */
   outdated?: boolean;
   done: boolean;
   onClose: () => void;
@@ -61,17 +61,17 @@ export function CloudConnectDialog({
 
         {!device ? (
           <p className="rounded-md border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-amber-500">
-            None of your computers is online. Start codecast on one (
+            None of your computers is online. Start swarm on one (
             <code className="font-mono">swarm start</code>), then come back.
           </p>
         ) : !device.online ? (
           <p className="rounded-md border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-amber-500">
-            {machine} is offline. Start codecast there (
+            {machine} is offline. Start swarm there (
             <code className="font-mono">swarm start</code>), then come back.
           </p>
         ) : outdated || (needsPubkey && !pubkey) ? (
           <p className="rounded-md border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-amber-500">
-            Update codecast on {machine}, then connect from here.
+            Update swarm on {machine}, then connect from here.
           </p>
         ) : (
           <div className="space-y-3 text-xs leading-relaxed text-sol-text-muted">

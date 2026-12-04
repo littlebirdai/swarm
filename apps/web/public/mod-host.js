@@ -1,4 +1,4 @@
-// The sandbox a codecast mod runs in. The app loads this page into an iframe
+// The sandbox a swarm mod runs in. The app loads this page into an iframe
 // with sandbox="allow-scripts" and no allow-same-origin, so it has an opaque
 // origin: no cookies, no storage, no reach into the app. The first message is
 // the mod: its code (the SDK bundled with the author's module) and the origins

@@ -42,8 +42,8 @@ export type CallSnapshot = CallSessionSnapshot & {
   speakerOn: boolean;
 };
 
-const MIC_DENIED = "Microphone access is off — allow it in Settings › Codecast";
-const CAMERA_DENIED = "Camera access is off — allow it in Settings › Codecast";
+const MIC_DENIED = "Microphone access is off — allow it in Settings › Swarm";
+const CAMERA_DENIED = "Camera access is off — allow it in Settings › Swarm";
 
 const TRACK_SOURCE: Record<CallTrackSource, Track.Source> = {
   microphone: Track.Source.Microphone,

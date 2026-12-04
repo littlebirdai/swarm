@@ -1176,7 +1176,7 @@ export function FailNote({
 }
 
 /** The subject's name is the sentence's one bold run, or `subject` in its
- *  place: a record that exists reads as its pill, the way codecast names it
+ *  place: a record that exists reads as its pill, the way swarm names it
  *  everywhere else. */
 export function Sentence({
   text,

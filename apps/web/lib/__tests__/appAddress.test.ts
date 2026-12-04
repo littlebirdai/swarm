@@ -13,7 +13,7 @@ describe("resolveAddress", () => {
     });
   });
 
-  it("opens a codecast link from any copy of the app here", () => {
+  it("opens a swarm link from any copy of the app here", () => {
     expect(
       resolveAddress("https://swarm.littlebird.ai/plans/pl-88#step-2"),
     ).toEqual({

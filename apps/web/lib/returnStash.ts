@@ -1,5 +1,5 @@
 // A connector's return held across a sign-in. A connect that comes back to a
-// browser not signed in to codecast (the desktop app opens connects in the
+// browser not signed in to swarm (the desktop app opens connects in the
 // system browser) must not lose its one-time code: the return page stashes
 // it in this tab's sessionStorage, sends the person to sign in, and finishes
 // the connect when sign-in brings them back. A copy in memory covers a

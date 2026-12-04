@@ -15,7 +15,7 @@ import {
   stationText,
 } from "../lineStations";
 
-const project = { _id: "k17abc", short_id: "pj-mfx3ab", title: "Codecast" };
+const project = { _id: "k17abc", short_id: "pj-mfx3ab", title: "Swarm" };
 
 describe("fork", () => {
   test("one stable, valid slug per project", () => {
@@ -29,7 +29,7 @@ describe("fork", () => {
   test("a fork is the shipped graph under the project's slug, and differs nowhere", () => {
     const fork = forkShippedLine(SHIPPED_LINE, project);
     expect(fork.slug).toBe("line-pj-mfx3ab");
-    expect(fork.name).toBe("Steps for Codecast");
+    expect(fork.name).toBe("Steps for Swarm");
     expect(fork.source).toBe(SHIPPED_LINE.source);
     expect(fork.nodes.map((n) => n.id)).toEqual(
       SHIPPED_LINE.nodes.map((n) => n.id),

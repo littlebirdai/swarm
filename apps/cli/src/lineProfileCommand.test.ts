@@ -286,7 +286,7 @@ describe("swarm line set, unset and finder (editThisLineProfile)", () => {
       path.join(root, ".swarm/line.toml"),
       [
         "[line]",
-        'project = "Codecast"        # where signals go',
+        'project = "Swarm"        # where signals go',
         "size_budget = 400           # changed lines before a run returns to plan",
         "",
         "[[line.finders]]",

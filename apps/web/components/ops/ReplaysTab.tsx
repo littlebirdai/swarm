@@ -1667,7 +1667,7 @@ function ReplaysEmpty({ sources }: { sources: OpsSource[] }) {
           {(["posthog", "sentry", "sdk"] as const).map((p) => (
             <Link key={p} href={sourceConnectHref(p)} className="rp-provider">
               <ProviderIcon provider={p} className="w-4 h-4" />
-              {p === "sdk" ? "Codecast recorder" : SOURCE_PROVIDER_LABEL[p]}
+              {p === "sdk" ? "Swarm recorder" : SOURCE_PROVIDER_LABEL[p]}
             </Link>
           ))}
         </div>

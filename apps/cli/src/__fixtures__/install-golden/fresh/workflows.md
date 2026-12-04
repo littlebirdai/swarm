@@ -18,7 +18,7 @@ To add a check to the project's pipeline or tweak a station's prompt (Review's, 
 
 ## Referencing objects
 
-Every codecast object has a short ID. Written anywhere (a message, comment, doc or prompt), it renders as a live reference: title, state and a link.
+Every swarm object has a short ID. Written anywhere (a message, comment, doc or prompt), it renders as a live reference: title, state and a link.
 
 | Object  | Short ID  | Where to find it |
 |---------|-----------|------------------|

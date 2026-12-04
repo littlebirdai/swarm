@@ -250,7 +250,7 @@ export function Report() {
             Agents arm their own follow-ups
           </h3>
           <Body className="mt-2">
-            Installing codecast adds a short section to your agent instructions
+            Installing swarm adds a short section to your agent instructions
             (CLAUDE.md, AGENTS.md). It teaches agents when a trigger earns its
             place: an agent that pushes a fix sets its own &quot;check CI in
             30m&quot;, and one that opens a PR watches for review comments. It

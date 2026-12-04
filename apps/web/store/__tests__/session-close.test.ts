@@ -76,7 +76,7 @@ describe("what Close does to a session", () => {
     expect(closeSetsAside(facts({ role: true, triggers: 2 }))).toBe(false);
   });
 
-  test("a session waiting on a codecast flow run stops and comes back when the run reports", () => {
+  test("a session waiting on a swarm flow run stops and comes back when the run reports", () => {
     expect(closeTooltip(facts({ waitingOnRun: true }))).toBe(
       "Close: stops it, comes back when its run reports",
     );
@@ -252,7 +252,7 @@ describe("the facts of a row", () => {
     ).toBe(1);
   });
 
-  test("a codecast flow run is a wake it comes back on; a Workflow-tool run runs inside it", () => {
+  test("a swarm flow run is a wake it comes back on; a Workflow-tool run runs inside it", () => {
     const flow = {
       ...settled,
       workflow_run_id: "w1",

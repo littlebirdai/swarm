@@ -14,7 +14,7 @@ There is no hold gesture any more. Talk is a click to start and a click to stop.
 
 ## 1. Setup
 
-Both people: open the desktop app (a current build) or Chrome at `codecast.sh`,
+Both people: open the desktop app (a current build) or Chrome at `swarm.littlebird.ai`,
 sign in to the **same team**, turn sounds on in Settings, and grant the
 microphone when the browser asks. Sit in a quiet room with the speakers up; you
 are judging sound.
@@ -75,11 +75,11 @@ Desktop only. In Chrome, skip to Act 4.
 
 ### Act 5: B is behind another app (3:20 to 3:55)
 
-| #   | Who presses what                                                                                                   | Both should hear                                                                                                          | Both should see                                                                                                                                    | Done |
-| --- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| 16  | **B** brings a different app to the front and covers codecast completely. B stays at the machine and keeps typing. | Nothing yet.                                                                                                              | Nothing.                                                                                                                                           | [ ]  |
-| 17  | **A** clicks B's face, clicks **Talk**, says a sentence, clicks **Stop**.                                          | **B hears it out loud**, through the other app. This is the point of the act. **A** hears the chirp and the falling beep. | **A**: `· hears you` on the line. **B** (desktop): the faces and the line float up over whatever is in front, and go again when the talk ends.     | [ ]  |
-| 18  | **B** walks away from the machine for three minutes, then **A** talks again.                                       | **A** hears a soft tick instead of a live send. **B** hears nothing.                                                      | **A**: `· away, gets it later` on the line (hover it for the whole sentence). The burst arrives in the DM as a voice message. A was told honestly. | [ ]  |
+| #   | Who presses what                                                                                                | Both should hear                                                                                                          | Both should see                                                                                                                                    | Done |
+| --- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| 16  | **B** brings a different app to the front and covers swarm completely. B stays at the machine and keeps typing. | Nothing yet.                                                                                                              | Nothing.                                                                                                                                           | [ ]  |
+| 17  | **A** clicks B's face, clicks **Talk**, says a sentence, clicks **Stop**.                                       | **B hears it out loud**, through the other app. This is the point of the act. **A** hears the chirp and the falling beep. | **A**: `· hears you` on the line. **B** (desktop): the faces and the line float up over whatever is in front, and go again when the talk ends.     | [ ]  |
+| 18  | **B** walks away from the machine for three minutes, then **A** talks again.                                    | **A** hears a soft tick instead of a live send. **B** hears nothing.                                                      | **A**: `· away, gets it later` on the line (hover it for the whole sentence). The burst arrives in the DM as a voice message. A was told honestly. | [ ]  |
 
 ### Act 6: snooze (3:55 to 4:30)
 
@@ -157,7 +157,7 @@ huddle, both ways, with a ring on B's side. It is a different thing from a
 walkie and gets its own run.
 
 **In Chrome nothing floats.** Acts 1, 2 and 4 to 7 work in Chrome at
-`codecast.sh`, but a browser cannot put faces over another app, so in Act 5 B
+`swarm.littlebird.ai`, but a browser cannot put faces over another app, so in Act 5 B
 hears the burst without seeing it until they come back to the tab. If a step
 fails in the desktop app and passes in Chrome, say so in the comment; that is a
 build gap and not a flow bug.

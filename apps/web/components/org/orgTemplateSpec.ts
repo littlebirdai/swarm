@@ -325,7 +325,7 @@ export function buildHireSpec(d: HireDraft): HireSpec {
       : "",
     authority.length
       ? `Permissions asked for now: ${authority.map((g) => `${g.kind} (${g.label})`).join("; ")}.`
-      : "It asks for no permission outside codecast.",
+      : "It asks for no permission outside swarm.",
     setup.length
       ? `${setup.length} setup step${setup.length === 1 ? "" : "s"} only you can do; the role asks you for one at a time.`
       : "",

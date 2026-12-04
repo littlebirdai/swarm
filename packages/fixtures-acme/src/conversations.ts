@@ -1,7 +1,7 @@
 // Three of Alex's conversations on the backoff half of the webhook work, for
 // the conversation screen's docs: one waiting on a staging key (the pinned
 // state, sharing a session), one run in OpenCode with a follow-up sent from
-// codecast, one started in T3 Code on Claude. Also the message Maya shared
+// swarm, one started in T3 Code on Claude. Also the message Maya shared
 // from her backoff session, for the public message page. Mobile's
 // Metro reaches this file, so imports stay relative.
 

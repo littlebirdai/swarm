@@ -20,13 +20,13 @@ with a scope and a parent.
   S1 meaning: a hand or any session that reports to the role.
 - `org_roles.anchor_id` is set; `anchors.org_role_id` is the back link.
 - The root of a workspace is the existing team or personal anchor. `org.tree`
-  renders it as the root role. `cast anchor` verbs keep working for it.
+  renders it as the root role. `swarm anchor` verbs keep working for it.
 - Bootstrap: extend `bootstrapMessage` with role options: name, handle, scope
   names, parent name, trust stage, and the rules below. Keep it principle
   level. The role's memory is its brief, not files: replace the memory bullet
-  with "your brief is your memory; update it with `cast brief edit` at the end
+  with "your brief is your memory; update it with `swarm brief edit` at the end
   of any turn that changed your understanding". Delegation bullet: "a hand is a
-  session you start with `cast spawn`; it reports to you and shows under you
+  session you start with `swarm spawn`; it reports to you and shows under you
   on the org page".
 
 New fields:
@@ -56,15 +56,15 @@ docs.doc_type        + "charter" | "brief"   (schema, CLI DOC_TYPE_ICONS, Create
 - Charter: a doc the humans own, and the charter's only home: the role row
   holds `charter_doc_id` and no text. Created with the role, from the words
   the hire gave or else the role's job in one sentence. Every reader (the role
-  page, the org tree, `cast brief`, the router, the role card) and every
-  writer (the role page, `cast role update --charter`, a proposal's charter
+  page, the org tree, `swarm brief`, the router, the role card) and every
+  writer (the role page, `swarm role update --charter`, a proposal's charter
   edit, a template loader) goes through `lib/roleCharter.ts`; a charter edit
   is logged and undone as a write to the doc's content. Any session carrying
   `standing_role_id` or `org_role_id` may not write a charter doc (server
   check in docs.update keyed on the stored doc_type).
 - Brief: a doc the role owns. Body = narrative (first line is the state line,
   then `Status:`/`Next:`/`Blocked:` lines, then a few paragraphs with evidence
-  links as short ids). `cast brief` prints facts + narrative; `cast brief edit -`
+  links as short ids). `swarm brief` prints facts + narrative; `swarm brief edit -`
   writes the narrative and mirrors the first line into the standing session's
   thread state through the existing `stateCommand` path (one field, two verbs).
 - Facts are never stored: `org.brief({ role_id })` computes them from the
@@ -88,7 +88,7 @@ its attention is a plain pending message into the standing session through
 ladder, a hand that is hard blocked, a task handed to it, a routine firing.
 Nothing is wrapped, held or coalesced. A change in the role's area (a task or
 plan in scope, the charter, the scope, the line, authority, who reports to it)
-wakes nothing: the role reads it at its next run with `cast brief`, whose
+wakes nothing: the role reads it at its next run with `swarm brief`, whose
 "changed since" section is clocked on the role's last read of its brief from
 its own session (`org_roles.checked_at`, stamped by the `/cli/brief/get` route
 through `orgRoles.markBriefRead`).
@@ -99,7 +99,7 @@ through `orgRoles.markBriefRead`).
   the role (spawn path checks `standing_role_id` on the spawner) and refuses
   `decide answer`; `decide` allows answers within grants (W2); `direct` allows
   hand starts within caps. Stage changes are human only (role page or
-  `cast role trust <h> <stage>`), logged in `task_history` style rows on the
+  `swarm role trust <h> <stage>`), logged in `task_history` style rows on the
   role (`org_role_history` optional; a doc entry on the charter is enough).
 - Caps: `hands_per_day` checked in the spawn path when the spawner carries a
   standing or hand pointer; `wakes_per_day` in flush; `tokens_per_day` in flush
@@ -119,9 +119,9 @@ through `orgRoles.markBriefRead`).
   hands under a paused role. Resume flushes held rows as one wake.
 - Restart: `orgRoles.restart` kills and resumes the standing conversation in
   place (`enqueueKillAndResume`); the first frame after a restart carries the
-  brief in full and the charter text. `fresh: true` (`cast role restart <h>
+  brief in full and the charter text. `fresh: true` (`swarm role restart <h>
 --fresh`) starts a new standing session instead. It refuses a paused role
-  (resume it first), a seat whose runner has left the team (`cast role
+  (resume it first), a seat whose runner has left the team (`swarm role
 move` it first), and a seat holding queued messages on the fenced delivery
   path (they hold a place in the old session's own sequence), naming how
   many. The old anchor steps aside, the old seat's markers
@@ -163,12 +163,12 @@ move` it first), and a seat holding queued messages on the fenced delivery
 ## T5. CLI
 
 ```
-cast role create <name> --handle <h> [--project <ref>]... [--plan <ref>]... [--reports-to @handle|me] [--charter -] [--model m] [--no-session]
-cast role ls | show <h> | wake <h> "msg" | pause <h> | resume <h> | retire <h> | restart <h> [--fresh] | trust <h> <stage> | caps <h> --hands n --wakes n --tokens n
-cast brief [<h>] [--json]            # facts + narrative; inside a role, its own
-cast brief edit -                    # narrative from stdin (inside a role, or --for <h> as the parent)
-cast role wakes <h> [-n 20]          # the wake log
-cast role tune [<h>] --every <1h to 7d> --precheck "<cmd>" --focus "<text>" --why "<reason>"   # a role changes its own check (org-staffing.md S38)
+swarm role create <name> --handle <h> [--project <ref>]... [--plan <ref>]... [--reports-to @handle|me] [--charter -] [--model m] [--no-session]
+swarm role ls | show <h> | wake <h> "msg" | pause <h> | resume <h> | retire <h> | restart <h> [--fresh] | trust <h> <stage> | caps <h> --hands n --wakes n --tokens n
+swarm brief [<h>] [--json]            # facts + narrative; inside a role, its own
+swarm brief edit -                    # narrative from stdin (inside a role, or --for <h> as the parent)
+swarm role wakes <h> [-n 20]          # the wake log
+swarm role tune [<h>] --every <1h to 7d> --precheck "<cmd>" --focus "<text>" --why "<reason>"   # a role changes its own check (org-staffing.md S38)
 ```
 
 Routes `/cli/role/*`, `/cli/brief/*` in http.ts, next to `/cli/anchor/*`.
@@ -188,14 +188,14 @@ the conversation as the plain message it is.
 
 | Event                                                                                                                     | Emitted from                                                                                                                                                      | Reaches the role as                                                                                |
 | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| A person messages the role (`cast role wake`, `cast send @handle`, the composer)                                          | `pendingMessages.enqueuePendingMessage`                                                                                                                           | the message, as written                                                                            |
+| A person messages the role (`swarm role wake`, `swarm send @handle`, the composer)                                        | `pendingMessages.enqueuePendingMessage`                                                                                                                           | the message, as written                                                                            |
 | A chat mention of the role, by a person or a session                                                                      | `chat.ts` mention path, `tellRole`                                                                                                                                | a `<chat-mention>` line, the same shape a mentioned session gets                                   |
 | A decision routed to the role                                                                                             | `sessionDecisions.wakeLadder`, `tellRole`                                                                                                                         | one line naming the decision and the commands                                                      |
 | A hand settles: finished, blocked, stopped or waiting                                                                     | `workerSettle.tellParent` (the hand is a worker nested under the session that started it)                                                                         | one `<worker-report>` naming the hand and what it settled on, woken in the session that started it |
 | A session under the role that is not its worker (a line station, a session moved under it) needs input or is hard blocked | `notifications.performNeedsInputCheck` (one line per waiting episode via `hand_wake_notified_key`); `conversations.performSetThreadState` with `--status blocked` | one line naming the hand                                                                           |
 | A task handed to the role                                                                                                 | `tasks.announceAssignment`, `tellRole`                                                                                                                            | one line naming the task                                                                           |
 | A routine fired                                                                                                           | `agentTasks.dispatchCloudTriggers`; the daemon path through `sendMessageToSession` with `origin: "scheduler"`                                                     | the `<scheduled-task>` message every session gets                                                  |
-| A task or plan in scope changed; the charter, scope, line, authority or reports changed; a decision was answered          | nothing                                                                                                                                                           | read at the next run with `cast brief`                                                             |
+| A task or plan in scope changed; the charter, scope, line, authority or reports changed; a decision was answered          | nothing                                                                                                                                                           | read at the next run with `swarm brief`                                                            |
 
 Each line into a standing session counts as one of the role's wakes today
 (`counters.wakes`, bumped in `enqueuePendingMessage`); org.health reads the
@@ -206,7 +206,7 @@ the caller does not run (its `user_id` is another account) is an ordinary
 session, so a teammate naming a standing session's id does not sign as the
 role. The charter guard (`docs.refuseRoleCharterWrite`, on `docs.update` and
 `docs.patch`) applies the same ownership check; the CLI stamps the calling
-session on `cast doc edit`. Trust, caps, scope and the charter field are
+session on `swarm doc edit`. Trust, caps, scope and the charter field are
 human only on the server's own evidence (`orgRoles.refuseUnlessHuman`): the
 call must carry a browser auth identity and no api token, so a hand that
 strips its session variables and calls with its host's token is still
@@ -214,7 +214,7 @@ refused; the web role page is the one door. Retire (`performRetireRole`)
 tears the seat down: live hands get one interrupt, the standing session's
 routines are cancelled, its held turns dropped, and its anchor decommissioned
 (kill command, bot off the roster).
-A hand is a worker of the session that started it (`spawn.createSessionFromCli` nests it there when the spawner did not name a parent), filed under the role and marked unattended, and its first turn is the spawner's brief as written. The spawner reads it with `cast read`, steers it with `cast send`, and is woken when it settles. Usage: `messages.rollUpUsage` from the CLI
+A hand is a worker of the session that started it (`spawn.createSessionFromCli` nests it there when the spawner did not name a parent), filed under the role and marked unattended, and its first turn is the spawner's brief as written. The spawner reads it with `swarm read`, steers it with `swarm send`, and is woken when it settles. Usage: `messages.rollUpUsage` from the CLI
 parser's `usageOf` on Claude assistant records, into
 `conversations.usage_totals` and the role's daily token counter. One turn
 spans several JSONL records that share `message.id` and repeat the usage

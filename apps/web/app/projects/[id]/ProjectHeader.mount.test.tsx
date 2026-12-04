@@ -105,7 +105,7 @@ async function setup(
       useInboxStore.setState({ clientStateInitialized: true });
       store.syncTable("teams", [
         { _id: TEAM, name: "Fixture", features: { line: true } },
-        { _id: "home-team", name: "Codecast" },
+        { _id: "home-team", name: "Swarm" },
       ]);
       store.syncTable("projects", [row]);
       store.syncTable("tasks", [task, foreignTask]);
@@ -438,14 +438,14 @@ test("a project from another workspace lets the person read Flow only", async ()
   });
   assert.match(
     q("[data-foreign-workspace]")!.textContent!,
-    /This project lives in Codecast\. Switch to see its tasks\./,
+    /This project lives in Swarm\. Switch to see its tasks\./,
   );
   assert.doesNotMatch(document.body.textContent!, /Review the rollout/);
   expectAbsent(q("[data-project-line-tab]"));
   await go("line");
   assert.match(
     q("[data-foreign-workspace]")!.textContent!,
-    /This project lives in Codecast\. You are reading its flow from here; switch to work in it\./,
+    /This project lives in Swarm\. You are reading its flow from here; switch to work in it\./,
   );
   assert.ok(q("[data-project-line-tab]"));
   assert.doesNotMatch(document.body.textContent!, /Review the rollout/);

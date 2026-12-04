@@ -57,7 +57,7 @@ const CRAWLER_PATTERNS = [
   "Yeti",
   "SeznamBot",
   // AI / LLM crawlers — none of them execute JavaScript, so the prerendered
-  // snapshots are the only codecast content they can ever ingest.
+  // snapshots are the only swarm content they can ever ingest.
   "GPTBot",
   "OAI-SearchBot",
   "ChatGPT-User",
@@ -157,7 +157,7 @@ function ogHtml(meta: {
   <meta property="og:title" content="${esc(meta.title)}" />
   <meta property="og:description" content="${esc(meta.description)}" />
   <meta property="og:url" content="${esc(meta.url)}" />
-  <meta property="og:site_name" content="codecast" />
+  <meta property="og:site_name" content="Swarm" />
   <meta property="og:type" content="${meta.type ?? "website"}" />
   <meta property="og:image" content="${esc(img)}" />${size}
   <meta name="twitter:card" content="${meta.image ? "summary_large_image" : "summary"}" />

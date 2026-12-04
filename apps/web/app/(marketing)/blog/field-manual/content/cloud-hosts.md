@@ -1,10 +1,10 @@
-Cloud agent products usually start from a clean clone of `main` in someone else's sandbox: your uncommitted change, your `.env.local`, your agent config and your logins are not there. Codecast's cloud hosts are machines in your own AWS account (Linux, or a Mac), and a session sent there starts _from the checkout you are standing in_, uncommitted and gitignored files included. Its edits mirror back to your laptop as they happen, and whole batches of sessions move between laptop and host without losing a message.
+Cloud agent products usually start from a clean clone of `main` in someone else's sandbox: your uncommitted change, your `.env.local`, your agent config and your logins are not there. Swarm's cloud hosts are machines in your own AWS account (Linux, or a Mac), and a session sent there starts _from the checkout you are standing in_, uncommitted and gitignored files included. Its edits mirror back to your laptop as they happen, and whole batches of sessions move between laptop and host without losing a message.
 
 ![A new session's composer: the project row with web picked, the isolated worktree and run in the cloud switches both on, start from with my checkout picked over origin/main, and the machine chip reading Cloud Linux above the agent row.](/blog/field-manual/cloud-composer.webp "Run in the cloud, start from my checkout: the session starts on your host with the working state you have now.")
 
 ## Adding a host
 
-Open Settings → **Devices**. The **Machines** section lists every machine running codecast, online ones first, and under the list sits **Add a cloud machine**. The dialog asks for **Linux** (general development, sleeps when idle) or **Mac** (Xcode, iOS and macOS work), then **Connect existing** for an EC2 instance you already have or **Create new**, and the instance, region and SSH key. The setup itself runs from your laptop, so the last step is **Copy setup command** and pasting it into a terminal in your project once: it installs the tools, copies your configuration and waits for the machine to come online. That is the only terminal step in this chapter.
+Open Settings → **Devices**. The **Machines** section lists every machine running swarm, online ones first, and under the list sits **Add a cloud machine**. The dialog asks for **Linux** (general development, sleeps when idle) or **Mac** (Xcode, iOS and macOS work), then **Connect existing** for an EC2 instance you already have or **Create new**, and the instance, region and SSH key. The setup itself runs from your laptop, so the last step is **Copy setup command** and pasting it into a terminal in your project once: it installs the tools, copies your configuration and waits for the machine to come online. That is the only terminal step in this chapter.
 
 ![The Add a cloud machine dialog in Settings: Linux and Mac cards, Connect existing and Create new, fields for the EC2 instance ID, AWS region, SSH key path and AWS profile, and a Copy setup command button under Run from your project on your laptop.](/blog/field-manual/cloud-add.webp "Add a cloud machine builds the one command that sets the host up from your laptop.")
 
@@ -22,7 +22,7 @@ An open session's header carries a chip with its machine's name. Its menu, under
 
 ## What arrives on the host
 
-Your branch, unpushed commits, and uncommitted, untracked and gitignored files are captured without anything in your checkout moving, and the host restores them as uncommitted work, so the agent sees what you saw. It travels from your laptop over SSH, never through codecast's servers, and if any step fails the session fails loudly rather than quietly starting from `main`.
+Your branch, unpushed commits, and uncommitted, untracked and gitignored files are captured without anything in your checkout moving, and the host restores them as uncommitted work, so the agent sees what you saw. It travels from your laptop over SSH, never through swarm's servers, and if any step fails the session fails loudly rather than quietly starting from `main`.
 
 ![Two commit graphs. Laptop: commit a41c9e2 not pushed, modified v1.ts and .env.local captured by a temporary index into a snapshot commit. Host: the same a41c9e2 on feature/checkout, with v1.ts and .env.local uncommitted again.](/blog/field-manual/cloud-spawn.webp "The snapshot carries your exact working state across, and the host restores it as uncommitted work.")
 
@@ -34,7 +34,7 @@ The host is set up like your laptop too: agent config and instructions, shell se
 
 Dependency and build folders, media and very large files stay on their own side, listed under **Stayed on its own machine**. When both sides change the same file, only that file pauses, with **Keep the laptop's** and **Keep the cloud's**; everything else keeps flowing. Nothing lands mid-edit, and the sync pauses while the session is idle so the host can still sleep.
 
-![The codecast app from the product film: a Codex session titled Webhook API half running on cloud-4f2a91, which opened a cast browser tab in Chrome on linux-host-1; the inbox on the right lists sessions on the laptop and the cloud host together.](/blog/field-manual/film-remote.webp "From the homepage film's Anywhere chapter: a Codex session on a cloud host sits in the same inbox as the laptop's sessions, browser tab and all.")
+![The swarm app from the product film: a Codex session titled Webhook API half running on cloud-4f2a91, which opened a cast browser tab in Chrome on linux-host-1; the inbox on the right lists sessions on the laptop and the cloud host together.](/blog/field-manual/film-remote.webp "From the homepage film's Anywhere chapter: a Codex session on a cloud host sits in the same inbox as the laptop's sessions, browser tab and all.")
 
 ## Moving twenty sessions before you close the lid
 
@@ -48,6 +48,6 @@ A session mid-turn finishes it first, up to the wait limit set under **Sessions 
 
 A Linux host sleeps after 20 idle minutes (a session idling at a prompt does not count as busy) and queued work wakes it. Only Claude Code sessions move, and only laptop to host or back. Starting and moving work needs a laptop online, though a running session keeps going with the lid closed. Opening a pull request from the host needs a GitHub login there.
 
-For scripts and agents, every step here has a command too (`cast spawn --cloud`, `cast remote sync`, `cast migrate`); the app and the CLI drive the same machinery.
+For scripts and agents, every step here has a command too (`swarm spawn --cloud`, `swarm remote sync`, `swarm migrate`); the app and the CLI drive the same machinery.
 
 > **Why it matters.** The cloud session starts from your working state and reports back into your inbox, so moving work off the laptop stops being a context switch. The move is the quiet clever part: messages sent while a session is in transit are held, not lost, and the turn in progress is allowed to finish before the transcript moves.

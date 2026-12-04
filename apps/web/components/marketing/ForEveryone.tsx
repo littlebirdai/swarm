@@ -152,7 +152,7 @@ export function EveryoneFooter() {
           Privacy
         </Link>
         <Link href="/" className={`${link} ml-auto`}>
-          Are you a developer? See Codecast for teams
+          Are you a developer? See Swarm for teams
         </Link>
       </div>
     </footer>

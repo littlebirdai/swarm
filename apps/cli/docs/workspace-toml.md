@@ -1,10 +1,10 @@
-# `.codecast/workspace.toml` reference
+# `.swarm/workspace.toml` reference
 
-The manifest describes how `cast workspace acquire` turns a fresh git worktree
+The manifest describes how `swarm workspace acquire` turns a fresh git worktree
 into a working environment. Every field is optional: detection fills in what it
 can infer from lockfiles and conventional files, and the manifest overrides it.
 
-Generate a starting point with `cast workspace init`, which writes the detected
+Generate a starting point with `swarm workspace init`, which writes the detected
 values into the file.
 
 Precedence is per field. A field the file sets non-empty replaces detection's
@@ -60,7 +60,7 @@ That last rule is why a monorepo's `node_modules` is usually **not** shared. A
 package manager links workspace packages relatively
 (`node_modules/@scope/web -> ../../apps/web`), and those links resolve from
 the real directory: inside a worktree they reach the MAIN checkout's source with
-no error, so a test run there mixes two trees at once. Codecast's own repo has
+no error, so a test run there mixes two trees at once. Swarm's own repo has
 that shape, so detection offers nothing there and each worktree installs its own
 dependencies.
 
@@ -78,7 +78,7 @@ the worktree without `--force`.
 ### These commands run without asking
 
 `install`, `generate`, `migrate` and `[teardown] run` are shell commands from a
-file in the repo, and the scripts in `.codecast/hooks/` are the same thing in
+file in the repo, and the scripts in `.swarm/hooks/` are the same thing in
 script form. Every acquire, heal and warm-pool build runs them as the person
 who owns the machine, with no prompt, whether a person or an agent started it.
 Destroy runs `[teardown] run` the same way.
@@ -86,7 +86,7 @@ Destroy runs `[teardown] run` the same way.
 That includes changes nobody here wrote. A pull, a teammate's push or a newly
 cloned repo can change a hook or a command list, and the next workspace runs
 the new version unread. Treat these files like any other code you run: review
-changes to `.codecast/` the way you review a change to a build script.
+changes to `.swarm/` the way you review a change to a build script.
 
 ## `[ports.<name>]`
 
@@ -105,24 +105,24 @@ Acquire reports the extension and names reservation holders if every candidate
 is taken. Missing worktrees and deleted branches stop reserving ports, except
 while an operation owns them; the main checkout always keeps its reservation.
 
-Use `cast ws acquire <name> --no-ports` for a worker that needs no dev-server
+Use `swarm ws acquire <name> --no-ports` for a worker that needs no dev-server
 ports. This skips the warm pool, stores the choice, and allocates no named
-ports on later acquire or heal calls. `cast ws status <name>` shows the choice.
+ports on later acquire or heal calls. `swarm ws status <name>` shows the choice.
 
 ## `[services.<name>]`
 
-A server the workspace runs, started on demand by `cast dev` in whatever
+A server the workspace runs, started on demand by `swarm dev` in whatever
 checkout it is typed in (a worktree, the main checkout, a cloud host). `mode =
 "shared"` points every workspace at one instance and requires `url`; `mode =
 "isolated"` runs one per checkout and requires `start`.
 
 `start` runs with `bash -c` from the checkout root, detached, with its output in
-a log (`cast dev logs`). `port` names the port it listens on (`"web"` or
+a log (`swarm dev logs`). `port` names the port it listens on (`"web"` or
 `"$PORT_WEB"`): inside a workspace that is the port `[ports.<name>]` allocated;
-elsewhere `cast dev` takes the first free port from that entry's `base` (else
+elsewhere `swarm dev` takes the first free port from that entry's `base` (else
 3000). Both `PORT_<NAME>` and `PORT` hold it. `ready_check` (`http:<port>/path`
 or `tcp:<port>`, `$VARS` expanded) decides when it is up; the default is any HTTP
-answer at `/`. `stop` is optional: `cast dev stop` ends the process group either
+answer at `/`. `stop` is optional: `swarm dev stop` ends the process group either
 way.
 
 When no `[services.web]` is declared, detection supplies one for a web framework
@@ -154,12 +154,12 @@ Static environment variables exported into every setup command and hook.
 NODE_ENV = "development"
 ```
 
-Codecast exports its own names on top of these, and those always win — a
-manifest cannot redefine them. A hook script gets `CODECAST_HOOK`,
-`CODECAST_ROOT_PATH` (the main checkout the worktree was cut from),
-`CODECAST_WORKTREE_PATH`, `CODECAST_WORKTREE_NAME`, `CODECAST_BRANCH`,
-`CODECAST_RESOURCE_INDEX`, `CODECAST_PARENT_BRANCH`, and both
-`CODECAST_PORT_<NAME>` and `PORT_<NAME>` for every named port.
+Swarm exports its own names on top of these, and those always win — a
+manifest cannot redefine them. A hook script gets `SWARM_HOOK`,
+`SWARM_ROOT_PATH` (the main checkout the worktree was cut from),
+`SWARM_WORKTREE_PATH`, `SWARM_WORKTREE_NAME`, `SWARM_BRANCH`,
+`SWARM_RESOURCE_INDEX`, `SWARM_PARENT_BRANCH`, and both
+`SWARM_PORT_<NAME>` and `PORT_<NAME>` for every named port.
 
 ## `[teardown]`
 
@@ -178,10 +178,10 @@ run = ["docker compose down"]
 
 ## `[verify]`
 
-The repo's check command. `cast workspace check` runs it in the current
+The repo's check command. `swarm workspace check` runs it in the current
 directory (a worktree, usually) and exits with its status; the line's verify
 station runs it between implement and review (docs/architecture/the-line.md
-L1). Leave the table out and `cast workspace check` passes with a note that
+L1). Leave the table out and `swarm workspace check` passes with a note that
 nothing is configured.
 
 ```toml
@@ -191,18 +191,18 @@ command = "bun run typecheck && bun test"
 
 ## `[browser]`
 
-`allow` is the list of origins `cast browser` may navigate to from this
+`allow` is the list of origins `swarm browser` may navigate to from this
 project; omitting it means no policy, and an empty list refuses every site.
 
 `enabled = true` lets the workspace run a headless Chromium of its own, for a
 project's tooling that wants its own CDP port (Playwright, a hook). It is off
-by default, and detecting a web app does not turn it on. `cast browser` never
+by default, and detecting a web app does not turn it on. `swarm browser` never
 needs it: it drives the machine's one managed Chrome. Nothing starts it at
-acquire. `cast ws browser <name>` starts it and prints `CDP_PORT=<port>` (it is
+acquire. `swarm ws browser <name>` starts it and prints `CDP_PORT=<port>` (it is
 also in the workspace's env while it runs). It stops when the flow station that
 started it ends, so a run waiting at a gate, on CI or at Go live holds none,
-and on `cast ws browser <name> --stop`, `cast ws browser --stop --all` or
-`cast ws destroy`.
+and on `swarm ws browser <name> --stop`, `swarm ws browser --stop --all` or
+`swarm ws destroy`.
 
 ```toml
 [browser]
@@ -217,7 +217,7 @@ range = 100
 
 ## `[host]`
 
-Machine-level setup for a cloud host: what the repo needs installed and running there beyond the tools codecast installs itself. Every wake and placement applies it once per change (the host stamps a hash of it in `~/.codecast/host-setup.json`), before any worktree is acquired, so a new host and a changed spec both converge. A person's own needs go in the same table in `~/.codecast/host.toml` and merge with the repo's.
+Machine-level setup for a cloud host: what the repo needs installed and running there beyond the tools swarm installs itself. Every wake and placement applies it once per change (the host stamps a hash of it in `~/.swarm/host-setup.json`), before any worktree is acquired, so a new host and a changed spec both converge. A person's own needs go in the same table in `~/.swarm/host.toml` and merge with the repo's.
 
 ```toml
 [host]
@@ -226,11 +226,11 @@ services = ["redis-server", "postgresql"]    # systemd units, enabled and starte
 run = ["sudo -u postgres createuser -s ubuntu || true"]   # from the checkout, in order; each must be safe to run again
 ```
 
-A failed step is reported with its output and retried on the next wake; it never stops a session. `cast hosts setup [id] [--force]` applies it by hand.
+A failed step is reported with its output and retried on the next wake; it never stops a session. `swarm hosts setup [id] [--force]` applies it by hand.
 
 ## `[sync]`
 
-What travels between the laptop and a cloud host when a session starts there and while its folder is kept in step (`cloud/syncSide.ts`). By default the whole working folder travels, gitignored files like `.env` included, since both machines are the person's own. What stays on its own machine, each for a reason `cast sync status` names: dependency and build folders the host rebuilds (`node_modules`, `.venv`, `target`, `dist`, `dist-*`, `.next`, …), untracked audio and video (renders, recordings), untracked compiled programs (they run only where they were built), an untracked file over 100 MB, the largest untracked files while the lot is over 1 GB, files a running process owns (sockets, database journals), nested repositories, and per-machine folders (codecast's worktrees and logs, other agent tools' worktrees, a local Convex backend). A tracked file always travels. This table adjusts that for the repo:
+What travels between the laptop and a cloud host when a session starts there and while its folder is kept in step (`cloud/syncSide.ts`). By default the whole working folder travels, gitignored files like `.env` included, since both machines are the person's own. What stays on its own machine, each for a reason `swarm sync status` names: dependency and build folders the host rebuilds (`node_modules`, `.venv`, `target`, `dist`, `dist-*`, `.next`, …), untracked audio and video (renders, recordings), untracked compiled programs (they run only where they were built), an untracked file over 100 MB, the largest untracked files while the lot is over 1 GB, files a running process owns (sockets, database journals), nested repositories, and per-machine folders (swarm's worktrees and logs, other agent tools' worktrees, a local Convex backend). A tracked file always travels. This table adjusts that for the repo:
 
 ```toml
 [sync]
@@ -238,7 +238,7 @@ always = ["fixtures/big.bin", "node_modules/@local"]   # travel even where a def
 never = ["data/local.db", "*.sqlite"]                  # stay on their own machine
 ```
 
-A pattern with no `/` matches a name at any depth; `**` crosses folders. A person's own patterns go in `cast config sync_always` and `cast config sync_never` (comma-separated) and add to the repo's. Anything that stayed behind can still be fetched on request: `cast sync pull <path>`.
+A pattern with no `/` matches a name at any depth; `**` crosses folders. A person's own patterns go in `swarm config sync_always` and `swarm config sync_never` (comma-separated) and add to the repo's. Anything that stayed behind can still be fetched on request: `swarm sync pull <path>`.
 
 ## `backend`
 

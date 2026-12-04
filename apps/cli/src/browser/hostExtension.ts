@@ -1,5 +1,5 @@
 /**
- * The Codecast extension inside a cloud host's own Chrome.
+ * The Swarm extension inside a cloud host's own Chrome.
  *
  * A host has no human to install the extension from the Web Store and click
  * Pair, so swarm does both itself, through the debugging port it already holds
@@ -110,7 +110,7 @@ export async function loadHostExtension(
   dir = hostExtensionDir(),
 ): Promise<string> {
   if (!dir)
-    throw new Error("this swarm carries no copy of the Codecast extension");
+    throw new Error("this swarm carries no copy of the Swarm extension");
   const conn = await CdpConnection.fromPort(port);
   try {
     const { id } = await conn.send<{ id: string }>(
@@ -250,7 +250,7 @@ export async function readyHostChrome(
   // Marked before the extension connects, so no process in between reads
   // the pairing as a human's Chrome (real.ts hostHasNoHumanChrome).
   writeBridgeState({ ...(readBridgeState() ?? bridge), hostChrome: true });
-  note("pairing the Codecast extension in this host's Chrome…");
+  note("pairing the Swarm extension in this host's Chrome…");
   await pairHostExtension(inst.port, bridge.port, mintPairingCode(null));
   status = await waitForExtension(bridge, 20_000);
   return status.extensionConnected

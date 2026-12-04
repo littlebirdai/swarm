@@ -36,8 +36,8 @@ export function SlackConnectPrompt({
           {started
             ? "Finish connecting in Slack. Your draft stays here."
             : reconnect
-              ? "Slack needs permission to send as you. For now, your messages stay in Codecast."
-              : "Your messages stay in Codecast until you connect your Slack account."}
+              ? "Slack needs permission to send as you. For now, your messages stay in Swarm."
+              : "Your messages stay in Swarm until you connect your Slack account."}
         </p>
         {error && (
           <p className="ch-slack-connect-error" role="alert">

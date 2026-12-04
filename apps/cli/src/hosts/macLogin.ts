@@ -19,7 +19,7 @@ service_user='${user}'
 service_home='/Users/${user}'
 marker="$service_home/.codecast-managed-login"
 if dscl . -read "/Users/$service_user" >/dev/null 2>&1; then
-  sudo test -f "$marker" || { echo 'That login already exists and is not managed by Codecast; choose another service username' >&2; exit 1; }
+  sudo test -f "$marker" || { echo 'That login already exists and is not managed by Swarm; choose another service username' >&2; exit 1; }
 else
   next_uid=501
   while dscl . -search /Users UniqueID "$next_uid" | grep -q .; do next_uid=$((next_uid + 1)); done
@@ -28,7 +28,7 @@ else
   sudo dscl . -create "/Users/$service_user" PrimaryGroupID 20
   sudo dscl . -create "/Users/$service_user" NFSHomeDirectory "$service_home"
   sudo dscl . -create "/Users/$service_user" UserShell /bin/zsh
-  sudo dscl . -create "/Users/$service_user" RealName 'Codecast remote service'
+  sudo dscl . -create "/Users/$service_user" RealName 'Swarm remote service'
   sudo dscl . -create "/Users/$service_user" Password '*'
   sudo mkdir -p "$service_home"
   sudo touch "$marker"
@@ -150,10 +150,10 @@ export type MacDesktop = "live" | "at-boot" | "password-unknown";
  * desktop session and a headed browser paints only there, so a session login
  * with none has neither. Autologin needs the login's password in
  * /etc/kcpassword, so this sets one only where nobody else holds it: a login
- * Codecast created, or one with no password at all. A login with a password
+ * Swarm created, or one with no password at all. A login with a password
  * of its own is left alone and reported.
  *
- * The password Codecast sets is kept in the login's own
+ * The password Swarm sets is kept in the login's own
  * ~/.swarm/desktop-password, because the one step macOS reserves for a
  * person (switching on the helper's Accessibility and Screen Recording, on a
  * machine that never had them) is done over Screen Sharing as this login.

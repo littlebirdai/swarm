@@ -128,12 +128,12 @@ export function bridgePairingPage(pairingUrl: string): string {
   return (
     PAIRING_PAGE_HEAD +
     `<script>location.replace(${js})</script>` +
-    `<p>Opening the Codecast extension. ${PAIRING_FALLBACK}</p>\n`
+    `<p>Opening the Swarm extension. ${PAIRING_FALLBACK}</p>\n`
   );
 }
 
 const PAIRING_PAGE_HEAD = `<!doctype html><meta charset="utf-8"><title>Pairing with cast</title>`;
-const PAIRING_FALLBACK = `If this page stays, <a href="${BRIDGE_STORE_URL}" target="_blank" rel="noopener noreferrer">install Codecast from the Chrome Web Store</a>, then run <code>swarm browser extension setup</code> again.`;
+const PAIRING_FALLBACK = `If this page stays, <a href="${BRIDGE_STORE_URL}" target="_blank" rel="noopener noreferrer">install Swarm from the Chrome Web Store</a>, then run <code>swarm browser extension setup</code> again.`;
 
 /**
  * What the forwarding page becomes once the wait settles, with the token
@@ -145,8 +145,8 @@ export function bridgeSettledPage(connected: boolean): string {
   return (
     PAIRING_PAGE_HEAD +
     (connected
-      ? `<p>Codecast is connected to cast. You can close this tab.</p>\n`
-      : `<p>The Codecast extension did not connect. ${PAIRING_FALLBACK}</p>\n`)
+      ? `<p>Swarm is connected to cast. You can close this tab.</p>\n`
+      : `<p>The Swarm extension did not connect. ${PAIRING_FALLBACK}</p>\n`)
   );
 }
 

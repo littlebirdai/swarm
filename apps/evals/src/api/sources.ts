@@ -169,5 +169,5 @@ export const codecastSources = {
   },
 } satisfies EvalsSources<RunRow, SurfaceMeta, SimFailureMoved>;
 
-/** Codecast's verdict policy: a rep passes by repPassed and is judged on its ruler (commands/verdict.ts). */
+/** Swarm's verdict policy: a rep passes by repPassed and is judged on its ruler (commands/verdict.ts). */
 export const codecastPolicy = codecastVerdict.policy;

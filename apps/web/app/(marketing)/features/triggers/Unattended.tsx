@@ -212,7 +212,7 @@ export function Unattended() {
         ))}
       </div>
       <Body className="mt-6 max-w-3xl">
-        Runs are executed by the codecast daemon, on the machine where you armed
+        Runs are executed by the swarm daemon, on the machine where you armed
         the trigger and in that checkout. If that machine is asleep when a
         trigger comes due, the trigger waits and runs when it wakes. Usage
         limits and account switching are covered in{" "}

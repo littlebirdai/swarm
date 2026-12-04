@@ -108,7 +108,7 @@ export default function ChapterPage() {
               className="fm-rise mt-6 flex items-center gap-3 font-mono text-sm"
               style={{ color: SOL.base1, ...rise(3) }}
             >
-              <span>the codecast team</span>
+              <span>the swarm team</span>
               <span aria-hidden>&middot;</span>
               <time dateTime="2026-10-06">October 6, 2026</time>
               <span aria-hidden>&middot;</span>

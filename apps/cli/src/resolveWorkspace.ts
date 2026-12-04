@@ -252,7 +252,7 @@ export async function otherWorkspacesWith(
   return others.filter((_, i) => found[i]);
 }
 
-/** `"@cmo" is in Codecast: add --team Codecast`, or null when it is nowhere else. */
+/** `"@cmo" is in Swarm: add --team Swarm`, or null when it is nowhere else. */
 export function elsewhereHint(what: string, hits: Workspace[]): string | null {
   if (!hits.length) return null;
   const flag = (ws: Workspace) => {

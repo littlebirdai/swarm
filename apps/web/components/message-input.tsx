@@ -411,7 +411,7 @@ export const MessageInput = memo(function MessageInput({
       uploading: boolean;
     }>,
   ) => void | Promise<void>;
-  /** Codecast's own `/goal` command: true when it took the text (the composer then sends nothing). */ onGoalCommand?: (
+  /** Swarm's own `/goal` command: true when it took the text (the composer then sends nothing). */ onGoalCommand?: (
     text: string,
   ) => boolean;
   skills?: SkillItem[];

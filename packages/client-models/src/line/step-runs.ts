@@ -31,7 +31,7 @@ type SourceSignal = {
   user_id?: string;
 };
 
-/** "AgentWatch comms judge", "Codecast comms judge", "Person · Ashot", "Agent · Aivery": a judge by its one name
+/** "AgentWatch comms judge", "Swarm comms judge", "Person · Ashot", "Agent · Aivery": a judge by its one name
  *  (sourceNames judgeName), else the source and who in it reported. A finding filed by hand reads by who filed it: an
  *  agent's account is an agent, never a person. */
 export function sourceChipWords(
@@ -40,9 +40,9 @@ export function sourceChipWords(
     byAgent?: boolean;
   },
 ): string {
-  // Codecast's own judges file under `judge:<name>`: the judge is the whole source.
+  // Swarm's own judges file under `judge:<name>`: the judge is the whole source.
   if (s.source.startsWith("judge:"))
-    return judgeName("Codecast", s.judge || s.source.slice(6));
+    return judgeName("Swarm", s.judge || s.source.slice(6));
   if (s.judge) return judgeName(sourceName(s.source), s.judge);
   const who = s.by ?? null;
   const name =

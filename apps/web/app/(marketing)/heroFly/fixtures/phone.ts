@@ -4,7 +4,7 @@
  * this chapter renders as a pill or card.
  *
  * The API worker (codex, on the cloud host) stops on a question in its own
- * pane. Alex, away from the desk, answers it from the codecast app's
+ * pane. Alex, away from the desk, answers it from the swarm app's
  * session screen: the question arrives there, the answer goes in, and the
  * worker carries on with it, live. The same three messages land in the
  * worker's pane on the desk.

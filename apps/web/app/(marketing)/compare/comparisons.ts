@@ -29,15 +29,15 @@ export const COMPARISONS: Comparison[] = [
     slug: "codecast-vs-t3-code",
     competitor: "T3 Code",
     competitorUrl: "https://t3.codes",
-    title: "Codecast vs T3 Code",
-    dek: "T3 Code is an open source app you start agent threads inside. Codecast records every agent session you run, wherever you started it, and gives you one place to read, search, steer and automate all of them, alone or with a team. Threads you run in T3 Code sync into Codecast too.",
+    title: "Swarm vs T3 Code",
+    dek: "T3 Code is an open source app you start agent threads inside. Swarm records every agent session you run, wherever you started it, and gives you one place to read, search, steer and automate all of them, alone or with a team. Threads you run in T3 Code sync into Swarm too.",
     verifiedOn: "2026-10-14",
     codecastIs:
-      "Codecast is a workspace for your coding agents. A daemon watches the history files your agents already write, so every session on Claude Code, Codex, Cursor, Gemini, OpenCode, pi, Grok or Muse Spark syncs live, on every machine you use, including sessions you started in a terminal, an IDE or another app before you installed it. From web, desktop or phone you read them, search them, message them, answer their permission prompts, fork them and schedule follow ups. A team layer (shared feed, chat, tasks, docs, calls) is there when you want it and stays out of the way when you work alone.",
+      "Swarm is a workspace for your coding agents. A daemon watches the history files your agents already write, so every session on Claude Code, Codex, Cursor, Gemini, OpenCode, pi, Grok or Muse Spark syncs live, on every machine you use, including sessions you started in a terminal, an IDE or another app before you installed it. From web, desktop or phone you read them, search them, message them, answer their permission prompts, fork them and schedule follow ups. A team layer (shared feed, chat, tasks, docs, calls) is there when you want it and stays out of the way when you work alone.",
     competitorIs:
       "T3 Code describes itself as an agent harness control surface: desktop, web, iOS and Android apps for starting and steering agent threads on a machine you own, on your own Claude Code, Codex, Cursor, Grok Build, OpenCode and Antigravity logins plus ACP agents. It gives each thread a branch or worktree, opens the pull request, and has a built in terminal and simulator panel. It is MIT licensed, and its README says the project is very early.",
     bottomLine:
-      "T3 Code is a window you move your agent work into: a thread exists in T3 Code because T3 Code started it. Codecast works the other way round. Keep starting agents however you like, in a terminal, in Cursor, in T3 Code, from a script, and Codecast records and steers all of them, with search, memory, line attribution, forks, triggers and cloud hosts on top. If you want one app to launch threads and press the pull request button, T3 Code is good at that. If you want every session you run, past and present, in one record you control from anywhere, that is Codecast, and it is free for one person.",
+      "T3 Code is a window you move your agent work into: a thread exists in T3 Code because T3 Code started it. Swarm works the other way round. Keep starting agents however you like, in a terminal, in Cursor, in T3 Code, from a script, and Swarm records and steers all of them, with search, memory, line attribution, forks, triggers and cloud hosts on top. If you want one app to launch threads and press the pull request button, T3 Code is good at that. If you want every session you run, past and present, in one record you control from anywhere, that is Swarm, and it is free for one person.",
     rows: [
       {
         ...SHARED_ROWS.model,
@@ -164,13 +164,13 @@ export const COMPARISONS: Comparison[] = [
         heading: "Where your sessions come from",
         paragraphs: [
           "This is the real difference. T3 Code is a place you start agents. Its history is the threads it launched, kept in a SQLite database on the machine that ran them. If you already have months of Claude Code and Codex sessions from your terminal, T3 Code offers to import them once, in its welcome wizard: sessions from the last 30 days, each cut to the first prompt and the newest messages up to 200, with tool calls and attachments dropped. After onboarding the import is unreachable, nothing you run outside T3 Code shows up again, and its issue tracker has open reports of imported Claude threads failing on the first follow up and of Codex subagents imported as dozens of junk threads.",
-          "Codecast does not ask you to start agents anywhere in particular. Its daemon reads the transcripts Claude Code, Codex, Cursor, Gemini, OpenCode, pi, Grok and Muse Spark already write, in full, tool calls included, and keeps reading them. A session you started in a tmux pane an hour ago, one Cursor ran in your IDE, one a cron job launched, and one you started in T3 Code all land in the same inbox, live, on every device. Nothing is trimmed, and nothing stops syncing after setup.",
+          "Swarm does not ask you to start agents anywhere in particular. Its daemon reads the transcripts Claude Code, Codex, Cursor, Gemini, OpenCode, pi, Grok and Muse Spark already write, in full, tool calls included, and keeps reading them. A session you started in a tmux pane an hour ago, one Cursor ran in your IDE, one a cron job launched, and one you started in T3 Code all land in the same inbox, live, on every device. Nothing is trimmed, and nothing stops syncing after setup.",
         ],
       },
       {
-        heading: "What codecast gives one person",
+        heading: "What swarm gives one person",
         paragraphs: [
-          "Codecast is not only for teams. Everything below works on the free plan, for one person and their own machines.",
+          "Swarm is not only for teams. Everything below works on the free plan, for one person and their own machines.",
         ],
         points: [
           {
@@ -223,7 +223,7 @@ export const COMPARISONS: Comparison[] = [
           },
           {
             label: "Rewind with files",
-            text: "Edit from an earlier message and revert the files too, on worktree threads. Codecast forks the conversation but the fork starts from the current checkout.",
+            text: "Edit from an earlier message and revert the files too, on worktree threads. Swarm forks the conversation but the fork starts from the current checkout.",
           },
           {
             label: "A terminal and a simulator next to the thread",
@@ -231,7 +231,7 @@ export const COMPARISONS: Comparison[] = [
           },
           {
             label: "Platforms",
-            text: "Native apps on Windows and Linux and an Android app. Codecast's desktop app is macOS only and its phone app is iOS only; elsewhere the daemon and the web app cover the same ground.",
+            text: "Native apps on Windows and Linux and an Android app. Swarm's desktop app is macOS only and its phone app is iOS only; elsewhere the daemon and the web app cover the same ground.",
           },
         ],
       },
@@ -248,21 +248,21 @@ export const COMPARISONS: Comparison[] = [
       "You want follow ups, monitors and workflows to run while you are away, and a team layer ready the day you share a project.",
     ],
     together:
-      "They compose. T3 Code drives the agents' own harnesses, which keep their transcripts on disk, so a Codecast daemon on the same machine syncs a T3 Code thread like any other session. We checked this on 2026-10-12 with a Claude thread and a Codex thread started in the T3 Code desktop app: both appeared in Codecast with no setup, the Claude one within about a minute. Start threads in T3 Code if you like its window, and Codecast keeps them in the same record as everything else you run.",
+      "They compose. T3 Code drives the agents' own harnesses, which keep their transcripts on disk, so a Swarm daemon on the same machine syncs a T3 Code thread like any other session. We checked this on 2026-10-12 with a Claude thread and a Codex thread started in the T3 Code desktop app: both appeared in Swarm with no setup, the Claude one within about a minute. Start threads in T3 Code if you like its window, and Swarm keeps them in the same record as everything else you run.",
   },
   {
     slug: "codecast-vs-amp",
     competitor: "Amp",
     competitorUrl: "https://ampcode.com",
-    title: "Codecast vs Amp",
-    dek: "Amp is a hosted coding agent: its own harness, threads stored on its servers, and cloud machines it starts for each thread. Codecast records and steers the agents you already run, Claude Code, Codex, Cursor and five more, on machines you control, and builds search, attribution, automation and a team layer on that record.",
+    title: "Swarm vs Amp",
+    dek: "Amp is a hosted coding agent: its own harness, threads stored on its servers, and cloud machines it starts for each thread. Swarm records and steers the agents you already run, Claude Code, Codex, Cursor and five more, on machines you control, and builds search, attribution, automation and a team layer on that record.",
     verifiedOn: "2026-10-14",
     codecastIs:
-      "Codecast is a workspace for your coding agents. A daemon watches the history files your agents already write, so every session on Claude Code, Codex, Cursor, Gemini, OpenCode, pi, Grok or Muse Spark syncs live from every machine you use, including sessions started before you installed it. From web, desktop or phone you read, search, message and fork them and answer their permission prompts; triggers, workflows and cloud hosts keep work going while you are away; and a team layer (shared feed, chat, calls, tasks, docs, decisions) sits on the same record. It is MIT licensed with a backend you can host yourself.",
+      "Swarm is a workspace for your coding agents. A daemon watches the history files your agents already write, so every session on Claude Code, Codex, Cursor, Gemini, OpenCode, pi, Grok or Muse Spark syncs live from every machine you use, including sessions started before you installed it. From web, desktop or phone you read, search, message and fork them and answer their permission prompts; triggers, workflows and cloud hosts keep work going while you are away; and a team layer (shared feed, chat, calls, tasks, docs, decisions) sits on the same record. It is MIT licensed with a backend you can host yourself.",
     competitorIs:
       "Amp, from Amp Frontier Corporation (spun out of Sourcegraph in December 2025), is a coding agent with its own harness. Threads run in orbs, cloud machines Amp creates for each thread, or on runners, machines of your own; you reach them from the web, macOS and iOS apps and a terminal CLI. Amp chooses the model behind each mode of its Dial, adds subagents such as Oracle and Librarian, and offers Puck, an assistant that starts and coordinates agents, in Slack and over MCP. Threads live on Amp's servers, shared with your workspace by default. It is closed source.",
     bottomLine:
-      "The choice is about who owns the agent. Amp is the agent: you adopt its harness, its model choices and its servers, and in return you get managed cloud machines per thread, curated modes and a polished hosted product. Codecast owns no agent: you keep Claude Code, Codex, Cursor or whatever comes next, on your own subscriptions and machines, and Codecast gives all of them one record with search, line attribution, forks, permission prompts you answer from your phone, automation and a team layer. Pick Amp if you want one vendor to run the agent and the compute. Pick Codecast if you want to keep your agents and own the record of what they did.",
+      "The choice is about who owns the agent. Amp is the agent: you adopt its harness, its model choices and its servers, and in return you get managed cloud machines per thread, curated modes and a polished hosted product. Swarm owns no agent: you keep Claude Code, Codex, Cursor or whatever comes next, on your own subscriptions and machines, and Swarm gives all of them one record with search, line attribution, forks, permission prompts you answer from your phone, automation and a team layer. Pick Amp if you want one vendor to run the agent and the compute. Pick Swarm if you want to keep your agents and own the record of what they did.",
     rows: [
       {
         dimension: "Core model",
@@ -385,7 +385,7 @@ export const COMPARISONS: Comparison[] = [
         cons: [
           "No managed cloud compute: cloud sessions run on a host you provide.",
           "No curated model modes or built in Oracle and Librarian style subagents; you get what your agents ship.",
-          "No in house harness, so a capability your agent lacks (for example permission prompts on OpenCode launched from the web) is missing in Codecast too.",
+          "No in house harness, so a capability your agent lacks (for example permission prompts on OpenCode launched from the web) is missing in Swarm too.",
           "Fewer enterprise controls today: no SCIM, audit log export or IP allowlisting.",
           "A fork branches the conversation, not the files.",
           "The desktop app is macOS only and the phone app is iOS only.",
@@ -415,24 +415,24 @@ export const COMPARISONS: Comparison[] = [
         heading: "Owning the agent versus owning the record",
         paragraphs: [
           "Amp's view is that the agent is the product. It ships its own harness, decides which model sits behind each mode, runs threads on machines it manages, and keeps every thread on its servers. That is how it can offer orbs, curated modes and a coordinator like Puck: it controls every piece.",
-          "Codecast's view is that people should keep choosing their agents, and that the lasting value is the record of what those agents did. So it owns no agent. It reads the transcripts that Claude Code, Codex, Cursor, Gemini, OpenCode, pi, Grok and Muse Spark write on your machines, syncs them live, and builds everything else on top: steering, search, attribution, forks, automation and the team layer. When a better agent ships next month, it joins the same record instead of starting a new silo.",
-          "The tradeoff is real in both directions. Amp can do things only a harness owner can, such as pausing a whole machine with its thread. Codecast keeps working the day you change agents, and keeps the history you already have.",
+          "Swarm's view is that people should keep choosing their agents, and that the lasting value is the record of what those agents did. So it owns no agent. It reads the transcripts that Claude Code, Codex, Cursor, Gemini, OpenCode, pi, Grok and Muse Spark write on your machines, syncs them live, and builds everything else on top: steering, search, attribution, forks, automation and the team layer. When a better agent ships next month, it joins the same record instead of starting a new silo.",
+          "The tradeoff is real in both directions. Amp can do things only a harness owner can, such as pausing a whole machine with its thread. Swarm keeps working the day you change agents, and keeps the history you already have.",
         ],
       },
       {
         heading: "Your existing sessions",
         paragraphs: [
           "Amp has no way to bring in the work you did in other agents. Its closest feature, Claude Code mode, runs the Claude Agent SDK on your Claude plan inside a new Amp thread; it does not import the sessions already in your Claude Code history.",
-          "Codecast starts from that history. The first time the daemon runs it picks up the sessions already on disk for every supported agent, and from then on each new session syncs live with its tool calls, diffs and permission prompts, whether you started it in a terminal, Cursor, T3 Code, a script or a trigger.",
+          "Swarm starts from that history. The first time the daemon runs it picks up the sessions already on disk for every supported agent, and from then on each new session syncs live with its tool calls, diffs and permission prompts, whether you started it in a terminal, Cursor, T3 Code, a script or a trigger.",
         ],
       },
       {
-        heading: "What Amp has that codecast does not",
+        heading: "What Amp has that swarm does not",
         paragraphs: [],
         points: [
           {
             label: "Managed cloud machines",
-            text: "Each orb is a cloud machine created for a thread, with a shared terminal and desktop view, that keeps working when you close the laptop and resumes intact after it pauses. Codecast runs cloud sessions on hosts you provide.",
+            text: "Each orb is a cloud machine created for a thread, with a shared terminal and desktop view, that keeps working when you close the laptop and resumes intact after it pauses. Swarm runs cloud sessions on hosts you provide.",
           },
           {
             label: "Curated modes and specialist subagents",
@@ -452,17 +452,17 @@ export const COMPARISONS: Comparison[] = [
           },
           {
             label: "A native app for iPad and macOS that runs threads",
-            text: "The Mac app can act as a runner itself. Codecast's macOS app and iOS app steer sessions that run in your terminals and hosts.",
+            text: "The Mac app can act as a runner itself. Swarm's macOS app and iOS app steer sessions that run in your terminals and hosts.",
           },
         ],
       },
       {
-        heading: "What codecast has that Amp does not",
+        heading: "What swarm has that Amp does not",
         paragraphs: [],
         points: [
           {
             label: "Any agent, and the history you already have",
-            text: "Eleven agent clients including Claude Code, Codex, Cursor and the Cursor and Codex cloud agents, with sessions from before you installed codecast included.",
+            text: "Eleven agent clients including Claude Code, Codex, Cursor and the Cursor and Codex cloud agents, with sessions from before you installed swarm included.",
           },
           {
             label: "Line attribution",
@@ -498,7 +498,7 @@ export const COMPARISONS: Comparison[] = [
         heading: "Teams and privacy",
         paragraphs: [
           "Amp puts each user in one workspace. Threads in workspace projects are shared with the workspace by default, workspace admins can read members' private threads, and credits are pooled. Enterprise adds groups and visibility controls.",
-          "Codecast keeps sessions private by default. You map a project directory to a team and its sessions are shared from then on, at the level each member chooses: hidden, a summary, or the full conversation. You can switch between a personal workspace and several teams, and the data can live on a backend you run.",
+          "Swarm keeps sessions private by default. You map a project directory to a team and its sessions are shared from then on, at the level each member chooses: hidden, a summary, or the full conversation. You can switch between a personal workspace and several teams, and the data can live on a backend you run.",
         ],
       },
     ],
@@ -515,26 +515,26 @@ export const COMPARISONS: Comparison[] = [
       "You want tasks, plans, docs, decisions, triggers and team chat built on the same record as the sessions.",
     ],
     together:
-      "They do not overlap today. Amp threads run in Amp's harness and live on Amp's servers, so there is no transcript on disk for a codecast daemon to read. If your team runs Amp beside Claude Code or Codex, codecast records the Claude Code and Codex sessions as usual and Amp keeps its own threads.",
+      "They do not overlap today. Amp threads run in Amp's harness and live on Amp's servers, so there is no transcript on disk for a swarm daemon to read. If your team runs Amp beside Claude Code or Codex, swarm records the Claude Code and Codex sessions as usual and Amp keeps its own threads.",
   },
   {
     slug: "codecast-vs-delta",
     competitor: "Delta",
     competitorUrl: "https://delta.dev",
-    title: "Codecast vs Delta",
-    dek: "Delta, from the makers of the Zed editor, and codecast share a premise: the conversation with the agent is the unit of work, and the team should see it live. Delta builds that on its own agent and its own file history. Codecast builds it on the agents you already run and on git.",
+    title: "Swarm vs Delta",
+    dek: "Delta, from the makers of the Zed editor, and swarm share a premise: the conversation with the agent is the unit of work, and the team should see it live. Delta builds that on its own agent and its own file history. Swarm builds it on the agents you already run and on git.",
     codecastIs:
-      "Codecast is a workspace for a team and its coding agents: chat, calls, tasks, plans, docs, pull requests, decisions and triggers, with agents taking part in each. A daemon on each machine watches the history files Claude Code, Codex, Cursor and Gemini already write and syncs every session live, so all of it is built on one searchable, steerable record with line attribution.",
+      "Swarm is a workspace for a team and its coding agents: chat, calls, tasks, plans, docs, pull requests, decisions and triggers, with agents taking part in each. A daemon on each machine watches the history files Claude Code, Codex, Cursor and Gemini already write and syncs every session live, so all of it is built on one searchable, steerable record with line attribution.",
     competitorIs:
       "Delta is a desktop app from Zed Industries, in public beta since September 2026, built around the thread: a conversation with Delta's own agent, paired with a checkout of your repository. Its sync layer, DeltaDB, records each edit and message in order between git commits and replicates the conversation and the working tree to everyone in the thread in real time.",
     bottomLine:
-      "Both products start from the same idea, so the useful question is what each has that the other lacks. Delta has a short list codecast does not: a file history that records every edit from any source, a working tree that stays synced on every participant's machine and in the browser, comments that follow a passage as the code moves, and drafts that collaborators see as they type. Codecast has the rest: any agent on any machine, memory across every session, line attribution, remote and cloud runtimes, permission prompts, tasks and triggers, and a backend you can host. Much of Delta's roadmap already ships in codecast. Delta's file history does not, and it is the hard part to build.",
+      "Both products start from the same idea, so the useful question is what each has that the other lacks. Delta has a short list swarm does not: a file history that records every edit from any source, a working tree that stays synced on every participant's machine and in the browser, comments that follow a passage as the code moves, and drafts that collaborators see as they type. Swarm has the rest: any agent on any machine, memory across every session, line attribution, remote and cloud runtimes, permission prompts, tasks and triggers, and a backend you can host. Much of Delta's roadmap already ships in codecast. Delta's file history does not, and it is the hard part to build.",
     verifiedOn: "2026-09-20",
     rows: [
       {
         dimension: "Core model",
         codecast:
-          "The session is the unit of work, synced live to the team; codecast records the agents you already run and adds the team layer on top",
+          "The session is the unit of work, synced live to the team; swarm records the agents you already run and adds the team layer on top",
         competitor:
           "The thread is the unit of work, synced live to the team; Delta runs its own agent and records every file edit in DeltaDB",
       },
@@ -697,57 +697,57 @@ export const COMPARISONS: Comparison[] = [
       {
         heading: "The same premise, built two ways",
         paragraphs: [
-          "Delta says the thread is where software happens now, so the thread should be the workspace. Codecast is built on the same belief. In both, the conversation with the agent is the unit of work, it syncs to teammates as it happens, anyone with access can read it live and steer it, and you choose whether it runs in an isolated checkout or in your own folder.",
-          "The difference is what each product chose to own. Delta owns the agent and the file history: it ships its own harness and its own database of edits, and asks you to work inside its app. Codecast owns neither: it records the agents you already run in your own terminals, keeps files in git, and spends its effort on the layer above, which is the inbox, the memory, the control channel and the work tracking.",
-          "Owning the file history gives Delta a few abilities that are hard to get any other way. Owning nothing gives codecast reach: every agent, every machine, every session, including the ones nobody planned to keep.",
+          "Delta says the thread is where software happens now, so the thread should be the workspace. Swarm is built on the same belief. In both, the conversation with the agent is the unit of work, it syncs to teammates as it happens, anyone with access can read it live and steer it, and you choose whether it runs in an isolated checkout or in your own folder.",
+          "The difference is what each product chose to own. Delta owns the agent and the file history: it ships its own harness and its own database of edits, and asks you to work inside its app. Swarm owns neither: it records the agents you already run in your own terminals, keeps files in git, and spends its effort on the layer above, which is the inbox, the memory, the control channel and the work tracking.",
+          "Owning the file history gives Delta a few abilities that are hard to get any other way. Owning nothing gives swarm reach: every agent, every machine, every session, including the ones nobody planned to keep.",
         ],
       },
       {
-        heading: "What Delta has that codecast does not",
+        heading: "What Delta has that swarm does not",
         paragraphs: [
-          "This list was checked against codecast's source, not its marketing. Each item is something Delta documents as shipped and codecast cannot do today.",
+          "This list was checked against swarm's source, not its marketing. Each item is something Delta documents as shipped and swarm cannot do today.",
         ],
         points: [
           {
             label: "A file history that is the ground truth",
-            text: "DeltaDB records every change to every file in the thread, in order, whoever made it. Codecast's history of each edit is rebuilt from the agent's tool calls, so a change made by a shell command, a formatter or a person's editor is missing until the next snapshot of the tree or the next commit.",
+            text: "DeltaDB records every change to every file in the thread, in order, whoever made it. Swarm's history of each edit is rebuilt from the agent's tool calls, so a change made by a shell command, a formatter or a person's editor is missing until the next snapshot of the tree or the next commit.",
           },
           {
             label: "Rewind of the conversation and the files together",
-            text: "Delta reverts a thread to any earlier point and the working tree goes with it. Codecast forks a conversation from any message, but the fork's files start from the current checkout, not from the state the files had at that message.",
+            text: "Delta reverts a thread to any earlier point and the working tree goes with it. Swarm forks a conversation from any message, but the fork's files start from the current checkout, not from the state the files had at that message.",
           },
           {
             label: "A working tree that stays synced for everyone",
-            text: "Each Delta participant gets a checkout that follows the thread, and a browser participant can open any file with no clone. Codecast syncs the transcript and the diffs live, and carries the real tree between machines as a snapshot on a hidden git ref, but that is a transfer at one moment and the web app shows diffs, not the tree.",
+            text: "Each Delta participant gets a checkout that follows the thread, and a browser participant can open any file with no clone. Swarm syncs the transcript and the diffs live, and carries the real tree between machines as a snapshot on a hidden git ref, but that is a transfer at one moment and the web app shows diffs, not the tree.",
           },
           {
             label: "People editing files inside the thread",
-            text: "Delta has file tabs with an edit mode, and a person's edits are recorded beside the agent's. Codecast is not an editor, and an edit a person makes in their own editor is not attributed in the record.",
+            text: "Delta has file tabs with an edit mode, and a person's edits are recorded beside the agent's. Swarm is not an editor, and an edit a person makes in their own editor is not attributed in the record.",
           },
           {
             label: "Comments that follow the code",
-            text: "Delta anchors a comment to the change, so it stays on its passage as code moves, and it works on uncommitted work while the agent is mid turn. Codecast anchors a comment to a file and line at a commit or in a worktree diff.",
+            text: "Delta anchors a comment to the change, so it stays on its passage as code moves, and it works on uncommitted work while the agent is mid turn. Swarm anchors a comment to a file and line at a commit or in a worktree diff.",
           },
           {
             label: "Drafts your collaborators can see",
-            text: "In a shared Delta thread each person's draft is visible as they type, and every pending draft goes to the agent as one turn. Codecast drafts are private to the window they are typed in, presence is coarse on purpose, and typing indicators exist only in team chat.",
+            text: "In a shared Delta thread each person's draft is visible as they type, and every pending draft goes to the agent as one turn. Swarm drafts are private to the window they are typed in, presence is coarse on purpose, and typing indicators exist only in team chat.",
           },
           {
             label: "A change guide",
-            text: "A Delta review thread opens with a walkthrough the agent writes: the change in the order that explains it, with focused diffs. Codecast reviews from the transcript and the diff and has no generated walkthrough.",
+            text: "A Delta review thread opens with a walkthrough the agent writes: the change in the order that explains it, with focused diffs. Swarm reviews from the transcript and the diff and has no generated walkthrough.",
           },
           {
             label: "Its own agent across providers",
-            text: "One harness runs on Anthropic, OpenAI, Copilot, Grok and OpenRouter models, signs in with ChatGPT, Copilot or Grok subscriptions, and a browser turn needs no machine at all. Codecast can switch a session between Claude Code and Codex, but it has no harness of its own, so a provider with no supported agent CLI is out of reach.",
+            text: "One harness runs on Anthropic, OpenAI, Copilot, Grok and OpenRouter models, signs in with ChatGPT, Copilot or Grok subscriptions, and a browser turn needs no machine at all. Swarm can switch a session between Claude Code and Codex, but it has no harness of its own, so a provider with no supported agent CLI is out of reach.",
           },
           {
             label: "Native desktop apps on Windows and Linux",
-            text: "Codecast's desktop app is macOS only. On Windows and Linux the daemon and the web app cover the same ground without the global shortcuts and native notifications.",
+            text: "Swarm's desktop app is macOS only. On Windows and Linux the daemon and the web app cover the same ground without the global shortcuts and native notifications.",
           },
         ],
       },
       {
-        heading: "What codecast has that Delta does not",
+        heading: "What swarm has that Delta does not",
         paragraphs: [
           "Several of these are on Delta's public roadmap, marked here where that is so.",
         ],
@@ -778,7 +778,7 @@ export const COMPARISONS: Comparison[] = [
           },
           {
             label: "MCP servers and mentions",
-            text: "The agents codecast records already use their own MCP servers, and people, sessions, tasks and docs can be mentioned in docs and team chat. Delta lists both as roadmap items.",
+            text: "The agents swarm records already use their own MCP servers, and people, sessions, tasks and docs can be mentioned in docs and team chat. Delta lists both as roadmap items.",
           },
           {
             label: "Work tracking and automation on the same record",
@@ -797,22 +797,22 @@ export const COMPARISONS: Comparison[] = [
       {
         heading: "Isolation and git",
         paragraphs: [
-          "Both products let you choose. Delta defaults to an isolated checkout for each thread under .delta, runs a prepare script when it creates one, and lets you point a thread at your existing folder instead, where threads are no longer isolated from each other. Codecast defaults to your checkout and gives you a git worktree on request: cast ws acquire copies env files, allocates ports and runs the project's setup commands, and a warm pool can keep worktrees ready.",
-          "Delta moves commits between machines itself, through a second remote named local that points at your own repository, so a teammate can pick up a branch without origin. Codecast uses git for the same job: a snapshot of the real working tree, uncommitted and untracked files included, goes to a hidden ref on your remote and is restored on the other machine. Codecast's route needs a shared remote; Delta's does not.",
+          "Both products let you choose. Delta defaults to an isolated checkout for each thread under .delta, runs a prepare script when it creates one, and lets you point a thread at your existing folder instead, where threads are no longer isolated from each other. Swarm defaults to your checkout and gives you a git worktree on request: cast ws acquire copies env files, allocates ports and runs the project's setup commands, and a warm pool can keep worktrees ready.",
+          "Delta moves commits between machines itself, through a second remote named local that points at your own repository, so a teammate can pick up a branch without origin. Swarm uses git for the same job: a snapshot of the real working tree, uncommitted and untracked files included, goes to a hidden ref on your remote and is restored on the other machine. Swarm's route needs a shared remote; Delta's does not.",
         ],
       },
       {
         heading: "Review",
         paragraphs: [
           "Delta's review is the strongest part of the product. The Changes tab shows diffs against the branch base, the last commit or the last turn. You select a passage and type to comment; comments queue until your next message and reach the agent as feedback on that exact passage. A review subthread opens with the change guide and ends with Approve or Request Changes posted back to the parent. A skill marked as a landing action turns the merge into a subthread that runs checks and publishes.",
-          "Codecast reviews at three levels. In a conversation you quote any reply, leave notes on diff lines, pick any range of messages to diff, and send the notes as one batched review to the session. Across sessions, a reviewer reads a teammate's transcript and diff and reports back to that session or its owner. On GitHub, cast pr holds notes and submits them as one review with a verdict, and the session that owns the pull request is woken with the whole review as one message.",
+          "Swarm reviews at three levels. In a conversation you quote any reply, leave notes on diff lines, pick any range of messages to diff, and send the notes as one batched review to the session. Across sessions, a reviewer reads a teammate's transcript and diff and reports back to that session or its owner. On GitHub, cast pr holds notes and submits them as one review with a verdict, and the session that owns the pull request is woken with the whole review as one message.",
         ],
       },
       {
         heading: "Safety and where the data goes",
         paragraphs: [
           "Delta's own docs are direct about this: the agent acts autonomously and does not ask before calling tools, there is no sandbox, and Delta runs a repository's prepare script, direnv file and AGENTS.md without asking you to review them first. Permissions, sandboxing and worktree trust are on the roadmap. Data is encrypted in transit and at rest on Cloudflare with Cloudflare managed keys, secrets are redacted on the device before upload, and account deletion is by email.",
-          "Codecast leaves the agent's own permission model in place and lets you answer prompts from any device. It redacts secrets before sync, hashes project paths, supports a private, summary only or full visibility level for each conversation, and can encrypt conversation bodies so the server never reads them. The backend is MIT licensed and documented for self hosting.",
+          "Swarm leaves the agent's own permission model in place and lets you answer prompts from any device. It redacts secrets before sync, hashes project paths, supports a private, summary only or full visibility level for each conversation, and can encrypt conversation bodies so the server never reads them. The backend is MIT licensed and documented for self hosting.",
         ],
       },
     ],
@@ -829,16 +829,16 @@ export const COMPARISONS: Comparison[] = [
       "You need the data to stay on infrastructure you control, or you need tasks, plans, triggers and roles built on the same record as the sessions.",
     ],
     together:
-      "Today they do not overlap on disk: Delta's agent runs inside Delta and writes no transcript for a codecast daemon to watch. If you run Claude Code in a terminal against the same repository, codecast records that session as usual. Once Delta's Claude Code plugin ships, the same terminal session could sync into a Delta thread and into codecast at the same time.",
+      "Today they do not overlap on disk: Delta's agent runs inside Delta and writes no transcript for a swarm daemon to watch. If you run Claude Code in a terminal against the same repository, swarm records that session as usual. Once Delta's Claude Code plugin ships, the same terminal session could sync into a Delta thread and into swarm at the same time.",
   },
   {
     slug: "codecast-vs-conductor",
     competitor: "Conductor",
     competitorUrl: "https://conductor.build",
-    title: "Codecast vs Conductor",
-    dek: "Conductor runs a fleet of agents in parallel from one Mac app, and on its paid plans teammates can work in the same workspaces live. Codecast is the workspace a whole team and its agents share: every session on every machine, with the chat, tasks, docs and pull requests around them.",
+    title: "Swarm vs Conductor",
+    dek: "Conductor runs a fleet of agents in parallel from one Mac app, and on its paid plans teammates can work in the same workspaces live. Swarm is the workspace a whole team and its agents share: every session on every machine, with the chat, tasks, docs and pull requests around them.",
     codecastIs:
-      "Codecast is a workspace for a team and its coding agents. A daemon syncs every session your team runs, on any supported agent and any machine, into one searchable, steerable record, and the team's chat, tasks, plans, docs, pull requests and decisions live on that record with agents taking part in each.",
+      "Swarm is a workspace for a team and its coding agents. A daemon syncs every session your team runs, on any supported agent and any machine, into one searchable, steerable record, and the team's chat, tasks, plans, docs, pull requests and decisions live on that record with agents taking part in each.",
     competitorIs:
       "Conductor is a macOS app for running multiple Claude Code, Codex, and Cursor agents in parallel — each in an isolated workspace, locally or in Conductor's cloud sandboxes — with a dashboard for monitoring, review, and merging.",
     rows: [
@@ -888,16 +888,16 @@ export const COMPARISONS: Comparison[] = [
       "You steer long-running sessions from your phone or another machine.",
     ],
     together:
-      "They compose: Conductor's runs are real Claude Code sessions, so a codecast daemon on the same Mac records them like any other session — Conductor for the parallel-run workflow, codecast for the team record.",
+      "They compose: Conductor's runs are real Claude Code sessions, so a swarm daemon on the same Mac records them like any other session — Conductor for the parallel-run workflow, swarm for the team record.",
   },
   {
     slug: "codecast-vs-vibe-kanban",
     competitor: "Vibe Kanban",
     competitorUrl: "https://vibekanban.com",
-    title: "Codecast vs Vibe Kanban",
-    dek: "Vibe Kanban plans and dispatches agent tasks from a board. Codecast is a full workspace for a team and its agents, where the task board is one surface beside chat, docs, pull requests and the record of every session.",
+    title: "Swarm vs Vibe Kanban",
+    dek: "Vibe Kanban plans and dispatches agent tasks from a board. Swarm is a full workspace for a team and its agents, where the task board is one surface beside chat, docs, pull requests and the record of every session.",
     codecastIs:
-      "Codecast is a workspace for a team and its coding agents: an inbox of every session, chat, calls, tasks and plans, docs, pull requests, decisions and triggers. Agents are assignees and participants in each, and all of it sits on one searchable record with live steering, cross-session memory and line-level attribution.",
+      "Swarm is a workspace for a team and its coding agents: an inbox of every session, chat, calls, tasks and plans, docs, pull requests, decisions and triggers. Agents are assignees and participants in each, and all of it sits on one searchable record with live steering, cross-session memory and line-level attribution.",
     competitorIs:
       "Vibe Kanban is an open-source (Apache-2.0) kanban board for orchestrating coding agents: you write tasks as cards, dispatch them to agents like Claude Code, Codex, or Gemini, and review the results as they move across the board. Its maker, Bloop, announced in April 2026 that the project is sunsetting; the repository stays available and the community can continue it.",
     rows: [
@@ -942,10 +942,10 @@ export const COMPARISONS: Comparison[] = [
     slug: "codecast-vs-claude-code-remote-control",
     competitor: "Claude Code Remote Control",
     competitorUrl: "https://code.claude.com/docs/en/remote-control",
-    title: "Codecast vs Claude Code Remote Control",
-    dek: "Anthropic ships remote control for your own live Claude Code sessions. Codecast is a team workspace built on every session your team runs, across six agents, kept after they end.",
+    title: "Swarm vs Claude Code Remote Control",
+    dek: "Anthropic ships remote control for your own live Claude Code sessions. Swarm is a team workspace built on every session your team runs, across six agents, kept after they end.",
     codecastIs:
-      "Codecast is a workspace for a team and its coding agents. It records every session your team runs (Claude Code, Codex, Cursor, Gemini, OpenCode and pi, on any machine) into one record you can steer, search months later and trace back to the line of code it wrote, and it puts the team's chat, tasks, docs, pull requests and decisions on that record.",
+      "Swarm is a workspace for a team and its coding agents. It records every session your team runs (Claude Code, Codex, Cursor, Gemini, OpenCode and pi, on any machine) into one record you can steer, search months later and trace back to the line of code it wrote, and it puts the team's chat, tasks, docs, pull requests and decisions on that record.",
     competitorIs:
       "Remote Control connects claude.ai/code or the Claude mobile app to a Claude Code session running on your machine. You turn it on for a session with `claude --rc` or `/rc`, execution stays local, and you can read output, send instructions, and answer permission prompts from your phone or another browser.",
     rows: [
@@ -1003,21 +1003,21 @@ export const COMPARISONS: Comparison[] = [
       "You do not want to remember to turn anything on — the daemon records every session, including the ones you did not plan to keep.",
     ],
     together:
-      "They compose, and many people use both: Remote Control is a live connection to one Claude Code session, and codecast records that same session like any other. Use Anthropic's for the phone, codecast for the team record and the memory.",
+      "They compose, and many people use both: Remote Control is a live connection to one Claude Code session, and swarm records that same session like any other. Use Anthropic's for the phone, swarm for the team record and the memory.",
   },
   {
     slug: "codecast-vs-entire",
     competitor: "Entire",
     competitorUrl: "https://entire.io",
-    title: "Codecast vs Entire",
-    dek: "Both trace code back to the agent session that wrote it. Entire stores sessions as checkpoints inside your git repository, linked to the commits they produced. Codecast records every agent session you run, wherever you run it, and traces each line to the conversation and the message that wrote it.",
+    title: "Swarm vs Entire",
+    dek: "Both trace code back to the agent session that wrote it. Entire stores sessions as checkpoints inside your git repository, linked to the commits they produced. Swarm records every agent session you run, wherever you run it, and traces each line to the conversation and the message that wrote it.",
     verifiedOn: "2026-10-19",
     codecastIs:
-      "Codecast is a workspace for your coding agents. A daemon reads the history files your agents already write, so every session on Claude Code, Codex, Cursor, Gemini, OpenCode, pi, Grok or Muse Spark syncs live from every machine you use, in any directory, committed or not. You read, search, message and steer those sessions from web, desktop or phone, and cast blame names the session behind each line of code. It works for one person; a team layer is there when you share a project.",
+      "Swarm is a workspace for your coding agents. A daemon reads the history files your agents already write, so every session on Claude Code, Codex, Cursor, Gemini, OpenCode, pi, Grok or Muse Spark syncs live from every machine you use, in any directory, committed or not. You read, search, message and steer those sessions from web, desktop or phone, and cast blame names the session behind each line of code. It works for one person; a team layer is there when you share a project.",
     competitorIs:
       "Entire is a developer platform built around git. Its open source, MIT licensed CLI is enabled per repository and uses git hooks and agent hooks to capture each agent session; when you commit, it saves the prompts, transcript and tool calls as a checkpoint stored in your own repository and adds an Entire-Checkpoint trailer to the commit. entire.io shows those sessions in the browser, and Entire also hosts and mirrors git repositories in regions close to your agents.",
     bottomLine:
-      "If you want the record of agent work to live in git itself, readable by anyone with a clone and tied to each commit, Entire is built for that, and it adds git hosting, mirrors, search and multi agent review on top. If you want every session you run on every machine recorded whether or not it ever reaches a commit, line level attribution down to the message that made an edit, and the ability to steer live sessions from your phone, that is Codecast, and it is free for one person.",
+      "If you want the record of agent work to live in git itself, readable by anyone with a clone and tied to each commit, Entire is built for that, and it adds git hosting, mirrors, search and multi agent review on top. If you want every session you run on every machine recorded whether or not it ever reaches a commit, line level attribution down to the message that made an edit, and the ability to steer live sessions from your phone, that is Swarm, and it is free for one person.",
     rows: [
       {
         ...SHARED_ROWS.model,
@@ -1039,7 +1039,7 @@ export const COMPARISONS: Comparison[] = [
       {
         dimension: "Where the record lives",
         codecast:
-          "Codecast's backend (hosted, or one you host yourself); access follows the session's privacy and team sharing",
+          "Swarm's backend (hosted, or one you host yourself); access follows the session's privacy and team sharing",
         competitor:
           "Your own git repository, under refs/entire/checkpoints/ by default or in a separate checkpoint repository; anyone with read access to the repository reads the checkpoints",
       },
@@ -1092,7 +1092,7 @@ export const COMPARISONS: Comparison[] = [
           "One record across all your machines and agents that you and your agents can search and ask questions of.",
         ],
         cons: [
-          "The record lives in Codecast, not in your repository, so reading it needs Codecast access rather than a clone.",
+          "The record lives in Swarm, not in your repository, so reading it needs Swarm access rather than a clone.",
           "The Codecast-Session commit line is added only for sessions shared with a team, and only for commits Claude Code makes directly.",
           "No git hosting, mirrors or built in multi agent review command.",
           "The desktop app is macOS only and the phone app is iOS only.",
@@ -1119,14 +1119,14 @@ export const COMPARISONS: Comparison[] = [
         heading: 'How each one answers "which session wrote this line?"',
         paragraphs: [
           "Entire starts from git. entire blame runs git blame, then looks at the commit that introduced each line: if that commit carries an Entire-Checkpoint trailer, the checkpoint holds the session, prompt and transcript behind it. entire why takes a file and line and returns that commit, checkpoint, prompt and session. Entire's FAQ is explicit that the answer describes the whole commit, so a line a person edited inside an agent commit still reads as AI, and a rebase or squash moves the line to whichever commit git now credits.",
-          "Codecast also starts from git blame, then resolves each line two ways: the session that committed it, from the Codecast-Session line or its own record of the session's commits, and the session whose edit wrote that exact line, by matching the line against the edits sessions made. The authoring session wins when both are known, and the result links to the message where the edit happened. In the web repository view, setting Blame to Sessions shows the same thing in the gutter, with a strip that sums how much of the file each session wrote.",
+          "Swarm also starts from git blame, then resolves each line two ways: the session that committed it, from the Codecast-Session line or its own record of the session's commits, and the session whose edit wrote that exact line, by matching the line against the edits sessions made. The authoring session wins when both are known, and the result links to the message where the edit happened. In the web repository view, setting Blame to Sessions shows the same thing in the gutter, with a strip that sums how much of the file each session wrote.",
         ],
       },
       {
         heading: "Where the record lives",
         paragraphs: [
           "This is the choice that decides it for most people. Entire writes redacted checkpoints into your repository, so the record of agent work is versioned with the code, pushed with it, and readable by anyone who can read the repository, with no Entire account. That is a real advantage when the history must stay with the code, and a real risk in a public repository, which Entire's security page points out.",
-          "Codecast keeps sessions in its own backend, which you can host yourself. Nothing is written into your repository except the commit line for sessions shared with a team, and each session keeps its own privacy: private to you, or shared with a team. It also means Codecast holds sessions that never touched a repository at all: the research session, the one that only read code, the one in a scratch directory.",
+          "Swarm keeps sessions in its own backend, which you can host yourself. Nothing is written into your repository except the commit line for sessions shared with a team, and each session keeps its own privacy: private to you, or shared with a team. It also means Swarm holds sessions that never touched a repository at all: the research session, the one that only read code, the one in a scratch directory.",
         ],
       },
     ],

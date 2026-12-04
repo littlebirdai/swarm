@@ -137,7 +137,7 @@ export function TmuxAttachPill({
       <ShortcutTooltip
         label={
           !tmuxSession
-            ? "No tmux terminal attached. Codex app-server sessions run without one; continue the session here in Codecast."
+            ? "No tmux terminal attached. Codex app-server sessions run without one; continue the session here in Swarm."
             : canSplit
               ? splitOpen
                 ? "Hide this agent's terminal"

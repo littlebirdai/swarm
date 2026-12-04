@@ -100,7 +100,7 @@ export type PermissionViewItem<PId extends string = string> = {
   intent?: string;
   /** What each rm in the call would delete, read from the disk when it asked. */
   removals?: PermissionRemoval[];
-  /** The call in codecast's rule terms: "Always allow" keeps its `always` patterns. */
+  /** The call in swarm's rule terms: "Always allow" keeps its `always` patterns. */
   rule_request?: PermissionRuleRequest;
 };
 

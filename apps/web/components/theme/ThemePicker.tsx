@@ -18,7 +18,7 @@ import {
 import { ORIGINAL_PREVIEW } from "../../lib/theme/builtinThemes";
 import { useTheme } from "../ThemeProvider";
 
-/** The palettes a theme paints, by mode; a mode it leaves out is codecast's own look. */
+/** The palettes a theme paints, by mode; a mode it leaves out is swarm's own look. */
 function usePreviewPalettes(
   choice: ThemeChoice,
 ): Record<"light" | "dark", ThemePalette> & { shown: ThemePalette } {

@@ -213,7 +213,7 @@ describe("wording", () => {
       team,
     });
     expect(sentence).toBe(
-      "/Users/ada/src/api — on this machine, synced to codecast, shared with Acme",
+      "/Users/ada/src/api — on this machine, synced to swarm, shared with Acme",
     );
   });
 

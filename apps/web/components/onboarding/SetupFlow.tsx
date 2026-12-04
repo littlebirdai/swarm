@@ -464,7 +464,7 @@ export function SetupFlow({ mode }: { mode: SetupFlowMode }) {
         heading="Connect your agents"
         description={
           solo
-            ? "Sessions from this computer sync, and your agents learn to use Codecast."
+            ? "Sessions from this computer sync, and your agents learn to use Swarm."
             : "Sessions from this computer sync, and agents learn to use everything you just turned on."
         }
         onSkip={agents.allChosen ? undefined : () => leaveAgents()}
@@ -529,7 +529,7 @@ export function SetupFlow({ mode }: { mode: SetupFlowMode }) {
       heading="Invite your team"
       description="Anyone who opens the link joins with every feature you turned on."
       onContinue={finish}
-      continueLabel={welcome ? "Open Codecast" : "Open team"}
+      continueLabel={welcome ? "Open Swarm" : "Open team"}
       enterAdvances
     >
       {teamId ? (

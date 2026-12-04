@@ -837,7 +837,7 @@ function BlockedSessionsBanner({
   const restartCostTip =
     `A session that comes back on another account, or after its prompt cache expired (one hour), reads its whole context again before it does new work${resetsNote ? ` (the window${resetsNote.replace(", which", "")})` : ""}. Untick the ones nobody is waiting for.` +
     (remainingShare !== null
-      ? ` The share is an estimate: Anthropic reports a window as a percentage and never as a size, so codecast measures its own traffic against the meters (${calibration?.samples ?? 0} recent readings) to price a reload against what is left.`
+      ? ` The share is an estimate: Anthropic reports a window as a percentage and never as a size, so swarm measures its own traffic against the meters (${calibration?.samples ?? 0} recent readings) to price a reload against what is left.`
       : "");
 
   const switchTarget = (opt: LaneAccount) =>

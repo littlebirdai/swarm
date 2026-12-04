@@ -224,7 +224,7 @@ function AppearanceSection() {
     <SettingsSection
       title="Appearance"
       icon={Palette}
-      description="Choose the visual language for every Codecast surface."
+      description="Choose the visual language for every Swarm surface."
     >
       <SettingsRow
         label={<label htmlFor="dark-mode">Dark mode</label>}
@@ -273,7 +273,7 @@ function ModernFocusedField() {
   );
 }
 
-/** The color theme, over either style: codecast's own, then any a mod adds. */
+/** The color theme, over either style: swarm's own, then any a mod adds. */
 function ColorThemeField() {
   return (
     <SettingsField label="Color theme">

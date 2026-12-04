@@ -2173,7 +2173,7 @@ describe("a role proposal with a line", () => {
       kind: "role",
       name: "Line lead",
       handle: "swarm-line",
-      scope: { projects: ["Codecast"] },
+      scope: { projects: ["Swarm"] },
       caps: { hands_per_day: 6, cards: 5 },
       line: "line",
     } satisfies OrgChange;
@@ -2735,7 +2735,7 @@ describe("the words of a change", () => {
     expect(brief(GOOD.role)).not.toMatch(/growth\)|looking after/);
     // A kind this build does not know reads the same in every form.
     expect(changeLine({ kind: "rename" } as any, { brief: true, names })).toBe(
-      'A change this version of codecast cannot show yet ("rename")',
+      'A change this version of swarm cannot show yet ("rename")',
     );
   });
 

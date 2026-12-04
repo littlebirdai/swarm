@@ -178,7 +178,7 @@ function Cta() {
             className="mt-5 text-[16px] leading-7 max-w-lg"
             style={{ color: SOL.base1 }}
           >
-            Install codecast and open <b style={{ color: SAND }}>Org</b> in the
+            Install swarm and open <b style={{ color: SAND }}>Org</b> in the
             sidebar. Hire the Head of People first: it reads your projects and
             sessions, proposes the leads your work needs, and you approve each
             one.

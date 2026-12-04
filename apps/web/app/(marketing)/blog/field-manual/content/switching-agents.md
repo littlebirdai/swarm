@@ -1,6 +1,6 @@
 Every coding agent keeps its own transcript in its own format. Claude Code writes one kind of log, Codex another, Grok and pi and OpenCode each something else. Normally that means a conversation is stuck with the agent that started it: if Claude has spent two hours on a bug and you want Codex to look at it, you copy and paste.
 
-Codecast doesn't have that problem, because the conversation already lives on its server. The server holds one neutral copy of every message: your turns, the agent's turns, every tool call and every tool result. Each agent's own transcript is just one rendering of that copy. To move a conversation to another agent, codecast writes the history out in that agent's format and starts it there. Everything in this chapter (switching agents, forking onto another one, moving to another account or another machine) is that one trick applied in different places.
+Swarm doesn't have that problem, because the conversation already lives on its server. The server holds one neutral copy of every message: your turns, the agent's turns, every tool call and every tool result. Each agent's own transcript is just one rendering of that copy. To move a conversation to another agent, swarm writes the history out in that agent's format and starts it there. Everything in this chapter (switching agents, forking onto another one, moving to another account or another machine) is that one trick applied in different places.
 
 ![A conversation drawn as a tree: a fork that carries the history, Codex and Gemini workers that report back, then the trunk changes color in place with a 'now using Codex' marker and Codex continues](/blog/field-manual/switch-treehero.webp "One conversation as a tree. Forks carry the history (solid lines). Workers on Codex and Gemini start fresh and report back (dashed lines). At the bottom the trunk changes color in place: same thread, new agent.")
 
@@ -14,7 +14,7 @@ The top of the panel says where you are: the agent, the model, and one line of s
 - **Fork as**: a copy of this session on another agent.
 - **Hand off to**: a fresh session, seeded with a brief.
 
-Each row slides to a list of agents written out in full: your pinned agents plus the one you are on, which is ringed so the list says where you are. Codecast supports eight local agents (Claude Code, Codex, Cursor, OpenCode, pi, Grok, Muse Spark and Gemini), and the list only shows the ones you pinned. The same three verbs, plus "Change model & effort…", are in the command palette when a conversation is open, so you can do all of this without the mouse.
+Each row slides to a list of agents written out in full: your pinned agents plus the one you are on, which is ringed so the list says where you are. Swarm supports eight local agents (Claude Code, Codex, Cursor, OpenCode, pi, Grok, Muse Spark and Gemini), and the list only shows the ones you pinned. The same three verbs, plus "Change model & effort…", are in the command palette when a conversation is open, so you can do all of this without the mouse.
 
 Teammates see the model as plain text; the control belongs to the session's owners.
 
@@ -24,8 +24,8 @@ Pick **Switch agent → Codex** and the conversation keeps its id. The inbox car
 
 What happens next depends on what you changed:
 
-- **A different model on the same agent** (Fable to Sonnet, or a new effort level) usually needs no restart. Codecast sends the running agent the same `/model` command you would have typed, and the agent carries on with the next turn.
-- **A different agent** replaces the process. Codecast stops the old agent, interrupting its turn if it is mid-answer, rebuilds the conversation in the new agent's format on the machine that runs the session, and starts the new agent on it. A message you had queued for the old agent is delivered to the new one.
+- **A different model on the same agent** (Fable to Sonnet, or a new effort level) usually needs no restart. Swarm sends the running agent the same `/model` command you would have typed, and the agent carries on with the next turn.
+- **A different agent** replaces the process. Swarm stops the old agent, interrupting its turn if it is mid-answer, rebuilds the conversation in the new agent's format on the machine that runs the session, and starts the new agent on it. A message you had queued for the old agent is delivered to the new one.
 - **A blank session** has nothing to rebuild, so it just launches as the new agent.
 
 Where the agent changed, a divider lands in the thread: a thin rule that reads "now using Codex", with the previous agent and model beside it. The divider is a real message, so it is also in the history the new agent reads. The new agent knows a switch happened and that the history above is the same thread.
@@ -54,7 +54,7 @@ Six of the eight agents can be rebuilt from the server copy. Cursor and Muse can
 
 A switch keeps every message. Sometimes that is the problem: the thread is three hundred turns of dead ends, and what the next agent needs is the conclusions.
 
-**Hand off to** asks for an agent, then shows a second step: the model and effort for the new session, and a box labeled "What should the next session do first?". Press the button (it reads "Hand off on" plus the model) and codecast writes a brief of the source session: the goal, the decisions, what is verified, open questions, and ordered next steps, naming exact files and ids. The brief becomes the first prompt of a new session in the same directory. The new session is a normal card in your inbox, bound to the same task or plan, and the old one is marked as handed off. A toast says "Handed off to" with the new session's id.
+**Hand off to** asks for an agent, then shows a second step: the model and effort for the new session, and a box labeled "What should the next session do first?". Press the button (it reads "Hand off on" plus the model) and swarm writes a brief of the source session: the goal, the decisions, what is verified, open questions, and ordered next steps, naming exact files and ids. The brief becomes the first prompt of a new session in the same directory. The new session is a normal card in your inbox, bound to the same task or plan, and the old one is marked as handed off. A toast says "Handed off to" with the new session's id.
 
 The two stay linked. The header's overflow menu has a Lineage section with "Handed off from" on the new session and "Continued in" on the old one, so you can walk back to the full transcript whenever the brief isn't enough. The brief itself ends with pointers into the source transcript for the same reason.
 
@@ -64,7 +64,7 @@ Because the new agent starts from a prompt rather than a rebuilt history, a hand
 
 ## Workers on other agents
 
-Sometimes you don't want to move the conversation at all. You want a different agent to do one piece of it. Ask your session for that in plain words ("have Codex review the diff", "split the dashboard out to a Cursor worker") and it starts a worker on that agent. The agent does this with one command; your agents already know how, because the instructions codecast installs tell them.
+Sometimes you don't want to move the conversation at all. You want a different agent to do one piece of it. Ask your session for that in plain words ("have Codex review the diff", "split the dashboard out to a Cursor worker") and it starts a worker on that agent. The agent does this with one command; your agents already know how, because the instructions swarm installs tell them.
 
 A worker is a full session, but it is yours to manage, not a new card competing for your attention. It nests under the session that started it in the inbox. The start shows up in your thread as a small card naming the worker, and the worker's own header links back to its lead. When the worker finishes, gets blocked, or stops at a permission prompt, the lead session is woken and reads the result, so you hear about it once, from the session you were already talking to.
 
@@ -74,18 +74,18 @@ Workers start with no shared history, only the brief the lead wrote. That is why
 
 ## Usage limits: same agent, another account
 
-A usage limit is the most common reason a session stops, and codecast treats it as one more kind of switch: same agent, same conversation, different account.
+A usage limit is the most common reason a session stops, and swarm treats it as one more kind of switch: same agent, same conversation, different account.
 
 When an agent hits a limit, the thread shows a **Usage limit** card in place of the error. It says which window closed and when it opens again, and one line saying what will happen next, read from that machine's setting rather than generic advice: "Auto-switch is on: moving this session to an account with room, nothing to do", or "Resumes on its own when the window resets", or "Waiting for you to approve an account switch". When you have another saved account with room, the card offers a button to continue on it, and once a recovery starts the same card follows it through: restarting on the new account, picking up the turn, resumed. A minute of restart reads as progress, never as a stuck error.
 
-What codecast does on a limit is a per-machine choice under Settings → Claude accounts, "When a session hits a usage limit":
+What swarm does on a limit is a per-machine choice under Settings → Claude accounts, "When a session hits a usage limit":
 
 - **Ask before switching**: recommend the saved account with the most headroom and wait for your approval. Sessions still resume on their own when the window resets.
 - **Switch automatically**: move the machine to the saved account with the most headroom and continue the parked sessions without asking. If the window has already reset, it just continues; if every account is out, it waits for the earliest reset.
 - **Resume at reset only**: never change accounts, continue when this account's window reopens.
 - **Do nothing**: parked sessions wait for you.
 
-On a laptop, every session codecast runs reads its Claude login from one shared store. A switch rewrites that store, and every running session picks up the new account within about 30 seconds, mid-turn, without a restart. Machines set up this way also switch ahead: they leave an account at 95% of its 5-hour window (97% of the weekly one) before anything gets parked. Workers follow their lead, since a Claude worker runs inside its lead's process.
+On a laptop, every session swarm runs reads its Claude login from one shared store. A switch rewrites that store, and every running session picks up the new account within about 30 seconds, mid-turn, without a restart. Machines set up this way also switch ahead: they leave an account at 95% of its 5-hour window (97% of the weekly one) before anything gets parked. Workers follow their lead, since a Claude worker runs inside its lead's process.
 
 Codex accounts can be saved, but switching between them isn't supported yet. A Codex session recovers by continuing after its window resets.
 

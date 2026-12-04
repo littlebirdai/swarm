@@ -64,7 +64,7 @@ export default function FewerBiggerJumpsPost() {
             className="mt-6 flex items-center gap-3 font-mono text-sm"
             style={{ color: SOL.base1 }}
           >
-            <span>{post?.author ?? "the codecast team"}</span>
+            <span>{post?.author ?? "the swarm team"}</span>
             <span aria-hidden>&middot;</span>
             <time dateTime={post?.date}>
               {post?.dateLabel ?? "October 2026"}
@@ -140,7 +140,7 @@ export default function FewerBiggerJumpsPost() {
 
         <Figure
           wide
-          caption="Two real sessions in the codecast repository, read on October 4. Orange is every prompt that carried direction."
+          caption="Two real sessions in the swarm repository, read on October 4. Orange is every prompt that carried direction."
         >
           <TraceFigure />
         </Figure>
@@ -219,7 +219,7 @@ export default function FewerBiggerJumpsPost() {
         </P>
         <P>
           Running like this needs a place to see who is waiting on you. That is
-          what codecast&apos;s{" "}
+          what swarm&apos;s{" "}
           <Link
             href="/blog/an-inbox-for-your-agents"
             style={{ color: SOL.blue }}
@@ -276,7 +276,7 @@ export default function FewerBiggerJumpsPost() {
           style={{ color: SOL.base1 }}
         >
           The session traces are real: message counts and prompt positions from
-          two codecast sessions in this repository, read on 2026-10-04, with the
+          two swarm sessions in this repository, read on 2026-10-04, with the
           quoted prompts trimmed where marked. Bare &quot;continue&quot;
           messages after a pause are drawn separately because they carry no
           direction. The jump paths and the attention schedule are

@@ -287,7 +287,7 @@ export function Asks({ hire }: { hire: Hire }) {
           </div>
         )}
       </Count>
-      <Count n={perms} label="permissions" sub="outside codecast">
+      <Count n={perms} label="permissions" sub="outside swarm">
         <div className="mt-1.5 flex flex-wrap gap-1">
           {PERM_KINDS.map((k) => {
             const n = hire.perms[k] ?? 0;

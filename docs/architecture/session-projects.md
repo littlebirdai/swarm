@@ -8,7 +8,7 @@ inbox filter, and the project page that shows everything running in it.
 ## SP1. One stored fact, the rest derived
 
 `conversations.project_id` holds a project only where a person or the project
-itself decided it: the composer's pick, a move (`cast project join`, the
+itself decided it: the composer's pick, a move (`swarm project join`, the
 web's move), a project's default session. Nothing copies it onto another row.
 
 Every reader derives a session's project with one rule,
@@ -20,7 +20,7 @@ Every reader derives a session's project with one rule,
    (`plan_id`); else the project of the plan it is bound to
    (`active_plan_id`);
 3. its parent's project, by the same rule: `parent_conversation_id` (a worker,
-   a fork), else `spawned_by_conversation_id` (any `cast spawn`).
+   a fork), else `spawned_by_conversation_id` (any `swarm spawn`).
 
 So a project's workers, and their workers, belong to it without a write, and
 follow it when the session at the top moves. A worker bound to a task in
@@ -86,14 +86,14 @@ session records for all of them reaches every one.
 
 - **Instructions.** `projects.instructions` is free text, capped at
   16,000 UTF-8 bytes (`PROJECT_INSTRUCTIONS_MAX`), counted the way the hook budgets count. It is edited in the About
-  view and with `cast project update --instructions <text>` or
+  view and with `swarm project update --instructions <text>` or
   `--instructions-file <path|->`. Sessions get it word for word.
 - **Memory is the project's pinned docs.** There is no new table: a pinned
-  doc with the project's `project_id` is memory. `cast project remember
+  doc with the project's `project_id` is memory. `swarm project remember
 [<project>] "<fact>"` creates one through `docs.create` (`pinned: true`, in
   the project's workspace). With no project named, it uses the calling
-  session's derived project. `cast project memory` lists the memory, and
-  `cast project forget <doc>` unpins a doc without deleting it. The About
+  session's derived project. `swarm project memory` lists the memory, and
+  `swarm project forget <doc>` unpins a doc without deleting it. The About
   view lists the memory: each doc opens whole and can be unpinned there. The
   folder-keyed `project_memory` table is a different feature (automatic
   corrections) and is not used here.
@@ -116,7 +116,7 @@ spawn` worker inheriting through its parent. `stableContext.ts` prints it
   after the org block. The cache filled for a new session
   (`whereForNewSession`) drops it, because another session's project is not
   this one's. The instructions in the block are cut to fit the hook's
-  9,000-byte budget (`fitProjectContextBlock`), and `cast project show` prints
+  9,000-byte budget (`fitProjectContextBlock`), and `swarm project show` prints
   them whole. After compaction or a resume, the task context hook prints the
   block again from `/cli/projects/context` (`projectContext.forSession`), in
   the room the task block leaves under the same budget, and stable context
@@ -127,7 +127,7 @@ spawn` worker inheriting through its parent. `stableContext.ts` prints it
 - **Planning first.** When the project has no goal and the reader is its
   main session, the block says the goal and the success checks are not set.
   It tells the session to work them out with the person before building, and
-  to record them with `cast project update`.
+  to record them with `swarm project update`.
 - **Working on.** The org block's "Working on" names the derived project, so
   a session that joined a project, or inherited one through its parent,
   shows it.

@@ -264,7 +264,7 @@ function NewKey({
   );
 }
 
-/** The new key, shown this one time. Out of both session recorders: codecast's (data-private) and PostHog's (ph-no-capture). */
+/** The new key, shown this one time. Out of both session recorders: swarm's (data-private) and PostHog's (ph-no-capture). */
 function MintedKey({
   minted,
   onDone,

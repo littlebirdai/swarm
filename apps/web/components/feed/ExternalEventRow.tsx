@@ -188,7 +188,7 @@ export function ExternalEventRow({
     [omitted, event.refs],
   );
 
-  // The row's own destination: the codecast page for the thing that changed,
+  // The row's own destination: the swarm page for the thing that changed,
   // falling back to the provider's page when we host no view of it.
   const primaryHref =
     prPath(event.refs.pr) ??

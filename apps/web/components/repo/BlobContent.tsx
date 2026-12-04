@@ -1,7 +1,7 @@
 // One file's contents at one ref: the reading surface.
 //
 // Highlighted source, line numbers that are anchors, an optional blame gutter
-// (git's commit per line, or the codecast session that wrote it), and
+// (git's commit per line, or the swarm session that wrote it), and
 // comments written straight onto a line. The blob page mounts it as its body,
 // in the page's one scroller: the toolbar stays in reach at the top, long lines
 // wrap, and a selected line is written to the URL (a bookmark).
@@ -278,7 +278,7 @@ export function BlobContent({
             className="flex items-center h-7 rounded-md border border-sol-border/60 overflow-hidden text-[12px]"
             role="radiogroup"
             aria-label="Blame"
-            title="Who is behind each line: the commit, or the codecast session that wrote it"
+            title="Who is behind each line: the commit, or the swarm session that wrote it"
           >
             <span className="flex items-center gap-1 pl-2 pr-1.5 text-sol-text-dim">
               <UserSquare2 className="w-3.5 h-3.5" />

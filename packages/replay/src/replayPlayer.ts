@@ -4,7 +4,7 @@
 // capture, the page itself, as "DOM chunks". One player renders that capture,
 // and it never runs on swarm.littlebird.ai's origin: customer DOM is untrusted markup,
 // so the player is a page on its own origin (REPLAY_PLAYER_ORIGIN, the
-// infra/replay-player worker), embedded by codecast in an iframe, and loading
+// infra/replay-player worker), embedded by swarm in an iframe, and loading
 // its events through a capability Convex mints for one replay. People use it
 // interactively (the /ops replay page, an `rp-N@1:23` embed in markdown);
 // agents get its frame mode, rendered server side by the same worker
@@ -149,7 +149,7 @@ export type ReplayChunkKind = (typeof REPLAY_CHUNK_KINDS)[number];
 /**
  * Stylesheets a DOM capture names by href. Copying every linked sheet's text
  * into every snapshot was three quarters of a snapshot's time and size (60 ms
- * and 4.5 MB on the codecast inbox, against 16 ms and 1.5 MB without), so the
+ * and 4.5 MB on the swarm inbox, against 16 ms and 1.5 MB without), so the
  * SDK records a `<link>` as rrweb leaves it, href and all, and uploads each
  * sheet's text once (replay-sign `kind: "style"`). The bucket keeps one copy
  * per source, day and content (styles/<day>/<sha256>), so a sheet is stored

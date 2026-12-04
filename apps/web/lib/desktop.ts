@@ -836,7 +836,7 @@ export function navigateMainWindow(path: string): boolean {
 
 // ---------------------------------------------------------------------------
 // OS-global shortcuts (Electron globalShortcut) — the bindings that work from
-// any app, not just inside Codecast. One metadata list feeds both the desktop
+// any app, not just inside Swarm. One metadata list feeds both the desktop
 // settings page and the keyboard shortcuts help panel.
 // ---------------------------------------------------------------------------
 
@@ -860,7 +860,7 @@ export const DESKTOP_SHORTCUTS: {
   {
     key: "toggleWindow",
     label: "Toggle Main Window",
-    description: "Show or hide the main Codecast window",
+    description: "Show or hide the main Swarm window",
   },
   {
     key: "togglePalette",
@@ -1004,7 +1004,7 @@ export function getLastDesktopActivityAt(): number {
 }
 
 // Milliseconds since the machine's last user input. On Electron this is the
-// OS-wide answer (powerMonitor), so it stays correct while Codecast sits
+// OS-wide answer (powerMonitor), so it stays correct while Swarm sits
 // unfocused behind another app. In a browser we only see input on our own
 // page — callers pass their best in-page activity floor.
 export async function getIdleMs(inPageActivityFloor: number): Promise<number> {

@@ -85,7 +85,7 @@ describe("reportRelationPick", () => {
       },
     ]);
     await act(async () =>
-      landed.reject(new Error("Uncaught Error: codecast cannot see PR o/r#42")),
+      landed.reject(new Error("Uncaught Error: swarm cannot see PR o/r#42")),
     );
     const [loading] = notices.events();
     expect(notices.events()).toEqual([

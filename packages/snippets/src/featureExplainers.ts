@@ -201,7 +201,7 @@ export const FEATURE_EXPLAINERS: Record<string, FeatureExplainer> = {
     pitch:
       "The session that opened a pull request looks after it until it merges.",
     youSee: [
-      "Reviews you leave in codecast reach the owning session as one message.",
+      "Reviews you leave in swarm reach the owning session as one message.",
       "Threads answered and resolved, failing checks fixed, without you chasing it.",
     ],
     agentsUse: [
@@ -238,13 +238,13 @@ export const FEATURE_EXPLAINERS: Record<string, FeatureExplainer> = {
   },
   mods: {
     pitch:
-      "Ask an agent for a new view or tool inside codecast, and watch it get built in the conversation.",
+      "Ask an agent for a new view or tool inside swarm, and watch it get built in the conversation.",
     youSee: [
       "New panes, palette commands, sidebar sections and tracked object types, live in the app.",
       "Each change redraws in the thread as the agent pushes it.",
     ],
     agentsUse: [
-      "When you want a dashboard, tracker or control that codecast does not have.",
+      "When you want a dashboard, tracker or control that swarm does not have.",
     ],
     tryIt: "Build me a pane that lists my open PRs with their check status.",
     surface: { label: "Mods", path: "/mods" },

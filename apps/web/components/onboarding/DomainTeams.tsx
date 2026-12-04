@@ -1,5 +1,5 @@
 "use client";
-// Teams already on codecast at the person's work domain (convex/teamDiscovery),
+// Teams already on swarm at the person's work domain (convex/teamDiscovery),
 // shown above "Start your team" so a coworker's team is one press away instead
 // of a second team being made beside it. Asking sends the admins a request.
 import { useState } from "react";

@@ -22,7 +22,7 @@ describe("repository objects: pull requests and commits", () => {
   const PR = "codecast-sh/codecast#482";
   const COMMIT = "codecast-sh/codecast@aa57b85ee";
 
-  test("a GitHub pull request or commit URL is the codecast object", () => {
+  test("a GitHub pull request or commit URL is the swarm object", () => {
     expect(
       parseEntityUrl("https://github.com/codecast-sh/codecast/pull/482"),
     ).toEqual({ type: "pr", id: PR });

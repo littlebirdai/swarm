@@ -209,7 +209,7 @@ test("a page opens at most a few views by itself; the rest wait for a click", as
   await m.unmount();
 });
 
-test("a minted url on codecast's own site is never framed: it falls back and says why", async () => {
+test("a minted url on swarm's own site is never framed: it falls back and says why", async () => {
   answer = () => ({
     ok: true,
     app: "Union",
@@ -228,7 +228,7 @@ test("a minted url on codecast's own site is never framed: it falls back and say
   expect(m.host.querySelector("iframe")).toBeNull();
   expect(m.host.querySelector("[data-ours]")).not.toBeNull();
   expect(m.host.querySelector(".pv-why")?.getAttribute("title")).toContain(
-    "codecast's own site",
+    "swarm's own site",
   );
   await m.unmount();
 });

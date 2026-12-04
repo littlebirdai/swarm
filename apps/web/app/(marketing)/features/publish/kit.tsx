@@ -126,7 +126,7 @@ function LogoGlyph() {
 }
 
 /**
- * The bar codecast pins to the top of every published page: brand, title, the
+ * The bar swarm pins to the top of every published page: brand, title, the
  * session that published it, the date, the version chip, discussion, menu.
  * `version` may be a node so the hero can animate the chip's label.
  */

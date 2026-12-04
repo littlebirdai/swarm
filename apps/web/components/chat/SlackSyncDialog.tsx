@@ -511,7 +511,7 @@ function SetupBody({
           ) : filtered.length === 0 ? (
             <div className="ch-slack-quiet">
               {channels.length === 0
-                ? "The app can't see any channels yet. In Slack, invite @Codecast to a channel, then reopen this."
+                ? "The app can't see any channels yet. In Slack, invite @Swarm to a channel, then reopen this."
                 : "No channel matches."}
             </div>
           ) : (
@@ -878,7 +878,7 @@ function pickSummary(
 ): string {
   if (!picked) return "Pick the Slack channel to mirror.";
   if (picked.is_private && !picked.is_member) {
-    return "Private: run /invite @Codecast in that Slack channel first.";
+    return "Private: run /invite @Swarm in that Slack channel first.";
   }
   return chatName && chatName !== picked.name
     ? `#${chatName} becomes #${picked.name}, the same name as in Slack.`
@@ -1038,7 +1038,7 @@ function describeSkip(reason: string): string {
 
 function humanizeError(err: string): string {
   if (err.includes("not_in_channel"))
-    return "The app is not in the Slack channel. In Slack, run /invite @Codecast there, then resume.";
+    return "The app is not in the Slack channel. In Slack, run /invite @Swarm there, then resume.";
   if (err.includes("channel_not_found"))
     return "Slack can't find that channel any more.";
   if (err.includes("is_archived")) return "The Slack channel is archived.";

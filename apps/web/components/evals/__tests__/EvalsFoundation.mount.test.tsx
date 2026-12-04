@@ -1,10 +1,10 @@
 // The Evals foundation (U6): the fixture world answers every route in the
 // contract with contract-shaped values, the store turns each way the evals can
 // be out of reach into the right connection state, the shared shell
-// (@platform/evals/react) paints codecast's screen for each through codecast's
+// (@platform/evals/react) paints swarm's screen for each through swarm's
 // host, and the chart parts draw what they say they draw. The last block holds
 // the seam: another host's router and screens take over, no copy of a shared
-// view lives in codecast, and codecast's own sheets in the area read only the
+// view lives in swarm, and swarm's own sheets in the area read only the
 // --ev-* tokens the shared tokens.css declares.
 
 import { afterAll, describe, expect, it } from "bun:test";
@@ -365,7 +365,7 @@ describe("the shell", () => {
     {
       connection: "no-checkout" as const,
       unreachableReason: "none" as const,
-      text: "No codecast checkout has run ./evals on this machine",
+      text: "No swarm checkout has run ./evals on this machine",
     },
     {
       connection: "child-crashed" as const,
@@ -641,7 +641,7 @@ describe("the host seam", () => {
     expect(ours.filter((f) => shared.has(f.split("/").pop()!))).toEqual([]);
   });
 
-  it("reads colour and type in codecast's own sheets only through --ev-* tokens the shared tokens.css declares", () => {
+  it("reads colour and type in swarm's own sheets only through --ev-* tokens the shared tokens.css declares", () => {
     const tokens = readFileSync(join(REACT, "tokens.css"), "utf8").replace(
       /\/\*[\s\S]*?\*\//g,
       "",

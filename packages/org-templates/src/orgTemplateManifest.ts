@@ -489,7 +489,7 @@ export function validateTemplate(value: unknown): OrgTemplate {
       throw new Error("routine.mode must be propose or apply");
   }
 
-  // Authority (what the role may do outside codecast), then the references
+  // Authority (what the role may do outside swarm), then the references
   // that point at inputs, authority and routines.
   const grantIds = new Set<string>();
   if ("authority" in row) {
@@ -649,7 +649,7 @@ export function validateTemplate(value: unknown): OrgTemplate {
   if ("learn" in row) {
     const learn = object(row.learn, ["review"], "Learn");
     if (learn.review !== "swarm" && learn.review !== "publisher")
-      throw new Error("learn.review must be codecast or publisher");
+      throw new Error("learn.review must be swarm or publisher");
   }
   if ("tools" in row) {
     if (!Array.isArray(row.tools) || row.tools.length > 50)

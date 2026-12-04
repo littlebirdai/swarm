@@ -127,7 +127,7 @@ export function explainPopOut(
 ): void {
   if (outcome === "needs-update") {
     toast.error("The desktop app needs an update for this", {
-      description: `This build cannot open ${what.thing} in a window of its own. Update Codecast and it will.`,
+      description: `This build cannot open ${what.thing} in a window of its own. Update Swarm and it will.`,
     });
   } else if (outcome === "blocked") {
     toast.error(`Your browser blocked ${what.thing}`, {
@@ -149,7 +149,7 @@ export function explainOpenInBrowser(
   if (outcome !== "needs-update") return;
   toast.error("The desktop app needs an update for this", {
     description:
-      "This build cannot hand a page to your browser. Update Codecast and it opens on its own.",
+      "This build cannot hand a page to your browser. Update Swarm and it opens on its own.",
   });
 }
 

@@ -1,5 +1,5 @@
 // Managed policy: what an organization's IT admin locks on the devices and in
-// the workspace of a team, for companies that deploy codecast through an MDM
+// the workspace of a team, for companies that deploy swarm through an MDM
 // (Jamf, Kandji, Intune, Mosyle, ...).
 //
 // A policy reaches a device from two sources:
@@ -515,7 +515,7 @@ export function buildMobileconfig(input: MobileconfigInput): string {
       PayloadVersion: 1,
       PayloadIdentifier: `${input.identifier}.settings`,
       PayloadUUID: input.uuids[1],
-      PayloadDisplayName: "Codecast settings",
+      PayloadDisplayName: "Swarm settings",
       ...settings,
     },
   ];
@@ -525,7 +525,7 @@ export function buildMobileconfig(input: MobileconfigInput): string {
       PayloadVersion: 1,
       PayloadIdentifier: `${input.identifier}.privacy`,
       PayloadUUID: input.uuids[2],
-      PayloadDisplayName: "Codecast privacy permissions",
+      PayloadDisplayName: "Swarm privacy permissions",
       Services: {
         Accessibility: input.accessibility.map((g) => ({
           Identifier: g.identifier,
@@ -541,7 +541,7 @@ export function buildMobileconfig(input: MobileconfigInput): string {
     PayloadVersion: 1,
     PayloadIdentifier: input.identifier,
     PayloadUUID: input.uuids[0],
-    PayloadDisplayName: `Codecast for ${input.teamName}`,
+    PayloadDisplayName: `Swarm for ${input.teamName}`,
     PayloadOrganization: input.teamName,
     PayloadScope: "System",
     PayloadContent: payloads,

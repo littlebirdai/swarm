@@ -1,4 +1,4 @@
-# sample.py <udid> <seconds> <out>: process CPU time of this simulator's Codecast app, 10 times a second
+# sample.py <udid> <seconds> <out>: process CPU time of this simulator's Swarm app, 10 times a second
 import subprocess, sys, time
 udid, secs, out = sys.argv[1], float(sys.argv[2]), sys.argv[3]
 end = time.time() + secs
@@ -8,7 +8,7 @@ with open(out, "w") as f:
     f.write("%.3f launch\n" % time.time()); pid = None
     while time.time() < end:
         if pid is None:
-            ps = subprocess.run(["pgrep", "-f", "Devices/%s/.*Codecast.app/Codecast$" % udid], capture_output=True, text=True).stdout.split()
+            ps = subprocess.run(["pgrep", "-f", "Devices/%s/.*Swarm.app/Swarm$" % udid], capture_output=True, text=True).stdout.split()
             pid = ps[0] if ps else None
         if pid:
             o = subprocess.run(["ps", "-o", "utime=,stime=,rss=", "-p", pid], capture_output=True, text=True).stdout.split()

@@ -74,10 +74,10 @@ describe("the kind words", () => {
     expect(kindLabel("task_status")).toBe("Tasks to close or reopen");
     expect(kindLabel("rename")).toBe("Changes this version cannot show yet");
     expect(kindDescription("rename")).toBe(
-      'This version of codecast does not know this kind of change ("rename"). Update codecast, or ask the head of people what it does.',
+      'This version of swarm does not know this kind of change ("rename"). Update swarm, or ask the head of people what it does.',
     );
     expect(kindDescription(undefined)).toMatch(
-      /does not know this kind of change\. Update codecast/,
+      /does not know this kind of change\. Update swarm/,
     );
     expect(
       changeLine({

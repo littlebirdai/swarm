@@ -124,20 +124,20 @@ export const DAEMON_COMMANDS = [
   // same transport as set_provider_key: the daemon decrypts it into a 0600
   // file and hands bind the path, so the value never enters Convex in plain
   // text. Result: OrgTemplateBindResult. Old daemons: "Unknown command" (the
-  // role page says to update codecast there or bind from the terminal).
+  // role page says to update swarm there or bind from the terminal).
   "org_template_bind",
   // The web's Connect dialog for a sign-in based cloud agent provider (Codex
   // Cloud) on THIS device. args: { provider, op: "check" | "start" }. check
   // answers with the machine's login state ({state, account?, plan?,
   // detail?}); start runs the provider's own sign-in (`codex login`) in a
   // utility tmux pane and answers {state: "started"} at once. Old daemons:
-  // "Unknown command" (the dialog says to update codecast there).
+  // "Unknown command" (the dialog says to update swarm there).
   "cloud_agent_login",
   // A session header's action on its cloud agent, on the device that hosts
   // the session. args: { conversation_id, action } (CLOUD_AGENT_ACTIONS:
   // create_pr, apply, archive, unarchive). The daemon says the result in the
   // session's thread and answers {detail}. Old daemons: "Unknown command"
-  // (the header says to update codecast there).
+  // (the header says to update swarm there).
   "cloud_agent_action",
   // Web sign-in CTA: run `claude auth login` in a utility tmux pane (opens the
   // browser OAuth flow on this machine), watch the keychain for the outcome,
@@ -203,7 +203,7 @@ export const DAEMON_COMMANDS = [
   // the session's owning device. args: RewindFilesArgs (packages/daemon/src/rewindFiles)
   // — plan, diff, stage, put_back or keep a rewind of the session's checkout
   // to just before that turn. Result: RewindFilesReply. Old daemons:
-  // "Unknown command" (the review says to update codecast there).
+  // "Unknown command" (the review says to update swarm there).
   "rewind_files",
   // The app's edit of one step of a published graph (line-workspace.md LW4):
   // the prompt or script file a .cast names, in the checkout its origin
@@ -244,7 +244,7 @@ export const DAEMON_COMMANDS = [
   // AgentToolSetupStatus; start runs `swarm browser extension setup` or `swarm
   // computer setup --yes` there in a detached child and answers at once, and
   // the card checks until it lands. Old daemons: "Unknown command" (the card
-  // says to update codecast there).
+  // says to update swarm there).
   "agent_tool_setup",
   // The Vault's Save sign-in "From my Chrome on <device>", targeted at that
   // online laptop. args: { site, name?, team_id? | personal: true } — a host,
@@ -253,7 +253,7 @@ export const DAEMON_COMMANDS = [
   // the person's Chrome and stores them in the Vault itself. Result JSON: {
   // ok, action, short_id, name, host, cookies, account_hint? }; the error is
   // the sentence the dialog shows (not signed in, Keychain locked). Old
-  // daemons: "Unknown command" (the dialog says to update codecast there).
+  // daemons: "Unknown command" (the dialog says to update swarm there).
   "vault_capture_signin",
   // The same press, before anything is stored: `swarm vault save-signin <site>
   // --from-chrome --check --json` counts the site's cookies in that Chrome.

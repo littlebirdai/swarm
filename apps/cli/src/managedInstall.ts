@@ -1,5 +1,5 @@
 // A managed install: the binary an organization's MDM put on the machine with
-// Codecast.pkg, at /usr/local/bin/codecast, owned by root. The person cannot
+// Swarm.pkg, at /usr/local/bin/codecast, owned by root. The person cannot
 // replace it and must not try (a self-update would fail, or prompt), so it is
 // updated by the MDM shipping a newer pkg. Any root-owned binary counts, so a
 // distro package on Linux is treated the same way.

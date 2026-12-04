@@ -1,6 +1,6 @@
 # Browser verification
 
-Published URL: https://codecast.sh/a/d0vFfz4flyqj
+Published URL: https://swarm.littlebird.ai/a/d0vFfz4flyqj
 
 ## Final version 3 confirmation
 
@@ -8,7 +8,7 @@ On 5 September 2026, coordinator jx70p9m reported that version 3 was published, 
 
 ## Version 2 verification history
 
-The public URL was opened in the session-owned browser tab B2408832, then inspected and captured. No extra verification tabs were opened. The codecast extension was disconnected, so a clone was used for this public page. Browser helper commands became unreliable under host load; the final focused checks used the same owned tab through CDP, not a new browser instance.
+The public URL was opened in the session-owned browser tab B2408832, then inspected and captured. No extra verification tabs were opened. The swarm extension was disconnected, so a clone was used for this public page. Browser helper commands became unreliable under host load; the final focused checks used the same owned tab through CDP, not a new browser instance.
 
 ## Confirmed
 

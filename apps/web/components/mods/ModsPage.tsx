@@ -647,14 +647,14 @@ function EmptyMods() {
   return (
     <div className="mx-auto mt-6 max-w-2xl rounded-2xl border border-dashed border-sol-border px-8 py-10">
       <div className="text-[18px] font-semibold text-sol-text">
-        Make codecast yours
+        Make swarm yours
       </div>
       <div className="mt-5 rounded-lg bg-sol-bg-alt/60 px-4 py-3">
         <div className="text-mark uppercase tracking-wide text-sol-text-dim">
           Ask an agent
         </div>
         <div className="mt-1.5 text-[13px] text-sol-text">
-          "Make me a codecast mod that shows which of my sessions are waiting,
+          "Make me a swarm mod that shows which of my sessions are waiting,
           grouped by repo."
         </div>
       </div>
@@ -702,7 +702,7 @@ export function ModsPage() {
       <FeatureUpsell
         slug="mods"
         className="mb-5"
-        reason="Ask an agent for a view or tool codecast does not have, and watch it get built right in the conversation."
+        reason="Ask an agent for a view or tool swarm does not have, and watch it get built right in the conversation."
       />
       {!rows.length ? <EmptyMods /> : null}
       {mine.length ? (

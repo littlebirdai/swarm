@@ -16,7 +16,7 @@ import { commitModelChange } from "./modelSwitchWeb";
 // Claude Code's picker). Both rails share this: a blank session relaunches
 // with the new flag, a live one gets one `/effort` message.
 
-/** The levels a session can step through, lowest first; empty where codecast
+/** The levels a session can step through, lowest first; empty where swarm
  *  sets no effort (a client without levels, a cloud agent). */
 export function effortLevelsFor(
   agentType: string | undefined,

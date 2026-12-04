@@ -401,7 +401,7 @@ export async function buildHomeMirror(
     project_roots: projects.map((p) =>
       path.posix.relative(opts.hostHome, p.targetRoot),
     ),
-    // Codecast-owned paths ride along as unmanaged so a host on an older cast
+    // Swarm-owned paths ride along as unmanaged so a host on an older cast
     // releases one it used to manage (the statusline hook) instead of reporting
     // its own rewrite of it as a remote edit on every push.
     unmanaged_roots: [
@@ -621,7 +621,7 @@ export async function pushMirrorToHostAsync(
   }
   if (!reply && stdout.trim().startsWith("{"))
     throw new Error(
-      "host returned an incomplete config mirror reply — update Codecast on the host and retry",
+      "host returned an incomplete config mirror reply — update Swarm on the host and retry",
     );
   if (
     code !== 0 &&

@@ -22,36 +22,36 @@ A system for decomposing large features into hundreds of granular tasks, spawnin
 ### 1. Create the plan
 
 ```bash
-cast plan create "Build user dashboard" --goal "Full dashboard with activity feed, metrics, and settings"
+swarm plan create "Build user dashboard" --goal "Full dashboard with activity feed, metrics, and settings"
 # => pl-xxxx
 ```
 
 ### 2. Decompose into tasks
 
 ```bash
-cast plan decompose pl-xxxx
+swarm plan decompose pl-xxxx
 ```
 
 This calls Claude to break the goal into granular tasks with dependencies. You'll be prompted to confirm before saving. `--depth` controls granularity (default `medium`):
 
 ```bash
-cast plan decompose pl-xxxx --depth shallow   # 5-10 tasks
-cast plan decompose pl-xxxx --depth medium    # 20-50 tasks
-cast plan decompose pl-xxxx --depth deep      # 100+ tasks
+swarm plan decompose pl-xxxx --depth shallow   # 5-10 tasks
+swarm plan decompose pl-xxxx --depth medium    # 20-50 tasks
+swarm plan decompose pl-xxxx --depth deep      # 100+ tasks
 ```
 
 ### 3. Review the plan
 
 ```bash
-cast plan show pl-xxxx          # full task list
-cast plan wave pl-xxxx          # what's ready to run now
-cast plan status pl-xxxx        # progress, blocked count, timing
+swarm plan show pl-xxxx          # full task list
+swarm plan wave pl-xxxx          # what's ready to run now
+swarm plan status pl-xxxx        # progress, blocked count, timing
 ```
 
 ### 4. Run autopilot
 
 ```bash
-cast plan autopilot pl-xxxx
+swarm plan autopilot pl-xxxx
 ```
 
 This is the main loop. It will:
@@ -66,12 +66,12 @@ This is the main loop. It will:
 Options:
 
 ```bash
-cast plan autopilot pl-xxxx --dry-run             # show what would spawn, don't actually do it
-cast plan autopilot pl-xxxx --max 4               # limit concurrent agents
-cast plan autopilot pl-xxxx --max-waves 3         # stop after N waves
-cast plan autopilot pl-xxxx --verify              # run npx tsc --noEmit before merging
-cast plan autopilot pl-xxxx --max-runtime 2h      # stop after this long
-cast plan autopilot pl-xxxx --no-reschedule       # don't arm a resume trigger on exit
+swarm plan autopilot pl-xxxx --dry-run             # show what would spawn, don't actually do it
+swarm plan autopilot pl-xxxx --max 4               # limit concurrent agents
+swarm plan autopilot pl-xxxx --max-waves 3         # stop after N waves
+swarm plan autopilot pl-xxxx --verify              # run npx tsc --noEmit before merging
+swarm plan autopilot pl-xxxx --max-runtime 2h      # stop after this long
+swarm plan autopilot pl-xxxx --no-reschedule       # don't arm a resume trigger on exit
 ```
 
 When autopilot exits with work left, it arms a trigger (`autopilot-resume:<plan>`) that runs it again in 5 minutes. Pass `--no-reschedule` to turn that off.
@@ -80,9 +80,9 @@ When autopilot exits with work left, it arms a trigger (`autopilot-resume:<plan>
 
 ```bash
 # In another terminal:
-cast plan agents pl-xxxx         # list active agent sessions
-cast plan progress pl-xxxx       # ETA, breakdown by status
-cast plan wave pl-xxxx           # current + next wave
+swarm plan agents pl-xxxx         # list active agent sessions
+swarm plan progress pl-xxxx       # ETA, breakdown by status
+swarm plan wave pl-xxxx           # current + next wave
 ```
 
 Agent output is logged to `/tmp/codecast-agent-impl-ct-xxxx.log` (subprocess runtimes) or visible with `tmux attach -t impl-ct-xxxx` (tmux fallback).
@@ -98,9 +98,9 @@ Autopilot handles most failures automatically:
 For manual intervention:
 
 ```bash
-cast plan retry pl-xxxx          # reset needs_context/blocked tasks back to open
-cast plan kill pl-xxxx           # kill all agents
-cast plan kill pl-xxxx --reset   # kill agents AND reset their tasks to open
+swarm plan retry pl-xxxx          # reset needs_context/blocked tasks back to open
+swarm plan kill pl-xxxx           # kill all agents
+swarm plan kill pl-xxxx --reset   # kill agents AND reset their tasks to open
 ```
 
 ### 7. Drive polish rounds
@@ -108,8 +108,8 @@ cast plan kill pl-xxxx --reset   # kill agents AND reset their tasks to open
 After the main implementation is done, run drive rounds to find issues:
 
 ```bash
-cast plan drive pl-xxxx --rounds 3              # default 3
-cast plan drive pl-xxxx --scope apps/web    # focus the critic on a directory or pattern
+swarm plan drive pl-xxxx --rounds 3              # default 3
+swarm plan drive pl-xxxx --scope apps/web    # focus the critic on a directory or pattern
 ```
 
 Each round:
@@ -118,13 +118,13 @@ Each round:
 2. The critic writes structured findings (severity, `file:line`, suggested fix) to its log, `/tmp/codecast-agent-critic-pl-xxxx-rN.log`
 3. The round is recorded on the plan's drive state
 
-Drive does not turn findings into tasks or implement them. Read the critic's log, file fix tasks under the plan (`cast task create "…" --plan pl-xxxx`), and run autopilot again.
+Drive does not turn findings into tasks or implement them. Read the critic's log, file fix tasks under the plan (`swarm task create "…" --plan pl-xxxx`), and run autopilot again.
 
 ### 8. Verify and ship
 
 ```bash
-cast plan verify pl-xxxx --all   # runs the repo's typecheck, test and lint scripts; exit 1 on failure
-cast plan done pl-xxxx           # mark plan complete
+swarm plan verify pl-xxxx --all   # runs the repo's typecheck, test and lint scripts; exit 1 on failure
+swarm plan done pl-xxxx           # mark plan complete
 ```
 
 ## Manual Orchestration
@@ -133,20 +133,20 @@ If you want more control than autopilot, use the individual commands:
 
 ```bash
 # Spawn agents for the current wave (--watch to monitor them after)
-cast plan orchestrate pl-xxxx --max 3
+swarm plan orchestrate pl-xxxx --max 3
 
 # Watch them
-cast plan agents pl-xxxx
+swarm plan agents pl-xxxx
 
 # When done, merge their branches
-cast plan merge pl-xxxx --dry-run   # preview
-cast plan merge pl-xxxx             # actually merge
+swarm plan merge pl-xxxx --dry-run   # preview
+swarm plan merge pl-xxxx             # actually merge
 
 # Check for issues
-cast plan verify pl-xxxx --typecheck
+swarm plan verify pl-xxxx --typecheck
 
 # Spawn next wave
-cast plan orchestrate pl-xxxx --max 3
+swarm plan orchestrate pl-xxxx --max 3
 ```
 
 ## Task Management
@@ -155,19 +155,19 @@ Tasks can be managed independently of plans:
 
 ```bash
 # Create
-cast task create "Fix auth redirect" -t bug -p high
+swarm task create "Fix auth redirect" -t bug -p high
 
 # Work on it
-cast task start ct-xxxx
-cast task comment ct-xxxx "investigating the redirect flow" -t progress
-cast task done ct-xxxx -m "Fixed by checking session before redirect"
+swarm task start ct-xxxx
+swarm task comment ct-xxxx "investigating the redirect flow" -t progress
+swarm task done ct-xxxx -m "Fixed by checking session before redirect"
 
 # Dependencies
-cast task dep ct-xxxx --blocked-by ct-yyyy
+swarm task dep ct-xxxx --blocked-by ct-yyyy
 
 # View ready work
-cast task ready
-cast task context ct-xxxx     # full context for agents
+swarm task ready
+swarm task context ct-xxxx     # full context for agents
 ```
 
 ### Task statuses
@@ -198,7 +198,7 @@ The orchestration system auto-detects the best available agent runtime:
 2. **Codex** -- spawns `codex exec` similarly. Used when `claude` isn't on PATH.
 3. **tmux fallback** -- spawns Claude Code in a tmux session and pastes the prompt in. Used when neither `claude` nor `codex` is on PATH. Allows `tmux attach` for live observation.
 
-The runtime is transparent -- `cast plan autopilot` picks the right one automatically. You can see which runtime is being used in the spawn log output.
+The runtime is transparent -- `swarm plan autopilot` picks the right one automatically. You can see which runtime is being used in the spawn log output.
 
 ## Agent Roles
 
@@ -206,15 +206,15 @@ Agent prompts are bundled into the CLI (`apps/cli/src/agents/prompts.ts`; no ext
 
 ### Implementer
 
-The workhorse. Gets the plan and its task, implements, tests, commits. Runs on Opus unless the task names a model or the plan has a model stylesheet (`cast plan create --model-stylesheet`).
+The workhorse. Gets the plan and its task, implements, tests, commits. Runs on Opus unless the task names a model or the plan has a model stylesheet (`swarm plan create --model-stylesheet`).
 
 Key behaviors:
 
-- Claims the task (`cast task start`)
+- Claims the task (`swarm task start`)
 - Reads the acceptance criteria; asks with NEEDS_CONTEXT if anything is unclear
-- Implements in small commits with `Codecast-Plan` / `Codecast-Task` trailers
+- Implements in small commits with `Swarm-Plan` / `Swarm-Task` trailers
 - Typechecks, runs related tests, reviews its own diff, screenshots user-facing changes
-- Closes the task with `cast task done -m "…"` (does NOT merge -- autopilot handles that)
+- Closes the task with `swarm task done -m "…"` (does NOT merge -- autopilot handles that)
 - On trouble, emits the structured markers below
 
 ### Critic
@@ -235,7 +235,7 @@ Autopilot reads the tail of each agent's log (or tmux pane) every check and acts
 
 ## Web UI
 
-The web app at codecast.sh provides visual management:
+The web app at swarm.littlebird.ai provides visual management:
 
 - **Plan detail panel** -- full task list with search/filter, inline title editing, priority cycling, status cycling, drive round indicators
 - **Kanban board** (PlanBoardView) -- drag-and-drop tasks between Open / In Progress / Verify (`in_review`) / Done / Dropped columns
@@ -250,7 +250,7 @@ The system includes graph algorithms for task scheduling:
 - **Ready tasks** -- all open or backlog tasks whose blockers are all done/dropped
 - **Dependency chain** -- full ancestor/descendant tree for any task
 
-These power the wave batching in autopilot and the `cast plan wave` command.
+These power the wave batching in autopilot and the `swarm plan wave` command.
 
 ## Tips
 

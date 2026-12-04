@@ -10,7 +10,7 @@
 // reports the person signed out). Either way nothing tries again once the
 // network is back, so the app is stuck until a reload.
 //
-// Rendered for real: codecast's auth root over the durable storage, Convex
+// Rendered for real: swarm's auth root over the durable storage, Convex
 // Auth's provider, and Convex's own AuthenticationManager driven through the
 // client's setAuth. Only the socket and the network are faked.
 import { afterAll, describe, expect, test } from "bun:test";

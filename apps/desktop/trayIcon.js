@@ -61,8 +61,8 @@ function trayIconState(count, platform = process.platform) {
     template: platform === "darwin" && n === 0,
     tooltip:
       n > 0
-        ? `Codecast · ${n} session${n === 1 ? "" : "s"} need${n === 1 ? "s" : ""} input`
-        : "Codecast",
+        ? `Swarm · ${n} session${n === 1 ? "" : "s"} need${n === 1 ? "s" : ""} input`
+        : "Swarm",
   };
 }
 

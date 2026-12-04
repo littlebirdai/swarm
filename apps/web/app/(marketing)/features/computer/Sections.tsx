@@ -416,7 +416,7 @@ export function Guardrails() {
             className="mt-3 text-[15px] leading-relaxed"
             style={{ color: SOL.base1 }}
           >
-            Every agent with codecast installed carries the same standing
+            Every agent with swarm installed carries the same standing
             instruction: do not push, submit a form, send a message, buy
             anything, delete data or change account settings unless you asked
             for that action. In an app holding sensitive content, read only what

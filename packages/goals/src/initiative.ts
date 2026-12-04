@@ -467,7 +467,7 @@ const trimQuote = (text: string): string | undefined => {
 };
 
 const isWebAddress = (t: string): boolean => /^https?:\/\/\S+$/i.test(t);
-/** A codecast link or path read as the object it opens (a call, a doc, a session, a task, a plan), by the one url reader (packages/entities/src parseEntityUrl). */
+/** A swarm link or path read as the object it opens (a call, a doc, a session, a task, a plan), by the one url reader (packages/entities/src parseEntityUrl). */
 function readEntityAddress(
   href: string,
 ): Pick<IntentSource, "kind" | "ref"> | null {

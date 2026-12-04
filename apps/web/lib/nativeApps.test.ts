@@ -85,7 +85,7 @@ describe("nativeAppFor", () => {
     expect(
       nativeAppFor(
         facts(
-          "Mozilla/5.0 (Macintosh) Codecast/1.2.0 Chrome/140 Electron/38.0.0",
+          "Mozilla/5.0 (Macintosh) Swarm/1.2.0 Chrome/140 Electron/38.0.0",
           "MacIntel",
           0,
         ),

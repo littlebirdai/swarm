@@ -1251,7 +1251,7 @@ export function deployTargetLedger(r: {
   };
 }
 
-/** Connecting an outside agent to codecast over MCP (docs/architecture/agent-mcp.md): it reads as this account. */
+/** Connecting an outside agent to swarm over MCP (docs/architecture/agent-mcp.md): it reads as this account. */
 export function agentConnectLedger(r: {
   client: string;
   host: string;

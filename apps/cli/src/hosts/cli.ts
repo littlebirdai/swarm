@@ -759,7 +759,7 @@ async function settleMacDesktop(
   } else if (report.desktop === "password-unknown") {
     console.log(
       fmt.muted(
-        `  ${remote.user} has a password Codecast does not hold, so it cannot sign in at boot; until it is signed in on the console, swarm computer refuses and the browser runs headless`,
+        `  ${remote.user} has a password Swarm does not hold, so it cannot sign in at boot; until it is signed in on the console, swarm computer refuses and the browser runs headless`,
       ),
     );
   } else if (macRunsSessions(remote)) {

@@ -161,7 +161,7 @@ test("a same-origin page that retitles itself is followed until it unloads", asy
   }
 });
 
-test("a codecast address is framed as a pane's page; every other address as it stands", async () => {
+test("a swarm address is framed as a pane's page; every other address as it stands", async () => {
   // The app inside the frame reads this flag once, at boot, and draws the
   // route without its own nav rail, tab bar and session rail (PANE_EMBED).
   answer = "refuse";

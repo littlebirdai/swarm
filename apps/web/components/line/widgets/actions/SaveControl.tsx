@@ -204,7 +204,7 @@ export function StepVersions({ model, step }: VersionsSlotProps) {
               </>
             )}
             {state.kind === "pushing" && (
-              <>Written to the file; updating codecast's copy</>
+              <>Written to the file; updating swarm's copy</>
             )}
             {state.kind === "saved" && (
               <>Saved {state.at ? dayWords(state.at) : ""}</>

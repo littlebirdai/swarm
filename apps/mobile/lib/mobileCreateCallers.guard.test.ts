@@ -282,7 +282,7 @@ describe("mobile principal outbox binding", () => {
       "outboxFailureSubject: outboxFailure?.subject ?? null",
     );
     expect(authSource).toContain(
-      "Codecast kept writing disabled so no work can be lost.",
+      "Swarm kept writing disabled so no work can be lost.",
     );
   });
 

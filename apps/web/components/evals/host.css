@@ -1,6 +1,6 @@
-/* Codecast's own rules inside the Evals area: what codecast's host slots and
+/* Swarm's own rules inside the Evals area: what swarm's host slots and
    its Multiplayer sim draw there. The shared views style the default slots'
-   classes (.ev-pair-*, .ev-chip); codecast's slots draw the app's own
+   classes (.ev-pair-*, .ev-chip); swarm's slots draw the app's own
    components, so their rules live here. Colour only through --ev-* tokens. */
 
 /* A flip's ExamplePair (ChangeCardView) tints Before red and After green,

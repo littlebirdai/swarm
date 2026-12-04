@@ -15,7 +15,7 @@
 import { adminClient, prodDeployment } from "./stack.mjs";
 
 // The face row rig's fixtures: the Apple App Review demo accounts in the team
-// "Codecast Review" on prod, the one team with calls on. A reviewer signs into
+// "Swarm Review" on prod, the one team with calls on. A reviewer signs into
 // these, so a run leaves no message and no changed preference behind
 // (endWalkie and leaveCall on every exit; the flows send no text).
 export const IDENTITIES = {

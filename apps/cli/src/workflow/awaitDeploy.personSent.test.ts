@@ -114,7 +114,7 @@ describe("a change run never sends a target a person sends", () => {
     }
   });
 
-  // Codecast's backend is the target its [line.deploy] names: a person sends it. mobile goes after it.
+  // Swarm's backend is the target its [line.deploy] names: a person sends it. mobile goes after it.
   test("codecast's own targets: mobile behind a person-sent backend is still waiting at minute 61, not stuck", async () => {
     const repo = path.resolve(import.meta.dir, "../../../..");
     const plan = deployDuties(

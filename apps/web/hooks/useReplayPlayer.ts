@@ -1,4 +1,4 @@
-// The replay player's link and channel, as codecast embeds it (docs/architecture/external-data.md
+// The replay player's link and channel, as swarm embeds it (docs/architecture/external-data.md
 // X5, "Playing a replay"; packages/replay/src/replayPlayer.ts). A recording's page
 // capture is a customer's DOM, so it never renders on this origin: the player
 // is a page on its own origin (replay.swarm.littlebird.ai), loaded here in an iframe

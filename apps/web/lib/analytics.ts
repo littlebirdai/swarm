@@ -1,5 +1,5 @@
-// Codecast's analytics surface. The PostHog and Sentry wiring itself was
-// extracted into @platform/analytics/web, so what lives here is codecast's own
+// Swarm's analytics surface. The PostHog and Sentry wiring itself was
+// extracted into @platform/analytics/web, so what lives here is Swarm's own
 // configuration (its Vite env values, its platform label) plus the error
 // reporting layered on top of it: cause chain reading (./errorCause) and the
 // one error toast (./errorToast). Every consumer keeps importing from here.
@@ -62,7 +62,7 @@ export function getPlatform(): AnalyticsPlatform {
     : "web";
 }
 
-// Codecast's configuration. The package holds the behavior these values drive:
+// Swarm's configuration. The package holds the behavior these values drive:
 // Sentry error reporting off in development, no browser tracing or dead click
 // capture, SPA pageviews on history changes, and
 // platform/environment/app on every event as super properties. Dev and prod
@@ -75,12 +75,12 @@ export function initAnalytics(): Promise<void> {
       posthogKey: META_ENV.VITE_POSTHOG_KEY,
       posthogHost: META_ENV.VITE_POSTHOG_HOST,
       // A browser that has seen regulated health data loads neither vendor
-      // (setRegulatedData below); codecast's own error sink still runs.
+      // (setRegulatedData below); Swarm's own error sink still runs.
       optedOut: regulated || undefined,
       sentryDsn: regulated ? undefined : META_ENV.VITE_SENTRY_DSN,
       environment: META_ENV.DEV ? "development" : "production",
       platform: getPlatform(),
-      appName: "codecast",
+      appName: "swarm",
       sessionReplaySampleRate: POSTHOG_REPLAY_SAMPLE_RATE,
       // Heatmaps describe pages a visitor reads. In the app (the desktop, or
       // anyone signed in) they only add page-wide click and mouse-move
@@ -100,7 +100,7 @@ export function initAnalytics(): Promise<void> {
       // chunk preloads, a full user disk, an IndexedDB connection closing
       // mid-transaction) on top of these.
       extraIgnoreErrors: IGNORED_ERROR_PATTERNS,
-      // Codecast reports its own errors to codecast (docs/architecture/
+      // Swarm reports its own errors to its own ingest (docs/architecture/
       // external-data.md X2), alongside Sentry, through the same listeners and
       // dedupe. The key is the committed apps/web/swarm.json's (which
       // `swarm sources add` writes; it is write-only, so safe in the bundle),
@@ -111,7 +111,7 @@ export function initAnalytics(): Promise<void> {
       swarmConfig: swarmJson,
       release: (globalThis as { __SWARM_BUILD?: { sha?: string } })
         .__SWARM_BUILD?.sha,
-      // Codecast's links that are keys, named by their shape wherever a URL
+      // Swarm's links that are keys, named by their shape wherever a URL
       // leaves the page (pageviews, referrers, error reports, replays).
       scrubUrl: scrubSecretPaths,
     });
@@ -123,7 +123,7 @@ export function initAnalytics(): Promise<void> {
   return initPromise;
 }
 
-// The replay recorder rides the codecast sink: with no sink (no key, or
+// The replay recorder rides the Swarm sink: with no sink (no key, or
 // development) it never loads. Its own chunk, loaded after init, so the boot
 // path pays nothing for it. swarm.json's `replay` block sets it: a 5%
 // sample, plus every session something keeps (an error, a rage click, a 5xx
@@ -170,7 +170,7 @@ function startReplayOnError(analytics: AnalyticsRuntime) {
 // quiet before the teams feed arrives; a page that learns it mid-session shuts
 // the vendors down on the spot. Leaving regulated mode takes effect on the
 // next load; PostHog opts back in at once.
-const REGULATED_KEY = "codecast.regulated-data";
+const REGULATED_KEY = "swarm.regulated-data";
 let regulated = readRegulatedMarker();
 let replayRecorder: { stop(): void; keep(reason: string): void } | undefined;
 let stopReplayFrames: (() => void) | undefined;
@@ -232,7 +232,7 @@ export function setRegulatedData(on: boolean) {
   }
 }
 
-// PostHog persists an opt-out in its own storage, and the only opt-out codecast
+// PostHog persists an opt-out in its own storage, and the only opt-out Swarm
 // ever writes is the one above, so a browser no longer regulated opts back in.
 function releaseRegulatedOptOut(analytics: AnalyticsRuntime) {
   try {

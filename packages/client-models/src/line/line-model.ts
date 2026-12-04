@@ -29,7 +29,7 @@
 //                 liveAt and its basis (deploy | merge | ship), in words
 //     deploys     every deploy that carried one of its merges, and how
 //                 (same commit | deployed after the merge)
-//     coverage    what codecast knows about deploys (unread | none | known)
+//     coverage    what swarm knows about deploys (unread | none | known)
 //     watches     each watch window: start, end, watching|quiet|reopened
 //     regressions occurrences after a fix went live, until the next fix
 //     regressed   the newest fix did not hold
@@ -197,7 +197,7 @@ export type LineModelRows = {
   signals?: ReadonlyArray<MapSignal>;
   decisions?: ReadonlyArray<MapDecision>;
   labels?: ReadonlyArray<LineLabelRow>;
-  /** The drawn graph's row. Without one: codecast's shipped line, else the stations its runs recorded. */
+  /** The drawn graph's row. Without one: swarm's shipped line, else the stations its runs recorded. */
   graph?: LineGraphSource | null;
   /** Shared prompt sections by name, when the caller has their text. */
   shared?: Readonly<Record<string, string>>;
@@ -1787,7 +1787,7 @@ export function* lineModelSteps(
   const runById = new Map(reads.map((r) => [r.run._id, r.run]));
   const said = (runId: string) =>
     saidOf(readById.get(runId)?.visits ?? [], steps);
-  // A close that folded its problem into a codecast cause ("ct-4681") counts what comes after once that cause was resolved; a cause named only in the product's own words ("C1") reads as not shipped.
+  // A close that folded its problem into a swarm cause ("ct-4681") counts what comes after once that cause was resolved; a cause named only in the product's own words ("C1") reads as not shipped.
   const foldFixAt = (into: string) => {
     const t = taskByRef.get(into);
     return t && /^(done|closed)$/.test(t.status)

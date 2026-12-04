@@ -7,7 +7,7 @@ import {
 } from "@swarm/org/roleCard";
 // The summary Claude Code writes when it compacts a conversation, synced as a
 // user-role row. It covers everything before it, so a transcript rebuilt from
-// codecast starts at the latest one (cli jsonlGenerator), a full-context park
+// swarm starts at the latest one (cli jsonlGenerator), a full-context park
 // lifts on one (convex inboxFilters), and a recovery quotes it (convex handoff).
 export const COMPACTION_SUMMARY_PREFIX =
   "This session is being continued from a previous conversation";
@@ -199,9 +199,9 @@ export function isPollResponsePayload(
 }
 
 // The message the daemon's watchdog queues when a session's process died
-// mid-work (cli midWorkRevive.ts). Codecast wrote it, not the person.
+// mid-work (cli midWorkRevive.ts). Swarm wrote it, not the person.
 export const MID_WORK_REVIVE_MESSAGE =
-  "Your agent process exited while this work was still in progress, and codecast restarted the session. " +
+  "Your agent process exited while this work was still in progress, and swarm restarted the session. " +
   "Anything that was running in the background stopped with it. Pick up where you left off: relaunch what was " +
   "interrupted (a workflow resumes from its run id, with finished agents returned from cache), then carry on with the task. " +
   "A command or tool call that was running when it exited did not finish, and nothing ran it again: check what it changed before you repeat it.";
@@ -218,7 +218,7 @@ export function isMidWorkReviveNotice(
 }
 
 // The message the server queues when a move to another machine stopped a turn
-// partway (convex devices.ts queueMoveContinue). Codecast wrote it, not the person.
+// partway (convex devices.ts queueMoveContinue). Swarm wrote it, not the person.
 export const MOVE_INTERRUPT_MESSAGE =
   "This session moved to another machine while a turn was still in progress, and the move stopped that turn partway. " +
   "Anything that was running in the background stopped with it. Pick up where you left off: answer what is still " +
@@ -236,7 +236,7 @@ export function isMoveInterruptNotice(
 }
 
 // A notice that the previous turn was cut off (a deliberate interrupt, a
-// process exit codecast revived, or a move to another machine). Never the person's ask: the navigator and
+// process exit swarm revived, or a move to another machine). Never the person's ask: the navigator and
 // the sticky prompt skip it.
 export function isTurnInterruptionNotice(
   rawContent: string | null | undefined,
@@ -993,7 +993,7 @@ export function parseUnwrappedSessionReport(
     const name = named(withTask[1]);
     if (name) return { from: "unknown", body: text, name };
   }
-  // A notice codecast sent a role before notices carried the session
+  // A notice swarm sent a role before notices carried the session
   // envelope (pendingMessages.tellRole): a decision under it, a task handed
   // to it.
   if (
@@ -1078,7 +1078,7 @@ export function isMachineDeliveredMessage(
 
 // The prompt Codex writes into the thread it spawns to assess an approval
 // request. Rollouts mark that thread as spawned (cli isCodexProgramLaunch),
-// but sessions synced before codecast read the mark carry only this text.
+// but sessions synced before swarm read the mark carry only this text.
 const CODEX_APPROVAL_REVIEW_RE =
   /^The following is the Codex agent history (?:whose request action you are assessing|added since your last approval assessment)/;
 

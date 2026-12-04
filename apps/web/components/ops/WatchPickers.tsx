@@ -1,4 +1,4 @@
-// The new watch sheet's query pickers: the volume series codecast counts, the
+// The new watch sheet's query pickers: the volume series swarm counts, the
 // HogQL builder, a reader from the app's manifest with typed arguments, and
 // a PostHog insight.
 import { useMemo, useState } from "react";
@@ -35,7 +35,7 @@ import type { OpsSource } from "./opsTypes";
 
 const api = _api as any;
 
-/** The series codecast counts for a source, each with its value now and a spark of the past its counters hold. */
+/** The series swarm counts for a source, each with its value now and a spark of the past its counters hold. */
 export function VolumePicker({
   source,
   query,

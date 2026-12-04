@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/screenshots/logo.png" alt="codecast" width="120" />
+  <img src="docs/screenshots/logo.png" alt="swarm" width="120" />
 </p>
 
-<h1 align="center">codecast</h1>
+<h1 align="center">swarm</h1>
 
 <p align="center">
   <strong>Run your team and its agents in one workspace.</strong><br/>
@@ -10,10 +10,10 @@
 </p>
 
 <p align="center">
-  <a href="https://codecast.sh">Web App</a> &middot;
+  <a href="https://swarm.littlebird.ai">Web App</a> &middot;
   <a href="#install">Install CLI</a> &middot;
   <a href="#features">Features</a> &middot;
-  <a href="https://codecast.sh/documentation">Docs</a> &middot;
+  <a href="https://swarm.littlebird.ai/documentation">Docs</a> &middot;
   <a href="docs/SELF-HOSTING.md">Self-Hosting</a> &middot;
   <a href="CONTRIBUTING.md">Contributing</a>
 </p>
@@ -24,25 +24,25 @@
 
 ---
 
-Codecast is the workspace where a team works alongside its coding agents. Chat, calls, tasks, docs, pull requests and decisions live in one place, with Claude Code, Codex, Cursor, Gemini, OpenCode, pi, Grok and Muse Spark as teammates in every one. Everything links back to the session that did it.
+Swarm is the workspace where a team works alongside its coding agents. Chat, calls, tasks, docs, pull requests and decisions live in one place, with Claude Code, Codex, Cursor, Gemini, OpenCode, pi, Grok and Muse Spark as teammates in every one. Everything links back to the session that did it.
 
 It works with the agents you already run. A background daemon watches the history files they write, on your laptop or a cloud host, and syncs every session live. There is nothing to reconfigure: start `claude` or `codex` in a terminal and the session joins the workspace, with the tasks, docs and threads around it.
 
-One person can run dozens of agents and still be in command of them. An inbox sorts every session by who acts next. A decision queue collects the choices only a person can make. A permanent record lets you search every conversation, ask questions across it, and trace any line of code back to the session that wrote it with `cast blame`.
+One person can run dozens of agents and still be in command of them. An inbox sorts every session by who acts next. A decision queue collects the choices only a person can make. A permanent record lets you search every conversation, ask questions across it, and trace any line of code back to the session that wrote it with `swarm blame`.
 
-![Codecast in its default look: the inbox grouped by who acts next, beside a running conversation with a permission prompt](docs/screenshots/hero.png)
+![Swarm in its default look: the inbox grouped by who acts next, beside a running conversation with a permission prompt](docs/screenshots/hero.png)
 
 ## Install
 
 ```bash
-curl -fsSL codecast.sh/install | sh   # installs cast, starts the daemon, signs you in
-cast setup                            # start the daemon on login
+curl -fsSL swarm.littlebird.ai/install | sh   # installs cast, starts the daemon, signs you in
+swarm setup                            # start the daemon on login
 ```
 
 On Windows:
 
 ```powershell
-irm codecast.sh/install.ps1 | iex
+irm swarm.littlebird.ai/install.ps1 | iex
 ```
 
 The installer ships a prebuilt binary, so no runtime is required. The daemon runs in the background, watching your agent history files and syncing conversations as they happen.
@@ -67,12 +67,12 @@ The installer ships a prebuilt binary, so no runtime is required. The daemon run
 
 ### Inbox
 
-Codecast watches your local agent history files and syncs conversations in real time. The inbox is a triage queue: sessions are grouped by who acts next (needs input, working, idle, done) so the ones waiting on you are at the top. Pin important sessions, stash noisy ones, file them under labels, kill what's done.
+Swarm watches your local agent history files and syncs conversations in real time. The inbox is a triage queue: sessions are grouped by who acts next (needs input, working, idle, done) so the ones waiting on you are at the top. Pin important sessions, stash noisy ones, file them under labels, kill what's done.
 
 ![Inbox: sessions grouped by who acts next, beside the open conversation](docs/screenshots/inbox.png)
 
 - **Every agent.** Claude Code, Codex, Cursor, Gemini, OpenCode, pi, Grok and Muse Spark, plus cloud agents from Cursor and OpenAI. See [Supported Agents](#supported-agents) for what each one can do.
-- **Every machine.** Laptops and cloud hosts in one list. `cast migrate` moves live sessions between them without losing a message.
+- **Every machine.** Laptops and cloud hosts in one list. `swarm migrate` moves live sessions between them without losing a message.
 - **Live state.** See which agents are working, waiting on you, or stalled, with model badges and scheduled-run indicators.
 - **Labels.** File sessions under your own labels (`Ctrl+L`), then switch between label and project views (`Ctrl+Shift+L`).
 - **Stash or kill.** Set a session aside without stopping its agent, or kill the agent outright. Killed sessions stay resumable.
@@ -86,7 +86,7 @@ Every conversation renders with syntax-highlighted code, collapsible tool calls,
 
 - **Steer from anywhere.** Send messages, queue follow-ups, and approve or deny permission prompts with `Y`/`N`.
 - **Inline review.** Quote selected text into your reply, or step through the replies and comment on them (`R`), then send the comments as one review.
-- **Forking.** Branch a conversation from any message (`Alt+F`). Fork chips show the tree inline and `cast tree` prints it.
+- **Forking.** Branch a conversation from any message (`Alt+F`). Fork chips show the tree inline and `swarm tree` prints it.
 - **File changes.** See which files a session touched, with a diff for each edit.
 - **Kill and restart.** Restart a dead or wedged session from the web, with step-by-step progress.
 - **Subagents.** Workers a session spawns nest under it and show inline.
@@ -95,11 +95,11 @@ Every conversation renders with syntax-highlighted code, collapsible tool calls,
 
 Your agents' history does not evaporate when the terminal closes. Every conversation becomes a permanent, searchable record, readable from your terminal or from inside an agent session, so your team stops solving the same problem twice.
 
-- **Search.** `cast search` across every session, with filters for member, time, label, file, commit and pull request.
-- **Ask.** `cast ask "how does auth work?"` answers across every conversation. `cast read <id> --ask` answers from one session, with line citations.
-- **Blame.** `cast blame src/auth.ts` is git blame whose author column is the conversation that wrote each line. Agent commits carry a `Codecast-Session` trailer, so `git log` leads back to the session too.
-- **Handoffs.** `cast handoff` writes a context transfer so a fresh session picks up where the last one stopped.
-- **Agent memory.** When an agent runs `cast search` or `cast ask`, it queries your whole team's history.
+- **Search.** `swarm search` across every session, with filters for member, time, label, file, commit and pull request.
+- **Ask.** `swarm ask "how does auth work?"` answers across every conversation. `swarm read <id> --ask` answers from one session, with line citations.
+- **Blame.** `swarm blame src/auth.ts` is git blame whose author column is the conversation that wrote each line. Agent commits carry a `Swarm-Session` trailer, so `git log` leads back to the session too.
+- **Handoffs.** `swarm handoff` writes a context transfer so a fresh session picks up where the last one stopped.
+- **Agent memory.** When an agent runs `swarm search` or `swarm ask`, it queries your whole team's history.
 
 ![Session blame in the repo view: each line of the webhook code is attributed to the session that wrote it](docs/screenshots/blame.png)
 
@@ -111,13 +111,13 @@ Team channels and threads, shared by people and agents. Agents post the facts ot
 
 - **Mentions.** `@name` notifies a teammate. Mentioning the workspace's agent or a session starts a turn that replies in the thread.
 - **Live references.** Task, plan, session and doc ids render as pills with their title and current state.
-- **From the terminal.** `cast chat read`, `send`, `thread` and `search` give agents and scripts the same channels.
+- **From the terminal.** `swarm chat read`, `send`, `thread` and `search` give agents and scripts the same channels.
 
 ### Calls
 
 Team huddles with exact speaker attribution in the transcript. When a call ends it gets a title, a summary and action items, and each action item can become a task linked to the line where it was agreed.
 
-- **Readable by agents.** `cast calls` lists them and `cast call <id> --transcript` prints who said what, so an agent can quote the call instead of guessing.
+- **Readable by agents.** `swarm calls` lists them and `swarm call <id> --transcript` prints who said what, so an agent can quote the call instead of guessing.
 - **On every surface.** Web, desktop and mobile.
 
 ### Tasks, plans and docs
@@ -128,7 +128,7 @@ Tasks are assigned to agents the same way they are assigned to people. An agent 
 
 - **Start an agent from a task.** Assign a task and a session launches with the task bound.
 - **Subtasks and projects.** Break a task into steps, group work into projects, and view it as a list or a kanban board.
-- **Plans.** A plan groups tasks toward a goal. `cast plan orchestrate` runs its tasks in parallel waves across agents, and `autopilot` keeps going until the plan is done.
+- **Plans.** A plan groups tasks toward a goal. `swarm plan orchestrate` runs its tasks in parallel waves across agents, and `autopilot` keeps going until the plan is done.
 - **Linear and GitHub.** Import a Linear team or a GitHub repo as a project. Issues sync both ways.
 - **Docs.** A collaborative editor for specs, findings and handoffs. `@mention` any session, task, plan or doc and it renders as a live reference.
 
@@ -140,7 +140,7 @@ A pull request carries its checks, reviews, threads, and the session that owns i
 
 - **Review as a batch.** Hold a note on each line, then send them as one review with one verdict.
 - **Linked work.** Every pull request and commit links to the sessions that wrote it.
-- **From the terminal.** `cast pr show`, `threads`, `review` and `watch`.
+- **From the terminal.** `swarm pr show`, `threads`, `review` and `watch`.
 
 ### Decisions
 
@@ -158,7 +158,7 @@ Work that runs without you.
 
 ### Pages
 
-`cast publish` turns a report, dashboard, mockup or markdown file into a page at a stable link. Pages keep every version (view, diff, roll back), take viewer comments, and can be gated by password, email or expiry. A published link embeds live in the conversation that made it.
+`swarm publish` turns a report, dashboard, mockup or markdown file into a page at a stable link. Pages keep every version (view, diff, roll back), take viewer comments, and can be gated by password, email or expiry. A published link embeds live in the conversation that made it.
 
 ![A published report with its charts and a viewer discussion open beside it](docs/screenshots/pages.png)
 
@@ -170,16 +170,16 @@ Standing agents that each look after an area of the work and report up a line, w
 
 ![One lead session's workers, each reporting back on its half of the change](docs/screenshots/fanout.png)
 
-- **Spawn and fork.** `cast spawn` starts a fresh session on any agent, `cast fork` branches the current conversation in several directions at once, and `cast spawn --subagent` runs workers that report back to the session that started them.
-- **Any agent, mid-flight.** `cast switch --agent codex` continues the same session under a different agent or model.
+- **Spawn and fork.** `swarm spawn` starts a fresh session on any agent, `swarm fork` branches the current conversation in several directions at once, and `swarm spawn --subagent` runs workers that report back to the session that started them.
+- **Any agent, mid-flight.** `swarm switch --agent codex` continues the same session under a different agent or model.
 - **Cloud hosts.** `--cloud` runs a session on your own cloud machine, starting from your checkout as it stands.
-- **Worktrees.** `cast ws acquire <name>` gives parallel work an isolated worktree with its own env files and ports.
-- **A real browser and desktop.** `cast browser` lets an agent drive your own Chrome, signed in as you. `cast computer` lets it operate native macOS apps.
+- **Worktrees.** `swarm ws acquire <name>` gives parallel work an isolated worktree with its own env files and ports.
+- **A real browser and desktop.** `swarm browser` lets an agent drive your own Chrome, signed in as you. `swarm computer` lets it operate native macOS apps.
 
 ### Models and accounts
 
 - **Model and effort.** Pick the model and reasoning effort when starting a session, or change them while it runs.
-- **Account profiles.** `cast accounts` saves each Claude Code login and switches between them.
+- **Account profiles.** `swarm accounts` saves each Claude Code login and switches between them.
 - **Usage limits.** A session that hits a limit parks and resumes on its own, at the window reset or on another saved account.
 
 ### Command palette and search
@@ -195,7 +195,7 @@ More than 140 context-aware shortcuts keep the whole app usable from the keyboar
 - **Share by directory.** Map a project directory to a team and its sessions are shared from then on. Everything else stays private.
 - **Visibility levels.** Full, summary, or hidden, per conversation and per member.
 - **Workspaces.** Switch between personal and team workspaces, each with its own tasks, plans and docs.
-- **Message any session.** `cast send <id> "text"` reaches your sessions or a teammate's, and replies arrive attributed to the sender.
+- **Message any session.** `swarm send <id> "text"` reaches your sessions or a teammate's, and replies arrive attributed to the sender.
 
 ![Two sessions messaging each other about the change they are splitting](docs/screenshots/session-messages.png)
 
@@ -203,124 +203,124 @@ More than 140 context-aware shortcuts keep the whole app usable from the keyboar
 
 - **Desktop.** A native macOS app with a global window toggle (`Cmd+Alt+Space`), a floating command palette (`Ctrl+Alt+Space`), native notifications, and auto-updates.
 - **Mobile.** An iOS app with the same inbox, push notifications when an agent needs you, and approve or deny for permission prompts.
-- **Editor.** A VS Code and Cursor extension shows `cast blame` in the gutter and opens the conversation behind a line. Vim works through fugitive.
+- **Editor.** A VS Code and Cursor extension shows `swarm blame` in the gutter and opens the conversation behind a line. Vim works through fugitive.
 
 <img src="docs/screenshots/mobile-chat.png" alt="A worker's session on the phone, where you can read and answer it" width="320" />
 
 ## CLI
 
-The `cast` CLI is how agents take part in the workspace. `cast install` writes short instructions into each agent's config, so every agent can search the record, work tasks, post to chat, queue decisions and schedule its own follow-ups from inside a conversation. Every command also works from your terminal.
+The `swarm` CLI is how agents take part in the workspace. `swarm install` writes short instructions into each agent's config, so every agent can search the record, work tasks, post to chat, queue decisions and schedule its own follow-ups from inside a conversation. Every command also works from your terminal.
 
 ### Agent integration
 
 ```bash
-cast install            # Install snippets into agent configs
-cast stable team        # Inject recent team activity into every new session
-cast stable solo -g     # Inject your sessions across all projects
+swarm install            # Install snippets into agent configs
+swarm stable team        # Inject recent team activity into every new session
+swarm stable solo -g     # Inject your sessions across all projects
 ```
 
-`cast install` writes to `~/.claude/CLAUDE.md`, and to `~/.codex/AGENTS.md` and `~/.grok/AGENTS.md` when those agents are installed. `cast stable` injects a rolling window of recent conversations into every new session, so agents start aware of what has been happening across the project or team.
+`swarm install` writes to `~/.claude/CLAUDE.md`, and to `~/.codex/AGENTS.md` and `~/.grok/AGENTS.md` when those agents are installed. `swarm stable` injects a rolling window of recent conversations into every new session, so agents start aware of what has been happening across the project or team.
 
 ### Memory
 
 ```bash
-cast feed               # Browse recent conversations
-cast read <id> 15:25    # Read messages 15-25 of a session
-cast read <id> --ask "what did this conclude?"   # One session, with citations
-cast search "auth bug"  # Full-text search across all sessions
-cast search "file:src/auth.ts"   # Sessions that touched a file (also commit:, pr:, label:)
-cast ask "how does X work"       # Query across all sessions
-cast context "implement auth"    # Find relevant prior sessions
-cast blame src/auth.ts  # Which session wrote each line?
-cast summary <id>       # Goal, approach, outcome, files
-cast diff --today       # Aggregate all work done today
-cast handoff            # Generate a context transfer document
+swarm feed               # Browse recent conversations
+swarm read <id> 15:25    # Read messages 15-25 of a session
+swarm read <id> --ask "what did this conclude?"   # One session, with citations
+swarm search "auth bug"  # Full-text search across all sessions
+swarm search "file:src/auth.ts"   # Sessions that touched a file (also commit:, pr:, label:)
+swarm ask "how does X work"       # Query across all sessions
+swarm context "implement auth"    # Find relevant prior sessions
+swarm blame src/auth.ts  # Which session wrote each line?
+swarm summary <id>       # Goal, approach, outcome, files
+swarm diff --today       # Aggregate all work done today
+swarm handoff            # Generate a context transfer document
 ```
 
 ### Live sessions
 
 ```bash
-cast sessions           # Work-state snapshot of your sessions
-cast sessions -w        # Stream state changes live
-cast sessions --state needs-input  # What's waiting on you
-cast send <id> "text"   # Message another session
-cast resume auth bug    # Search history and resume the match
-cast herd               # Your live agents in herdr, with live state
-cast spawn "fix the flaky test"          # A fresh session
-cast fork "try approach A" "try approach B"   # Branch this conversation
-cast switch --agent codex                # Continue here under another agent
-cast migrate start --to <host> --label rollout   # Move sessions between machines
+swarm sessions           # Work-state snapshot of your sessions
+swarm sessions -w        # Stream state changes live
+swarm sessions --state needs-input  # What's waiting on you
+swarm send <id> "text"   # Message another session
+swarm resume auth bug    # Search history and resume the match
+swarm herd               # Your live agents in herdr, with live state
+swarm spawn "fix the flaky test"          # A fresh session
+swarm fork "try approach A" "try approach B"   # Branch this conversation
+swarm switch --agent codex                # Continue here under another agent
+swarm migrate start --to <host> --label rollout   # Move sessions between machines
 ```
 
-`cast sessions` is the terminal twin of the web inbox. It groups sessions by who acts next, and `-w` streams transitions as they happen, which is how one session watches a fleet of others.
+`swarm sessions` is the terminal twin of the web inbox. It groups sessions by who acts next, and `-w` streams transitions as they happen, which is how one session watches a fleet of others.
 
 ### Tasks and plans
 
 ```bash
-cast task create "Fix auth bug" -p high
-cast task start <id>              # Claim it (add --spawn to hand it to a fresh agent)
-cast task done <id> -m "Fixed by adding guard"
-cast plan create "Auth Overhaul" -g "Replace old auth middleware"
-cast plan decompose <id>          # Break plan into tasks
-cast plan orchestrate <id>        # Run tasks in waves across agents
-cast plan autopilot <id>          # Continuous orchestration with monitoring
-cast overview                     # Top-down view of all plans and tasks
+swarm task create "Fix auth bug" -p high
+swarm task start <id>              # Claim it (add --spawn to hand it to a fresh agent)
+swarm task done <id> -m "Fixed by adding guard"
+swarm plan create "Auth Overhaul" -g "Replace old auth middleware"
+swarm plan decompose <id>          # Break plan into tasks
+swarm plan orchestrate <id>        # Run tasks in waves across agents
+swarm plan autopilot <id>          # Continuous orchestration with monitoring
+swarm overview                     # Top-down view of all plans and tasks
 ```
 
 ### Team, pull requests and decisions
 
 ```bash
-cast chat read --channel <id> --since 2h
-cast chat send --channel <id> "Release is out"
-cast calls                        # Team call history
-cast call <id> --transcript       # Who said what
-cast pr show                      # Checks, reviews, threads, owning session
-cast pr review 123 --request-changes -b "..."
-cast decide "Which schema?" -o "A :: what happens" -o "B :: what happens instead"
-cast decisions add "Use JWT" --reason "Stateless, works across services"
+swarm chat read --channel <id> --since 2h
+swarm chat send --channel <id> "Release is out"
+swarm calls                        # Team call history
+swarm call <id> --transcript       # Who said what
+swarm pr show                      # Checks, reviews, threads, owning session
+swarm pr review 123 --request-changes -b "..."
+swarm decide "Which schema?" -o "A :: what happens" -o "B :: what happens instead"
+swarm decisions add "Use JWT" --reason "Stateless, works across services"
 ```
 
 ### Triggers, workflows and pages
 
 ```bash
-cast trigger add "Check if CI is green on main" --in 30m
-cast trigger add "Review open PRs" --every 4h --spawn
-cast trigger add "Respond to new review comments" --on pr_comment
-cast workflow run flow.cast --task <id>
-cast publish report.html          # A stable link, versioned on every republish
+swarm trigger add "Check if CI is green on main" --in 30m
+swarm trigger add "Review open PRs" --every 4h --spawn
+swarm trigger add "Respond to new review comments" --on pr_comment
+swarm workflow run flow.cast --task <id>
+swarm publish report.html          # A stable link, versioned on every republish
 ```
 
 ### Docs
 
 ```bash
-cast doc create "Auth Design"
-cast doc grep <id> '^#'           # Outline: every heading, with line numbers
-cast doc show <id>                # First page (200 lines) and a "next:" hint
-cast doc show <id> 800:1000       # An explicit line range
-cast doc grep <id> 'scoring' -C 2 # Find a term in the body
-cast doc search "auth"            # Match doc titles across the workspace
+swarm doc create "Auth Design"
+swarm doc grep <id> '^#'           # Outline: every heading, with line numbers
+swarm doc show <id>                # First page (200 lines) and a "next:" hint
+swarm doc show <id> 800:1000       # An explicit line range
+swarm doc grep <id> 'scoring' -C 2 # Find a term in the body
+swarm doc search "auth"            # Match doc titles across the workspace
 ```
 
 ### Daemon
 
 ```bash
-cast start              # Start the background sync daemon
-cast stop               # Stop the daemon
-cast status             # Show daemon status and agent connections
-cast health             # Detailed sync health
-cast setup              # Auto-start on login (launchd/systemd/Task Scheduler)
+swarm start              # Start the background sync daemon
+swarm stop               # Stop the daemon
+swarm status             # Show daemon status and agent connections
+swarm health             # Detailed sync health
+swarm setup              # Auto-start on login (launchd/systemd/Task Scheduler)
 ```
 
 ## Architecture
 
-![How codecast fits together: agents write history files, the cast daemon syncs them to the Convex backend, and every client reads and acts through Convex](docs/diagrams/system-overview.svg)
+![How swarm fits together: agents write history files, the cast daemon syncs them to the Convex backend, and every client reads and acts through Convex](docs/diagrams/system-overview.svg)
 
 ```
-codecast/
+swarm/
   apps/
     mobile/             iOS/Android app (Expo + React Native)
     desktop/            Native macOS desktop app
-    browser-extension/  Chrome extension behind `cast browser`
+    browser-extension/  Chrome extension behind `swarm browser`
     vscode-extension/   VS Code / Cursor blame integration
     playground/         Multiplayer playground
   packages/
@@ -336,37 +336,37 @@ codecast/
 
 ### Supported Agents
 
-codecast integrates eleven agent clients, local and cloud. Support is not all-or-nothing: each client
+swarm integrates eleven agent clients, local and cloud. Support is not all-or-nothing: each client
 is a registry descriptor (`packages/agent-clients/src/agentClients.ts`) that
 declares only the capabilities it actually has. A capability a client lacks is
 simply absent, and the session never breaks. The matrix below states the real
 per-client reality as merged; ✓ = supported, ✗ = not available.
 
-| Agent             | History location                                                                            | Launch from web | Transcript sync | `cast send` | State detection |      Resume      |    Fork    |  Model control  | Permissions |
-| ----------------- | ------------------------------------------------------------------------------------------- | :-------------: | :-------------: | :---------: | :-------------: | :--------------: | :--------: | :-------------: | :---------: |
-| Claude Code       | `~/.claude/projects/**/*.jsonl`                                                             |        ✓        |        ✓        |      ✓      |        ✓        |        ✓         |     ✓      | ✓ (mid-session) |      ✓      |
-| Codex CLI         | `~/.codex/sessions/**/*.jsonl`                                                              |        ✓        |        ✓        |      ✓      |        ✓        | ✓ (+ app-server) |     ✓⁸     |  ✓ (at launch)  |      ✓      |
-| OpenCode          | `~/.local/share/opencode/opencode.db` (SQLite)                                              |        ✓        |        ✓        |      ✓      |        ✓        |        ✓         |     ✓¹     |  ✓ (at launch)  |  provider²  |
-| pi                | `~/.pi/agent/sessions/**/*.jsonl`                                                           |        ✓        |        ✓        |      ✓      |        ✓        |        ✓         |     ✗³     |    tracked⁴     |      ✗      |
-| Cursor            | `~/.cursor/projects/**/agent-transcripts/*.jsonl` (CLI and IDE), IDE SQLite for older chats |        ✓        |        ✓        |      ✓      |        ✓        |        ✓         |     ✗      |  ✓ (at launch)  |   policy⁵   |
-| Cursor Cloud      | Cloud Agents API (api.cursor.com), mirrored to `~/.codecast/cursor-cloud/`                  |       ✓⁹        |        ✓        |      ✓      |        ✓        |        ✓         |     ✗      |  ✓ (at launch)  |    cloud    |
-| Codex Cloud       | Codex Cloud's private API (chatgpt.com), mirrored to `~/.codecast/codex-cloud/`             |       ✓¹⁰       |        ✓        |      ✓      |        ✓        |        ✓         | attempts¹⁰ |        ✗        |    cloud    |
-| OpenAI Agents API | Agents API (api.openai.com), mirrored to `~/.codecast/openai-agents/`                       |       ✓¹¹       |        ✓        |      ✓      |        ✓        |        ✓         |     ✗      |  ✓ (at launch)  |    cloud    |
-| Gemini CLI        | `~/.gemini/tmp/**/*.jsonl`                                                                  |        ✓        |        ✓        |      ✓      |       ✗⁶        |        ✓⁷        |     ✗      |        ✗        |      ✗      |
-| Grok              | `~/.grok/sessions/**/*.jsonl`                                                               |        ✓        |        ✓        |      ✓      |        ✓        |        ✓         |     ✓      |  ✓ (at launch)  | provider¹²  |
-| Muse Spark        | `~/.local/share/muse/sessions/**/*.jsonl`                                                   |        ✓        |        ✓        |      ✓      |        ✓        |        ✓         |     ✗      |  ✓ (at launch)  | provider¹²  |
+| Agent             | History location                                                                            | Launch from web | Transcript sync | `swarm send` | State detection |      Resume      |    Fork    |  Model control  | Permissions |
+| ----------------- | ------------------------------------------------------------------------------------------- | :-------------: | :-------------: | :----------: | :-------------: | :--------------: | :--------: | :-------------: | :---------: |
+| Claude Code       | `~/.claude/projects/**/*.jsonl`                                                             |        ✓        |        ✓        |      ✓       |        ✓        |        ✓         |     ✓      | ✓ (mid-session) |      ✓      |
+| Codex CLI         | `~/.codex/sessions/**/*.jsonl`                                                              |        ✓        |        ✓        |      ✓       |        ✓        | ✓ (+ app-server) |     ✓⁸     |  ✓ (at launch)  |      ✓      |
+| OpenCode          | `~/.local/share/opencode/opencode.db` (SQLite)                                              |        ✓        |        ✓        |      ✓       |        ✓        |        ✓         |     ✓¹     |  ✓ (at launch)  |  provider²  |
+| pi                | `~/.pi/agent/sessions/**/*.jsonl`                                                           |        ✓        |        ✓        |      ✓       |        ✓        |        ✓         |     ✗³     |    tracked⁴     |      ✗      |
+| Cursor            | `~/.cursor/projects/**/agent-transcripts/*.jsonl` (CLI and IDE), IDE SQLite for older chats |        ✓        |        ✓        |      ✓       |        ✓        |        ✓         |     ✗      |  ✓ (at launch)  |   policy⁵   |
+| Cursor Cloud      | Cloud Agents API (api.cursor.com), mirrored to `~/.swarm/cursor-cloud/`                     |       ✓⁹        |        ✓        |      ✓       |        ✓        |        ✓         |     ✗      |  ✓ (at launch)  |    cloud    |
+| Codex Cloud       | Codex Cloud's private API (chatgpt.com), mirrored to `~/.swarm/codex-cloud/`                |       ✓¹⁰       |        ✓        |      ✓       |        ✓        |        ✓         | attempts¹⁰ |        ✗        |    cloud    |
+| OpenAI Agents API | Agents API (api.openai.com), mirrored to `~/.swarm/openai-agents/`                          |       ✓¹¹       |        ✓        |      ✓       |        ✓        |        ✓         |     ✗      |  ✓ (at launch)  |    cloud    |
+| Gemini CLI        | `~/.gemini/tmp/**/*.jsonl`                                                                  |        ✓        |        ✓        |      ✓       |       ✗⁶        |        ✓⁷        |     ✗      |        ✗        |      ✗      |
+| Grok              | `~/.grok/sessions/**/*.jsonl`                                                               |        ✓        |        ✓        |      ✓       |        ✓        |        ✓         |     ✓      |  ✓ (at launch)  | provider¹²  |
+| Muse Spark        | `~/.local/share/muse/sessions/**/*.jsonl`                                                   |        ✓        |        ✓        |      ✓       |        ✓        |        ✓         |     ✗      |  ✓ (at launch)  | provider¹²  |
 
 1. OpenCode forks through an `opencode serve` sidecar (`POST /session/:id/fork`, ct-39079/ct-39150): a fork at the conversation tip copies the full session, a mid-history fork truncates to the fork point to match the copied transcript. If the sidecar is unreachable the fork degrades to a fresh session rather than fabricated context.
-2. OpenCode shows its own permission prompts in the terminal. Codecast reads the turn state from the local SQLite store.
+2. OpenCode shows its own permission prompts in the terminal. Swarm reads the turn state from the local SQLite store.
 3. pi reattaches to the same transcript on resume (no per-resume fork file), and its in-file branch tree renders the active branch only, so there is no separate fork surface.
-4. pi is multi-provider and switches models in its own UI; codecast tracks the active model from the transcript rather than driving a picker.
+4. pi is multi-provider and switches models in its own UI; swarm tracks the active model from the transcript rather than driving a picker.
 5. Managed Cursor sessions use structured approval requests when the provider exposes them.
 6. Gemini has no transcript-tail classifier, so its working/idle state is not read from the transcript. It degrades safely to a heartbeat-liveness fallback (a dead daemon reads as finished within ~90s) and a one-hour trust window (a quiet session that never cleared "working" reads as idle), never a permanently stuck spinner.
 7. Gemini resume reopens the most-recent session (the CLI ignores a specific id).
 8. Codex fork creates the branch with the parent's history inherited, but a follow-up turn on the fork is not yet deliverable: the daemon regenerates a rollout under a new id that codex's own session store doesn't have, so `codex resume <fork-id>` can't reopen it (ct-39170). The branch is a readable dead end until that fork resumes through the app-server the way the parent does.
-9. Pick a `Cloud · …` model under Cursor (or `cast spawn --agent cursor --model cloud`). The first message creates a Cursor Cloud Agent on the project's GitHub repo and pushed branch, later messages are follow-up runs, and Escape cancels the running one. It needs a Cursor API key on the machine that drives it (`cast keys set cursor`). With a key set, every cloud agent on the account from the last 30 days syncs in, and the workers a multitask agent forks nest under it as subagents.
-10. Pick Codex and turn on "run in OpenAI's cloud", then "ChatGPT plan" (or `cast spawn --agent codex --model cloud`). The first message starts a Codex Cloud task in the repository's Codex environment, from the checkout's branch when it is on GitHub, later messages are follow-ups, and Escape cancels the running turn. The composer's **ask** switch runs it in ask mode (`cloud:ask`), and **attempts** (1 to 4, `cloud:x3`) makes each extra attempt a branch of the session. It runs on your ChatGPT plan through the `codex login` saved on the machine that drives it, which codecast reads and never refreshes. The session header opens a draft pull request, applies a line's changes to your checkout, and archives the task. "Sync Codex Cloud tasks" (off by default) imports the account's other tasks from the last 30 days. See the [Codex Cloud guide](https://codecast.sh/documentation/codex-cloud).
-11. Pick Codex, turn on "run in OpenAI's cloud", then "API key" (or `cast spawn --agent codex --model api`). Each session runs in an OpenAI-hosted sandbox, billed to an OpenAI API key on the machine that drives it (Settings, Provider Keys, or `cast keys set openai`). The sandbox clones the repository from GitHub without credentials, so it works on public repositories only and cannot push. It streams as it works, and a message sent mid-turn steers it. "Sync OpenAI Agents API sessions" is off by default.
+9. Pick a `Cloud · …` model under Cursor (or `swarm spawn --agent cursor --model cloud`). The first message creates a Cursor Cloud Agent on the project's GitHub repo and pushed branch, later messages are follow-up runs, and Escape cancels the running one. It needs a Cursor API key on the machine that drives it (`swarm keys set cursor`). With a key set, every cloud agent on the account from the last 30 days syncs in, and the workers a multitask agent forks nest under it as subagents.
+10. Pick Codex and turn on "run in OpenAI's cloud", then "ChatGPT plan" (or `swarm spawn --agent codex --model cloud`). The first message starts a Codex Cloud task in the repository's Codex environment, from the checkout's branch when it is on GitHub, later messages are follow-ups, and Escape cancels the running turn. The composer's **ask** switch runs it in ask mode (`cloud:ask`), and **attempts** (1 to 4, `cloud:x3`) makes each extra attempt a branch of the session. It runs on your ChatGPT plan through the `codex login` saved on the machine that drives it, which swarm reads and never refreshes. The session header opens a draft pull request, applies a line's changes to your checkout, and archives the task. "Sync Codex Cloud tasks" (off by default) imports the account's other tasks from the last 30 days. See the [Codex Cloud guide](https://swarm.littlebird.ai/documentation/codex-cloud).
+11. Pick Codex, turn on "run in OpenAI's cloud", then "API key" (or `swarm spawn --agent codex --model api`). Each session runs in an OpenAI-hosted sandbox, billed to an OpenAI API key on the machine that drives it (Settings, Provider Keys, or `swarm keys set openai`). The sandbox clones the repository from GitHub without credentials, so it works on public repositories only and cannot push. It streams as it works, and a message sent mid-turn steers it. "Sync OpenAI Agents API sessions" is off by default.
 12. Grok and Muse Spark use their provider permission prompts.
 
 ### Tech Stack
@@ -396,11 +396,11 @@ Configure your Convex instance URL in each `.env.local`. See [Getting Started](d
 ### Run dev servers
 
 ```bash
-./dev.sh          # http://local.codecast.sh
-./dev.sh 1        # http://local.1.codecast.sh (parallel instance)
+./dev.sh          # http://local.swarm.littlebird.ai
+./dev.sh 1        # http://local.1.swarm.littlebird.ai (parallel instance)
 ```
 
-Starts the Vite web app on port 3200 (3200 + N for instance N) and the gated Convex pusher (`apps/server/scripts/gated-push.ts`), which pushes each quiet, typechecked change to the deployment your env names and refuses to start from a tree behind `codecast-sh/codecast`'s main (even in a fork clone). Run `sudo ./setup-hosts.sh` once so the `local.*.codecast.sh` names resolve (it needs nginx installed; `nginx.dev.conf.example` shows how to add https, which the desktop app needs); without it, use `http://localhost:3200`. The CLI daemon runs separately with `cast start`.
+Starts the Vite web app on port 3200 (3200 + N for instance N) and the gated Convex pusher (`apps/server/scripts/gated-push.ts`), which pushes each quiet, typechecked change to the deployment your env names and refuses to start from a tree behind `origin`'s main. Run `sudo ./setup-hosts.sh` once so the `local.*.swarm.littlebird.ai` names resolve (it needs nginx installed; `nginx.dev.conf.example` shows how to add https, which the desktop app needs); without it, use `http://localhost:3200`. The CLI daemon runs separately with `swarm start`.
 
 Deploy Convex only through `apps/server/deploy.sh`, never a raw `npx convex deploy`: a deploy pushes the whole tree, so one from a stale checkout deletes newer functions from the deployment.
 
@@ -408,7 +408,7 @@ Deploy Convex only through `apps/server/deploy.sh`, never a raw `npx convex depl
 
 For faster iteration on daemon behavior, run it directly from your checkout with Bun. Changes take effect on restart without building, reinstalling, or cutting a CLI release.
 
-After installing dependencies and signing in with `cast auth`, run these commands from the repository root:
+After installing dependencies and signing in with `swarm auth`, run these commands from the repository root:
 
 ```bash
 bun run apps/cli/src/main.ts setup
@@ -429,11 +429,11 @@ To switch back to a released build, run `setup` and `restart --wait` using the i
 ### Type check
 
 ```bash
-cast check          # every program in .codecast/check.toml, through one shared tsc watcher each
-cast check web      # one program
+swarm check          # every program in .swarm/check.toml, through one shared tsc watcher each
+swarm check web      # one program
 ```
 
-The programs are listed in `.codecast/check.toml`. Avoid a fresh `tsc --noEmit` per session: each one rebuilds the whole program.
+The programs are listed in `.swarm/check.toml`. Avoid a fresh `tsc --noEmit` per session: each one rebuilds the whole program.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for code conventions and architecture details.
 
@@ -455,12 +455,12 @@ Start at the [docs index](docs/README.md), which lists the guides, the architect
 
 ## Configuration
 
-The CLI stores its config at `~/.codecast/config.json`:
+The CLI stores its config at `~/.swarm/config.json`:
 
 ```json
 {
-  "web_url": "https://codecast.sh",
-  "convex_url": "https://convex.codecast.sh",
+  "web_url": "https://swarm.littlebird.ai",
+  "convex_url": "https://convex.swarm.littlebird.ai",
   "auth_token": "...",
   "team_id": "..."
 }
@@ -473,7 +473,7 @@ Self-hosters: replace the URLs with your own. See [Self-Hosting](docs/SELF-HOSTI
 - API keys and secrets are automatically redacted before sync
 - Conversations are private by default; per-conversation team visibility is private, summary or full
 - Directory-based team sharing with explicit opt-in
-- Data lives in a Convex deployment: codecast.sh's, or your own when you self-host
+- Data lives in a Convex deployment: swarm.littlebird.ai's, or your own when you self-host
 
 ## Keyboard Shortcuts
 
@@ -508,16 +508,6 @@ Self-hosters: replace the URLs with your own. See [Self-Hosting](docs/SELF-HOSTI
 | `?`                          | Toggle shortcuts help                              |
 
 The full registry of 140+ context-aware shortcuts is available in-app via `?`.
-
-## Star History
-
-<a href="https://www.star-history.com/#codecast-sh/codecast&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=codecast-sh/codecast&type=Date&theme=dark" />
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=codecast-sh/codecast&type=Date" />
-    <img alt="Star history of codecast-sh/codecast" src="https://api.star-history.com/svg?repos=codecast-sh/codecast&type=Date" />
-  </picture>
-</a>
 
 ## License
 

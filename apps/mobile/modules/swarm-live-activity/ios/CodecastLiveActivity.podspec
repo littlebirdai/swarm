@@ -1,9 +1,9 @@
 Pod::Spec.new do |s|
   s.name           = 'CodecastLiveActivity'
   s.version        = '1.0.0'
-  s.summary        = 'ActivityKit bridge for the Codecast Lock Screen Live Activity'
+  s.summary        = 'ActivityKit bridge for the Swarm Lock Screen Live Activity'
   s.description    = 'Hands ActivityKit push tokens to JS and starts the activity locally on phones without push-to-start.'
-  s.author         = 'Codecast'
+  s.author         = 'Swarm'
   s.homepage       = 'https://swarm.littlebird.ai'
   s.license        = 'MIT'
   s.platforms      = { :ios => '16.0' }

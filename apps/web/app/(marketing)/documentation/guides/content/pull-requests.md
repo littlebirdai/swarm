@@ -1,17 +1,17 @@
-A pull request lives on GitHub, and the agent that wrote it lives in a conversation. Usually a person sits between them, copying review comments into a prompt and telling the agent when a check went red. In codecast every pull request in a connected repository has a page with its checks, reviews and threads, and the session that opened it stays attached as its **shepherd**. When a reviewer asks for changes or a check fails, that session wakes up, fixes it, pushes, and answers on the thread.
+A pull request lives on GitHub, and the agent that wrote it lives in a conversation. Usually a person sits between them, copying review comments into a prompt and telling the agent when a check went red. In swarm every pull request in a connected repository has a page with its checks, reviews and threads, and the session that opened it stays attached as its **shepherd**. When a reviewer asks for changes or a check fails, that session wakes up, fixes it, pushes, and answers on the thread.
 
-Issues work the same way. Connect Linear or GitHub Issues and each issue becomes a codecast [task](/documentation/tasks-and-plans) that stays in step with the original.
+Issues work the same way. Connect Linear or GitHub Issues and each issue becomes a swarm [task](/documentation/tasks-and-plans) that stays in step with the original.
 
-![A pull request page in codecast](/documentation/shots/pull-request.webp "A pull request with its shepherd, linked sessions and task, checks, review and merge state.")
+![A pull request page in swarm](/documentation/shots/pull-request.webp "A pull request with its shepherd, linked sessions and task, checks, review and merge state.")
 
 ## Turn it on
 
-1. Open **Settings**, **Integrations**, connect GitHub and give the codecast app access to your repositories. Pull requests already open there come in when you connect.
+1. Open **Settings**, **Integrations**, connect GitHub and give the swarm app access to your repositories. Pull requests already open there come in when you connect.
 2. Open **Agent features** (under **More** in the sidebar), pick the computer your agents run on, and switch on **Pull requests** under **Tracking & automation**.
 
 ![The Pull requests card in Agent features](/documentation/pull-requests/feature.webp "Click How it works on the card for what it adds and a request to try.")
 
-Reviews with a verdict go out under your own GitHub name, so your account needs GitHub connected too. Without it, codecast says so and offers to connect, or you can review on github.com.
+Reviews with a verdict go out under your own GitHub name, so your account needs GitHub connected too. Without it, swarm says so and offers to connect, or you can review on github.com.
 
 ## Ask for it
 
@@ -29,7 +29,7 @@ Open a pull request from a conversation, a task, or **Code** in the sidebar. The
 
 ### Review it yourself
 
-A review in codecast works like one on GitHub, and the result goes to GitHub:
+A review in swarm works like one on GitHub, and the result goes to GitHub:
 
 1. In **Files**, hover a line and press **+** to write a note. Choose **Start a review** to hold it, or **Post now** to send it straight away.
 2. Held notes are yours alone until you finish. A bar at the bottom of the page counts them: _2 notes not sent yet_.
@@ -43,7 +43,7 @@ GitHub doesn't let you approve or request changes on your own pull request; you 
 
 ### The shepherd
 
-The **Shepherd** line names the session that owns the pull request. Agents that open a pull request through codecast usually take this on themselves. On a pull request without one, click **Assign a shepherd session** and pick a session. Switch it between **Wakes on changes** and **Paused** on the same line.
+The **Shepherd** line names the session that owns the pull request. Agents that open a pull request through swarm usually take this on themselves. On a pull request without one, click **Assign a shepherd session** and pick a session. Switch it between **Wakes on changes** and **Paused** on the same line.
 
 The shepherd wakes for things that need the author's hands, and stays quiet otherwise:
 
@@ -66,7 +66,7 @@ The iPhone app opens a pull request with its state, review decision, checks (fai
 
 ## Issues as tasks
 
-Under **Settings**, **Integrations**, the Linear and GitHub cards each have an **Issues as tasks** section. Click **Import**, pick a Linear team or project or a GitHub repository, and the codecast project its issues should go into. Each issue becomes a task with a link back to the original.
+Under **Settings**, **Integrations**, the Linear and GitHub cards each have an **Issues as tasks** section. Click **Import**, pick a Linear team or project or a GitHub repository, and the swarm project its issues should go into. Each issue becomes a task with a link back to the original.
 
 ![Issues as tasks on the GitHub integration card](/documentation/pull-requests/issues.webp "One repository importing into a project, with its delegate label.")
 
@@ -78,7 +78,7 @@ Under **Settings**, **Integrations**, the Linear and GitHub cards each have an *
 
 | What you notice                                                 | What to do                                                                                                             |
 | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| A pull request has no page in codecast                          | Give the codecast GitHub app access to that repository under **Settings**, **Integrations**                            |
-| Submitting a review fails with a note about your GitHub account | Connect GitHub to your own codecast account, or review on github.com                                                   |
+| A pull request has no page in swarm                             | Give the swarm GitHub app access to that repository under **Settings**, **Integrations**                               |
+| Submitting a review fails with a note about your GitHub account | Connect GitHub to your own swarm account, or review on github.com                                                      |
 | The shepherd didn't react to a review                           | Check its line reads **Wakes on changes**, not **Paused**. Reviews from bots and from the author don't wake it         |
 | GitHub refuses a merge                                          | The branch is behind, conflicted or blocked by a rule. GitHub's reason is shown; ask the shepherd to update the branch |

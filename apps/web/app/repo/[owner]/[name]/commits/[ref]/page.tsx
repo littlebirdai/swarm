@@ -1,6 +1,6 @@
 // A repository's commit history at one ref.
 //
-// One line per commit, and on each line what codecast knows about it: the
+// One line per commit, and on each line what swarm knows about it: the
 // session that wrote it, the tasks it names, the pull request it belongs to.
 // That join is the whole reason this page exists instead of a link to GitHub.
 //

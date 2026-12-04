@@ -355,7 +355,7 @@ export function buildMentionItems(
         isBot: !!m.is_bot,
       };
     }),
-    // People in the team's Slack workspace with no codecast account. One
+    // People in the team's Slack workspace with no swarm account. One
     // already matched to a teammate is that teammate's own entry above, and so
     // is one whose handle a teammate answers to: the send resolves the roster
     // first and reaches Slack only when no teammate matches.

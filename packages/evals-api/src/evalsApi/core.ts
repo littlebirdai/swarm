@@ -1,7 +1,7 @@
 // Part of the Evals UI's wire contract (docs/architecture/evals-ui.md). Every
 // party imports it through ../evalsApi.ts. The primitives, the analysis shapes,
 // the neutral part of the index row and the helpers over them live in
-// @platform/evals/contract and are re-exported here; codecast adds its own row
+// @platform/evals/contract and are re-exported here; swarm adds its own row
 // fields (SwarmRunFields), the guard's marks and the staleness words. PURE
 // isomorphic data: no Node or DOM APIs.
 
@@ -80,7 +80,7 @@ export type StalenessWord = "fresh" | "stale" | "waiting" | "due" | "blocked";
 
 // ── The index (section 3.2) ─────────────────────────────────────────────────
 
-/** What codecast's index adds to the shared row. */
+/** What swarm's index adds to the shared row. */
 export interface SwarmRunFields {
   /** Declared sources hashed at HEAD (git ls-tree): what staleness reads. */
   sourceHash: string | null;
@@ -103,7 +103,7 @@ const GUARD_KEYS: readonly (keyof GuardCounts)[] = [
 const isNum = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v);
 
-/** Every RunRow field in the order a problem list names them: the shared fields, with codecast's in the places they always stood. */
+/** Every RunRow field in the order a problem list names them: the shared fields, with swarm's in the places they always stood. */
 const RUN_ROW_FIELDS: Record<
   keyof SwarmRunFields | keyof typeof RUN_ROW_CORE_FIELDS,
   FieldSpec

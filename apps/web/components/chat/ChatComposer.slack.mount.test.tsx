@@ -126,9 +126,7 @@ test("Slack composer authorization preserves drafts and enables delivery", async
         );
       });
 
-    expect(document.body.textContent).toContain(
-      "Your messages stay in Codecast",
-    );
+    expect(document.body.textContent).toContain("Your messages stay in Swarm");
     await openOptions();
     expect(checkbox()?.checked).toBe(false);
     expect(checkbox()?.disabled).toBe(true);
@@ -178,10 +176,10 @@ test("Slack composer authorization preserves drafts and enables delivery", async
     await openOptions();
     await click(checkbox()!);
     await closeOptions();
-    await type("Keep this message in Codecast");
+    await type("Keep this message in Swarm");
     await send();
     expect(sent[2]).toEqual([
-      "Keep this message in Codecast",
+      "Keep this message in Swarm",
       undefined,
       { syncLocalOnly: true },
     ]);

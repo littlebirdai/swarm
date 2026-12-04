@@ -102,7 +102,7 @@ export const FEATURE_DEEP_DIVES: FeatureDeepDive[] = [
     name: "Mods",
     color: "#6c71c4",
     title: "Mods: live cards for your own objects in agent replies",
-    dek: "Teach codecast the things your team works with. Agents write an id like inc-7 and you see a live pill with its state, a card on hover and a page a click away, plus blocks, panes and commands your agent builds in the thread.",
+    dek: "Teach swarm the things your team works with. Agents write an id like inc-7 and you see a live pill with its state, a card on hover and a page a click away, plus blocks, panes and commands your agent builds in the thread.",
   },
   {
     slug: "org",

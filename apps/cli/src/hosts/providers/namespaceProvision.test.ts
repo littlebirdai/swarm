@@ -547,7 +547,7 @@ describe("what a Namespace host does not support yet", () => {
       "exit 1",
     );
     expect(errors.join("\n")).toContain(
-      "The published Codecast release could not be read",
+      "The published Swarm release could not be read",
     );
     const [baseScript] = fake.stdins().filter(Boolean);
     expect(baseScript).toContain(

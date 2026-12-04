@@ -20,7 +20,7 @@ const DAY = 86_400_000;
 const project = {
   _id: "p1",
   short_id: "pr-1",
-  title: "Codecast",
+  title: "Swarm",
   workspace: WS,
   line_profile: {
     finders: [],
@@ -268,7 +268,7 @@ test("Problems carries the project filter, and only Problems", async () => {
   search = "project=pr-1&view=problems";
   const { host, close } = await mount(React.createElement(LineWorkspace));
   expect(host.querySelector("[data-line-project-filter]")?.textContent).toBe(
-    "Codecast",
+    "Swarm",
   );
   expect(
     host
@@ -427,7 +427,7 @@ test("a review stage opens its drawer over Signals; nothing arriving is said pla
       store.syncTable("lineStages", [
         {
           _id: "p1",
-          project: "Codecast",
+          project: "Swarm",
           sources: ["union-moments"],
           window: { moments: 3, capped: false },
           days: 14,

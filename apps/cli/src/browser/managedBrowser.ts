@@ -251,7 +251,7 @@ export async function startLocalBrowser(
 
     const [w, h] = o.size.split("x").map((n) => parseInt(n, 10));
     const port = await freePort();
-    // A host's Chrome is cast's own, and carries the Codecast extension (hostExtension.ts).
+    // A host's Chrome is cast's own, and carries the Swarm extension (hostExtension.ts).
     const hostChrome = !sourceProfile && hostHasNoHumanChrome();
     let pid: number;
     try {
@@ -292,9 +292,7 @@ export async function startLocalBrowser(
       `${OK} browser up — pid ${pid}, CDP 127.0.0.1:${port}${o.headless ? ", headless" : ""}`,
     );
     if (typeof hostExtension === "string")
-      console.log(
-        `${WARN} the Codecast extension did not load: ${hostExtension}`,
-      );
+      console.log(`${WARN} the Swarm extension did not load: ${hostExtension}`);
     if (!o.quiet) {
       if (sourceProfile) {
         console.log(

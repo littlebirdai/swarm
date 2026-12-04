@@ -8,7 +8,7 @@ proposal disagree, this file wins.
 
 The proposal put hosted sessions on a fleet of runner machines. Phase one
 needs none: the assistant's work is a model calling connector APIs and
-codecast's own verbs, and none of that needs a filesystem. So **a hosted
+swarm's own verbs, and none of that needs a filesystem. So **a hosted
 turn is a Convex action**. pi's agent loop and its Anthropic provider bundle
 for a browser-style runtime with no Node built-ins (measured 2026-10-04:
 `@mariozechner/pi-agent-core` + `pi-ai` 0.73.1, 5 MB, only
@@ -18,19 +18,19 @@ default Convex runtime, which is the only one our self-hosted deployment uses.
 Machines come back later for work that genuinely needs one (a browser, a
 shell): the personal computer, a separate phase.
 
-## Revised 2026-10-05: hosted mode inside codecast, and a platform core
+## Revised 2026-10-05: hosted mode inside swarm, and a platform core
 
 The founder's direction, which supersedes the separate lane built first
 ("History: the simple lane" below):
 
-1. **A platform core.** Everything Averil and codecast can reasonably share
+1. **A platform core.** Everything Averil and swarm can reasonably share
    lives in `@platform`: the harness (`agent`), billing, design tokens
    (`design`), and a new `assistant` package with the storage-free parts of
    the assistant: plan types, wallet arithmetic, approval-rule matching, the
    system prompt builder, and the Whisk mail and calendar tools and web tools
-   over an injected transport. Codecast's Convex code keeps only storage and
+   over an injected transport. Swarm's Convex code keeps only storage and
    wiring. Averil adopts the core on its own schedule.
-2. **No separate shell.** Codecast itself gains a hosted, minimal mode: the
+2. **No separate shell.** Swarm itself gains a hosted, minimal mode: the
    same power dashboard (inbox, conversations, tasks, docs, routines,
    questions, pages, teams) for general-purpose work, with our inference as
    the default and developer-only surfaces hidden. It is the existing Minimal
@@ -39,7 +39,7 @@ The founder's direction, which supersedes the separate lane built first
    components (its own transcript, conversation row, shell) are retired;
    the parts worth keeping (step wording, plan page, connections copy,
    onboarding) move into the main app.
-3. **Packaged end to end, and funnelled.** Codecast.sh routes a
+3. **Packaged end to end, and funnelled.** Swarm.sh routes a
    non-developer from the marketing page through `/welcome` (sign in, connect
    mail and calendar through Whisk, first useful result) into the main app
    in hosted mode. A signed-in person with no machine is offered the hosted
@@ -210,16 +210,16 @@ The web lane is retired; hosted mode is the main app.
 
 ## Mail and calendar go through Whisk
 
-Decided 2026-10-05, built the same day. Codecast never holds Gmail or
+Decided 2026-10-05, built the same day. Swarm never holds Gmail or
 Calendar tokens. Whisk (`~/src/mail`, whisk.email) is the family's mail and
 calendar engine, and its Google verification (project `mailones`,
 `gmail.modify`, CASA assessment due Nov 29 2026) is the only one the product
 needs. A person connects mail from
-codecast through `whisk.email/connect`; Whisk mints a revocable app token,
-codecast stores it encrypted and calls the same Whisk functions the `whisk`
-CLI calls. Codecast keeps Google sign-in with basic scopes only. Whisk's
+swarm through `whisk.email/connect`; Whisk mints a revocable app token,
+swarm stores it encrypted and calls the same Whisk functions the `whisk`
+CLI calls. Swarm keeps Google sign-in with basic scopes only. Whisk's
 design tokens live in `@platform/design`, and hosted mode and `/welcome` are
-built on them so codecast and Whisk read as one family; Whisk remains a
+built on them so swarm and Whisk read as one family; Whisk remains a
 complete app on its own.
 
 How it is wired:
@@ -228,10 +228,10 @@ How it is wired:
   and the page to return to, one of `WHISK_RETURN_PATHS`: Settings >
   Integrations, `/welcome`, `/inbox`, or the retired `/simple/connections`
   for links already out there) with
-  `WHISK_APP_SECRET_CODECAST` and sends the browser to
-  `whisk.email/connect?app=codecast&return=<codecast>/connect/whisk&state=`.
+  `WHISK_APP_SECRET_SWARM` and sends the browser to
+  `whisk.email/connect?app=swarm&return=<swarm>/connect/whisk&state=`.
   Whisk returns to `/connect/whisk` (`app/connect/whisk/page.tsx`, the one
-  return URL Whisk registers for codecast) with `whisk_code` and the state.
+  return URL Whisk registers for swarm) with `whisk_code` and the state.
   That page calls `finishConnect` from the signed-in session: the state must
   verify (30 minutes, room to sign in to Whisk on the way) and name the
   caller, or nothing is spent; then the code is traded server to server at
@@ -239,7 +239,7 @@ How it is wired:
   Whisk stores a hash of the state with the code and redeems the code only
   with that state, so a code that leaks cannot be traded here by another
   person under their own state. A return that lands in a browser not signed
-  in to codecast (the desktop app opens Connect in the system browser) is
+  in to swarm (the desktop app opens Connect in the system browser) is
   held in that tab (`lib/returnStash.ts`, as Slack's return is), sends the
   person to `/login?reason=whisk&return_to=/connect/whisk`, and finishes when
   sign-in comes back. It lands on that page with `?whisk=connected` or
@@ -258,7 +258,7 @@ How it is wired:
   `WHISK_CONVEX_URL`, the token added to each call's args, Whisk's thrown
   sentence unwrapped, and a revoked token read as "connect again".
   `whiskAccessFor` gives a turn a caller bound to the token and what its
-  scopes allow (`whiskAbilities`). Env: `WHISK_APP_SECRET_CODECAST`,
+  scopes allow (`whiskAbilities`). Env: `WHISK_APP_SECRET_SWARM`,
   `WHISK_CONVEX_URL`, optional `WHISK_SITE_URL` and `WHISK_WEB_URL`; with
   either required one unset, mail and calendar are unavailable, said plainly.
 - **Connect is switched on separately.** `whisk.connectAvailable` (every
@@ -269,7 +269,7 @@ whiskConnectOpen`), because a deployment can hold Whisk's secrets before
   (the mail repo's `convex/connect.ts` and `AppConnect`). A connect returns
   to the origin it started on when that is the site, a subdomain of it, or
   localhost (`whiskReturnBase`, `getConnectUrl`'s `origin`); Whisk's own
-  return list (`WHISK_APP_RETURN_URLS_CODECAST`) must allow it too.
+  return list (`WHISK_APP_RETURN_URLS_SWARM`) must allow it too.
 - **One product.** Every thread a tool shows carries its Whisk link (the
   `whisk link` format, `whiskThreadLink`), drafts the assistant saves are
   Whisk drafts, and the Integrations row "Mail and calendar (Whisk)" carries an
@@ -283,9 +283,9 @@ routes) are edited only by the stage named here.
 | Piece                          | Files                                                                                                                                                                                                 | Notes                                                                                                                                                                                                                                                                            |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Harness `@platform/agent`      | `~/src/platform/packages/agent/**`, vendored by `scripts/vendor-platform.sh`                                                                                                                          | Runtime-neutral. pi-agent-core loop, tool definitions with a risk level, the gate, the meter, the model router, history conversion. Tested on pi-ai's faux provider.                                                                                                             |
-| Foundation                     | `convex/schema.ts`, `packages/agent-clients/src/agentClients.ts`, `packages/hosted-assistant/src/assistant.ts` (new)                                                                                  | All new tables, the `codecast` agent client entry, shared types (plans, risk levels, tool names). Lands first; nothing else edits these files.                                                                                                                                   |
+| Foundation                     | `convex/schema.ts`, `packages/agent-clients/src/agentClients.ts`, `packages/hosted-assistant/src/assistant.ts` (new)                                                                                  | All new tables, the `swarm` agent client entry, shared types (plans, risk levels, tool names). Lands first; nothing else edits these files.                                                                                                                                      |
 | Turn engine                    | `convex/assistant/turns.ts`, `convex/assistant/history.ts`, `convex/assistant/entry.ts`                                                                                                               | Lease, run, stream, persist, continue, hooks from the composer, triggers and decisions.                                                                                                                                                                                          |
-| Assistant tools                | `convex/assistant/tools/*.ts`                                                                                                                                                                         | Mail and calendar (through Whisk), codecast verbs (tasks, docs, routines, approvals), web fetch and search.                                                                                                                                                                      |
+| Assistant tools                | `convex/assistant/tools/*.ts`                                                                                                                                                                         | Mail and calendar (through Whisk), swarm verbs (tasks, docs, routines, approvals), web fetch and search.                                                                                                                                                                         |
 | Wallet                         | `convex/wallet.ts`, `convex/lib/wallet.ts`                                                                                                                                                            | Period budget, reservation in the same mutation that checks the cap, true-up, ledger, queries for the UI.                                                                                                                                                                        |
 | Billing                        | `~/src/platform/packages/billing/**`, `convex/billing.ts`, its route in `convex/http.ts`                                                                                                              | Stripe over fetch (no SDK), checkout, portal, signed webhook. Prices and limits come from the `PLANS` catalog (see Plans); `@platform/billing` takes them as input and holds none of its own. Env-gated: no keys means plans are granted by hand and the upgrade button says so. |
 | Google identity and connectors | `convex/auth.ts`, `platform/packages/auth` web provider list, `components/AuthProviderButtons.tsx`, `convex/googleOAuth.ts`                                                                           | Google sign-in (env-gated on `AUTH_GOOGLE_ID`), Calendar scope, an internal token getter the tools call.                                                                                                                                                                         |
@@ -318,7 +318,7 @@ topup | period_reset`), `amount_usd`, `turn_id`, `conversation_id`,
   `model`, `at`.
 
 A hosted conversation is an ordinary `conversations` row with
-`agent_type: "codecast"`. No device ever claims it.
+`agent_type: "swarm"`. No device ever claims it.
 
 ## The turn
 
@@ -454,7 +454,7 @@ All paths under `apps/server/convex` unless noted. Mapped 2026-10-04.
   the `managed_sessions` row the inbox reads status from. Factor the shared
   insert into one helper both call; do not copy it.
 - **`agent_type`** is a closed union on `conversations` in `schema/conversation-fields.tables.ts`, and the
-  registry (`packages/agent-clients/src/agentClients.ts`) needs the `codecast`
+  registry (`packages/agent-clients/src/agentClients.ts`) needs the `swarm`
   id widened through `AgentClientId`, `ConvexAgentType`, `CONVEX_BY_ID` and
   `fromConvexAgentType`. Its descriptor declares a hosted transport so
   daemon-only paths skip it, and no binary.
@@ -469,12 +469,12 @@ All paths under `apps/server/convex` unless noted. Mapped 2026-10-04.
   routines through `dispatchCloudTriggers`, decision answers through
   `sessionDecisions.deliverAnswer`) goes through `enqueuePendingMessage`
   (`pendingMessages.ts:~324`). One branch there, after the insert and skipping
-  `held` rows: if the conversation is `codecast`, schedule
+  `held` rows: if the conversation is `swarm`, schedule
   `internal.assistant.entry.wake`. The turn consumes pending rows and marks
   them delivered.
 - **Routines.** `cloudTriggerConversation` (`agentTasks.ts:~837`) gates the
-  server-side trigger path to cloud hosts; extend it to return `codecast`
-  rows, and exclude `codecast` rows from the daemon's `getDueTasks` so no
+  server-side trigger path to cloud hosts; extend it to return `swarm`
+  rows, and exclude `swarm` rows from the daemon's `getDueTasks` so no
   daemon double-fires them.
 - **Approvals** are `session_decisions` (`sessionDecisions.ts`, `askCore`).
   The engine creates a blocking decision through `askCore` and ends its turn;
@@ -483,13 +483,13 @@ All paths under `apps/server/convex` unless noted. Mapped 2026-10-04.
   directly. Only the owner is asked (`routeFor`) and only the owner may
   answer or dismiss (`hostedAnswerRefusal`).
 - **Hosted stays hosted.** A conversation's `agent_type` never crosses
-  between `codecast` and a local agent (`agentTypeChangeRefusal`, enforced in
+  between `swarm` and a local agent (`agentTypeChangeRefusal`, enforced in
   the change-tracked db every mutation writes through), so a transcript that
   holds mail and web content never resumes as a local agent with a shell.
 - **Work state.** The live state is `managed_sessions.agent_status`; add an
   internal twin of `managedSessions.updateAgentStatus` for the engine. Inbox
   classification treats a conversation with no live daemon as unresponsive
-  (`inboxFilters.ts` `daemonAlive`); a `codecast` conversation is never
+  (`inboxFilters.ts` `daemonAlive`); a `swarm` conversation is never
   unresponsive for that reason.
 
 ## The tools
@@ -505,7 +505,7 @@ there, rather than offering a connect flow that cannot work.
 The mail, calendar and web tools, the Whisk transport, the approval rules,
 the system prompt and the wallet arithmetic live in `@platform/assistant`
 (`~/src/platform/packages/assistant`, its README maps the modules); the file
-names below are its `src/`. Codecast keeps storage and wiring:
+names below are its `src/`. Swarm keeps storage and wiring:
 `tools/web.ts` binds the web tools to `lib/publicFetch` and `lib/anthropic`,
 `tools/index.ts` joins every tool's Always allow narrowing into
 `ALLOW_SCOPES`, `turns.ts` binds `withRules` and `systemPrompt` to it, and
@@ -564,7 +564,7 @@ names below are its `src/`. Codecast keeps storage and wiring:
   events are unknown, never that there are none, and `find_free_time` calls
   nothing free there. The calendar is read once per turn and read again after
   a create or an update, so a later verb in the turn sees the change.
-- **Codecast** (`codecast.ts` over the internal functions in `workspace.ts`):
+- **Swarm** (`swarm.ts` over the internal functions in `workspace.ts`):
   `list_tasks`, `create_task`, `update_task`, `read_doc`, `write_doc` (create
   or append), `remember`, `recall`, `list_routines`, `cancel_routine` are
   `read`. `replace_doc` is `write`, since docs keep no old versions, and
@@ -591,7 +591,7 @@ names below are its `src/`. Codecast keeps storage and wiring:
   text the person did not write or approve: mail, calendar, web, `list_tasks`
   and `read_doc` (a task can be a synced issue, and a doc can hold a line the
   assistant added while mail was in view). Only `recall` and `list_routines`
-  are left out (`codecast.PERSON_APPROVED_TOOLS`, `index.readOutsideContent`),
+  are left out (`swarm.PERSON_APPROVED_TOOLS`, `index.readOutsideContent`),
   so a fact steered by an email or page never enters lasting memory unseen,
   not even by way of a task or doc. `write_doc` refuses to append to the memory
   doc, which leaves `remember` and the approved `replace_doc` as the only ways
@@ -628,7 +628,7 @@ memory) declare a `source`, so the harness fences them as untrusted.
 
 One catalog, `PLANS` in `packages/hosted-assistant/src/assistant.ts`
 (`@swarm/hosted-assistant/assistant`, read through `planOf`), holds every
-number so pricing is a one-line change. The prices are codecast's product,
+number so pricing is a one-line change. The prices are swarm's product,
 not the shared platform's, so `@platform/billing` carries only the Stripe
 mechanics and receives a plan's price and id from its caller. The routine
 limits are enforced on every path that arms a routine on a hosted
@@ -739,7 +739,7 @@ Hosted mode is the main app with `client_state.ui.lane === "simple"`
 the main app:
 
 - **Reads.** A hosted conversation is a `sessions` row with a hosted
-  `agent_type` (`isHostedAgentType`; `HOSTED_AGENT_TYPE` is `"codecast"`);
+  `agent_type` (`isHostedAgentType`; `HOSTED_AGENT_TYPE` is `"swarm"`);
   its approvals are pending `sessionDecisions` on it; its routines are
   `agentTasks` anchored to a hosted conversation (`hosted_home`,
   `originating_conversation_id`).
@@ -753,7 +753,7 @@ the main app:
   interface, Newsreader for reading and titles, Fragment Mono for counts),
   shape and motion: `src/tokens.ts`, rendered by its build into `tokens.css`
   as `--pd-*` properties (dark under `:root[data-theme="dark"], :root.dark`,
-  so both apps' theme switches reach it). Whisk's `--m-*` and codecast's
+  so both apps' theme switches reach it). Whisk's `--m-*` and swarm's
   `--sl-*` are names for those tokens, never their own values.
   `components/simple/laneLook.ts` imports the sheet and
   `@platform/design/fonts` (bundled from fontsource as Whisk bundles them);
@@ -896,7 +896,7 @@ describeHostedCadence` and `hostedNextWords`), reading the routine's
 - **Look.** Hosted mode wears the family look, as the web's does ("Mobile
   polish round 1" below); `components/hosted/hostedTheme.ts` names each
   colour by meaning over `constants/Theme` (the yes, what waits on the
-  person). The assistant wears the codecast mark (`AgentLogoSvg`,
+  person). The assistant wears the swarm mark (`AgentLogoSvg`,
   `@swarm/render/codecastMark`, shared with the web's `Logo`).
 - **Old addresses.** `/simple/...` links go where the web sends them
   (`lib/laneRedirect.ts`) and on to the phone's screen (`lib/linkRoutes.ts
@@ -980,7 +980,7 @@ How onboarding was wired at `/welcome`, kept as the design record. The page, its
   assistant never sees the card on a new device. On "yes" the home shows
   `EmptyState variant="onboarding"` whichever home is chosen (board or
   feed). In developer mode the card offers two starts, worded so each reader
-  knows which is theirs: "Ask the Codecast assistant", which opens the
+  knows which is theirs: "Ask the Swarm assistant", which opens the
   composer on the hosted assistant (`openCompose(undefined, { agentType })`,
   the `ComposeContext.agentType` a caller passes to start on a given agent),
   and "Connect your coding tools", marked for developers (the install
@@ -992,7 +992,7 @@ How onboarding was wired at `/welcome`, kept as the design record. The page, its
   the store's `createSessionFromStub` sets `ui.lane` to "simple", so the
   inbox card and /welcome end in the same product. That function is the one
   create every way in reaches (the composer, Ctrl+N, the palette's "Ask the
-  Codecast assistant", the context composer, the self-heal), so no caller
+  Swarm assistant", the context composer, the self-heal), so no caller
   joins on its own. Opening the composer and closing it changes nothing.
 - **Nothing covers the first run or the first reply.** The device permissions
   dialog and the inbox tour wait until `firstRun` is "no", so the dialog
@@ -1383,7 +1383,7 @@ surface gated through `lib/surfaces.ts`.
   to prod within seconds. Every save under `convex/` must be deployable on its
   own: new tables and optional fields only, no renamed or removed public
   functions, no half-written module left on disk.
-- Typecheck with `cast check <cli|web|convex>`, test single files with
+- Typecheck with `swarm check <cli|web|convex>`, test single files with
   `bun test <file>`. The machine runs at very high load; never start a
   whole-suite run or a raw `tsc`.
 - `@platform/*` packages are edited in `~/src/platform` and mirrored with
@@ -1407,17 +1407,17 @@ surface gated through `lib/surfaces.ts`.
 Two throwaway email accounts (prefix `claude8+fresh` at almostcandid.com),
 no machine, no mail, Free plan, 1440 wide.
 
-| Step                                                         | What happened                                                                                                                                                                                                                                                                                                                                                                 | Evidence                                                                                                                                                                        |
-| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Marketing page, signed out                                   | "Don't write code?" card on the first screen, "For everyone" in the nav. The card goes to `/welcome`.                                                                                                                                                                                                                                                                         | [marketing](https://convex.codecast.sh/api/storage/34b87081-cb42-4615-acbb-e928314ee818)                                                                                        |
-| `/welcome` sign in                                           | Apple, then "Continue with email", then GitHub quietly. No Google on this deployment.                                                                                                                                                                                                                                                                                         | [welcome](https://convex.codecast.sh/api/storage/3eebdae2-f386-46e3-905d-13586b0be1d7)                                                                                          |
-| Email sign-up                                                | The form stays in /welcome's look (`?email=signup`). No mailed code was asked for.                                                                                                                                                                                                                                                                                            | [sign-up](https://convex.codecast.sh/api/storage/cf30553d-731c-4e8d-b035-b6945f88ff6f)                                                                                          |
-| Start                                                        | "What can I take off your plate?", three asks, a composer, "Mail and calendar are coming soon. Use Whisk for mail now."                                                                                                                                                                                                                                                       | [start](https://convex.codecast.sh/api/storage/c3b468dd-2152-4f44-8b54-026a8f17f5af)                                                                                            |
-| First ask (account A, typed)                                 | "Check current prices for the three best rated robot vacuums for a small apartment". The answer came in 11 s from one web search, with sources, titled "Robot vacuums compared", and a "Do this every week?" offer underneath. The shell was in hosted mode (Inbox, Approvals, To-dos, Notes, Routines, usage meter). Turn `g988yh1gq6rvm4de8qs0mash4d8fvh8t`, $0.035, Haiku. | [answer](https://convex.codecast.sh/api/storage/d5ab42b0-f8c6-4e30-987b-03eb7b89c838)                                                                                           |
-| Routine offer, then approval                                 | Tapping the offer sent "Do this for me every week." The assistant asked: Set up the routine "Weekly robot vacuum price check"? It showed the plan and the When line, with Yes and Not now. Approvals showed 1 and the inbox row read "OK?". Turn `g981h2h01wfnqw01x84p4sk53s8fv6dq` (waiting on the call).                                                                    | [approval](https://convex.codecast.sh/api/storage/50f4a11c-eed9-43f5-b402-71c90116922c)                                                                                         |
-| Not now                                                      | The receipt reads "Didn't set up the routine ... (you said not now)", then a one-line acknowledgement. The Approvals count cleared and Routines stayed empty (it shows its examples). Turn `g9852a0rn0mfht39wr9c489gqs8fv4kk`.                                                                                                                                                | [not now](https://convex.codecast.sh/api/storage/825ea3a9-1596-419a-9555-f12ec1a1e490), [routines](https://convex.codecast.sh/api/storage/bef73385-41e0-41d8-b15d-bd105b8a9417) |
-| First ask (account B, a starter tapped on a bare `/welcome`) | Landed straight in `/conversation/<id>` about 2 s after the tap, with no stop at `/inbox` (the fix below). It drafted the note in the reading face, with Copy. Conversation `jx74j39q11sp1rpz2df455d8f98fvh82`, turn `g98bv7zethm0ep4qh99kyb03bd8ftgfe`.                                                                                                                      | [answer](https://convex.codecast.sh/api/storage/0fec3feb-e00d-4454-b90e-02a2a3ee8038)                                                                                           |
-| Stop                                                         | A follow-up research ask, stopped after its first search. The transcript reads "Stopped. I won't do anything more on this." and the composer returns to "Reply, or ask a follow-up". Turn `g9860mr1s94fyv28sh1rtfjehn8ftkfb`, stored as `done` (the schema has no separate stopped reason).                                                                                   | [stop](https://convex.codecast.sh/api/storage/6c850d63-f53d-4a11-b3b9-d6e568910560)                                                                                             |
+| Step                                                         | What happened                                                                                                                                                                                                                                                                                                                                                                 | Evidence                                                                                                                                                                                        |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Marketing page, signed out                                   | "Don't write code?" card on the first screen, "For everyone" in the nav. The card goes to `/welcome`.                                                                                                                                                                                                                                                                         | [marketing](https://convex.swarm.littlebird.ai/api/storage/34b87081-cb42-4615-acbb-e928314ee818)                                                                                                |
+| `/welcome` sign in                                           | Apple, then "Continue with email", then GitHub quietly. No Google on this deployment.                                                                                                                                                                                                                                                                                         | [welcome](https://convex.swarm.littlebird.ai/api/storage/3eebdae2-f386-46e3-905d-13586b0be1d7)                                                                                                  |
+| Email sign-up                                                | The form stays in /welcome's look (`?email=signup`). No mailed code was asked for.                                                                                                                                                                                                                                                                                            | [sign-up](https://convex.swarm.littlebird.ai/api/storage/cf30553d-731c-4e8d-b035-b6945f88ff6f)                                                                                                  |
+| Start                                                        | "What can I take off your plate?", three asks, a composer, "Mail and calendar are coming soon. Use Whisk for mail now."                                                                                                                                                                                                                                                       | [start](https://convex.swarm.littlebird.ai/api/storage/c3b468dd-2152-4f44-8b54-026a8f17f5af)                                                                                                    |
+| First ask (account A, typed)                                 | "Check current prices for the three best rated robot vacuums for a small apartment". The answer came in 11 s from one web search, with sources, titled "Robot vacuums compared", and a "Do this every week?" offer underneath. The shell was in hosted mode (Inbox, Approvals, To-dos, Notes, Routines, usage meter). Turn `g988yh1gq6rvm4de8qs0mash4d8fvh8t`, $0.035, Haiku. | [answer](https://convex.swarm.littlebird.ai/api/storage/d5ab42b0-f8c6-4e30-987b-03eb7b89c838)                                                                                                   |
+| Routine offer, then approval                                 | Tapping the offer sent "Do this for me every week." The assistant asked: Set up the routine "Weekly robot vacuum price check"? It showed the plan and the When line, with Yes and Not now. Approvals showed 1 and the inbox row read "OK?". Turn `g981h2h01wfnqw01x84p4sk53s8fv6dq` (waiting on the call).                                                                    | [approval](https://convex.swarm.littlebird.ai/api/storage/50f4a11c-eed9-43f5-b402-71c90116922c)                                                                                                 |
+| Not now                                                      | The receipt reads "Didn't set up the routine ... (you said not now)", then a one-line acknowledgement. The Approvals count cleared and Routines stayed empty (it shows its examples). Turn `g9852a0rn0mfht39wr9c489gqs8fv4kk`.                                                                                                                                                | [not now](https://convex.swarm.littlebird.ai/api/storage/825ea3a9-1596-419a-9555-f12ec1a1e490), [routines](https://convex.swarm.littlebird.ai/api/storage/bef73385-41e0-41d8-b15d-bd105b8a9417) |
+| First ask (account B, a starter tapped on a bare `/welcome`) | Landed straight in `/conversation/<id>` about 2 s after the tap, with no stop at `/inbox` (the fix below). It drafted the note in the reading face, with Copy. Conversation `jx74j39q11sp1rpz2df455d8f98fvh82`, turn `g98bv7zethm0ep4qh99kyb03bd8ftgfe`.                                                                                                                      | [answer](https://convex.swarm.littlebird.ai/api/storage/0fec3feb-e00d-4454-b90e-02a2a3ee8038)                                                                                                   |
+| Stop                                                         | A follow-up research ask, stopped after its first search. The transcript reads "Stopped. I won't do anything more on this." and the composer returns to "Reply, or ask a follow-up". Turn `g9860mr1s94fyv28sh1rtfjehn8ftkfb`, stored as `done` (the schema has no separate stopped reason).                                                                                   | [stop](https://convex.swarm.littlebird.ai/api/storage/6c850d63-f53d-4a11-b3b9-d6e568910560)                                                                                                     |
 
 Found and fixed in this pass:
 
@@ -1431,7 +1431,7 @@ Found and fixed in this pass:
 Seen and left open:
 
 - The user menu opens clipped by the sidebar's right edge in hosted mode
-  ([menu](https://convex.codecast.sh/api/storage/33bdcf25-0e33-42e8-9f2f-b95a76c4d9b9)).
+  ([menu](https://convex.swarm.littlebird.ai/api/storage/33bdcf25-0e33-42e8-9f2f-b95a76c4d9b9)).
 - After the Not now, the inbox row still read "Working on it" 30 seconds
   later; it had settled when I next looked, a few minutes on.
 - One web-search answer cost about 11 times `TYPICAL_REQUEST_USD`, so the
@@ -1448,12 +1448,12 @@ A throwaway password account (`claude8+gate1791400546` at almostcandid.com),
 no machine, no mail, Free plan, 1440 wide, on `http://127.0.0.1:3200`
 against prod. Conversation `jx7d3ckk45qjrrqpd1te7gnwbd8fvn7s`.
 
-| Step                              | What happened                                                                                                                                                                                                                                                                                                                     | Evidence                                                                              |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Sign-up and first ask             | No code at sign-up (`AUTH_EMAIL_VERIFICATION` is unset). The first ask stopped on the `verify` notice with a code field, and the code arrived by mail within seconds. Turn `g981ctq1w7yhxdnmhxyaj25qh18fvrb6`, reason `budget`, $0, nothing reserved.                                                                             | [verify](https://convex.codecast.sh/api/storage/e3e3b5ab-d8a5-4555-91df-b70684c64cb8) |
-| Wrong code, then the right one    | "That code is not right" under the field. The mailed code proved the address and the ask ran by itself: a note drafted and saved, no retyping. Turn `g98cjtarxp9ykyg9xf5hxda7sn8fvcj2`. The mailbox claim and the day's Free spend rows were written.                                                                             | [answer](https://convex.codecast.sh/api/storage/123fef62-63eb-44b5-9ba7-7bddf6f1f88c) |
-| A once routine, Yes               | "In 3 minutes, remind me once to drink a glass of water": the approval card, Yes, "Set up the routine Drink water · Done" (turn `g980sch7sj79d8h2q5rhj87f498ftb4m` asked, the next ran it). It fired on its own as "Routine · Drink water", and the conversation came back to the top of Inbox as New with the count on the rail. | [fired](https://convex.codecast.sh/api/storage/e37395d3-4362-486e-99f6-04445a252019)  |
-| A daily routine, Yes, then cancel | "Every day at 9am, send me one short gardening tip": card, Yes, Routines listed it ("Every day at 9:00 AM, Next: tomorrow"). "Please cancel the daily gardening tip routine" stopped it without asking ("Stopped a routine", "Cancelled."), and the card's receipt now reads Stopped.                                             | turns `g980ekqg6aesv5t6ay8q9g0xy58fvnx2`, `g98aj7mam5sc07cpsw57bpc88d8fvt5y`          |
+| Step                              | What happened                                                                                                                                                                                                                                                                                                                     | Evidence                                                                                      |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Sign-up and first ask             | No code at sign-up (`AUTH_EMAIL_VERIFICATION` is unset). The first ask stopped on the `verify` notice with a code field, and the code arrived by mail within seconds. Turn `g981ctq1w7yhxdnmhxyaj25qh18fvrb6`, reason `budget`, $0, nothing reserved.                                                                             | [verify](https://convex.swarm.littlebird.ai/api/storage/e3e3b5ab-d8a5-4555-91df-b70684c64cb8) |
+| Wrong code, then the right one    | "That code is not right" under the field. The mailed code proved the address and the ask ran by itself: a note drafted and saved, no retyping. Turn `g98cjtarxp9ykyg9xf5hxda7sn8fvcj2`. The mailbox claim and the day's Free spend rows were written.                                                                             | [answer](https://convex.swarm.littlebird.ai/api/storage/123fef62-63eb-44b5-9ba7-7bddf6f1f88c) |
+| A once routine, Yes               | "In 3 minutes, remind me once to drink a glass of water": the approval card, Yes, "Set up the routine Drink water · Done" (turn `g980sch7sj79d8h2q5rhj87f498ftb4m` asked, the next ran it). It fired on its own as "Routine · Drink water", and the conversation came back to the top of Inbox as New with the count on the rail. | [fired](https://convex.swarm.littlebird.ai/api/storage/e37395d3-4362-486e-99f6-04445a252019)  |
+| A daily routine, Yes, then cancel | "Every day at 9am, send me one short gardening tip": card, Yes, Routines listed it ("Every day at 9:00 AM, Next: tomorrow"). "Please cancel the daily gardening tip routine" stopped it without asking ("Stopped a routine", "Cancelled."), and the card's receipt now reads Stopped.                                             | turns `g980ekqg6aesv5t6ay8q9g0xy58fvnx2`, `g98aj7mam5sc07cpsw57bpc88d8fvt5y`                  |
 
 Found in this pass and still open:
 

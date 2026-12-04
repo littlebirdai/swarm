@@ -134,7 +134,7 @@ const ROWS: Record<string, any[]> = {
   "conversationLookup:webGet": [FAKE_SESSION],
   "agentTasks:webGet": [FAKE_TRIGGER],
   "projects:webGet": [FAKE_PROJECT],
-  // Codecast holds no pull requests at all in this suite: every lookup answers
+  // Swarm holds no pull requests at all in this suite: every lookup answers
   // null, which is what a repository outside the GitHub App looks like.
   "pull_requests:webGet": [],
 };
@@ -508,7 +508,7 @@ describe("published pages shared from Slack", () => {
 
   test("the imported page link renders one live embed beside its Slack unfurl", () => {
     const html = render(
-      `[a.swarm.littlebird.ai/${slug}](${url})\n\n> *codecast* · **[Union — The Needs-Finding Machine (North Star demo)](${url})**\n>\n> A page published by Aivery with codecast`,
+      `[a.swarm.littlebird.ai/${slug}](${url})\n\n> *swarm* · **[Union — The Needs-Finding Machine (North Star demo)](${url})**\n>\n> A page published by Aivery with codecast`,
     );
     expect(html.match(/<iframe\b/g)).toHaveLength(1);
     expect(html).toContain(`/cli/a/${slug}?theme=`);
@@ -613,14 +613,14 @@ describe("pull request references in chat", () => {
     expect(html).toContain("PR 3262");
   });
 
-  test("a GitHub pull request link alone on its line, unknown to codecast, is the certain pill", () => {
+  test("a GitHub pull request link alone on its line, unknown to swarm, is the certain pill", () => {
     const html = render("https://github.com/Union-AI/union-mobile/pull/3263");
     expect(html).toContain('class="not-prose entity-ref');
     expect(html).toContain('href="/pr/union-ai/union-mobile/3263"');
     expect(html).not.toContain("not available");
   });
 
-  test("a bare owner/repo#N alone on its line, unknown to codecast, is the text it was", () => {
+  test("a bare owner/repo#N alone on its line, unknown to swarm, is the text it was", () => {
     const html = render("union-ai/union-mobile#3263");
     expect(html).not.toContain("entity-ref");
     expect(html).toContain("union-ai/union-mobile#3263");

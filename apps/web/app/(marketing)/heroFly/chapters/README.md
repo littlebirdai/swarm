@@ -136,4 +136,4 @@ Every split is a pure move: the app's markup must stay byte-identical (prove it 
 - `bun test app/(marketing)/heroFly/chapters/contract.test.ts` (registry, regions, id prefixes, flyer renderers)
 - `bun test app/(marketing)/heroFly/sandbox.guard.test.tsx` (isolation, across the whole film, with every `data-hero-live` element fired)
 - `bun test app/(marketing)/heroFly/timeline.test.ts` (seams, loop, framing)
-- `cast check web`
+- `swarm check web`

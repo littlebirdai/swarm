@@ -48,10 +48,10 @@ function StandaloneRepoShell({
         <Link
           href={signedIn ? "/repo" : "/"}
           className="flex items-center gap-1.5 text-sol-text-muted hover:text-sol-text transition-colors"
-          title="Codecast"
+          title="Swarm"
         >
           <LogoMark size={16} monochrome />
-          <span className="text-[12px]">codecast</span>
+          <span className="text-[12px]">swarm</span>
         </Link>
         <span className="text-sol-text-dim">/</span>
         <span className="min-w-0 mr-auto modern:font-mono text-[12px] text-sol-text-muted truncate">

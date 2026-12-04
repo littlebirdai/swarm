@@ -392,7 +392,7 @@ export type ParsedApiError = {
   // distinct "connection dropped" card.
   isConnection?: boolean;
   // True for a burst throttle (the parser's "Rate limited ·" form of a
-  // transient 429) — the per-minute cap rejected the request; codecast
+  // transient 429) — the per-minute cap rejected the request; swarm
   // continues it after a short wait. Rendered as a "rate limited" card.
   isThrottle?: boolean;
   // True for a statusful failure the CLI won't retry (400 invalid request,

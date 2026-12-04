@@ -224,7 +224,7 @@ export function openIn(target: OpenTarget, path: string): void {
  *  real page load. */
 /**
  * The in-app path an href names, or null when it leaves the app. A relative
- * route is ours; so is a full codecast URL for a route inside the shell
+ * route is ours; so is a full swarm URL for a route inside the shell
  * (https://swarm.littlebird.ai/org?proposal=op-19), where a new tab would be the
  * system browser on desktop. Marketing and public pages stay ordinary links.
  */

@@ -8,7 +8,7 @@ import { getPost } from "../posts";
 
 // The published page screenshot was taken on 2026-08-30 by the trigger run
 // that wrote this post; the Pages screenshot on 2026-10-09, cropped to one
-// card from a codecast session.
+// card from a swarm session.
 
 export default function AUrlForEverythingPost() {
   const post = getPost("a-url-for-everything-your-agent-makes");
@@ -55,14 +55,14 @@ export default function AUrlForEverythingPost() {
             style={{ color: SOL.base00 }}
           >
             Reports, dashboards, design proposals — agents produce them daily,
-            and chat transcripts bury them. Codecast turns a file into a live
-            page with versions, comments, and a link you can actually send.
+            and chat transcripts bury them. Swarm turns a file into a live page
+            with versions, comments, and a link you can actually send.
           </p>
           <div
             className="mt-6 flex items-center gap-3 font-mono text-sm"
             style={{ color: SOL.base1 }}
           >
-            <span>{post?.author ?? "the codecast team"}</span>
+            <span>{post?.author ?? "the swarm team"}</span>
             <span aria-hidden>&middot;</span>
             <time dateTime={post?.date}>
               {post?.dateLabel ?? "August 2026"}
@@ -86,9 +86,9 @@ export default function AUrlForEverythingPost() {
 
         <H2>One file, one URL</H2>
         <P>
-          In codecast, an agent that makes a deliverable publishes it and puts
-          the link in its reply. In the conversation the link opens into the
-          live page itself, with buttons to copy the link, expand it, or open it
+          In swarm, an agent that makes a deliverable publishes it and puts the
+          link in its reply. In the conversation the link opens into the live
+          page itself, with buttons to copy the link, expand it, or open it
           beside your work or in a new tab. Markdown becomes a clean reading
           page; HTML ships as written; a folder with an <Code>index.html</Code>{" "}
           becomes a bundle with its assets intact. The post you are reading did
@@ -115,25 +115,25 @@ export default function AUrlForEverythingPost() {
           diffable, and restorable. The link you sent yesterday shows
           today&apos;s revision, and nobody is ever reading the stale copy from
           an old message. Here is a real page, a design proposal an agent
-          published from a codecast session two weeks ago and revised twice,
-          with its version menu open. Note the header: the title, the current
-          version with a diff against each older one (and, for the owner, a
-          restore link), and a link back to the session that made it. A
-          published page remembers where it came from:
+          published from a swarm session two weeks ago and revised twice, with
+          its version menu open. Note the header: the title, the current version
+          with a diff against each older one (and, for the owner, a restore
+          link), and a link back to the session that made it. A published page
+          remembers where it came from:
         </P>
 
         <Screenshot
           src="/blog/a-url-for-everything-your-agent-makes/published-page.png"
-          alt="A published codecast page titled 'The Dormant state: triage by who acts next' with the version dropdown open showing v3 current and diff links for v2 and v1, plus a link back to the originating session"
+          alt="A published swarm page titled 'The Dormant state: triage by who acts next' with the version dropdown open showing v3 current and diff links for v2 and v1, plus a link back to the originating session"
           caption="codecast.sh/a/rthBILDTf3Xx — an agent's design proposal, at version 3, version menu open."
         />
 
         <P>
           That page is a working document: an agent&apos;s proposal for
-          redesigning codecast&apos;s own inbox triage, argued in prose and
-          tables, revised as the idea sharpened. It reads like something a
-          person shipped, because presentation was part of the agent&apos;s job,
-          not a formatting accident of chat.
+          redesigning swarm&apos;s own inbox triage, argued in prose and tables,
+          revised as the idea sharpened. It reads like something a person
+          shipped, because presentation was part of the agent&apos;s job, not a
+          formatting accident of chat.
         </P>
 
         <H2>Readers talk back</H2>
@@ -168,7 +168,7 @@ export default function AUrlForEverythingPost() {
 
         <Screenshot
           src="/blog/a-url-for-everything-your-agent-makes/pages-gallery.png"
-          alt="The Pages screen in the codecast web app, 515 pages, showing one card: a thumbnail of a page titled Chat that waits its turn, the title Ten ways chat could reach you without a…, version 5, bundle, 3h ago, 9 views, the author, and a link to the session Chat toast UX prototypes"
+          alt="The Pages screen in the swarm web app, 515 pages, showing one card: a thumbnail of a page titled Chat that waits its turn, the title Ten ways chat could reach you without a…, version 5, bundle, 3h ago, 9 views, the author, and a link to the session Chat toast UX prototypes"
           caption="One card from the Pages screen: an agent's design prototypes at version 5, linked to the session that made them."
         />
 
@@ -183,7 +183,7 @@ export default function AUrlForEverythingPost() {
           className="my-8 border-l-2 pl-5 text-xl leading-relaxed font-mono"
           style={{ borderColor: SOL.yellow, color: SOL.base03 }}
         >
-          Codecast is where your team sees, steers, and remembers every coding
+          Swarm is where your team sees, steers, and remembers every coding
           agent session — any agent, any machine.
         </blockquote>
 
@@ -220,7 +220,7 @@ export default function AUrlForEverythingPost() {
           The published page screenshot is genuine, taken on 2026-08-30 by the
           scheduled run that wrote this post; the capture manifest below
           accounts for it. The Pages screenshot was taken on 2026-10-09 and
-          cropped to a single card from a codecast session. The{" "}
+          cropped to a single card from a swarm session. The{" "}
           <a
             href="https://codecast.sh/a/Vfr3NlQccwno"
             style={{ color: SOL.yellow }}

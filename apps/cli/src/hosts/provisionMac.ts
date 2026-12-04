@@ -220,7 +220,7 @@ export async function provisionMacHost(
   if (!agents.includes("AGENT-CLIS-OK"))
     throw new Error(`Agent setup did not complete: ${agents.slice(-600)}`);
   log(parseAgentCliReport(agents));
-  log("connecting Codecast and syncing agent configuration…");
+  log("connecting Swarm and syncing agent configuration…");
   await pushCodecastConfig(host);
   const localGitRoot = cwdGitRoot();
   await readyHostHome(host, {
@@ -242,7 +242,7 @@ export async function provisionMacHost(
   const desktop = macDesktop(host);
   const deviceId = readHostDeviceId(host);
   if (!deviceId)
-    throw new Error("Mac did not report its Codecast device identity");
+    throw new Error("Mac did not report its Swarm device identity");
   const version = remoteExec(
     host,
     `${MAC_HOST_PATH}; swarm --version`,

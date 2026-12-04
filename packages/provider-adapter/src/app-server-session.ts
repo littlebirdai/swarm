@@ -522,7 +522,7 @@ export const openAppServer = Effect.fn("app-server.open")(function* (
       const initialized = yield* roundTrip("initialize", {
         clientInfo: {
           name: "codecast",
-          title: "Codecast Daemon",
+          title: "Swarm Daemon",
           version: "1.0.0",
         },
         capabilities: { experimentalApi: true },

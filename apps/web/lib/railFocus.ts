@@ -1,6 +1,6 @@
 // The focused rail for a developer on their own (plan pl-842, ct-57307).
 //
-// People who came to codecast alone and stayed use the inbox and the
+// People who came to swarm alone and stayed use the inbox and the
 // conversations in it, and little else; people who left clicked through a
 // dozen rail rows in their first minutes. So a solo account's rail opens on
 // approvals, tasks and docs, and a More row lays out the rest.

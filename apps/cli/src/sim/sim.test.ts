@@ -168,7 +168,7 @@ describe("ui", () => {
   const raw = [
     {
       type: "Application",
-      AXLabel: "Codecast",
+      AXLabel: "Swarm",
       frame: { x: 0, y: 0, width: 402, height: 874 },
       children: [
         {
@@ -220,7 +220,7 @@ describe("ui", () => {
       },
     ];
     expect(formatTree(flattenUi(dup))).toEqual([
-      'Application "Codecast"  @201,437',
+      'Application "Swarm"  @201,437',
       '  Button "Sign in"  @200,625',
       '  TextField "Email"  @200,322',
       '  Button "Sign in with Apple"  @200,725',

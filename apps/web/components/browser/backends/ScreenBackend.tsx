@@ -18,7 +18,7 @@ import type { BackendProps, PaneStripAction } from "./types";
 type Rfb = import("@novnc/novnc").default;
 
 const UNREACHABLE =
-  "The host's screen opens through the laptop that manages the host. Open this pane in codecast on that laptop, with its daemon running.";
+  "The host's screen opens through the laptop that manages the host. Open this pane in swarm on that laptop, with its daemon running.";
 
 export function ScreenBackend({
   source,

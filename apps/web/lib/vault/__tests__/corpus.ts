@@ -1,6 +1,6 @@
 // The shared syntax corpus.
 //
-// These cases are the CONTRACT for Obsidian-flavored markdown in codecast, not
+// These cases are the CONTRACT for Obsidian-flavored markdown in swarm, not
 // tests of one implementation. `parseNote` is checked against them today;
 // `remarkWikiLink` (rendering) and the `@lezer/markdown` extension (CM6 live
 // preview) must be checked against the same list when they land, because the
@@ -476,14 +476,14 @@ export const CORPUS: CorpusCase[] = [
     },
   },
 
-  // -- codecast object references -----------------------------------------
+  // -- swarm object references -----------------------------------------
   // These are ORDINARY MARKDOWN LINKS, deliberately: the file is read in
   // Obsidian, on GitHub and in plain editors, where a bespoke token would be a
   // broken link or literal noise. So every reader below must treat them as the
-  // links they are — only codecast recognizes the host and draws a pill.
+  // links they are — only swarm recognizes the host and draws a pill.
   {
     name: "entity refs: object links are plain markdown links",
-    rule: "a link to a codecast object parses as a link, not as vault syntax; its display text is the prose",
+    rule: "a link to a swarm object parses as a link, not as vault syntax; its display text is the prose",
     markdown: [
       "# Session notes",
       "",

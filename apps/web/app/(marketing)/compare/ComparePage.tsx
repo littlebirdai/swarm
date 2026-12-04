@@ -223,7 +223,7 @@ export default function ComparePage() {
                   className="text-left font-mono font-semibold p-3"
                   style={{ color: SOL.base03 }}
                 >
-                  Codecast
+                  Swarm
                 </th>
                 <th
                   className="text-left font-mono font-semibold p-3"
@@ -274,7 +274,7 @@ export default function ComparePage() {
               Strengths and weaknesses
             </h2>
             <div className="grid sm:grid-cols-2 gap-6 mb-12">
-              <ProsConsCard name="Codecast" value={c.strengths.codecast} />
+              <ProsConsCard name="Swarm" value={c.strengths.codecast} />
               <ProsConsCard
                 name={c.competitor}
                 value={c.strengths.competitor}
@@ -345,7 +345,7 @@ export default function ComparePage() {
             heading={`Choose ${c.competitor} when`}
             items={c.whenCompetitor}
           />
-          <ChoiceList heading="Choose Codecast when" items={c.whenCodecast} />
+          <ChoiceList heading="Choose Swarm when" items={c.whenCodecast} />
         </div>
 
         {c.together && (
@@ -372,7 +372,7 @@ export default function ComparePage() {
             className="font-mono font-semibold mb-4"
             style={{ color: SOL.base03 }}
           >
-            Try codecast on the sessions you ran today
+            Try swarm on the sessions you ran today
           </p>
           <div className="flex gap-3 justify-center">
             <Link href="/signup">

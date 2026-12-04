@@ -1,6 +1,6 @@
-// Moments: the evidence a codecast judge reads when a product brings moments
+// Moments: the evidence a swarm judge reads when a product brings moments
 // (docs/architecture/learning-loop.md LL3, LL7). The product posts a one-line
-// event through the ingest door; codecast coalesces events per (kind,
+// event through the ingest door; swarm coalesces events per (kind,
 // subject), runs the product's extractor on the product's host, and keeps the
 // moment it returns. This file is the contract every side reads: the event
 // item, the moment's blocks, how a moment renders for a judge, and the header
@@ -86,7 +86,7 @@ export interface ExtractorOutput {
   blocks: MomentBlock[];
   refs: MomentRef[];
   at?: number;
-  /** Who the moment is about, as a person names it in a list ("Marilyn Priest, called by Logan"). Absent: codecast
+  /** Who the moment is about, as a person names it in a list ("Marilyn Priest, called by Logan"). Absent: swarm
    *  reads it off the first facts block's Name or Contact (momentWho). */
   who?: string;
   /** The moment rendered whole for an agent judge's review (agentJudges.agentJudgePrompt): everything the review reads, with long pieces folded to the
@@ -96,7 +96,7 @@ export interface ExtractorOutput {
   skip?: string;
 }
 
-/** A moment as codecast keeps it: the extractor's output plus where and when it came from. */
+/** A moment as swarm keeps it: the extractor's output plus where and when it came from. */
 export interface MomentRecord extends ExtractorOutput {
   kind: string;
   subject: string;
@@ -485,7 +485,7 @@ export function publishedFor<T extends { source?: string }>(
 /** Where moment bodies live: on the extractor's host (the default, nothing leaves it to storage) or in codecast. */
 export const MOMENT_STORAGES = ["host", "swarm"] as const;
 
-/** How long codecast keeps a source's bodies: 30 days (the default), or for as long as the moment exists. */
+/** How long swarm keeps a source's bodies: 30 days (the default), or for as long as the moment exists. */
 export const MOMENT_RETENTIONS = ["30d", "keep"] as const;
 
 /**
@@ -506,7 +506,7 @@ export interface ExtractorInput {
   refs: Record<string, string>;
   /** How many events this moment coalesced. */
   events: number;
-  /** codecast's handle for the moment (mo-N). */
+  /** swarm's handle for the moment (mo-N). */
   moment: string;
   /** What is new in this moment; an extractor whose evidence is text marks the entries inside it. */
   window?: MomentWindow;
@@ -514,7 +514,7 @@ export interface ExtractorInput {
 
 /**
  * The marks an extractor adds to a moment's text for its judge, which nobody
- * outside codecast ever saw: an entry's match tag ("[About the match with ...
+ * outside swarm ever saw: an entry's match tag ("[About the match with ...
  * (match 1f3dc6ed)]", "[this match]", "[another match: ...]", "[On a thread
  * linked ...]"), its window marker ("[NEW]", "[history]", "[NEW, under
  * judgment]") and a cut ("[...truncated]"). A surface that quotes what a

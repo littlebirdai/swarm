@@ -1,7 +1,7 @@
 "use client";
 /**
  * The team's monthly model budget (docs/architecture/learning-loop.md LL10):
- * what codecast may spend on model calls for this team's loop, judging
+ * what swarm may spend on model calls for this team's loop, judging
  * moments, grouping findings into problems and a graph's call steps, and what
  * it has spent this month. A cap of $0 is off and nothing that needs it runs.
  * Every member reads it; an admin sets the cap.
@@ -75,7 +75,7 @@ export function TeamModelBudget({
     <SettingsSection
       title="Model budget"
       icon={Gauge}
-      description="What codecast may spend each month on model calls for this team: judging moments, grouping findings into problems, and single model steps in your workflows. At $0 none of them run."
+      description="What swarm may spend each month on model calls for this team: judging moments, grouping findings into problems, and single model steps in your workflows. At $0 none of them run."
     >
       <SettingsRow
         label={`This month${budget.month ? `, ${monthName(budget.month)}` : ""}`}

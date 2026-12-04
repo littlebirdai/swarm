@@ -1,10 +1,10 @@
 # Shared Linux hosts
 
-A Linux cloud host that several teammates use at once. Each person has their own Linux user, codecast account, Claude subscription and daemon, and the box never shuts itself down.
+A Linux cloud host that several teammates use at once. Each person has their own Linux user, swarm account, Claude subscription and daemon, and the box never shuts itself down.
 
 ```bash
-cast hosts provision <id> --shared                                  # once, by the admin
-cast hosts provision <id> --add-user cam --github cameron417        # per person; re-run to refresh keys and tools
+swarm hosts provision <id> --shared                                  # once, by the admin
+swarm hosts provision <id> --add-user cam --github cameron417        # per person; re-run to refresh keys and tools
 ```
 
 Code: `apps/cli/src/browser/sharedHost.ts` (script generators), `addUserToHost` and the `shared` branch of `provisionLinuxHost` in `browser/provisionLinux.ts`, and `remote/sharedHostGuard.ts` (the host-side push refusal).
@@ -15,18 +15,18 @@ A shared host runs only peer daemons, never remote devices (`is_remote`). That i
 
 Remote mode assumes one person's laptop owns the box. Placement works only from the laptop that registered the host. That laptop pushes its own Claude credential and agent logins. Wake-on-work boots a stopped box for one account. None of that fits several people with separate accounts.
 
-A peer daemon is the same as a laptop's. It signs in with its own codecast token, runs Claude on its own `claude setup-token` token (`CLAUDE_CODE_OAUTH_TOKEN` from `~/.codecast/claude.env`), and creates worktrees itself when a spawn targets it (`cast spawn --device <id> --isolated`, or the web).
+A peer daemon is the same as a laptop's. It signs in with its own swarm token, runs Claude on its own `claude setup-token` token (`CLAUDE_CODE_OAUTH_TOKEN` from `~/.swarm/claude.env`), and creates worktrees itself when a spawn targets it (`swarm spawn --device <id> --isolated`, or the web).
 
 Peer mode gives up two things:
 
 - **Wake-on-work.** A shared host has to stay up anyway: the idle watchdog sees only the owner's activity, so it would power the box off under everyone else. `--shared` therefore means `--idle 0`, and an explicit nonzero `--idle` is refused.
 - **Laptop-driven placement.** Nobody needs it: anyone can spawn onto their own device on the box from anywhere.
 
-None of this changes the server. `is_remote` follows each daemon's heartbeat. When a shared provision removes the owner's remote-device marker and its `CODECAST_REMOTE_DEVICE`, the next heartbeat clears the flag.
+None of this changes the server. `is_remote` follows each daemon's heartbeat. When a shared provision removes the owner's remote-device marker and its `SWARM_REMOTE_DEVICE`, the next heartbeat clears the flag.
 
 ## Laptop logins reach only the admin's home
 
-`/etc/codecast/shared-host` marks a host as shared and names its admin
+`/etc/swarm/shared-host` marks a host as shared and names its admin
 (`admin=<linux user>`, the provisioning user and the box's only sudoer). A
 registered team machine's marker also carries `key=` and `team=`
 (team-machines.md). Every remote command that receives a credential checks it
@@ -36,7 +36,7 @@ command discards its stdin and exits 4 with the reason.
 
 The admin's home is private to them (only they have sudo), so their own
 laptop's logins go there exactly as on a private host: provisioning, a wake,
-`cast hosts sync-auth`, a session move and the daemon's periodic refresh all
+`swarm hosts sync-auth`, a session move and the daemon's periodic refresh all
 push to it. Every other user's home is readable by the admin, so nothing of
 any laptop's is pushed into it; those members sign in on the box with their
 own accounts (team-machines.md: Claude through the browser flow).
@@ -67,21 +67,21 @@ On a shared host:
 
 Two system template units do the work:
 
-- **`codecast-daemon-user@<user>.service`** runs the person's daemon:
+- **`swarm-daemon-user@<user>.service`** runs the person's daemon:
   - `User=<user>`
   - `ExecStart=/home/<user>/.local/bin/cast _daemon`
-  - `EnvironmentFile=-/home/<user>/.codecast/claude.env`
-  - `ConditionPathExists` on their codecast config, and `ExecCondition` on `~/.codecast/daemon.wanted` (checked before every start, automatic restarts included; a `Condition=` is not)
+  - `EnvironmentFile=-/home/<user>/.swarm/claude.env`
+  - `ConditionPathExists` on their swarm config, and `ExecCondition` on `~/.swarm/daemon.wanted` (checked before every start, automatic restarts included; a `Condition=` is not)
   - `KillMode=process`, so a restart leaves their tmux sessions running
-- **`codecast-daemon-user@<user>.path`** starts that service as soon as `~/.codecast/daemon.wanted` exists.
+- **`swarm-daemon-user@<user>.path`** starts that service as soon as `~/.swarm/daemon.wanted` exists.
 
 The person starts and stops their own daemon with that file, which they own:
-`cast login` and `cast start` create it, `cast stop` removes it and stops the
+`swarm login` and `swarm start` create it, `swarm stop` removes it and stops the
 daemon, and the service's condition then keeps Restart= from reviving it. No
 sudo. Setup gives everyone already signed in the file, so converting a box
 keeps their daemons running.
 
-`--add-user` enables the path unit. The owner keeps `codecast-daemon.service`, which the update and restart paths already manage, with the same peer settings. A shared provision disables a hand-built `codecast-daemon-user@ubuntu` so the owner never runs two daemons.
+`--add-user` enables the path unit. The owner keeps `swarm-daemon.service`, which the update and restart paths already manage, with the same peer settings. A shared provision disables a hand-built `swarm-daemon-user@ubuntu` so the owner never runs two daemons.
 
 ## Claude's first-run screens
 
@@ -98,8 +98,8 @@ These are answered in configuration, with no login and no interactive accept (ve
 ```bash
 ssh cam@<host>
 claude setup-token                 # their own Claude account
-read -rsp 'Claude token: ' t && (umask 077; printf 'CLAUDE_CODE_OAUTH_TOKEN=%s\n' "$t" > ~/.codecast/claude.env); echo
-cast login <token>                 # codecast → Settings → CLI → Generate token; the daemon starts
+read -rsp 'Claude token: ' t && (umask 077; printf 'CLAUDE_CODE_OAUTH_TOKEN=%s\n' "$t" > ~/.swarm/claude.env); echo
+swarm login <token>                 # swarm → Settings → CLI → Generate token; the daemon starts
 ```
 
 If the Claude token arrives after the daemon has started, the person restarts their own daemon by killing it (`pkill -u $USER -f 'cast _daemon'`), and systemd starts it again on the new token. A tmux server that daemon already started outlives the restart (`KillMode=process`) and keeps the old environment, so if sessions ran before the token, run `tmux kill-server` too.
@@ -112,7 +112,7 @@ If the Claude token arrives after the daemon has started, the person restarts th
 
 union-shared was set up by hand, so move it in this order:
 
-1. Move each user's `~/.config/union/claude.env` to `~/.codecast/claude.env` (mode 600).
-2. Run `cast hosts add` for the box, then `cast hosts provision <id> --shared`. This replaces the template unit and disables `codecast-daemon-user@ubuntu`.
-3. Remove `/etc/sudoers.d/union`. Its `codecast-daemon-user@*` wildcard lets any member stop anyone's daemon, and the path unit makes it unnecessary.
+1. Move each user's `~/.config/union/claude.env` to `~/.swarm/claude.env` (mode 600).
+2. Run `swarm hosts add` for the box, then `swarm hosts provision <id> --shared`. This replaces the template unit and disables `swarm-daemon-user@ubuntu`.
+3. Remove `/etc/sudoers.d/union`. Its `swarm-daemon-user@*` wildcard lets any member stop anyone's daemon, and the path unit makes it unnecessary.
 4. Run `--add-user` per person, to switch their unit to the path-started one and give them their own tools.

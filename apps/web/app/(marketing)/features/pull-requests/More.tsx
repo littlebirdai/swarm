@@ -239,7 +239,7 @@ export function PublicRepo() {
         style={{ color: SOL.base01 }}
       >
         <p>
-          A public GitHub repository connected to codecast gets a public page at{" "}
+          A public GitHub repository connected to swarm gets a public page at{" "}
           <C>/r/owner/repo</C>: its files, commits, pull requests and the
           sessions behind them, readable by someone who has never signed in.
         </p>
@@ -250,7 +250,7 @@ export function PublicRepo() {
           with no link.
         </p>
         <p>
-          Codecast&apos;s own repository is one:{" "}
+          Swarm&apos;s own repository is one:{" "}
           <a
             href="/r/codecast-sh/codecast"
             className="font-mono text-[14px] underline underline-offset-4"
@@ -313,7 +313,7 @@ export function Names() {
       >
         <Rule title="Verdicts go out as you.">
           It goes out under the GitHub account of the person the agent runs as.
-          Without a connected account codecast stops and says so; there is no
+          Without a connected account swarm stops and says so; there is no
           fallback to the app.
         </Rule>
         <Rule title="GitHub refusals come back unchanged.">
@@ -368,7 +368,7 @@ const REF: { group: string; color: string; rows: [string, string][] }[] = [
         "watch [ref] [--all] [--json]",
         "One line per change, silent until something moves",
       ],
-      ["open [ref] [--print]", "The codecast page for it"],
+      ["open [ref] [--print]", "The swarm page for it"],
     ],
   },
   {
@@ -476,7 +476,7 @@ const LIMITS: [string, ReactNode][] = [
   [
     "Which hosts?",
     <>
-      GitHub only. Pull requests arrive through the codecast GitHub app, so the
+      GitHub only. Pull requests arrive through the swarm GitHub app, so the
       repository needs it installed. Installing it on a repository backfills the
       pull requests already open there.
     </>,
@@ -510,8 +510,8 @@ const LIMITS: [string, ReactNode][] = [
   [
     "Can my review approve my own PR?",
     <>
-      No. GitHub refuses that by rule, and codecast passes the refusal through.
-      A request for changes and a comment-only review both need a body.
+      No. GitHub refuses that by rule, and swarm passes the refusal through. A
+      request for changes and a comment-only review both need a body.
     </>,
   ],
   [
@@ -636,7 +636,7 @@ export function Closing() {
             className="mt-4 text-[16.5px] leading-[1.7]"
             style={{ color: SOL.base1 }}
           >
-            Install codecast, connect GitHub under Settings, Integrations, and
+            Install swarm, connect GitHub under Settings, Integrations, and
             switch on Pull requests in Agent features. The next pull request an
             agent opens arrives with its sessions attached. Turn on its shepherd
             and that session handles failed checks, review comments and

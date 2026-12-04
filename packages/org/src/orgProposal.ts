@@ -318,7 +318,7 @@ export type OrgRecordStatusChange =
   | OrgTaskStatusChange
   | OrgProjectStatusChange;
 
-// Hiring from a template (org-hire.md W8). Trust is authority inside codecast;
+// Hiring from a template (org-hire.md W8). Trust is authority inside swarm;
 // `authority` is what a person lets a role do outside it: spend on an account,
 // publish to destinations, write into a project, connect a service, each with
 // a limit and a review boundary. A hire is the instance of a template on one
@@ -1966,7 +1966,7 @@ function askWords(names?: OrgAskNames) {
       case "adopt":
         return ` The session ${c.conversation} becomes it.`;
       case "authority":
-        return ` Outside codecast it may ${authorityWords(c.authority)}, inside the limits you set.`;
+        return ` Outside swarm it may ${authorityWords(c.authority)}, inside the limits you set.`;
       case "hire":
         return ` It is hired from the template ${c.template} ${c.version}, and leads ${c.project}.`;
       case "file_session":
@@ -3214,7 +3214,7 @@ export function changeClauses(c: OrgChange, words: ChangeWords = {}): string[] {
     default: {
       const kind = (c as { kind?: unknown }).kind;
       return [
-        `a change this version of codecast cannot show yet${typeof kind === "string" && kind ? ` ("${kind}")` : ""}`,
+        `a change this version of swarm cannot show yet${typeof kind === "string" && kind ? ` ("${kind}")` : ""}`,
       ];
     }
   }

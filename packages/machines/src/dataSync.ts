@@ -13,7 +13,7 @@ export const DATA_SYNC_MAX_USER_BYTES = 2 * 1024 * 1024 * 1024;
 
 /**
  * Places a synced folder may never be: credentials, agent state the home
- * mirror owns, and codecast's own config. The first segment under $HOME, or
+ * mirror owns, and swarm's own config. The first segment under $HOME, or
  * a longer prefix.
  */
 const DENIED_PREFIXES = [

@@ -1,6 +1,6 @@
 # Session characters
 
-A session in codecast can wear a character: one of the 24 painted animal
+A session in swarm can wear a character: one of the 24 painted animal
 faces from the role avatar set (org-staffing.md S13) and a short name. A list
 of sessions then reads like a room of people rather than a column of titles,
 and a face the eye has learned once finds the same thread again in the inbox,

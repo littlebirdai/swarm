@@ -7,7 +7,7 @@
 // once: the token was gone, the socket went anonymous, the next expiry signed
 // people out, and the rejection escaped as an "Uncaught" toast.
 //
-// The window here is the real one every codecast page mounts (CodecastAuthRoot
+// The window here is the real one every swarm page mounts (CodecastAuthRoot
 // over the durable storage); only the network is fake. Each test scripts what
 // Convex answers to successive auth:signIn calls.
 import { useWatchEffect } from "../../hooks/useWatchEffect";

@@ -1,4 +1,4 @@
-// What codecast knows about a commit, as a row of pills: the session that
+// What swarm knows about a commit, as a row of pills: the session that
 // wrote it, the tasks it names, and the pull request it belongs to.
 //
 // The same row appears on a history line and on the commit page, so a reader

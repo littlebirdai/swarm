@@ -177,7 +177,7 @@ export async function autoResumeSessionInner(
     const writer = foreignSessionWriter(rows, sessionId, process.pid);
     if (writer) {
       logDelivery(
-        `Not resuming ${resumeShortId(sessionId)}: pid=${writer.pid} outside Codecast already runs it (${writer.args.slice(0, 160)})`,
+        `Not resuming ${resumeShortId(sessionId)}: pid=${writer.pid} outside Swarm already runs it (${writer.args.slice(0, 160)})`,
       );
       return false;
     }

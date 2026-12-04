@@ -95,7 +95,7 @@ Run the CLI from source code:
 bun run src/index.ts <command>
 
 # Option 2: Install local wrapper (recommended)
-ln -sf $(pwd)/scripts/swarm-local ~/.local/bin/codecast
+ln -sf $(pwd)/scripts/swarm-local ~/.local/bin/swarm
 ```
 
 The wrapper runs from source, so changes take effect immediately without rebuilding.

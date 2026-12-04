@@ -1,6 +1,6 @@
 ---
 name: swarm-motion
-description: Make an animated explainer from code and a timeline, published as a codecast page that plays, scrubs, takes comments pinned to moments, can show live numbers, and exports to MP4 on request. Use when asked for a motion piece, an animated explainer, a video of a dashboard or of what the team shipped, or to turn data into a short film.
+description: Make an animated explainer from code and a timeline, published as a swarm page that plays, scrubs, takes comments pinned to moments, can show live numbers, and exports to MP4 on request. Use when asked for a motion piece, an animated explainer, a video of a dashboard or of what the team shipped, or to turn data into a short film.
 argument-hint: "[the question the piece answers, or the data to explain]"
 ---
 
@@ -33,7 +33,7 @@ direction is theirs to choose; otherwise build from it.
 ## Numbers come from real data
 
 Every number on screen comes from a query you ran, and the composition keeps
-the source beside the value so a reader of the code can rerun it. Codecast's
+the source beside the value so a reader of the code can rerun it. Swarm's
 own record is the usual source: `swarm feed`, `swarm search "<topic>" after:7d`,
 `swarm task ls`, `git log --since`, `swarm events ls`, `swarm metrics ls`, and a
 dashboard's own queries. Never round a number into a better story or invent
@@ -122,7 +122,7 @@ and the page offers a Download MP4 button. A later publish of a changed
 directory warns that the MP4 is behind until it is rendered again. HyperFrames' own
 output folders (`renders/`, `snapshots/`) never ride a publish.
 
-## Codecast-native pieces
+## Swarm-native pieces
 
 - **A week of the team's changes, in 60 to 90 seconds.** The question is
   what actually moved this week. Pull merged work, closed tasks and the

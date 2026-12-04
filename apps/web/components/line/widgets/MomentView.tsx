@@ -1,5 +1,5 @@
 "use client";
-// The moment a codecast judge read (learning-loop.md LL8, line-workspace.md
+// The moment a swarm judge read (learning-loop.md LL8, line-workspace.md
 // LW1, line-journeys.md LJ6.3), shown as the people in it saw it: its header
 // (kind, subject, time), the product's own screen of it when the app frames
 // one (a conversation, a match), and the conversation itself, its messages as

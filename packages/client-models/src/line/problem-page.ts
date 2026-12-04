@@ -901,7 +901,7 @@ export function problemBand(i: BandInput): ProblemBand {
     };
   }
 
-  // A fix that merged: in production when a deploy carried it, else merged and waiting on a deploy codecast does not make.
+  // A fix that merged: in production when a deploy carried it, else merged and waiting on a deploy swarm does not make.
   // The merge is read off the recorded ship, else off the run itself (a run whose merge landed with no ship step recorded).
   const ship =
     [...h.ships].reverse().find((s) => s.merge || s.deploys.length) ?? null;

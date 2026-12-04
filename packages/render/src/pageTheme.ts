@@ -1,7 +1,7 @@
-// The theme contract between codecast and a published HTML page framed in it.
+// The theme contract between swarm and a published HTML page framed in it.
 //
 // A page served by `swarm publish` gets a small bootstrap at the top of its
-// <head>: the codecast colour tokens (--sol-*) as CSS custom properties, so an
+// <head>: the swarm colour tokens (--sol-*) as CSS custom properties, so an
 // agent's page can style against the same names a cast-canvas uses and follow
 // the reader's palette and light/dark setting. The framing window posts the
 // live token values ("swarm:theme" with `tokens`), and the page reports the

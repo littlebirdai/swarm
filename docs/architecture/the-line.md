@@ -29,9 +29,9 @@ and its run is a run.
 
 `org_roles.line_workflow_slug?: string`, default `line`. Resolution, in order:
 a path on disk, the caller's own `workflows` row by slug, a shipped template by
-name (`apps/cli/src/workflow/templates.ts`). `cast workflow run` with no
+name (`apps/cli/src/workflow/templates.ts`). `swarm workflow run` with no
 file resolves the caller's role line (the session's `org_role_id` or
-`standing_role_id`), else `line`. `cast role line <handle> [--set <slug>]`
+`standing_role_id`), else `line`. `swarm role line <handle> [--set <slug>]`
 reads or writes it; the scope page Settings tab has the same picker. A change
 is a scope edit: human only, logged to `org_role_history`, and it wakes the
 role.
@@ -46,16 +46,16 @@ after every node: `handoff`, `outcome`, `review_verdict`.
 A task's stations are its team's statuses in their configured order (the six
 defaults plus any custom ones). A run does not add states to a task: node
 start and end move the task through its statuses exactly as a hand would by
-`cast task handoff` and `cast task verdict`. The task page draws the stations
+`swarm task handoff` and `swarm task verdict`. The task page draws the stations
 as a strip with the current one highlighted; under the current station it
 shows the run's live node, the hand working it, the elapsed time, and the
 review verdict when one exists.
 
-Handoff (`cast task handoff <ct> --status done|blocked|needs_context
+Handoff (`swarm task handoff <ct> --status done|blocked|needs_context
 --evidence - [--files a,b] [--pr <url>] [--page <slug|url>]...`) writes
 `execution_status`, `verification_evidence`, `files_changed`, attaches the
 named pages (L6), posts a `review` comment and moves the task to `in_review`.
-Verdict (`cast task verdict <ct> approve|changes|reject --note -`) writes
+Verdict (`swarm task verdict <ct> approve|changes|reject --note -`) writes
 `review_verdict`; approve closes, changes reopens to `in_progress`, reject
 reopens as blocked. A verdict is a recorded fact about the task; who wrote
 it never decides whether a close is allowed.
@@ -95,7 +95,7 @@ true`, and `workflow_run_id` + `gate_node_id` on the row.
    `gate_prompt` and `gate_choices` stay as a mirror for old readers.
 
 Answering. Every resolve path (the queue, the document page, the transcript
-card, `cast decide answer`, a role under a grant, a stack policy) ends in
+card, `swarm decide answer`, a role under a grant, a stack policy) ends in
 `finalizeAnswer`. When the row carries `workflow_run_id`, `finalizeAnswer`
 patches the run: `gate_response` = the chosen key (or the typed text), status
 `running`. The runner's poll (`pollGateResponse`) reads the run as before. A
@@ -141,12 +141,12 @@ the open decisions by `by_task`.
 
 `artifacts` gains `task_id?`, `plan_id?`, `station?` and index `by_task`.
 
-- `cast publish --task ct-N` and `--plan pl-N` set them. Without a flag, a
+- `swarm publish --task ct-N` and `--plan pl-N` set them. Without a flag, a
   publish from a session bound to a task (its active task) attaches to that
-  task at its current status. `cast task handoff --page <slug|url>` attaches
+  task at its current status. `swarm task handoff --page <slug|url>` attaches
   an existing page to the task (patches `task_id` and `station`).
 - A decision option may carry a page: `session_decisions.options[i].page_slug`.
-  `cast decide --option-page n=file.html` publishes the file (the same path
+  `swarm decide --option-page n=file.html` publishes the file (the same path
   `--report` uses) and sets it; the JSON spec accepts `page` per option. The
   document page renders option pages as a comparison row above the option
   list: thumbnail, title, open in a pane, open in full.
@@ -154,17 +154,17 @@ the open decisions by `by_task`.
 task show` render: pages by station (with thumbnail urls), docs with the
   task in `task_ids`, images from bound sessions (`conversation_images`),
   `files_changed`, `verification_evidence`, the PR, `review_verdict`.
-- Images from `cast image` have no row and attach through the message that
+- Images from `swarm image` have no row and attach through the message that
   carries them; a bound session's images are the task's images.
 
 ## L7. Chains are runs
 
-`cast exec --chain <name>` and `cast agent run <name>` compile the chain into a
+`swarm exec --chain <name>` and `swarm agent run <name>` compile the chain into a
 linear workflow (slug `chain-<name>`, one `box` node per step with the step's
 prompt template, `definition=` the step's agent), upsert it, create a run with
 `createFromCli` (bound with `--task` or `--plan` when given; spawner = the
 current session), report each step with `updateProgress` (the step's output
-head as `result_preview`), and complete or fail the run. `cast exec -j N`
+head as `result_preview`), and complete or fail the run. `swarm exec -j N`
 records one run with a `component` fanout node and one node per input. Step
 output still prints to stdout and to `--json` as before. A chain run therefore
 shows on `/routines`, on the task page and in the scope feed like any run.
@@ -185,7 +185,7 @@ run the daemon executes from the stored graph matches a local run.
 ## L9. The sweep starts the line
 
 The sweep's cron is off since 2026-10-02 (`crons.ts` keeps a note on how to
-turn it back on); runs start through `cast workflow run`. When registered,
+turn it back on); runs start through `swarm workflow run`. When registered,
 `orgLine.sweep` runs every two minutes. For each active role with trust
 `direct`: every task in its scope that is assigned to `agent:<handle>`, has
 status `open`, is not blocked and has no `workflow_run_id` gets a run when
@@ -200,7 +200,7 @@ Attention retry) is the retry: when the bound run has failed or completed,
 the task lets go of `workflow_run_id`, and the next sweep starts a fresh run.
 A live run stays bound.
 
-The sweep and `cast workflow run` create runs through one core
+The sweep and `swarm workflow run` create runs through one core
 (`workflow_runs.createRunCore`): the run row, the task patched to
 `in_progress` with its `workflow_run_id`, the primary conversation and its
 started message. The run's access key comes from the task's own `workspace`
@@ -210,10 +210,10 @@ The run's workflow is the host's `workflows` row with the line's slug
 (`by_user_slug`). When the host has no such row (the slug names a shipped
 template nobody has pushed yet) the run carries `workflow_name` = the slug
 and no `workflow_id`, and the daemon command's args carry `workflow_slug`.
-`cast workflow run-daemon` builds its graph with `graphForDaemonRun`
+`swarm workflow run-daemon` builds its graph with `graphForDaemonRun`
 (`workflow/daemonGraph.ts`): the stored row's nodes when there are any, else
 the shipped template that `run.workflow_name` names, the same lookup `cast
-workflow run <name>` uses. `cast role line --set` refuses a slug that is
+workflow run <name>` uses. `swarm role line --set` refuses a slug that is
 neither a shipped template nor a pushed workflow, so a run is never parked on
 a name nothing can execute. The run's primary session is a hand of the role
 (`recordHandStart`): it carries `org_role_id` and is the one that counts
@@ -245,7 +245,7 @@ to the page.
 
 Queue and stacks. Gate decisions are ordinary cards with a run chip.
 `/decisions/stacks` lists stacks (open and done, progress, due). A stack
-policy gains `due_at`; `cast stack policy --due <when>`; the queue shows due
+policy gains `due_at`; `swarm stack policy --due <when>`; the queue shows due
 on the group header and sorts overdue first.
 
 Scope page. A Line tab: one column per station, task cards with the run's
@@ -258,10 +258,10 @@ task, current node and gate; its gate panel renders the decision card. One
 Workflows entry in the sidebar and the user menu, pointing at `/routines`,
 with a Dynamic tab that hosts the `/workflows` dashboard.
 
-CLI. `cast task show` prints decisions (id, status, station), runs (status,
-node, gate) and evidence. `cast workflow runs [--task|--plan]`. `cast org feed`
-prints run rows. `cast stack remove ds-N sd-N`, `cast stack reorder ds-N
-sd-a,sd-b`, `cast decide ls --mine`. `cast decide edit` accepts every ask
+CLI. `swarm task show` prints decisions (id, status, station), runs (status,
+node, gate) and evidence. `swarm workflow runs [--task|--plan]`. `swarm org feed`
+prints run rows. `swarm stack remove ds-N sd-N`, `swarm stack reorder ds-N
+sd-a,sd-b`, `swarm decide ls --mine`. `swarm decide edit` accepts every ask
 field.
 
 ## L11. Limits
@@ -271,7 +271,7 @@ lines (`unattendedOpening`, `packages/sessions/src/unattended.ts`) that
 say only what is true of every unattended session: which step started it and
 that nobody is watching, that the run reads the outcome from the command the
 brief ends with (a pin when it names none), and that a decision which is a
-person's goes through `cast decide`, which pins the holder to a person. What one
+person's goes through `swarm decide`, which pins the holder to a person. What one
 station may do, such as committing and pushing its branch, is in that
 station's own prompt. A hand that settles with no message and no result
 never ran a turn, and one that shows no work for a while is killed (no
@@ -291,7 +291,7 @@ ship station runs Ship (docs/architecture/ship.md), which opens the pull
 request. A line's change merges in either of two ways: the profile sets
 `[line.merge] auto`, or the role that owns the line holds the merge grant
 described below (`line_merge` on, a live merge authority, room in its daily
-limit). Under the grant the ship session merges through `cast line merge`,
+limit). Under the grant the ship session merges through `swarm line merge`,
 which checks the allowance again and counts the merge. A Ship pressed on the
 pull request's page also merges.
 
@@ -301,12 +301,12 @@ is off unless a person turns it on for that line.
 Two facts allow a merge, both a person's: the role's `merge` authority grant
 (org-hire.md H4: kind `write`, id `merge`, a `per_day` limit; the one the
 Release Captain template carries) and the line's own switch,
-`org_roles.line_merge`. `cast role line @role --merge on [--per-day N]` and
+`org_roles.line_merge`. `swarm role line @role --merge on [--per-day N]` and
 the Workflow section of the role page flip the switch; turning it on with no
 grant held needs the limit, which writes the grant through the one authority
 path (ninety days) in the same act. Human only, logged like the line.
 
-A run no role is behind (a flow a person's session started, `cast flow run
+A run no role is behind (a flow a person's session started, `swarm flow run
 change`) merges on a person's word instead, which counts against no role's
 limit (`orgLineMerge.personAuthorized`). A card counts when it is a gate card
 (it names a run) that offered Ship, so a failure gate's "Reopen" says nothing
@@ -324,7 +324,7 @@ newest first (`session_decisions.by_task`), with the run's own
   again; anything else refuses until a person answers Ship on a later card. A
   Ship covers the task, not a commit: only a newer verdict revokes it.
 - Otherwise the run merges only when its own graph cleared it to land: its
-  Merge station (`cast flow merge`) asked `/cli/workflow-runs/clear`
+  Merge station (`swarm flow merge`) asked `/cli/workflow-runs/clear`
   (`orgLineMerge.clearForMerge`), which stamps `workflow_runs.merge_cleared`
   (when, the station, its words, the runner's account, the attempt). Only the
   run's own runner account may write it, while the run is running, from the
@@ -335,10 +335,10 @@ newest first (`session_decisions.by_task`), with the run's own
   clears its own change, the fix stations that hand work back to that session
   included. The server must also hold the change's proof from this attempt.
   The first part is a green CI verdict on the head being merged (the stamp
-  names it, `head_sha`). `cast flow ci --run --node` records that verdict from
+  names it, `head_sha`). `swarm flow ci --run --node` records that verdict from
   its own running script station (`orgLineMerge.recordCiVerdict`,
   `workflow_runs.ci_verdict`). The second part is the reviewer's ship on that
-  same head. The reviewer's session records it with `cast flow review-verdict`
+  same head. The reviewer's session records it with `swarm flow review-verdict`
   (`orgLineMerge.recordReviewVerdict`, `review_verdict`), naming only itself:
   the server finds the running run, and the type agent node marked `reviewer`
   that ran in this attempt, whose reported session is exactly that session.
@@ -375,7 +375,7 @@ flow may read to ask at the card. A trial project's run never merges, whoever
 said Ship.
 
 The shipped line gains a `merge` node after an approving review:
-`review -> merge [approve]`, `merge -> exit`. It is a script node, `cast line
+`review -> merge [approve]`, `merge -> exit`. It is a script node, `swarm line
 merge --run $run_id --branch $branch --into $default_branch --cwd
 $project_path` (the runner now sets `$run_id`). The step asks the server
 first (`orgLineMerge.check`: the switch, the grant and its expiry, today's
@@ -400,6 +400,6 @@ exits 0: an approved task whose merge waits for a person is not a failed run.
 Its run still ends through its landing steps (the Line pages read it as
 approved, not merged), but the task stays in review rather than done, and the
 watch a graph's watch station started is cleared, since nothing is live to
-watch (workflow_runs.runEndStatus). `cast workflow resume <task> --at merge`
+watch (workflow_runs.runEndStatus). `swarm workflow resume <task> --at merge`
 picks it up again at its merge station, now or with `--queue` when its
 machine has a free slot, once what stopped the merge is gone.

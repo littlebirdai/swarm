@@ -595,7 +595,7 @@ export function useLineWorkspace(
     );
   }, [lineRows]);
 
-  // The graph: the project's own stations for codecast's line, else the row its newest run ran.
+  // The graph: the project's own stations for swarm's line, else the row its newest run ran.
   const lg = useLineGraph(
     projectId,
     runs as unknown as GraphRun[],

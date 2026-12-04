@@ -1,5 +1,5 @@
 // The run page's pure layer (lib/line/runPage.ts) on runs shaped like the real
-// ones on Codecast's line (2026-10-12): which step the page opens on and what
+// ones on Swarm's line (2026-10-12): which step the page opens on and what
 // its one line of state says, for each way a run ends.
 import { describe, expect, test } from "bun:test";
 import { buildLineModel, type LineModelRows } from "../lineModel";

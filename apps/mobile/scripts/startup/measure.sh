@@ -5,7 +5,7 @@ UDID=$1; LABEL=$2; PORT=$3; SECS=${4:-75}
 HERE="$(cd "$(dirname "$0")" && pwd)"; OUT="${OUT:-/tmp/swarm-startup}/run-$LABEL"
 /bin/mkdir -p "$OUT"; /bin/rm -f "$OUT"/*
 xcrun simctl terminate "$UDID" ai.littlebird.swarm 2>/dev/null; sleep 2
-xcrun simctl spawn "$UDID" log stream --level debug --style compact --predicate 'process == "Codecast" AND eventMessage CONTAINS "[boot]"' > "$OUT/marks.log" 2>&1 &
+xcrun simctl spawn "$UDID" log stream --level debug --style compact --predicate 'process == "Swarm" AND eventMessage CONTAINS "[boot]"' > "$OUT/marks.log" 2>&1 &
 LOGPID=$!
 sleep 3
 python3 "$HERE/sample.py" "$UDID" "$SECS" "$OUT/cpu.log" &

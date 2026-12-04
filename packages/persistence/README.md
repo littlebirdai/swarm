@@ -1,6 +1,6 @@
 # @swarm/persistence
 
-This package holds the Codecast cache rules that do not depend on a platform.
+This package holds the Swarm cache rules that do not depend on a platform.
 Web uses it now. Mobile will use it when the phone app moves to SQLite.
 
 The generic SQLite parts are in `@platform/engine/sqlite`: the `SqliteDriver`
@@ -9,7 +9,7 @@ transaction helper that runs callbacks after a commit.
 
 ## Contents
 
-- `sqlite/schema.ts`: the Codecast cache tables and their schema version.
+- `sqlite/schema.ts`: the Swarm cache tables and their schema version.
 - `sqlite/collections.ts`: collection rows and meta values. The caller gives
   the collection keys, the meta keys, the row validators and hydrators, the
   retention per collection, and the detail pins as `CollectionRules`.

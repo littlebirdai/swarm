@@ -18,7 +18,7 @@ export type ChatSessionMention = {
   short_id: string;
 };
 /** A person who exists only in the team's mirrored Slack workspace (no
- *  codecast account to point at): `@<their Slack handle>`. Nothing in codecast
+ *  swarm account to point at): `@<their Slack handle>`. Nothing in swarm
  *  is notified; the line's Slack copy carries a real <@U…> so they are paged
  *  there. `name` is the snapshot the pill renders. */
 export type ChatSlackMention = {
@@ -65,7 +65,7 @@ export function mentionSlack(
 }
 
 /** Does this row name the person, the role, or the session with this id? A
- *  Slack-only person has no codecast id, so never. */
+ *  Slack-only person has no swarm id, so never. */
 export function mentionsId(
   mentions: ReadonlyArray<ChatMentionRef> | undefined,
   id: string,

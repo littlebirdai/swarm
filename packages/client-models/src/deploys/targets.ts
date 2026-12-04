@@ -115,7 +115,7 @@ export type DeploySession = {
   title?: string | null;
 };
 
-/** Who sent a deploy codecast did not start, by where it reports from. */
+/** Who sent a deploy swarm did not start, by where it reports from. */
 export function sourceWord(d: Pick<TeamDeployRow, "source" | "url">): string {
   const host = d.url
     ? (() => {

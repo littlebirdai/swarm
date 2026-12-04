@@ -4,7 +4,7 @@
 //
 // It opens over the app the way the command palette does (same frame, same
 // scrim), already holding this page's link, selected: copy it, or type over
-// it. What you type is read by lib/appAddress: a codecast link from any copy
+// it. What you type is read by lib/appAddress: a swarm link from any copy
 // of the app, a path, a short id or a page you visited by its title opens
 // here; any other web address opens in a browser pane. The row Enter takes is
 // always the highlighted one, and its glyph and label say where it goes

@@ -46,7 +46,7 @@ const href = (value: string | undefined, label: string): string => {
     )
   )
     throw new Error(
-      `${label} must be a link or a codecast short id a person can open`,
+      `${label} must be a link or a swarm short id a person can open`,
     );
   return value;
 };

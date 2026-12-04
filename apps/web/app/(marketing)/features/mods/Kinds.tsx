@@ -172,10 +172,10 @@ export function YourKinds() {
       lede={
         <>
           A kind is a few lines in a mod's manifest: a prefix, its statuses in
-          order, and typed fields. From that, codecast gives your kind what its
-          own objects have: numbered ids, a pill in every conversation, a card
-          on hover, a board and a table, a page for each object, and commands
-          your agents use to file and update them.
+          order, and typed fields. From that, swarm gives your kind what its own
+          objects have: numbered ids, a pill in every conversation, a card on
+          hover, a board and a table, a page for each object, and commands your
+          agents use to file and update them.
         </>
       }
       aside={
@@ -295,11 +295,10 @@ export function External() {
             size={12}
           />
           <p className="mt-4 text-[14px] leading-6" style={{ color: MUTED }}>
-            The API key stays on codecast's server. A request that names a
-            secret is sent from there, only to the origins that secret allows,
-            and no browser ever holds the key. A connected product can be read
-            through <C>$.connector.read</C> instead, as the person who is
-            looking.
+            The API key stays on swarm's server. A request that names a secret
+            is sent from there, only to the origins that secret allows, and no
+            browser ever holds the key. A connected product can be read through{" "}
+            <C>$.connector.read</C> instead, as the person who is looking.
           </p>
         </div>
         <div className="space-y-4">
@@ -384,9 +383,9 @@ export function Blocks() {
       }
       aside={
         <>
-          Mods draw with codecast's own elements: cards, tables, stats,
-          sparklines, charts, tabs, pills. A block looks native in light and
-          dark, in every theme, because a mod may only use the theme's colors.
+          Mods draw with swarm's own elements: cards, tables, stats, sparklines,
+          charts, tabs, pills. A block looks native in light and dark, in every
+          theme, because a mod may only use the theme's colors.
         </>
       }
     >

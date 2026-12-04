@@ -28,7 +28,7 @@ function loadWithChord() {
   return rig;
 }
 
-test("Enter after summoning over a Codecast app window returns to that window, not app.hide()", () => {
+test("Enter after summoning over a Swarm app window returns to that window, not app.hide()", () => {
   const rig = loadWithChord();
   rig.handlers.get("open-app-window")(rig.event(), "chat");
   const chat = rig.windows[rig.windows.length - 1];
@@ -56,7 +56,7 @@ test("re-summoning while the palette is focused keeps the window it first opened
 });
 
 test(
-  "Enter after summoning over another app steps out of Codecast",
+  "Enter after summoning over another app steps out of Swarm",
   { skip: process.platform !== "darwin" },
   () => {
     const rig = loadWithChord();
@@ -70,7 +70,7 @@ test(
 );
 
 test(
-  "Enter after summoning with the agent dock holding the keyboard steps out: the dock never activates Codecast",
+  "Enter after summoning with the agent dock holding the keyboard steps out: the dock never activates Swarm",
   { skip: process.platform !== "darwin" },
   () => {
     const rig = loadWithChord();

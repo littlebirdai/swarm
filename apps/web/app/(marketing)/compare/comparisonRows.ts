@@ -1,4 +1,4 @@
-// The comparison registry's types and the codecast column every table shares,
+// The comparison registry's types and the swarm column every table shares,
 // imported by comparisons.ts and the entry modules it assembles.
 
 export interface ComparisonRow {

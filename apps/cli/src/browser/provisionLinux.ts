@@ -908,7 +908,7 @@ export async function pushCodecastConfig(
     const hostDevice = deps.hostDeviceId(host);
     if (!hostDevice) {
       throw new Error(
-        "This machine's Codecast token is bound to this machine, and the host did not report a device id to mint one for. " +
+        "This machine's Swarm token is bound to this machine, and the host did not report a device id to mint one for. " +
           `Sign the host in on its own: ssh ${host.user}@${host.address} swarm auth`,
       );
     }

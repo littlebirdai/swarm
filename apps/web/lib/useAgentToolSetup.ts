@@ -118,7 +118,7 @@ export function useAgentToolSetup(
     if (checkCmd.unanswered)
       put(key, {
         error:
-          "The machine running this session did not answer. Is it online, with codecast up to date?",
+          "The machine running this session did not answer. Is it online, with swarm up to date?",
       });
   }, [checkCmd.unanswered, key]);
 

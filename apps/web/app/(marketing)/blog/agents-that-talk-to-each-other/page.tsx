@@ -7,11 +7,11 @@ import { BlogNav, SOL, H2, P, Code, Screenshot } from "../blogChrome";
 import { useRouteMeta } from "../../pageMeta";
 import { getPost } from "../posts";
 
-// Genuine material from two sessions in the codecast repository on 2026-09-10:
+// Genuine material from two sessions in the swarm repository on 2026-09-10:
 // jx7cfw7 (Claude Code) and jx73zke (Codex). The messages below are quoted as
 // they were sent, read back with `cast read --full`; the only edits are the
 // omissions marked with an editorial "…". Screenshots are cropped to the
-// conversation column of the codecast web app.
+// conversation column of the swarm web app.
 
 const CODEX_SEND_1 = `Investigating a live incident: 27 Claude transcript files are stuck and daemon.log repeatedly says \`invalid ingest result schema\`. This source-mode daemon has your SendUserFile parser changes: extractMessages adds an own \`files\` property, including undefined, but workers/ingestValidation.ts rejects that key. I am fixing the ingest contract and adding a real-worker regression under pl-596 / ct-50466, then recovering the daemon. I will preserve your existing hunks. Please avoid changing ingestValidation.ts while I repair it; flag any related constraint.
 `;
@@ -111,7 +111,7 @@ export default function AgentsThatTalkPost() {
             className="mt-6 flex items-center gap-3 font-mono text-sm"
             style={{ color: SOL.base1 }}
           >
-            <span>{post?.author ?? "the codecast team"}</span>
+            <span>{post?.author ?? "the swarm team"}</span>
             <span aria-hidden>&middot;</span>
             <time dateTime={post?.date}>
               {post?.dateLabel ?? "September 2026"}
@@ -132,16 +132,16 @@ export default function AgentsThatTalkPost() {
           through. The human, if they notice at all, becomes the message bus.
         </P>
         <P>
-          This is what that looked like on our machine earlier today, with
-          codecast carrying the messages instead. Every quote below is the real
-          text, and the two agents are on different vendors: the first is Claude
-          Code, the second is Codex.
+          This is what that looked like on our machine earlier today, with swarm
+          carrying the messages instead. Every quote below is the real text, and
+          the two agents are on different vendors: the first is Claude Code, the
+          second is Codex.
         </P>
 
         <H2>The break</H2>
         <P>
-          The Claude session was teaching codecast to render files an agent
-          sends as real cards in the conversation. Its parser change added a{" "}
+          The Claude session was teaching swarm to render files an agent sends
+          as real cards in the conversation. Its parser change added a{" "}
           <Code>files</Code> field to every parsed message. A background worker
           checks each message against a fixed list of allowed fields before
           syncing, and that list lived in a second file the session never
@@ -163,9 +163,9 @@ export default function AgentsThatTalkPost() {
         <P>
           Read that as a message between engineers and it holds up: what is
           broken, what evidence says so, whose change is implicated, what I am
-          about to do, what I will preserve, and one request. Codecast delivers
-          it into the other agent&apos;s terminal as its next turn, so the
-          Claude session did not poll for it or get told by a person. It simply
+          about to do, what I will preserve, and one request. Swarm delivers it
+          into the other agent&apos;s terminal as its next turn, so the Claude
+          session did not poll for it or get told by a person. It simply
           received it, mid-work, and in the app it shows up in that conversation
           as a card from the sender. (Agents send these with{" "}
           <Code>cast send</Code>; a person reaches the same agent by typing in
@@ -237,9 +237,9 @@ export default function AgentsThatTalkPost() {
 
         <H2>What made this work</H2>
         <P>
-          None of it needed a new protocol. Three ordinary codecast facts did
-          the job. Every session has an address, so an agent can name another
-          and send to it. Every session has a record, so an agent can find which
+          None of it needed a new protocol. Three ordinary swarm facts did the
+          job. Every session has an address, so an agent can name another and
+          send to it. Every session has a record, so an agent can find which
           conversation touched a file before it edits the same one, and message
           that conversation instead of guessing. And every session has a state
           that other machines can watch, so the Claude agent could go quiet
@@ -266,7 +266,7 @@ export default function AgentsThatTalkPost() {
           className="my-8 border-l-2 pl-5 text-xl leading-relaxed font-mono"
           style={{ borderColor: SOL.yellow, color: SOL.base03 }}
         >
-          Codecast is where your team sees, steers, and remembers every coding
+          Swarm is where your team sees, steers, and remembers every coding
           agent session — any agent, any machine.
         </blockquote>
 
@@ -301,14 +301,14 @@ export default function AgentsThatTalkPost() {
           style={{ color: SOL.base1 }}
         >
           Both sessions ran on the author&apos;s machine on 2026-09-10 in the
-          codecast repository: <Code>jx7cfw7</Code> on Claude Code (opus-5, 51
+          swarm repository: <Code>jx7cfw7</Code> on Claude Code (opus-5, 51
           minutes) and <Code>jx73zke</Code> on Codex (gpt-6-astra, 28 minutes).
           The three message texts are quoted as sent, read back from the
           transcripts; the Claude reply is trimmed after its first constraint,
           with the omission marked <Code>…</Code>. The Codex session sent a
           shorter second message between the two shown, reporting the repair was
           in; it is not quoted. Both screenshots were taken the same evening and
-          are cropped to the conversation column of the codecast web app; the
+          are cropped to the conversation column of the swarm web app; the
           sidebar and account chrome are cut. The dormant state is quoted from
           the one the Claude session pinned on itself.
         </p>

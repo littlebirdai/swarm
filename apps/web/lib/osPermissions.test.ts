@@ -84,13 +84,13 @@ describe("the swarm computer grants", () => {
       expect(OS_PERMISSION_KINDS).not.toContain(k as never);
   });
 
-  test("a missing grant names the helper, never Codecast", () => {
-    // The generic sentence would say "turned off for Codecast", which is the
+  test("a missing grant names the helper, never Swarm", () => {
+    // The generic sentence would say "turned off for Swarm", which is the
     // one thing that is not true: the desktop app never holds these.
     for (const k of COMPUTER_PERMISSION_KINDS) {
       expect(permissionHint(k, "off")).toContain("swarm computer");
       expect(permissionHint(k, "off")).not.toContain(
-        "Codecast in System Settings",
+        "Swarm in System Settings",
       );
       expect(permissionHint(k, "granted")).toBeNull();
     }

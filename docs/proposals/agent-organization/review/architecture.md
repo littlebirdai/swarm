@@ -6,7 +6,7 @@ Reviewed both requested drafts against the working checkout at HEAD `54cd65c71`,
 
 **Existing implementation.** Anchors currently support team/user scopes, host-owned conversations and a separate display identity (`packages/convex/convex/anchors.ts:281`, `schema.ts:813`). `daily_session_cap` is declared but has no enforcement reference; the proposed role grants, `reports_to_anchor_id`, rotation epochs and `usage_daily` are absent from the inspected backend. The survey correctly identifies accounting as new work.
 
-CLI token verification returns a user and token ID, not a session principal (`platform/packages/auth/src/convex/apiTokens.ts:49`, re-exported by Codecast). `sessionDecisions.ask` accepts a caller-supplied session ID and checks host ownership; `resolve` instead authenticates the web user (`sessionDecisions.ts:29,276`). Existing decision answer delivery is a separate client operation (`packages/web/store/inboxStore.ts:7180`), not an atomic server answer-and-deliver operation.
+CLI token verification returns a user and token ID, not a session principal (`platform/packages/auth/src/convex/apiTokens.ts:49`, re-exported by Swarm). `sessionDecisions.ask` accepts a caller-supplied session ID and checks host ownership; `resolve` instead authenticates the web user (`sessionDecisions.ts:29,276`). Existing decision answer delivery is a separate client operation (`packages/web/store/inboxStore.ts:7180`), not an atomic server answer-and-deliver operation.
 
 `AccountsHeartbeatPayload` reports account profiles and quota snapshots, not per-session cost (`packages/cli/src/ccAccounts.ts:1547`; header parsing at `:762`). Messages have optional model/token usage (`packages/convex/convex/schema.ts:979`). Missing usage is possible; account utilization cannot allocate spend among simultaneous sessions.
 
@@ -22,7 +22,7 @@ Capabilities only work if agents cannot obtain stronger credentials. Managed exe
 
 **2. Enforce concrete operations, not a guessed decision class.**
 
-An asker choosing `approach` and avoiding a keyword list can describe any forbidden action. A decision answer also cannot prevent a shell deployment or purchase performed outside Codecast. Keywords may warn; they cannot authorize.
+An asker choosing `approach` and avoiding a keyword list can describe any forbidden action. A decision answer also cannot prevent a shell deployment or purchase performed outside Swarm. Keywords may warn; they cannot authorize.
 
 For managed actions use a typed request with operation, target, arguments hash, policy version and expiry. The execution gateway requires matching authorization and revalidates current access immediately before execution. Human approval grants only that request; generic prose answers grant no additional capabilities. Disable unsupported privileged tools and credentials in the runner. Free-text approach/retry/split discussions remain recommendations; ambiguous, taste and protected requests reach a human. An override starts a correction request, never assumes completed external effects can be undone.
 
@@ -38,7 +38,7 @@ A hard monetary cap requires a mediated provider request with a defensible maxim
 
 **4. Admit execution before it exists; keep ancestor state transactional.**
 
-Rewriting `cast plan orchestrate` through `cast spawn` closes one path, not native harness children or arbitrary subprocesses. Counting at `linkSessions` records a violation after resources are consumed. A wrap-up wake may itself consume more resources.
+Rewriting `swarm plan orchestrate` through `swarm spawn` closes one path, not native harness children or arbitrary subprocesses. Counting at `linkSessions` records a violation after resources are consumed. A wrap-up wake may itself consume more resources.
 
 Managed launch must first commit an idempotent reservation and durable launch command. Count reserved, starting, running and uncertain runs against role ancestors and device capacity; heartbeat liveness alone must not free capacity. A dispatcher claims the command with a lease/fencing token, launches once per execution ID, and reconciles crashes. Expired leases do not prove the process stopped: confirm termination or retain its capacity charge. Disable native child spawning unless the adapter reserves before creation; otherwise classify that harness as observational only. Apply admission to all managed entrypoints, including triggers, refills and resumes that allocate capacity.
 
@@ -52,7 +52,7 @@ The draft explicitly repoints `spawned_by_conversation_id` during fill, contradi
 
 Use durable role IDs for reporting and derive inbox grouping from the role’s current session. Never use provenance or grouping as a stop/access grant. Record management enrollment separately from human ownership: current role sessions are themselves host-owned. Human-started sessions retain inbox placement and notification delivery; association with a managed task is not consent to remote control.
 
-Rotation atomically advances the role epoch and current session reference. Every privileged write, claim, delivery acknowledgment and dispatch validates that epoch, not just `cast state`. Old executions cannot regain authority by resuming. Handoff is useful context, not the prerequisite for recovering a dead manager. Resolve scope from canonical work-item relationships, validate same-workspace edges, cycles and depth, and version topology changes. Denormalized reporting pointers are caches; stale pointers cannot authorize writes. Freeze active reparenting in v1.
+Rotation atomically advances the role epoch and current session reference. Every privileged write, claim, delivery acknowledgment and dispatch validates that epoch, not just `swarm state`. Old executions cannot regain authority by resuming. Handoff is useful context, not the prerequisite for recovering a dead manager. Resolve scope from canonical work-item relationships, validate same-workspace edges, cycles and depth, and version topology changes. Denormalized reporting pointers are caches; stale pointers cannot authorize writes. Freeze active reparenting in v1.
 
 **6. Make wakes durable events with at-least-once acknowledgment.**
 

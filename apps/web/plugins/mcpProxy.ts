@@ -1,4 +1,4 @@
-// Dev parity for codecast for outside agents (docs/architecture/agent-mcp.md):
+// Dev parity for swarm for outside agents (docs/architecture/agent-mcp.md):
 // the dev server forwards each public MCP path (/mcp, /oauth/token, the
 // well-known documents) to its Convex site path, as swarm.littlebird.ai does in prod
 // (server/index.ts), so an agent can connect to a local `swarm dev`.

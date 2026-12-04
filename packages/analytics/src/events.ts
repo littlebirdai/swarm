@@ -1,4 +1,4 @@
-// Every product event codecast sends, declared once.
+// Every product event swarm sends, declared once.
 //
 // Why a catalog (ct-49565): `track(event: string, props: Record<string, unknown>)`
 // accepted anything, so a typo minted a PostHog event nobody queries, a renamed
@@ -283,7 +283,7 @@ export type SwarmEventProps<N extends SwarmEventName> = EventProps<
 >;
 
 /**
- * The env var that turns codecast telemetry off on a node surface, alongside
+ * The env var that turns swarm telemetry off on a node surface, alongside
  * the standard DO_NOT_TRACK and the CI variables.
  */
 export const TELEMETRY_DISABLED_VAR = "SWARM_TELEMETRY_DISABLED";

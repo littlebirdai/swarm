@@ -1,5 +1,5 @@
 // Starter dashboards a person picks from the Docs "+" picker: real blocks
-// bound to codecast's own sources, so a new dashboard opens with numbers on
+// bound to swarm's own sources, so a new dashboard opens with numbers on
 // it, not an empty grid. Each template's words use live tokens, never typed
 // numbers, and pass the same checks an agent's writes do.
 import type { ArtifactOp, Json } from "./core";

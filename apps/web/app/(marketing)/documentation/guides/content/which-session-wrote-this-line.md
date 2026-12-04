@@ -1,4 +1,4 @@
-`git blame` tells you who committed a line. When an agent wrote it, that is only the person who ran the agent, and the reasoning is gone: the request that asked for it, the alternatives it rejected, the test that settled it. Codecast keeps that reasoning. For any line an agent wrote while codecast was running, you can see which session wrote it and open the conversation.
+`git blame` tells you who committed a line. When an agent wrote it, that is only the person who ran the agent, and the reasoning is gone: the request that asked for it, the alternatives it rejected, the test that settled it. Swarm keeps that reasoning. For any line an agent wrote while swarm was running, you can see which session wrote it and open the conversation.
 
 ![A file in the Code view with Blame set to Sessions: a strip reading "94% by 3 sessions" with a chip per session, and the session behind each block of lines in the gutter](/documentation/which-session-wrote-this-line/session-blame.webp "Blame set to Sessions. The strip lists the sessions that wrote the file; the gutter names the one behind each block.")
 
@@ -11,7 +11,7 @@
 
 ## Read the gutter
 
-The gutter names the session behind each block of lines, with how long ago it was written. A block a person wrote outside any session shows their git name instead, like ordinary blame. Hover a block to see who ran the session, the commit, and how codecast traced the line to it.
+The gutter names the session behind each block of lines, with how long ago it was written. A block a person wrote outside any session shows their git name instead, like ordinary blame. Hover a block to see who ran the session, the commit, and how swarm traced the line to it.
 
 ## Use the session strip
 
@@ -35,24 +35,24 @@ The agent finds the session that wrote the line, reads the part of the conversat
 
 ## The session link in each commit
 
-When an agent session commits, codecast adds a last line to the commit message that links back to the session, such as `Codecast-Session: https://codecast.sh/conversation/jx74qbm…`. Because the link is part of the commit message, it survives rebases, squash merges and any git host, and anyone reading `git log` can follow it.
+When an agent session commits, swarm adds a last line to the commit message that links back to the session, such as `Swarm-Session: https://swarm.littlebird.ai/conversation/jx74qbm…`. Because the link is part of the commit message, it survives rebases, squash merges and any git host, and anyone reading `git log` can follow it.
 
-In codecast, a commit page and a pull request's commit list show that line as the session's name, which you click to open the conversation.
+In swarm, a commit page and a pull request's commit list show that line as the session's name, which you click to open the conversation.
 
-![A commit page in codecast showing the session that made the commit by name](/documentation/which-session-wrote-this-line/commit-session.webp "A commit page names the session behind the commit.")
+![A commit page in swarm showing the session that made the commit by name](/documentation/which-session-wrote-this-line/commit-session.webp "A commit page names the session behind the commit.")
 
-Following the link still needs access to the session: it points at the conversation, it doesn't share it. Codecast adds the line only for sessions shared with your team, so a private session never leaves a link in a shared history. It covers commits Claude Code makes directly; commits made by a script the agent runs, or by other agents, don't get the line, and codecast traces those from its own record of the session's edits instead.
+Following the link still needs access to the session: it points at the conversation, it doesn't share it. Swarm adds the line only for sessions shared with your team, so a private session never leaves a link in a shared history. It covers commits Claude Code makes directly; commits made by a script the agent runs, or by other agents, don't get the line, and swarm traces those from its own record of the session's edits instead.
 
 ## What it covers
 
-- **Work done while codecast was running**, in the agents it records: Claude Code, Codex, Cursor and Gemini. Code written before you installed codecast keeps its ordinary git blame.
+- **Work done while swarm was running**, in the agents it records: Claude Code, Codex, Cursor and Gemini. Code written before you installed swarm keeps its ordinary git blame.
 - **Only what you can see.** A session shows by name only if you can open it; otherwise you see a lock.
 - **Committed lines.** The Code view shows a branch as it is on your git host.
 
 ## Other tools
 
-[Git AI](https://usegitai.com/agent-blame) and [Agent Blame](https://www.mesa.dev/blog/agentblame-deep-dive) write attribution into the repository itself as git notes, captured by hooks installed before the code is written. Anyone with a clone can read it, with no account. Choose them when attribution has to live in the repository; choose codecast when you want the whole conversation behind a line, or when the code was written before anyone installed anything. They work side by side.
+[Git AI](https://usegitai.com/agent-blame) and [Agent Blame](https://www.mesa.dev/blog/agentblame-deep-dive) write attribution into the repository itself as git notes, captured by hooks installed before the code is written. Anyone with a clone can read it, with no account. Choose them when attribution has to live in the repository; choose swarm when you want the whole conversation behind a line, or when the code was written before anyone installed anything. They work side by side.
 
 ## For agents and scripts
 
-`cast blame <file>` prints the same session attribution in a terminal, and is what agents use to answer "why is this line here".
+`swarm blame <file>` prints the same session attribution in a terminal, and is what agents use to answer "why is this line here".

@@ -1,6 +1,6 @@
 "use client";
 // The two grants chat and calls need on this device, asked in place in the
-// setup flow: notifications (a message or a waiting session while Codecast is
+// setup flow: notifications (a message or a waiting session while Swarm is
 // in the background) and the microphone (huddles). Each OS prompt is behind
 // its own button, the same request the device-setup dialog makes; a granted
 // one settles into a check. Rendering this stamps the dialog as seen, so it

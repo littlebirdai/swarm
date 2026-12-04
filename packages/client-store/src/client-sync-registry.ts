@@ -307,7 +307,7 @@ export const CLIENT_SYNC_REGISTRY = {
     sync: { isDelta: true, altKey: "slug" },
     feeds: ["teamKit.webListTeamKitItems"],
   },
-  // What codecast changed in each device's agent harness (CLAUDE.md, hooks,
+  // What swarm changed in each device's agent harness (CLAUDE.md, hooks,
   // ~/.claude/settings.json), for Settings > Harness. Server truth about a
   // machine's disk, so not localFirst. Delta: the feed is scoped to the device
   // on screen, and switching devices must not wipe the other one's cached
@@ -759,7 +759,7 @@ export const CLIENT_SYNC_REGISTRY = {
     persistence: { kind: "collection", key: "savedViews", idKind: "convex" },
     feeds: ["savedViews.webList"],
   },
-  // Codecast mods (lib/mods, plan pl-839): every mod the viewer can see, with
+  // Swarm mods (lib/mods, plan pl-839): every mod the viewer can see, with
   // the bundle each one runs. Persisted so an enabled mod starts at boot from
   // the cache, offline included. Snapshot: webList is the complete visible set.
   mods: {
@@ -1019,7 +1019,7 @@ export const CLIENT_SYNC_REGISTRY = {
   },
   // Issue sync sources (issue_sync_sources, docs/architecture/issue-sync.md
   // S1.3): the Linear teams/projects and GitHub repos a workspace imports,
-  // one row per codecast project. listSources returns the COMPLETE visible
+  // one row per swarm project. listSources returns the COMPLETE visible
   // set, so snapshot — absence means the source was removed.
   //
   // localFirst: pause/resume, the delegation settings and remove all flip the

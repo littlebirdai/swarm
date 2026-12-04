@@ -11,7 +11,7 @@ expectations ─► observe ─► judge ─► problem ─► fix ─► decide
      └──────────────── what the loop learns about itself ◄───────────────┘
 ```
 
-Each step is a node in a codecast graph, the same engine the line already
+Each step is a node in a swarm graph, the same engine the line already
 runs on. A node is one of three kinds:
 
 - **an agent session**, which reads and writes code and data;
@@ -19,20 +19,20 @@ runs on. A node is one of three kinds:
 - **a script**.
 
 A step can also be **supplied by the product**: the product does that step
-itself and hands codecast its result. Codecast treats a supplied step and its
+itself and hands swarm its result. Swarm treats a supplied step and its
 own step the same way. They're measured and shown on the map, with their
 results traceable, and versioned whenever the side that runs them names a
 version (Union's AgentWatch judges send none yet).
 
 **On the map.** `web/lib/line/loopSteps.ts` builds the loop's front half from
-the record: expectations, observe (codecast extractors), judge (codecast
+the record: expectations, observe (swarm extractors), judge (swarm
 judges, and one product-supplied step per judge a product's findings name),
 problems (grouping), and the line. Each step carries its kind, where it runs,
 its version, its health and its decisions (findings, judge runs, grouping
 choices). The line workspace draws them as the Find band above the Graph
 (`components/line/workspace/FindBand.tsx`): expectations first, then the
 judges under a header for where they run ("In Union", "Here") and the
-reports people file, then "grouped in codecast", and a footer naming the fix
+reports people file, then "grouped in swarm", and a footer naming the fix
 line each waiting problem goes to. A step's card shows where it runs, its
 version, its health and its recent decisions, each opening what it judged.
 
@@ -41,7 +41,7 @@ version, its health and its recent decisions, each opening what it judged.
 | Object          | What it is                                                                                                                       |
 | --------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | **Expectation** | One sentence about how the product should behave, quoted from where a person said it. Versioned.                                 |
-| **Moment**      | One thing that happened, frozen with what's needed to judge it. Optional: only when codecast judges.                             |
+| **Moment**      | One thing that happened, frozen with what's needed to judge it. Optional: only when swarm judges.                                |
 | **Finding**     | Something that broke an expectation: what, how bad, a quote, a link to where it happened, and which judge (and version) said so. |
 | **Problem**     | Findings with one root cause. The only unit of work.                                                                             |
 | **Change**      | One attempt to fix a problem, with proof that it failed before and passes after.                                                 |
@@ -49,18 +49,18 @@ version, its health and its recent decisions, each opening what it judged.
 | **Outcome**     | After ship: the problem stayed fixed, or came back.                                                                              |
 
 Every object has one home, and every result names the version of the step that
-produced it when that step has one: codecast's judges and extractors by their
+produced it when that step has one: swarm's judges and extractors by their
 file's blob sha, expectations by their document's number.
 
 ## LL3. Two ways to plug in a product
 
 **Bring findings.** The product watches itself: it runs its own judges and
-groups findings into issues. It sends codecast one problem per issue, with the
+groups findings into issues. It sends swarm one problem per issue, with the
 issue's findings, and keeps the issue's id as the problem's key. From there,
-codecast runs everything else: admission, the fix, your decision, ship, watch.
+swarm runs everything else: admission, the fix, your decision, ship, watch.
 
 **Bring moments.** The product sends a one-line event when something worth
-judging happens. Codecast pulls the moment, judges it and groups the findings
+judging happens. Swarm pulls the moment, judges it and groups the findings
 itself. The product only gives access: its repo, a read-only copy of its data,
 and its commands.
 
@@ -70,12 +70,12 @@ can start with findings and move one judge at a time to moments.
 **How bring findings is built.** A finding filed with an issue key (`cast
 signal add --issue <key>`, or `issue` on `/cli/signal/add`) reaches only the
 problem whose `cause.issue_key` is that key, following merges, and opens it
-when there is none. `cast signal merge --issue A --into B` makes A an alias of
-B and folds A's open problem into B's; `cast signal split --from A` opens the
+when there is none. `swarm signal merge --issue A --into B` makes A an alias of
+B and folds A's open problem into B's; `swarm signal split --from A` opens the
 new issue's problem and notes the split on both. The problem page lists its
 findings by judge, each with a link back to where the product shows it.
 
-**When problems start.** Codecast's start switch, one per project: the role
+**When problems start.** Swarm's start switch, one per project: the role
 that leads the project carries it (`caps.line_on`), and it counts only while
 that role's own switch is on (`roleAutonomy.lineStartsOn`). The sweep runs
 every two minutes (`orgLine.sweep`) and starts ready problems while a run slot
@@ -83,23 +83,23 @@ is free on the runner's machines (the-line-end-to-end.md LE6). A line that is of
 line workspace header and on the project's Line tab, and says what turning it
 on starts and at what pace before it changes anything.
 
-**Customer words.** A product's findings may quote its customers. Codecast
+**Customer words.** A product's findings may quote its customers. Swarm
 keeps them as the product sent them, with no retention limit (decision
 sd-555), and shows them wherever the finding, its problem and its runs show.
 Reports published as pages go behind a password.
 
-## LL4. Codecast can write the product's parts
+## LL4. Swarm can write the product's parts
 
 The product-specific pieces are judges, moment extractors and event calls.
-Whichever side runs them, codecast's coding sessions can write and improve
+Whichever side runs them, swarm's coding sessions can write and improve
 them, with full access to the product's repo, its read-only data and its tools:
 
 - **Set up judging.** For a new project, one session drafts the expectations, judges and (for moments) extractors. It runs them on yesterday's data and brings one card: here's what it would have found, here's what it costs.
 - **Improve a judge.** When a finding is marked wrong, a short diagnosis asks one question: was the needed fact missing from what the judge saw, or present and misread? That opens a problem against the judge or the extractor. The line fixes it like any change: the wrong cases become its test, it runs evals before and after, and you get one card.
 
 In "bring findings" mode the judge lives in the product's repo, and the change
-is an ordinary product change made by a codecast session. In "bring moments"
-mode it lives in codecast. Either way, the loop improves its own senses.
+is an ordinary product change made by a swarm session. In "bring moments"
+mode it lives in swarm. Either way, the loop improves its own senses.
 
 **How it is built.** Both start one session from the line workspace, through
 `startJudgingSetup` (`web/lib/line/setupJudging.ts`): "Set up judging" sits in
@@ -113,7 +113,7 @@ line judging [--judge <name>]` prints for the project, so the session reads
 the same words wherever it was started. The pass decides which way the
 product plugs in from the record, proposes missing expectations through the
 expectations path, drafts or reviews, and tries its drafts on real recent
-data. `cast line judges try <judge> <moment.json|mo-N>...` runs a draft judge
+data. `swarm line judges try <judge> <moment.json|mo-N>...` runs a draft judge
 exactly as LL8 builds the call, on the team's budget, and, when the budget is
 off, names the most one call can cost. A stored moment (`mo-N`) is read from
 its kept body, or extracted afresh by the checkout's extractor with
@@ -128,17 +128,17 @@ the card.
 
 ## LL5. Phases for Union
 
-1. **Union brings findings.** AgentWatch keeps judging and grouping. Each AgentWatch issue is one codecast problem, by its key `union:cluster:<id>`, filed with the finding's own judge and its severity (`backend/src/lib/agentWatch/clusterSignal.ts`). A cluster seeded by an evicted finding files with `cast signal split --from` the issue it left; a merge (`mergeClusters`, or a dissolve that empties its source) queues `cast signal merge`.
+1. **Union brings findings.** AgentWatch keeps judging and grouping. Each AgentWatch issue is one swarm problem, by its key `union:cluster:<id>`, filed with the finding's own judge and its severity (`backend/src/lib/agentWatch/clusterSignal.ts`). A cluster seeded by an evicted finding files with `swarm signal split --from` the issue it left; a merge (`mergeClusters`, or a dissolve that empties its source) queues `swarm signal merge`.
 
    Union's line no longer keeps a second work record, with one part left:
    - `line/agentwatch.cast` reads the issue from the problem's key and claims nothing; the bind, stamp, finish, rule and release commands are gone from `backend/scripts/line.ts`;
    - the planner's starts, claims, campaign switch and its routes are gone;
-   - the admin page reads work, runs and cards from codecast and shows codecast's start switch;
+   - the admin page reads work, runs and cards from swarm and shows swarm's start switch;
    - attempt records remain: `createAttempt` (`backend/src/lib/agentWatch/remediations.ts`) still has two callers, an agent tool (`lib/agent/tools/issueTools.ts`) and the clusters route, and the regression triage still requeues attempts.
 
-   Codecast's start switch decides when problems start (LL3). A finding marked wrong opens a problem against the AgentWatch judge or the builder of its input (LL11), fixed by a codecast session in Union's repo.
+   Swarm's start switch decides when problems start (LL3). A finding marked wrong opens a problem against the AgentWatch judge or the builder of its input (LL11), fixed by a swarm session in Union's repo.
 
-2. **One judge moves to moments, in shadow.** Union's repo holds the comms judge's codecast twin (`union-mobile/.codecast/judges/comms.md`, `mode: shadow`) and its extractor (`union-mobile/.codecast/moments/contact-conversation.ts`). The comparison runs on the host (`~/.local/share/codecast/moments-shadow/union-comms-shadow/`): it replays contacts through the extractor and the judge, compares the findings with AgentWatch's, files nothing and writes nothing to Union. Union's backend posts no moment events yet.
+2. **One judge moves to moments, in shadow.** Union's repo holds the comms judge's swarm twin (`union-mobile/.swarm/judges/comms.md`, `mode: shadow`) and its extractor (`union-mobile/.swarm/moments/contact-conversation.ts`). The comparison runs on the host (`~/.local/share/swarm/moments-shadow/union-comms-shadow/`): it replays contacts through the extractor and the judge, compares the findings with AgentWatch's, files nothing and writes nothing to Union. Union's backend posts no moment events yet.
 3. **Judges move one at a time.** When a judge's shadow run matches or beats it, its file turns `mode: live` (LL8), and Union deletes its version of that judge.
 
 ## LL6. The words people see
@@ -147,7 +147,7 @@ Expectation, finding, problem, change, decision, outcome. "Signal", "cause",
 "cluster" and "fingerprint" are plumbing and never appear in the product.
 
 How it is built: the data keeps its names (the `signals` table, `task.cause`,
-the `causes` and `signals` map node ids, `cast signal` and its `--fingerprint`
+the `causes` and `signals` map node ids, `swarm signal` and its `--fingerprint`
 flag, the `failed` notification when a cause reopens), and every word a person reads
 maps onto the vocabulary. A signal is a finding (a report, when counted on a
 problem), a cause task is a problem, a fingerprint is a finding's key ("groups
@@ -184,14 +184,14 @@ same door errors and deploys use, `POST /cli/ingest/<key>`):
   what happened apart (`apps/cli/scripts/agentwatch-replay.ts` replays
   Union's judged history this way, `refs.as_of` set to when AgentWatch read
   it).
-- **The extractor is the product's code.** `.codecast/moments/<kind>.ts` in
+- **The extractor is the product's code.** `.swarm/moments/<kind>.ts` in
   the product's repo reads the product's own read-only data and prints one
   moment as JSON: blocks (a message with its direction, channel, time,
   sender, body and delivery state; facts as label and value; free text) and
   refs back to the product's rows. Its opening comment lines set its quiet
   window and timeout (`// quiet: 10m`, `// timeout: 90s`). The shape and the
   checks are `packages/ingest/src/moments.ts`.
-- **It runs where it was published.** `cast line moments publish --source
+- **It runs where it was published.** `swarm line moments publish --source
 <name>` sends a checkout's extractors and judges, each at its file's git
   blob sha, and names this machine as the one that runs them. Its daemon
   claims due moments every minute (`/cli/moments/claim`), runs each extractor
@@ -202,9 +202,9 @@ same door errors and deploys use, `POST /cli/ingest/<key>`):
   which the judge is told.
 - **Storage is chosen per source.** A moment can carry customer
   conversations, so its body stays on the extractor's machine
-  (`~/.local/share/codecast/moments-shadow/`, 30 days) unless someone sets
-  the source's moment storage to codecast (`cast sources set <name>
---moment-storage codecast`). Then the body goes to R2 beside replays and
+  (`~/.local/share/swarm/moments-shadow/`, 30 days) unless someone sets
+  the source's moment storage to swarm (`swarm sources set <name>
+--moment-storage swarm`). Then the body goes to R2 beside replays and
   the row points at it. How long it stays is the source's retention
   (`--moment-retention`): 30d by default, under `moments-30d/` where the
   bucket's 30 day rule deletes it, or keep, under `moments/`, which no rule
@@ -217,9 +217,9 @@ same door errors and deploys use, `POST /cli/ingest/<key>`):
 
 ## LL8. Judges and the call node
 
-A codecast judge is a model call step: one prompt, one answer, no tools.
+A swarm judge is a model call step: one prompt, one answer, no tools.
 
-- **The file.** `.codecast/judges/<name>.md`, a header between two `---`
+- **The file.** `.swarm/judges/<name>.md`, a header between two `---`
   lines, then the prompt. `moment` names the kind it reads, `projects` the
   projects whose expectations it grades against; `model` (the cheap model),
   `max_tokens` (2000) and `mode` (`shadow`) have defaults. Parser:
@@ -227,7 +227,7 @@ A codecast judge is a model call step: one prompt, one answer, no tools.
 - **One run.** For each moment of its kind, the judge reads the clock and
   how stale the moment's facts may be (an extractor that read as of an
   earlier time says so in its `at`, and the clock is then that time), each project's active expectations at
-  their current version, and the moment's blocks, fenced as data. Codecast
+  their current version, and the moment's blocks, fenced as data. Swarm
   appends the output contract to its prompt, so every judge answers the same
   way: deviations, each with the expectation id it breaks, a severity from 1
   to 10, what happened, the quote that shows it, and markers. A deviation
@@ -275,7 +275,7 @@ A codecast judge is a model call step: one prompt, one answer, no tools.
 
 ## LL9. Grouping by what happened
 
-A finding from a codecast judge says in words what happened, against which
+A finding from a swarm judge says in words what happened, against which
 expectation. Grouping embeds those words (`lib/embeddings.ts`) and searches
 the findings of the same expectation in the same workspace (`signal_vectors`,
 a Convex vector index) for the open problems they reached. One close enough
@@ -306,7 +306,7 @@ again, which may withdraw it) never pulls a finding in.
 
 A problem a line dissolved still takes the findings its reason answers:
 those from before the fix it named went live (`cause.dissolved.fixed_at`,
-which `cast line dissolve` reads from the newest named commit on main, or
+which `swarm line dissolve` reads from the newest named commit on main, or
 `--fixed-at`), else from before the close. A finding from after the fix
 reopens the problem with its date as the evidence the fix did not hold,
 whether grouping, a move or a merge brought it there. A closed problem never
@@ -318,14 +318,14 @@ exactly one problem (LL3); grouping never touches it.
 ## LL10. The team's model budget
 
 Judging, grouping and call nodes draw from one monthly budget per team, set
-in the team's settings (or `cast line budget --set <usd>`) by a team admin.
+in the team's settings (or `swarm line budget --set <usd>`) by a team admin.
 Each call reserves its worst case first and settles what it cost after, by
 purpose. At $0, the default, nothing that needs it runs: a judge's run is
 recorded as skipped, grouping falls back to the finding's key, and a call
 node fails with the reason. The team settings show the month's spend against
 the cap, where it went, how many calls were skipped, and earlier months.
 
-A source can move its judges off the budget: `cast sources set <source>
+A source can move its judges off the budget: `swarm sources set <source>
 --judge-on subscription`. Its judge calls then run on the Claude Code login
 of the machine that hands the moment in (`cli/src/subscriptionCall.ts`: the
 same system prompt, user message and model, no tools, one turn, under a
@@ -334,7 +334,7 @@ each request as before and hands them back with the moment
 (`JudgeHandoff`); the daemon runs them and posts the replies to
 `/cli/moments/judged`, which records them through the same path an API reply
 takes (`momentJudging.settleJudge`), with `backend: "subscription"` on the run.
-`cast line moments rejudge`, `cast line judges try` and the judge-fix A/B
+`swarm line moments rejudge`, `swarm line judges try` and the judge-fix A/B
 (`base`, `ab`) follow the source's setting, or `--on api|subscription`.
 
 ## LL11. Improving a judge
@@ -349,13 +349,13 @@ LL4's "improve a judge", as built (`convex/judgeReview.ts`,
   run's proof finds the system behaved well and the judge scored it as a
   break: prove writes `judge-defects.json` (each finding by its signal id, and
   one sentence saying what a correct judgment of that moment does), and the
-  dissolve station hands it to `cast signal judge-defects`. The finding stays
+  dissolve station hands it to `swarm signal judge-defects`. The finding stays
   on the problem it was filed on and gains a `judge_review`: who or what
   found it wrong, their words, and where its diagnosis stands.
 - **A short diagnosis answers one question.** The line that leads the
   finding's project runs the `judge-review` graph for it, with the finding as
   its goal: one session (`line/diagnose.md`) reads the finding, what the
-  judge was shown (the moment a codecast judge read, or the input a product
+  judge was shown (the moment a swarm judge read, or the input a product
   recorded for its own judge, reached from the finding's link and the
   product's read tools) and the product's records of the event, and answers
   whether the fact a correct judgment needed was **missing** from what the
@@ -394,7 +394,7 @@ LL4's "improve a judge", as built (`convex/judgeReview.ts`,
   prompt, the extractor of its moment, or the expectation it grades against;
   nothing in the product changes, no repro test enters the product's suite,
   and it is never closed as "the judge was wrong", which is what it is about
-  (`cast line dissolve --kind judge_defect` refuses it). A live flow
+  (`swarm line dissolve --kind judge_defect` refuses it). A live flow
   sends it to the member of its family that serves `judge-review`
   (flowRoute.ts `flowRouteFor`), and while the family has none it waits as
   "no judge flow". Union's is `outreach/line/judge-fixes.cast`, a library
@@ -406,7 +406,7 @@ LL4's "improve a judge", as built (`convex/judgeReview.ts`,
   same fix, the published judge already changed); a session changes what
   the judge reads on the run's branch, its prompt, its CLAUDE.md or its
   extractor (an agent judge reads no expectations, so no proposal to them
-  can change it); `cast line judges try` runs the edited judge once on those
+  can change it); `swarm line judges try` runs the edited judge once on those
   moments; a session reads whether the ruled findings went and the published
   judge's other findings on the same moments stayed, a finding missing once
   counted a draw unless the transcript shows the change led the judge away
@@ -416,8 +416,8 @@ LL4's "improve a judge", as built (`convex/judgeReview.ts`,
   judges the ruled moments again, and watches the problem. It runs no
   repeated trials: each version of a change is judged once, a few sessions
   in all. The trial's route before it (`agentwatch-trial-judge.cast`, now
-  retired) armed an edited copy of `.codecast`, measured draws with `cast
-line judges base` and separated the edit with `cast line judges ab`, five
+  retired) armed an edited copy of `.swarm`, measured draws with `cast
+line judges base` and separated the edit with `swarm line judges ab`, five
   runs a side on a budget; those commands remain for a judge whose calls are
   cheap enough to measure that way.
 
@@ -426,7 +426,7 @@ line judges base` and separated the edit with `cast line judges ab`, five
 A trial runs the whole flow for real beside the live one, and stops at the
 decision card (`convex/lineTrial.ts`).
 
-- **The project.** `projects.line_trial` (`cast line trial on --project <ref>
+- **The project.** `projects.line_trial` (`swarm line trial on --project <ref>
 --graph <file>`) makes a project a trial and names the graph its runs start
   and the checkout they start from. Its expectations are seeded by copying
   another project's lines: a proposal whose every line is word for word a line
@@ -434,13 +434,13 @@ decision card (`convex/lineTrial.ts`).
   on its own, since that project's person already applied those words.
 - **Two routes.** `--judge-graph <file>` names the graph a problem of cases
   against a judge starts instead (`line_trial.judge`, with the graph's name).
-  `cast line trial run` and the dispatcher pick the route from the problem
+  `swarm line trial run` and the dispatcher pick the route from the problem
   (`lineTrial.routeOf`); the dispatcher copies the newest run of that route's
   graph, and a problem whose last run took the other route is due again.
 - **A gate is its station's decision, in the trial's stack.** A trial run
   asks a person once, at the end: the run's Present station (`card_write`,
   Union's `agentwatch-trial/card.md`) reads what the run made and, as its last
-  act, posts the decision itself with `cast decide`: its own question; a
+  act, posts the decision itself with `swarm decide`: its own question; a
   context that is the sweet spot (its answer and why, what changes for
   contacts, one real conversation before and after in the words actually
   sent, with a `union:conversation/<contact>@<time>` view beside the quote,
@@ -465,16 +465,16 @@ decision card (`convex/lineTrial.ts`).
   (`TrialFactsStrip`) beside the session's page; the question, options, page
   and answer are read from the decision, and the session is one click away to
   talk it over. Its answer, from the page, the stack, the session's thread or
-  `cast line trial answer`, rides the decision rail to the run. An agent
+  `swarm line trial answer`, rides the decision rail to the run. An agent
   session may answer any gate from the CLI, the change card included,
   recorded as a stand-in.
-  `cast line trial rerun --reask` asks such a gate again from its station,
+  `swarm line trial rerun --reask` asks such a gate again from its station,
   which writes its decision anew. Cards from before keep their own question,
   options and answer.
 - **An expectation proposal is a station's trial decision too.** A station
-  that runs `cast expectations propose` in a trial project (the judge route's
+  that runs `swarm expectations propose` in a trial project (the judge route's
   Fix, when the fix is the expectation line) asks the proposal itself, with
-  `cast decide --proposal xp-N` (its own question, answers and page, the-line-model.md
+  `swarm decide --proposal xp-N` (its own question, answers and page, the-line-model.md
   LM5), on the same rail: flagged `trial`, bound to the
   run's task, routed as that run's other decisions are (the judge route's
   decider, else the trial owner's practice answer), and filed as a
@@ -484,13 +484,13 @@ decision card (`convex/lineTrial.ts`).
   asked off any gate: no later gate of the run closes it, and its answer
   applies or drops the proposal without moving the run
   (`lineTrial.answerTrialDecision`). The run can wait on it as on any
-  decision (`cast task dep --blocked-by sd-N`). A trial proposal from a
+  decision (`swarm task dep --blocked-by sd-N`). A trial proposal from a
   session that is no station of a run in that trial asks nobody and waits on
   the review page's Our tooling lane.
 - **Nothing ships.** The trial graph has no push, merge or watch station, its
   card's answers end at nodes that record them, `orgLineMerge.check` refuses a
   trial run's merge whatever graph it runs, and the role sweep never starts a
-  trial problem (`cast line trial run <ct-N>`, at most ten running:
+  trial problem (`swarm line trial run <ct-N>`, at most ten running:
   `TRIAL_RUNNING_CAP`).
 - **Every run proves against unfixed code.** The line names a task's
   worktree, branch and run directory after the graph and the task, so a
@@ -511,22 +511,22 @@ decision card (`convex/lineTrial.ts`).
   file has since put before the gate is made first (cli `runResume.ts`
   `unmadeBefore`). The dispatcher picks such runs up before it starts any,
   and a pick-up spends no run of `max_runs`. Every rerun, from the page or
-  `cast line trial rerun`, goes through the dispatcher's own check
+  `swarm line trial rerun`, goes through the dispatcher's own check
   (`trialRoom`): ten running at most, the spend cap, and the run limit for
   a new run.
 - **A waiting run continues on current stations.** A runner holds the graph
   it parsed (every `@file` prompt inlined) and its own code for as long as its
   gate waits. When the gate is answered and either changed on disk since the
   runner started (`runResume.ts runnerStamp`), it hands the run to a fresh
-  `cast workflow run-daemon`, which resumes at the answered gate and reads the
-  graph file again (`daemonGraph.ts`, on any resume). `cast line trial
+  `swarm workflow run-daemon`, which resumes at the answered gate and reads the
+  graph file again (`daemonGraph.ts`, on any resume). `swarm line trial
 restart` stops the runners already waiting on older code; the daemon's
   sweep resumes each at the same card (a waiting trial card counts as an open
-  gate, `gate_card`), and `cast line trial rerun <ct-N> --reask` asks a
+  gate, `gate_card`), and `swarm line trial rerun <ct-N> --reask` asks a
   waiting card again on current stations.
-- **What it costs.** `lineTrial.spend` (`cast line trial`, the page's header)
+- **What it costs.** `lineTrial.spend` (`swarm line trial`, the page's header)
   reports two kinds that never add. Billed money: the team's model budget by
-  purpose since the trial began, the money billed outside codecast (`cast
+  purpose since the trial began, the money billed outside swarm (`cast
 line trial spend add --billed-by <key>`, grouped by that key; the same
   amount and words within an hour is refused as a repeat unless `--force`,
   and `spend rm <at>` takes an entry back), and any line-run session on a
@@ -535,12 +535,12 @@ line trial spend add --billed-by <key>`, grouped by that key; the same
   their API list price as an equivalent only, and the quota of the accounts
   they run on (the usage snapshots each machine reports, the source `cast
 usage` reads). The dispatcher's `cap_usd` limits billed money; quota at the
-  `cast usage` warning line (85%) holds runs (`lineTrial.trialRoom`).
+  `swarm usage` warning line (85%) holds runs (`lineTrial.trialRoom`).
 
 ## LL13. Closing a problem without a fix
 
 Most problems dissolve, and how a dissolution closes is what the record says
-happened. `cast line dissolve <ct-N> --kind <k> [--into <ref>] -m <note>`
+happened. `swarm line dissolve <ct-N> --kind <k> [--into <ref>] -m <note>`
 (`signals.dissolveForCli`) closes by what the station argued, never `done`
 whatever the reason:
 
@@ -554,10 +554,10 @@ whatever the reason:
   and is released when that task closes. A fix that has not landed is not a
   fix.
 - `already_fixed` and `historical`: done, when the change they name (a commit
-  or a `codecast/...` branch) is on origin/main in the run's repository. A
+  or a `swarm/...` branch) is on origin/main in the run's repository. A
   named change that is not there waits on its task like `in_flight`.
 
-A closed problem takes no reports: `cast signal move --to` a done or dropped
+A closed problem takes no reports: `swarm signal move --to` a done or dropped
 problem opens a new problem instead and says so. A run's moves on one problem
 fold into one note with a count per problem (`lib/moveTally.ts`), not one
 note per report.
@@ -580,7 +580,7 @@ problem's trial card reads closed, superseded by the survivor's newest card
 
 A station's prompt is changed on evidence, and the evidence is the station
 run again on past cases with and without the change, never a new run's yield.
-`cast line replay <graph> <station> [runs...]` (`cli/src/lineReplay.ts`), run
+`swarm line replay <graph> <station> [runs...]` (`cli/src/lineReplay.ts`), run
 from the directory the graph's runs start in, replays one station on runs this
 machine holds a checkpoint of, on two arms: the graph's files at a revision
 (`--base`, HEAD by default, or `disk`) and as they are on disk, or with edited
@@ -596,7 +596,7 @@ reads it.
   model's, no file written outside its run directory. A station that worked
   in a worktree works in a clone of the run's branch as the run left it, made
   inside that directory, so it can write and commit there. Records go under
-  `~/.local/share/codecast/line-replay/`, outside every repository, since a
+  `~/.local/share/swarm/line-replay/`, outside every repository, since a
   brief can hold a customer's words.
 - **A case passes on what it asks.** A line's frozen cases sit beside its
   graph (`<graph>/cases.json`, by station): a past run, the pinned fields that
@@ -609,7 +609,7 @@ reads it.
 
 What a replay cannot see: Union's database and Union's own models (the
 sandbox refuses both, so a station that would measure says it could not), and
-codecast state that moved since the run (reads are live).
+swarm state that moved since the run (reads are live).
 
 ## LL15. Scoring and families of problems
 

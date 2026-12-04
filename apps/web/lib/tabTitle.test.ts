@@ -65,7 +65,7 @@ test("a task, project or run tab reads its record's name, and never its id", () 
     workflowRuns: {
       [RUN]: { task_short_id: "ct-56750", workflow_name: "line" },
     },
-    projects: { [PROJECT]: { title: "Codecast: Product" } },
+    projects: { [PROJECT]: { title: "Swarm: Product" } },
   };
   const tab = (path: string) =>
     ({ id: "t", path, title: "", createdAt: 0 }) as any;
@@ -92,7 +92,7 @@ test("a task, project or run tab reads its record's name, and never its id", () 
       "team:a",
       records,
     ),
-  ).toBe("Codecast: Product");
+  ).toBe("Swarm: Product");
   expect(tabTitle(tab(`/workflows/runs/${RUN}`), {}, {})).toBe("Run");
   expect(tabTitle(tab(`/projects/${PROJECT}`), {}, {})).toBe("Project");
   expect(tabTitle(tab("/projects/pj-12"), {}, {})).toBe("Project");

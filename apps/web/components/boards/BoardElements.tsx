@@ -540,7 +540,7 @@ const StampView = memo(function StampView({ el }: { el: BoardEl }) {
   );
 });
 
-/** A live codecast object: the same card a conversation draws for its reference, in its current state. */
+/** A live swarm object: the same card a conversation draws for its reference, in its current state. */
 const CardView = memo(function CardView({
   el,
   interactive,

@@ -42,7 +42,7 @@ const mount = (passkeys: PasskeyMeta[], agentTab = false) =>
         challenge_id: "reg-1",
         options: {
           challenge: "Y2g",
-          rp: { id: "app.test", name: "Codecast" },
+          rp: { id: "app.test", name: "Swarm" },
           user: { id: "dQ", name: "account", displayName: "Account" },
           pubKeyCredParams: [{ type: "public-key", alg: -7 }],
         },

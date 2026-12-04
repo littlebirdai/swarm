@@ -1,4 +1,4 @@
-# Contributing to Codecast
+# Contributing to Swarm
 
 ## Getting Started
 
@@ -14,8 +14,8 @@
 1. Clone the repo and install dependencies:
 
    ```bash
-   git clone https://github.com/codecast-sh/codecast.git
-   cd codecast
+   git clone https://github.com/littlebirdai/swarm.git
+   cd swarm
    bun install
    ```
 
@@ -32,39 +32,39 @@
 4. Start the dev server:
 
    ```bash
-   ./dev.sh      # http://local.codecast.sh (port 3200)
-   ./dev.sh 1    # http://local.1.codecast.sh (port 3201, multi-instance)
+   ./dev.sh      # http://local.swarm.littlebird.ai (port 3200)
+   ./dev.sh 1    # http://local.1.swarm.littlebird.ai (port 3201, multi-instance)
    ```
 
    `dev.sh` runs Vite and the gated Convex pusher, which pushes your Convex changes to the deployment in `apps/server/.env.local`. [Getting Started](docs/GETTING-STARTED.md) covers the full setup.
 
 ### Nginx (optional)
 
-Install nginx first (`brew install nginx`). `sudo ./setup-hosts.sh` then adds the `local.*.codecast.sh` names to `/etc/hosts`, copies `nginx.dev.conf.example` to `nginx.dev.conf` if you have none, and installs a launchd service that runs nginx with it. To change the proxy, edit `nginx.dev.conf` and rerun the script.
+Install nginx first (`brew install nginx`). `sudo ./setup-hosts.sh` then adds the `local.*.swarm.littlebird.ai` names to `/etc/hosts`, copies `nginx.dev.conf.example` to `nginx.dev.conf` if you have none, and installs a launchd service that runs nginx with it. To change the proxy, edit `nginx.dev.conf` and rerun the script.
 
-The example serves http only. The desktop app loads `https://local.codecast.sh`, so to run it against your local web, follow the TLS comment in `nginx.dev.conf.example` (a mkcert certificate and a 443 server block).
+The example serves http only. The desktop app loads `https://local.swarm.littlebird.ai`, so to run it against your local web, follow the TLS comment in `nginx.dev.conf.example` (a mkcert certificate and a 443 server block).
 
 Without either, use `http://localhost:3200`.
 
 ## Architecture
 
-Codecast is a Bun monorepo with these packages:
+Swarm is a Bun monorepo with these packages:
 
-| Package                  | Description                                                            |
-| ------------------------ | ---------------------------------------------------------------------- |
-| `apps/cli`               | `cast` CLI and daemon that watches coding sessions and syncs to Convex |
-| `apps/server`            | Convex backend: schema, queries, mutations, auth                       |
-| `apps/web`               | React + Vite web app                                                   |
-| `apps/desktop`           | Electron desktop app                                                   |
-| `apps/mobile`            | Expo/React Native iOS app                                              |
-| `packages/*`             | Workspace libraries for contracts, rendering, and utilities            |
-| `apps/browser-extension` | Chrome extension behind `cast browser`                                 |
-| `apps/vscode-extension`  | VS Code / Cursor extension for `cast blame`                            |
-| `apps/evals`             | Prompt evals against frozen moments                                    |
+| Package                  | Description                                                             |
+| ------------------------ | ----------------------------------------------------------------------- |
+| `apps/cli`               | `swarm` CLI and daemon that watches coding sessions and syncs to Convex |
+| `apps/server`            | Convex backend: schema, queries, mutations, auth                        |
+| `apps/web`               | React + Vite web app                                                    |
+| `apps/desktop`           | Electron desktop app                                                    |
+| `apps/mobile`            | Expo/React Native iOS app                                               |
+| `packages/*`             | Workspace libraries for contracts, rendering, and utilities             |
+| `apps/browser-extension` | Chrome extension behind `swarm browser`                                 |
+| `apps/vscode-extension`  | VS Code / Cursor extension for `swarm blame`                            |
+| `apps/evals`             | Prompt evals against frozen moments                                     |
 
 `platform/packages/` is a generated mirror of shared `@platform/*` packages. Never edit it by hand; see [AGENTS.md](AGENTS.md).
 
-![How codecast fits together](docs/diagrams/system-overview.svg)
+![How swarm fits together](docs/diagrams/system-overview.svg)
 
 [AGENTS.md](AGENTS.md) (also `CLAUDE.md`) holds the repo's working rules: workspace access vs routing, the local-first store, mobile bundle rules, Convex deploys. Read it before changing any of those areas.
 
@@ -104,7 +104,7 @@ All data mutations go through `inboxStore` actions (optimistic local-first updat
 ## Checks
 
 ```bash
-cast check                 # typecheck every program in .codecast/check.toml through shared tsc watchers
+swarm check                 # typecheck every program in .swarm/check.toml through shared tsc watchers
 bun test path/to/file.test.ts
 ```
 
@@ -112,7 +112,7 @@ Run the test files you touched rather than whole suites; CI runs every suite on 
 
 ## Deployment
 
-Convex deploys go only through `apps/server/deploy.sh`, which refuses a tree behind `codecast-sh/codecast`'s main, even in a fork clone (a stale tree's snapshot deletes newer functions). Web deploys on every push to `main` (Railway). CLI releases are cut from CI with `gh workflow run cut-cli-release.yml -R codecast-sh/codecast`. See [docs/SELF-HOSTING.md](docs/SELF-HOSTING.md) for self-hosting instructions.
+Convex deploys go only through `apps/server/deploy.sh`, which refuses a tree behind `origin`'s main (a stale tree's snapshot deletes newer functions). Web deploys on every push to `main` (Railway). CLI releases are cut from CI with `gh workflow run cut-cli-release.yml -R codecast-sh/codecast`. See [docs/SELF-HOSTING.md](docs/SELF-HOSTING.md) for self-hosting instructions.
 
 ## Commits
 

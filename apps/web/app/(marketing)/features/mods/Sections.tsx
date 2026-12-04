@@ -68,7 +68,7 @@ export function WrittenVsRead() {
       lede={
         <>
           Everything in that reply came from a few hundred characters of plain
-          markdown: five ids and a three-field block. Codecast resolves each id
+          markdown: five ids and a three-field block. Swarm resolves each id
           from your workspace and draws it with its title and state; the block
           goes to the mod that claims it, which draws it from live data.
         </>
@@ -76,8 +76,8 @@ export function WrittenVsRead() {
       aside={
         <>
           Point at anything on either side to find its other half. The agent
-          never formats a status, a price or a chart; it writes the id and
-          codecast fills in the rest.
+          never formats a status, a price or a chart; it writes the id and swarm
+          fills in the rest.
         </>
       }
     >
@@ -293,7 +293,7 @@ export function Vocabulary() {
       title="Sixteen kinds built in"
       lede={
         <>
-          Out of the box, codecast resolves its own objects wherever markdown
+          Out of the box, swarm resolves its own objects wherever markdown
           renders: in replies, docs, task comments, chat and published pages.
           Each kind has its color, its mark and a card that shows what you would
           open it to learn. A task shows its status and owner, a pull request

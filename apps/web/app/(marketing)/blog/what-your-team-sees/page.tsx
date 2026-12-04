@@ -55,7 +55,7 @@ export default function WhatYourTeamSeesPost() {
             style={{ color: SOL.base00 }}
           >
             Sharing your Claude Code sessions with a team is a great idea right
-            up to the session where you pasted a customer&apos;s data. Codecast
+            up to the session where you pasted a customer&apos;s data. Swarm
             answers with two dials, a preview before every share, and one
             settings page that shows the whole picture.
           </p>
@@ -63,7 +63,7 @@ export default function WhatYourTeamSeesPost() {
             className="mt-6 flex items-center gap-3 font-mono text-sm"
             style={{ color: SOL.base1 }}
           >
-            <span>{post?.author ?? "the codecast team"}</span>
+            <span>{post?.author ?? "the swarm team"}</span>
             <span aria-hidden>&middot;</span>
             <time dateTime={post?.date}>
               {post?.dateLabel ?? "September 2026"}
@@ -75,7 +75,7 @@ export default function WhatYourTeamSeesPost() {
 
         <H2>The question everyone asks on day one</H2>
         <P>
-          A team that adopts codecast gets the thing it came for in an hour:
+          A team that adopts swarm gets the thing it came for in an hour:
           everyone&apos;s agent sessions, in one inbox, searchable, steerable
           from a phone. Then somebody asks the question that decides whether the
           tool stays installed. <em>Which of my sessions can they read?</em> The
@@ -102,7 +102,7 @@ export default function WhatYourTeamSeesPost() {
           <em>Sync all folders</em> switch is on, so every folder does, and they
           land private. <em>Sharing</em> is who can open what uploaded. On the
           machine that writes this blog, one folder is shared with a team, the
-          codecast repository itself: every session in it, from December, across
+          swarm repository itself: every session in it, from December, across
           every checkout and worktree, because a rule covers a repository and
           not a path. The rest is private, which is the default for a new folder
           and the state you get without doing anything.
@@ -156,7 +156,7 @@ export default function WhatYourTeamSeesPost() {
 
         <Screenshot
           src="/blog/what-your-team-sees/team-level.png"
-          alt="The Codecast team group on the Sync and Privacy settings page: 8 teammates, 1 shared, teammates see the whole conversation and can open 11,305 sessions from Dec 9, 2025 to today with 2 sessions hidden by hand, a Full level dropdown, and beneath it the codecast repository row with its own Codecast team dropdown, a sync toggle, and links to view as the team and review"
+          alt="The Swarm team group on the Sync and Privacy settings page: 8 teammates, 1 shared, teammates see the whole conversation and can open 11,305 sessions from Dec 9, 2025 to today with 2 sessions hidden by hand, a Full level dropdown, and beneath it the swarm repository row with its own Swarm team dropdown, a sync toggle, and links to view as the team and review"
           caption="One team, one repository. The header carries the team's level; the row carries the folder's rule and what it exposes."
         />
 
@@ -175,7 +175,7 @@ export default function WhatYourTeamSeesPost() {
 
         <Screenshot
           src="/blog/what-your-team-sees/share-preview.png"
-          alt="The share preview on the Sync and Privacy page: Codecast (4 teammates) will see the whole conversation for platform; 19 sessions, Aug 26 to today, 1 session hidden by hand stays hidden; the choices Everything, past sessions included, From today on, and Since a date; and below it a list headed Untick a session to keep it private"
+          alt="The share preview on the Sync and Privacy page: Swarm (4 teammates) will see the whole conversation for platform; 19 sessions, Aug 26 to today, 1 session hidden by hand stays hidden; the choices Everything, past sessions included, From today on, and Since a date; and below it a list headed Untick a session to keep it private"
           caption="The preview a share shows before you confirm it. Nothing changes until you press the share button."
         />
 
@@ -185,7 +185,7 @@ export default function WhatYourTeamSeesPost() {
           or <em>Since a date</em>, so the past can stay private while the
           future is shared. Below those is the folder&apos;s session list, where
           you untick any session to keep it private. Only then does the button,
-          which names the team (<em>Share with Codecast</em>), do anything. The
+          which names the team (<em>Share with Swarm</em>), do anything. The
           same preview prints in a terminal with{" "}
           <Code>cast sharing share &lt;folder&gt; --dry-run</Code>, for scripts
           and for agents.
@@ -198,10 +198,10 @@ export default function WhatYourTeamSeesPost() {
           folder&apos;s rule says: the <em>Share</em> button in a session&apos;s
           header opens a popover where <em>What the team sees</em> goes from{" "}
           <em>Full</em> down to <em>Summary</em> or <em>Hidden</em> for that one
-          session. On this machine a session titled{" "}
-          <em>Codecast sharing setup</em> is kept private, in a repository whose
-          rule shares the other eleven thousand. That is the shape of the thing:
-          a wide rule, and exact exceptions.
+          session. On this machine a session titled <em>Swarm sharing setup</em>{" "}
+          is kept private, in a repository whose rule shares the other eleven
+          thousand. That is the shape of the thing: a wide rule, and exact
+          exceptions.
         </P>
         <P>
           There is one more choice for folders that must never be shared,
@@ -235,7 +235,7 @@ export default function WhatYourTeamSeesPost() {
           className="my-8 border-l-2 pl-5 text-xl leading-relaxed font-mono"
           style={{ borderColor: SOL.yellow, color: SOL.base03 }}
         >
-          Codecast is where your team sees, steers, and remembers every coding
+          Swarm is where your team sees, steers, and remembers every coding
           agent session — any agent, any machine.
         </blockquote>
 
@@ -269,8 +269,8 @@ export default function WhatYourTeamSeesPost() {
           author&apos;s machine on 2026-09-24, read from the Sync &amp; Privacy
           page and the matching <Code>cast sharing</Code> output; nothing shown
           changed a setting. All three screenshots are the Sync &amp; Privacy
-          settings page in the codecast web app, cropped to the page header, to
-          one team&apos;s group, and to the share preview; the other teams&apos;
+          settings page in the swarm web app, cropped to the page header, to one
+          team&apos;s group, and to the share preview; the other teams&apos;
           groups and the private folder rows are outside the crops. The preview
           was opened on a private folder and cancelled.
         </p>

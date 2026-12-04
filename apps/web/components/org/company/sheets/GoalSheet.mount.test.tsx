@@ -501,12 +501,12 @@ test("a fresh goal offers its editors in one line", async () => {
   await click(q("[data-goal-still-item='why']"));
   await type(
     q("[data-initiative-field='why']"),
-    "Half our users open codecast on a phone.",
+    "Half our users open swarm on a phone.",
   );
   await click(q("[data-goal-why] [data-initiative-form-submit]"));
   assert.equal(
     calls().at(-1),
-    `update:init-orphan:${JSON.stringify({ why: "Half our users open codecast on a phone." })}`,
+    `update:init-orphan:${JSON.stringify({ why: "Half our users open swarm on a phone." })}`,
   );
   assert.match(q("[data-goal-why]")!.textContent!, /on a phone/);
   assert.equal(

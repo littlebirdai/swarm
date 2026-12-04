@@ -464,16 +464,16 @@ describe("starterLineProfile", () => {
       LINE_PROFILE_DEFAULTS,
     } = await import("./lineProfile");
     const { values, warnings } = parseLineProfileText(
-      starterLineProfile({ project: 'Codecast "core"', team: "Union" }),
+      starterLineProfile({ project: 'Swarm "core"', team: "Union" }),
     );
     expect(warnings).toEqual([]);
     expect(resolveLineProfile(values).profile).toEqual({
       ...LINE_PROFILE_DEFAULTS,
-      project: 'Codecast "core"',
+      project: 'Swarm "core"',
       team: "Union",
     });
     const bare = parseLineProfileText(
-      starterLineProfile({ project: "Codecast" }),
+      starterLineProfile({ project: "Swarm" }),
     ).values;
     expect(bare.team).toBeUndefined();
     expect(bare.finders).toBeUndefined();

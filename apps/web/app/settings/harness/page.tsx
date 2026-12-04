@@ -37,8 +37,8 @@ import {
 } from "../../../lib/hooksReminder";
 
 /**
- * Harness: what codecast puts into a machine's agent setup, and a record of
- * every change it made there. The hooks are one switch: codecast installs them
+ * Harness: what swarm puts into a machine's agent setup, and a record of
+ * every change it made there. The hooks are one switch: swarm installs them
  * unless you turn them off, and once off no update or refresh puts them back.
  * The history lists every write to CLAUDE.md, AGENTS.md, hook scripts and
  * ~/.claude/settings.json, with the action that caused it, so a change you did
@@ -81,27 +81,27 @@ function HooksSection({
 
   return (
     <SettingsSection
-      title="Codecast hooks"
+      title="Swarm hooks"
       icon={Unplug}
       description={
         <>
-          Scripts codecast registers in Claude Code&apos;s{" "}
+          Scripts swarm registers in Claude Code&apos;s{" "}
           <code className="font-mono text-sol-text-muted">
             ~/.claude/settings.json
           </code>
-          . They are how codecast learns what your sessions are doing, and they
+          . They are how swarm learns what your sessions are doing, and they
           print nothing the agent reads. Hooks you added yourself are never
           touched.
         </>
       }
     >
       <SettingsRow
-        label="Install codecast hooks"
+        label="Install swarm hooks"
         description={
           !known
             ? "This machine's CLI installs them on every update and cannot turn them off. Update it with swarm update to get this switch."
             : on
-              ? "On. Codecast keeps them current when it updates."
+              ? "On. Swarm keeps them current when it updates."
               : "Off. No update or refresh installs them until you turn this back on."
         }
       >
@@ -111,7 +111,7 @@ function HooksSection({
           onCheckedChange={(next) =>
             next ? void apply(true) : setConfirming(true)
           }
-          aria-label="Install codecast hooks"
+          aria-label="Install swarm hooks"
         />
       </SettingsRow>
 
@@ -346,7 +346,7 @@ function HistorySection({ d }: { d: Device }) {
     <SettingsSection
       title="Change history"
       icon={FileClock}
-      description="Every change codecast made to this machine's agent setup, newest first. Automatic means nobody asked for it at that moment: an update, a team setting, or your default model."
+      description="Every change swarm made to this machine's agent setup, newest first. Automatic means nobody asked for it at that moment: an update, a team setting, or your default model."
       actions={
         <SettingsOptionGroup
           variant="pill"

@@ -1,5 +1,5 @@
 // /o/<prefix>-<n>: one mod object. The declaring mod draws the top of the page
-// when it hooks ui.render { object: prefix }; codecast draws the rest from the
+// when it hooks ui.render { object: prefix }; swarm draws the rest from the
 // kind's declaration: title, status, typed fields, body. Every edit is a store
 // action, so it shows at once and syncs behind. An external object is read-only:
 // the mod's page when it draws one, else its resolved status, fields and body.

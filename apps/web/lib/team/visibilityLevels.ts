@@ -36,7 +36,7 @@ export const VISIBILITY_LEVELS = [
     description: "Teammates see workspace names and session counts",
     detail:
       "Like a status light. Teammates see that you are working, not what you are working on.",
-    preview: '"3 sessions in codecast today"',
+    preview: '"3 sessions in swarm today"',
   },
   {
     value: "hidden" as const,

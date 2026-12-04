@@ -1090,7 +1090,7 @@ export function renderGalleryMessages(now: number): Row[] {
     }),
   );
   user(
-    "You are **Ops lead**, the standing agent for Codecast operations.\n\nYou watch deploys and the error budget.",
+    "You are **Ops lead**, the standing agent for Swarm operations.\n\nYou watch deploys and the error budget.",
   );
   user(
     "[Workflow harness — user request] The text below is the request of the session that ran this workflow, relayed for context. The relayed request follows:\n  Review the vault fixes before we ship them.",
