@@ -647,9 +647,9 @@ const SEAMS: Record<string, () => SlotSeam> = {
     load<typeof import("@codecast/client-hooks/use-bootstrap-collection")>(
       "@codecast/client-hooks/use-bootstrap-collection",
     ).__bootstrapSimSlots() as SlotSeam,
-  "hooks/use-sync-change-feed.ts": () =>
-    load<typeof import("../../../hooks/use-sync-change-feed")>(
-      "../../../hooks/use-sync-change-feed",
+  "../../packages/client-hooks/src/use-sync-change-feed.ts": () =>
+    load<typeof import("@codecast/client-hooks/use-sync-change-feed")>(
+      "@codecast/client-hooks/use-sync-change-feed",
     ).__changeFeedSimSlots() as SlotSeam,
   "store/persistence/shared-outbox.ts": () =>
     load<typeof import("../../persistence/shared-outbox")>(
