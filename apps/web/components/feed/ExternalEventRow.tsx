@@ -29,6 +29,7 @@ import {
   type ExternalEventAccent,
   type ExternalEventRef,
 } from "../../lib/externalEvents";
+import { EXTERNAL_EVENT_ICONS } from "../../lib/external-event-icons";
 
 export type ExternalEventDensity = "transcript" | "feed" | "card" | "compact";
 
@@ -175,7 +176,7 @@ export function ExternalEventRow({
   const [expanded, setExpanded] = useState(false);
   const style = externalEventStyle(event.kind);
   const accent = eventAccent(event);
-  const Icon = style.icon;
+  const Icon = EXTERNAL_EVENT_ICONS[style.icon];
   const compact = density === "compact";
   const card = density === "card";
   const meta = event.meta ?? {};

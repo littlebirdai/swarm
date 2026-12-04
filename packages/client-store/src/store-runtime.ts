@@ -32,6 +32,7 @@ export type StoreRuntime = {
   cancelDraftWrite(id: string): void;
   noteFreshDoc(docId: string, opts: { empty: boolean }): void;
   toastError(message: string): void;
+  toastSuccess(message: string, description?: string): void;
   soundDismiss(): void;
   soundKill(): void;
   divertSessionOpen(
@@ -71,6 +72,7 @@ export const HEADLESS_STORE_RUNTIME: StoreRuntime = {
   cancelDraftWrite: () => {},
   noteFreshDoc: () => {},
   toastError: () => {},
+  toastSuccess: () => {},
   soundDismiss: () => {},
   soundKill: () => {},
   divertSessionOpen: () => false,

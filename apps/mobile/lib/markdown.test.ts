@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { parseMarkdown, plainText, planTable, readableText } from "./markdown";
-import { renderGalleryMessages } from "@codecast/web/lib/renderGallery";
+import { renderGalleryMessages } from "@codecast/client-models/render-gallery";
 
 const CHAR = 7.8; // 13px JetBrains Mono
 const PAD = 8;

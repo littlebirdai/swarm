@@ -21,7 +21,7 @@ import {
   decisionView,
   isEscalated,
 } from "@codecast/client-models/decisions/decision-rows";
-import { ageShort } from "@codecast/web/lib/lineFlow";
+import { ageShort } from "@codecast/client-models/line-flow";
 import { teamMembersOf } from "@codecast/team/active-team";
 
 const TEAM_VIEW = decisionView({ tab: "team", group: "none" });

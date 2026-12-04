@@ -26,7 +26,7 @@ import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
 import {
   accentVar,
   type ExternalEventAccent,
-} from "@codecast/web/lib/externalEvents";
+} from "@codecast/client-models/external-events";
 import {
   CHECK_OUTCOME_ACCENT,
   PR_STATE_META,
@@ -38,7 +38,7 @@ import {
   prStateKey,
   reviewDecisionMeta,
   type PrCheck,
-} from "@codecast/web/lib/prView";
+} from "@codecast/client-models/pr-view";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { api } from "@codecast/convex/convex/_generated/api";
 import { Text as RNText } from "@/components/Themed";
@@ -61,7 +61,7 @@ import {
   prReachHeadline,
   prRowLine,
   prRowParts,
-} from "@codecast/web/lib/deploys/prDeploy";
+} from "@codecast/client-models/deploys/pr-deploy";
 import {
   REACH_ICON,
   toneColor,

@@ -59,7 +59,7 @@ import {
   useOnlyHostedAgent,
   usePinnedPickerOptions,
 } from "@codecast/client-hooks/use-pinned-agents";
-import { startHostedConversation } from "@codecast/web/lib/startHostedConversation";
+import { startHostedConversation } from "@codecast/client-store/start-hosted-conversation";
 import { AssistantStart } from "@/components/hosted/AssistantStart";
 import { RecentScreenshots } from "@/components/session/RecentScreenshots";
 import {

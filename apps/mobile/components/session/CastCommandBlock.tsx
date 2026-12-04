@@ -24,7 +24,7 @@ import {
   vaultShortIdIn,
   type ParsedCastCommand,
 } from "@codecast/client-models/cast-command";
-import { decideOutputId } from "@codecast/web/components/conversation/classify";
+import { decideOutputId } from "@codecast/client-models/conversation/classify";
 import {
   flowCommandTarget,
   pipelineCommandRepo,

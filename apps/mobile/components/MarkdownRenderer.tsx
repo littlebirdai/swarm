@@ -26,7 +26,7 @@ import { DIFF_FENCE } from "@codecast/client-models/cast-diff";
 import {
   FLOW_FENCE_LANG,
   readFlowFence,
-} from "@codecast/web/lib/line/flowFence";
+} from "@codecast/client-models/line/flow-fence";
 import {
   FlowCard,
   FlowEditCard,

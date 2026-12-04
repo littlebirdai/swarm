@@ -7,7 +7,7 @@ import { Text as RNText } from "@/components/Themed";
 import {
   identityLine,
   type IdentityRow,
-} from "@codecast/web/lib/sessionIdentity";
+} from "@codecast/client-models/session-identity";
 import { useIdentityPrefs } from "@codecast/web/hooks/useIdentityPrefs";
 import { useTheme } from "@/constants/Theme";
 import { markedRuns } from "@/components/search/highlight";

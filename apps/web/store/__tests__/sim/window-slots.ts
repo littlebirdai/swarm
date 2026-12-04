@@ -435,7 +435,7 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
   "../../packages/sessions/src/follow-view.ts:surfaceListeners": NO_REACT,
   ...Object.fromEntries(
     ["previousQuery", "normalizedQuery", "queryTokens"].map((name) => [
-      `lib/mentionRanking.ts:${name}`,
+      `../../packages/client-models/src/mention-ranking.ts:${name}`,
       {
         shared:
           "the last query's tokens, a pure function of the query string; no window state goes into it",
@@ -451,7 +451,7 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
     shared:
       "Record presses a person was told did not happen, written only by useRoomRecording; the sim presses no Record, so it stays empty",
   },
-  "lib/chatViews.ts:knownAgents": {
+  "../../packages/client-models/src/chat-views.ts:knownAgents": {
     shared:
       "display-name fallback only; nothing an invariant compares reads it",
   },
@@ -503,7 +503,8 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
   },
   "lib/syncLogCargo.ts:FACT_FIELDS": CONSTANT,
   "lib/tabRoutes.ts:NON_TAB_EXACT": CONSTANT,
-  "lib/session-commands.ts:SESSION_COMMAND_ACTIONS": CONSTANT,
+  "../../packages/client-models/src/session-commands.ts:SESSION_COMMAND_ACTIONS":
+    CONSTANT,
 };
 
 /** One window's `window` bindings, by file. Detached: nothing in it aliases a live binding. */

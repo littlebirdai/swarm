@@ -60,6 +60,16 @@ const ALLOWED: Array<{ file: string; text: string; why: string }> = [
     text: "Signed out — run `agy` in a terminal and sign in with Google, then retry",
     why: "antigravity provider auth badge tooltip: no in-app path yet",
   },
+  {
+    file: "packages/client-models/src/conversation/classify.ts",
+    text: 'where: "in a terminal",',
+    why: "opencode sign-in remedy on a dead session: no in-app path yet",
+  },
+  {
+    file: "packages/client-models/src/conversation/classify.ts",
+    text: 'where: "in a terminal on that machine",',
+    why: "cursor-agent sign-in remedy on a dead session: no in-app path yet",
+  },
 ];
 
 function sources(dir: string): string[] {

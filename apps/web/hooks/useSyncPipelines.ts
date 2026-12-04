@@ -4,14 +4,13 @@
 // The surface mounts the feeder once; the readers only read the store.
 import { useCallback, useMemo } from "react";
 import { api as _api } from "@codecast/convex/convex/_generated/api";
-import type { Pipeline } from "@codecast/deploys/pipeline";
+import type { PipelineRow } from "@codecast/client-models/line/pipeline-types";
 import { useSyncCollection } from "./useSyncCollection";
 import { useWorkspaceCollection } from "./useWorkspaceCollection";
 
 const api = _api as any;
 
-/** A pipeline as the store holds it: the server's row, keyed by its Convex id, in its team's workspace. */
-export type PipelineRow = Pipeline & { _id: string; workspace: string };
+export type { PipelineRow };
 
 /**
  * Feeder: a team's pipelines. `ready` once the server answered, failed or refused, so a page says what happened

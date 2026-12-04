@@ -51,7 +51,7 @@ function readable(line: string): string[] {
 const ALLOWED: ReadonlyArray<[string, string]> = [
   // The climb card's JSON field name in the frame station's example card (money a climb may spend), a key, not a role's limit.
   [
-    "apps/web/lib/line/shippedFlowStations.generated.ts",
+    "packages/client-models/src/line/shipped-flow-stations.generated.ts",
     String.raw`\"budget\": {\"usd\"`,
   ],
   // Anthropic's usage windows have a spend cap of their own.
@@ -82,8 +82,11 @@ const ALLOWED: ReadonlyArray<[string, string]> = [
   // A line's size budget: how many changed lines one change may hold.
   ["apps/web/lib/lineSettings.ts", "Size budget"],
   ["apps/web/lib/navPages.ts", "ship size bud"],
-  ["apps/web/lib/line/shippedLine.generated.ts", "size budget"],
-  ["apps/web/lib/line/shippedFlowStations.generated.ts", "size budget"],
+  ["packages/client-models/src/line/shipped-line.generated.ts", "size budget"],
+  [
+    "packages/client-models/src/line/shipped-flow-stations.generated.ts",
+    "size budget",
+  ],
   // A sample request a person might give the assistant: a trip's money.
   ["packages/client-models/src/simple/assistant-asks.ts", "rough budget"],
   // The team's monthly model spend for the learning loop (LL10): billing, not a role's limit.

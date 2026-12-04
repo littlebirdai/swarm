@@ -79,7 +79,7 @@ mock.module("next/link", () => ({
 
 const { useInboxStore } = await import("../../../../store/inboxStore");
 const { SHIPPED_LINE } =
-  await import("../../../../lib/line/shippedLine.generated");
+  await import("@codecast/client-models/line/shipped-line.generated");
 const { forkShippedLine } = await import("../../../../lib/line/lineStations");
 const { LineStations } = await import("../LineStations");
 

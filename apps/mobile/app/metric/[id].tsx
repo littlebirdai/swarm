@@ -114,8 +114,8 @@ import { knownRelease } from "@codecast/ingest/issue-query";
 import {
   fixFolderChoices,
   startOpsFixSession,
-} from "@codecast/web/components/ops/startFix";
-import { folderName } from "@codecast/web/components/ops/issueFix";
+} from "@codecast/client-models/ops/start-fix";
+import { folderName } from "@codecast/client-models/ops/issue-fix";
 import { opsHref } from "@codecast/ingest/ops-paths";
 import type { OpsGroup, OpsSource, OpsWatch } from "@codecast/ingest/ops-types";
 

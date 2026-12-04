@@ -13,13 +13,13 @@ import { useMemo } from "react";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { makeCollectionSig } from "@codecast/client-store/wake-sig";
 import { useLiveIdentityRow } from "@codecast/web/hooks/useLiveIdentityRow";
-import { roleRowsOf, roleRowsSig } from "@codecast/web/lib/roleRows";
+import { roleRowsOf, roleRowsSig } from "@codecast/client-models/role-rows";
 import {
   identityRowOf,
   identitySig,
   withLiveRole,
   type IdentityRow,
-} from "@codecast/web/lib/sessionIdentity";
+} from "@codecast/client-models/session-identity";
 
 type SourceRow = IdentityRow & Record<string, unknown>;
 

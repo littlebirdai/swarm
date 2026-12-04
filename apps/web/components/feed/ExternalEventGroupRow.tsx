@@ -14,6 +14,7 @@ import {
   externalEventStyle,
   type ExternalEventGroup,
 } from "../../lib/externalEvents";
+import { EXTERNAL_EVENT_ICONS } from "../../lib/external-event-icons";
 import {
   AccentWord,
   ActorFace,
@@ -56,7 +57,7 @@ export function ExternalEventGroupRow({
   const leadKind = lead.kind === "pr_check_failed" ? "pr_check" : lead.kind;
   const style = externalEventStyle(leadKind);
   const accent = lead.accent ?? style.accent;
-  const Icon = style.icon;
+  const Icon = EXTERNAL_EVENT_ICONS[style.icon];
 
   const actors = uniqueBy(
     events.map((e) => e.actor).filter(Boolean),
