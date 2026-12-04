@@ -22,7 +22,7 @@ import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Theme, themedStyles, useTheme } from "@/constants/Theme";
 import { CastCanvas, canvasAvailable } from "./CastCanvas";
 import { CastDiff } from "./CastDiff";
-import { DIFF_FENCE } from "@codecast/web/lib/castDiff";
+import { DIFF_FENCE } from "@codecast/client-models/cast-diff";
 import {
   FLOW_FENCE_LANG,
   readFlowFence,

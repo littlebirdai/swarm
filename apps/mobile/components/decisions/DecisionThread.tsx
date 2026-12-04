@@ -43,7 +43,7 @@ import {
   markDecisionThreadRead,
   newDecisionCommentId,
   sendDecisionComment,
-} from "@codecast/web/lib/decisionThread";
+} from "@codecast/client-models/decision-thread";
 import { teamMembersOf } from "@codecast/team/active-team";
 
 const api = _api as any;

@@ -19,7 +19,7 @@ import {
 import {
   parseCastDiff,
   type DiffFileSection,
-} from "@codecast/web/lib/castDiff";
+} from "@codecast/client-models/cast-diff";
 import { parseApplyPatchSections } from "@codecast/convex/convex/fileChanges/applyPatchParser";
 import type { PatchHunk } from "@codecast/convex/convex/fileChanges/patchParser";
 import { diffRows, diffStats, editHunk, type DiffRow } from "@/lib/diffRows";

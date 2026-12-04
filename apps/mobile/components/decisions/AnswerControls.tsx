@@ -37,7 +37,7 @@ import {
   moveInOrder,
   togglePicked,
   type AnswerDraft,
-} from "@codecast/web/lib/decisionAnswer";
+} from "@codecast/client-models/decision-answer";
 
 export interface AnswerLook {
   text: string;

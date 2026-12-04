@@ -76,7 +76,10 @@ describe("durable dispatch call-site guards", () => {
       new URL("../../components/CommandPalette.tsx", import.meta.url),
     ).text();
     const actions = await Bun.file(
-      new URL("../../lib/sessionAgentActions.ts", import.meta.url),
+      new URL(
+        "../../../../packages/client-models/src/session-agent-actions.ts",
+        import.meta.url,
+      ),
     ).text();
     const controls = await Bun.file(
       new URL(

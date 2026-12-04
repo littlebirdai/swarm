@@ -47,6 +47,7 @@ describe("superseded work is read through its chokepoints", () => {
       "hooks",
       "store",
       "../../packages/client-store/src",
+      "../../packages/client-models/src",
     ]
       .flatMap((d) => walk(join(WEB, d)))
       .map((p) => relative(WEB, p))

@@ -13,8 +13,8 @@ import {
   offersMailConnect,
   routineOffer,
 } from "@codecast/hosted-assistant/hosted-offers";
-import { sendToSession } from "@codecast/web/lib/sendToSession";
-import { LANE_COPY } from "@codecast/web/components/simple/lane";
+import { sendToSession } from "@codecast/client-models/send-to-session";
+import { LANE_COPY } from "@codecast/client-models/simple/lane";
 import {
   WHISK_HOME,
   useLaneMailAbilities,

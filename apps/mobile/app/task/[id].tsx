@@ -23,7 +23,7 @@ import { waitTone, type WaitTone } from "@codecast/tasks/graph";
 import {
   createTaskAndAdopt,
   openSubtasksOf,
-} from "@codecast/web/lib/taskActions";
+} from "@codecast/client-models/task-actions";
 import {
   useSyncTaskDetail,
   useTaskComments,

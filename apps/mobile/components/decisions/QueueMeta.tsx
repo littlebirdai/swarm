@@ -10,7 +10,7 @@ import {
 import { codeFont } from "@/constants/fonts";
 import { getProjectName } from "@codecast/client-store/inbox/utils/project-paths";
 import { formatTimeAgo } from "@codecast/web/lib/messageNavigator";
-import type { QueueItem } from "@codecast/web/lib/decisionQueue";
+import type { QueueItem } from "@codecast/client-store/decision-queue";
 
 // The asking session in one line: its project, then its title.
 export function askingSessionLine(item: QueueItem): string {

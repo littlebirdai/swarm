@@ -32,7 +32,7 @@ import {
   useDecisionDetail,
   useSyncDecisionDetail,
 } from "@codecast/client-hooks/use-sync-decision-detail";
-import { answererNameOf } from "@codecast/web/lib/decisionLinks";
+import { answererNameOf } from "@codecast/client-models/decision-links";
 import {
   formatRunDuration,
   runNodeCounts,

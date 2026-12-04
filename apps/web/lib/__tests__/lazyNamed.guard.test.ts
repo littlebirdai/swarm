@@ -44,6 +44,7 @@ const DIRS = [
   "src",
   "store",
   "../../packages/client-store/src",
+  "../../packages/client-models/src",
 ];
 const RAW_MAPPING = /\(\{\s*default:\s*([A-Za-z_$][\w$]*)\.[A-Za-z_$][\w$]*/g;
 

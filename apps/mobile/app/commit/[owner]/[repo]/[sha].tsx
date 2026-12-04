@@ -30,7 +30,7 @@ import { accentVar } from "@codecast/web/lib/externalEvents";
 import {
   splitCommitMessage,
   unwrapCommitBody,
-} from "@codecast/web/lib/repoView";
+} from "@codecast/client-models/repo-view";
 import {
   useInboxStore,
   useTrackedStore,

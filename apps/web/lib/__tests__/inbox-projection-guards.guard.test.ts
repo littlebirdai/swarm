@@ -41,6 +41,7 @@ const ALL_DIRS = [
   "shortcuts",
   "tips",
   "../../packages/client-store/src",
+  "../../packages/client-models/src",
 ];
 
 describe("sessionsProjection is read only by its owner and the compare", () => {

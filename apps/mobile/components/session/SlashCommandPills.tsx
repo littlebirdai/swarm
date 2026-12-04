@@ -13,7 +13,7 @@ import {
   matchSlashSkills,
   resolveSessionSkills,
   slashQueryAt,
-} from "@codecast/web/lib/sessionSkills";
+} from "@codecast/client-models/session-skills";
 
 export function SlashCommandPills({
   conversationId,

@@ -38,7 +38,7 @@ import { compactAge } from "@codecast/sessions/thread-state-view";
 import {
   ORG_STATE_META,
   standingLineOf,
-} from "@codecast/web/components/org/orgMeta";
+} from "@codecast/client-models/org/org-meta";
 import { ORG_STATE_ORDER, type StateCounts } from "@codecast/org/org-types";
 import { queryProblem } from "@codecast/web/lib/scopePage";
 
