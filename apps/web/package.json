@@ -42,6 +42,7 @@
     "@codecast/evals-api": "workspace:*",
     "@codecast/fence": "workspace:*",
     "@codecast/files": "workspace:*",
+    "@codecast/fixtures-acme": "workspace:*",
     "@codecast/flows": "workspace:*",
     "@codecast/goals": "workspace:*",
     "@codecast/hash": "workspace:*",

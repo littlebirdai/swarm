@@ -647,8 +647,6 @@ apps/web/lib/__tests__/callSeams.test.ts 900
 apps/web/lib/__tests__/messageNavigator.test.ts 1050
 apps/web/lib/__tests__/paletteActions.test.ts 850
 apps/web/lib/__tests__/walkieOrder.test.ts 1750
-apps/web/lib/acmeWorld/machineSessions.ts 1300
-apps/web/lib/acmeWorld/world.ts 1150
 apps/web/lib/calls/callManager.ts 2050
 apps/web/lib/calls/guestRoom.ts 900
 apps/web/lib/calls/walkie.ts 2000
@@ -732,6 +730,8 @@ packages/client-store/src/undo/policies/work.ts 1500
 packages/connectors/src/appConnector.ts 1000
 packages/docs/src/drafting.ts 950
 packages/entities/src/index.ts 1650
+packages/fixtures-acme/src/machine-sessions.ts 1300
+packages/fixtures-acme/src/world.ts 1150
 packages/goals/src/envs.ts 900
 packages/goals/src/initiative.ts 1450
 packages/goals/src/metricStanding.ts 1300
