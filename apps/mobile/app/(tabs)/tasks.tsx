@@ -40,7 +40,7 @@ import {
   type DocShelfFilter,
 } from "@codecast/docs";
 import { useWorkspaceCollection } from "@codecast/web/hooks/useWorkspaceCollection";
-import { filterToWorkspace } from "@codecast/web/lib/workspaceScope";
+import { filterToWorkspace } from "@codecast/team/workspace-scope";
 import { useFeedLoading } from "@/hooks/useSyncWorkspaceData";
 import { useActiveTeam, useSwitchActiveTeam } from "@/hooks/useWorkspaceArgs";
 import { useOrgRoles } from "@codecast/web/hooks/useOrgRoles";

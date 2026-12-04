@@ -690,7 +690,7 @@ const REVIEWED_PURE: Record<string, string> = {
     "Intl formatters by locale and options, each built once",
   "cardPatterns (packages/agent-clients/src/cloudAgents.ts)":
     "regular expressions built once per card kind",
-  "tokensByConversation (apps/web/lib/shareTokenScope.ts)":
+  "tokensByConversation (packages/sessions/src/share-token-scope.ts)":
     "a conversation's share token is recorded before the conversation page's children mount (ConversationPageClient) and never changes for that id",
 };
 const reviewed = (_file: string, what: string) => !!REVIEWED_PURE[what];

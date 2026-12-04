@@ -25,7 +25,7 @@ import {
   laneRedirectTarget,
   pageAliasTarget,
 } from "@codecast/web/lib/laneRedirect";
-import { settingsPathFor } from "@codecast/web/lib/settingsSections";
+import { settingsPathFor } from "@codecast/inbox/settings-sections";
 import { notificationHref } from "@codecast/notifications/types";
 import { isMobileSettingsSection } from "./settingsSections";
 

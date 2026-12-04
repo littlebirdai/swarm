@@ -20,7 +20,7 @@ import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import { ChatAvatar } from "@/components/chat/MessageRow";
 import { isPerson } from "@codecast/team/memberKind";
-import { teamMembersOf } from "@codecast/web/lib/activeTeam";
+import { teamMembersOf } from "@codecast/team/active-team";
 
 // New message: pick one teammate and land in the 1:1, or several and land in
 // the group. openDmChannel is idempotent on the member set and local-first:

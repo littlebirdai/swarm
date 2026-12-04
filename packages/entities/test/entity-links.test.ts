@@ -23,7 +23,7 @@ import {
   parseProposalChangeRef,
   proposalChangeRefId,
   proposalChangeLabelSuffix,
-} from "./entityLinks";
+} from "../src/index";
 
 const MSG_CONVEX_ID = "kx82qtvpbmmrmwcjqmhzawejsx8bq9gm";
 const CONV_CONVEX_ID = "jx84qtvpbmmrmwcjqmhzawejsx8bq9gm";
@@ -612,7 +612,9 @@ describe("initiatives (in-N)", () => {
     ).toEqual(["Win enterprise", "in-7"]);
     // "in-app" stays part of the title: the id group is empty.
     expect(
-      entityMentionRegex().exec("the @[checkout in-app] flow")?.slice(1, 3),
+      entityMentionRegex().exec("the @[checkout in-app] flow")?.slice(1, 3) as
+        | (string | undefined)[]
+        | undefined,
     ).toEqual(["checkout in-app", undefined]);
   });
 

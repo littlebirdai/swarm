@@ -22,7 +22,7 @@ import {
   isEscalated,
 } from "@codecast/web/lib/decisions/decisionRows";
 import { ageShort } from "@codecast/web/lib/lineFlow";
-import { teamMembersOf } from "@codecast/web/lib/activeTeam";
+import { teamMembersOf } from "@codecast/team/active-team";
 
 const TEAM_VIEW = decisionView({ tab: "team", group: "none" });
 

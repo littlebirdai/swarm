@@ -1,5 +1,5 @@
 import { test, expect, describe } from "bun:test";
-import { messageRowKey, uniqueRowKeys } from "./messageRowKey";
+import { messageRowKey, uniqueRowKeys } from "../src/message-row-key";
 
 describe("messageRowKey", () => {
   // The bug this guards: a user send in a NEW session renders first as an

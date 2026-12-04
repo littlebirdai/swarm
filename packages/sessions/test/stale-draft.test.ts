@@ -4,7 +4,7 @@ import {
   isResurrectedComposerText,
   composerTextAfterSend,
   STALE_DRAFT_MIN_LENGTH,
-} from "../staleDraft";
+} from "../src/stale-draft";
 
 const LONG =
   "i mean a person can be in multiple markets right?\n\nalso markets should be created bottoms up from semantic space of needs - why would we have any people with explicit needs not in a market it doesn't make sense to me";

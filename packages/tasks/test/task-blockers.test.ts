@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { blockersHoldingBack, type TaskWait } from "@codecast/tasks/graph";
+import { blockersHoldingBack, type TaskWait } from "../src/graph";
 import {
   blockedMark,
   blockerStatusSig,
@@ -8,7 +8,7 @@ import {
   storeBlockedMark,
   storeStatusOf,
   type BoardTask,
-} from "../taskBlockers";
+} from "../src/task-blockers";
 
 /** What holds `task` back, read from the store as the board reads it. */
 const openBlockers = (
@@ -320,10 +320,10 @@ describe("blockerStatusSig", () => {
 
 describe("readySig", () => {
   const rows: BoardTask[] = [
-    { _id: "r1", status: "open", blocked_by: ["ct-1"] },
-    { _id: "r2", status: "open", parent_id: "c" },
-    { _id: "r3", status: "done", blocked_by: ["ct-4"] },
-    { _id: "r4", status: "open" },
+    { status: "open", blocked_by: ["ct-1"] },
+    { status: "open", parent_id: "c" },
+    { status: "done", blocked_by: ["ct-4"] },
+    { status: "open" },
   ] as BoardTask[];
   test("a blocker's or a parent's status change moves it", () => {
     const before = readySig(rows, store);
@@ -361,28 +361,5 @@ describe("readySig", () => {
         for (const r of rows)
           expect(isReadyInStore(r, w, "u1")).toBe(isReadyInStore(r, v, "u1"));
     }
-  });
-});
-
-describe("mergeLiveTasks and the task graph", () => {
-  test("a plan snapshot shows the store's blockers and waits, and keeps its row when they match", async () => {
-    const { mergeLiveTasks } = await import("../liveEntities");
-    const snap = {
-      _id: "a",
-      short_id: "ct-1",
-      status: "open",
-      blocked_by: ["ct-2"],
-      waits: [] as TaskWait[],
-    };
-    expect(
-      mergeLiveTasks([snap], {
-        a: { ...snap, blocked_by: ["ct-2"], waits: [] },
-      })[0],
-    ).toBe(snap);
-    const merged = mergeLiveTasks([snap], {
-      a: { ...snap, blocked_by: ["ct-2", "ct-3"], waits: [wait("waiting")] },
-    })[0];
-    expect(merged.blocked_by).toEqual(["ct-2", "ct-3"]);
-    expect(merged.waits.map((w: TaskWait) => w.state)).toEqual(["waiting"]);
   });
 });

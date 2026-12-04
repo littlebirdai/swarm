@@ -34,7 +34,7 @@ import { useSyncOrgTree } from "@/hooks/useSyncOrgTree";
 import { useActiveTeam } from "@/hooks/useWorkspaceArgs";
 import { useFeedLoading } from "@/hooks/useSyncWorkspaceData";
 import { useInboxStore } from "@codecast/web/store/inboxStore";
-import { filterToWorkspace } from "@codecast/web/lib/workspaceScope";
+import { filterToWorkspace } from "@codecast/team/workspace-scope";
 import { mobileRouteForUrl } from "@/lib/linkRoutes";
 import { openAppRoute, openLink } from "@/lib/links";
 import { solColor } from "@/lib/solColor";

@@ -655,7 +655,7 @@ apps/web/lib/calls/walkie.ts 2000
 apps/web/lib/desktop.test.ts 1500
 apps/web/lib/desktop.ts 1750
 apps/web/lib/desktopHandoff.ts 850
-apps/web/lib/entityLinks.test.ts 950
+packages/entities/test/entity-links.test.ts 950
 apps/web/lib/faces/face-row.test.ts 1300
 apps/web/lib/faces/face-row.ts 1250
 apps/web/lib/line/__tests__/causeHistory.test.ts 1250

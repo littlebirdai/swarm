@@ -48,7 +48,7 @@ import {
   intendedMachineId,
   listedMachines,
   savedDefaultProject,
-} from "@codecast/web/lib/machinePicker";
+} from "@codecast/machines/machine-picker";
 import { ModelEffortSheet } from "@/components/ModelEffortSheet";
 import { OptionSheet } from "@/components/OptionSheet";
 import { appAlert, showActionSheet } from "@/lib/popups";

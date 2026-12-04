@@ -17,7 +17,7 @@ import {
 } from "@codecast/tasks/graph";
 import { isTerminalTaskStatus } from "@codecast/tasks/statuses";
 import { findEntityInStore, lookup } from "@codecast/web/lib/liveEntities";
-import { storeStatusOf, type BoardTask } from "@codecast/web/lib/taskBlockers";
+import { storeStatusOf, type BoardTask } from "@codecast/tasks/task-blockers";
 
 type TaskRows = Record<string, any> | null | undefined;
 

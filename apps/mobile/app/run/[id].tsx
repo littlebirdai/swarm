@@ -38,7 +38,7 @@ import {
   runNodeCounts,
   runNodeRows,
   wfFmtTokens,
-} from "@codecast/web/lib/workflowRun";
+} from "@codecast/flows/workflow-run";
 import {
   LANDING_STATIONS,
   behindBase,

@@ -44,7 +44,7 @@ import { PulsingDot } from "@/components/session-item";
 import { ImageGallery } from "@/components/ImageGallery";
 import { useInboxStore } from "@codecast/web/store/inboxStore";
 import type { OptimisticImage } from "@codecast/web/store/slices/messages-slice";
-import { awaitUpload, releaseUpload } from "@codecast/web/lib/pendingUploads";
+import { awaitUpload, releaseUpload } from "@codecast/chat/pending-uploads";
 import {
   insertImagePlaceholder,
   dropImagePlaceholder,

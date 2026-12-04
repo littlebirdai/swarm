@@ -40,6 +40,26 @@ const ALLOWED: Array<{ file: string; text: string; why: string }> = [
     text: "Claude did not start in a terminal",
     why: "names the backend, not a person's step",
   },
+  {
+    file: "packages/agent-clients/src/api-error-badge.ts",
+    text: "Provider not authenticated — run `opencode auth login` in a terminal, then retry",
+    why: "opencode provider auth badge tooltip: no in-app path yet",
+  },
+  {
+    file: "packages/agent-clients/src/api-error-badge.ts",
+    text: "Signed out — run `grok login` in a terminal (browser OAuth), then retry",
+    why: "grok provider auth badge tooltip: no in-app path yet",
+  },
+  {
+    file: "packages/agent-clients/src/api-error-badge.ts",
+    text: "Signed out — run `muse login` in a terminal (device flow), then retry",
+    why: "muse provider auth badge tooltip: no in-app path yet",
+  },
+  {
+    file: "packages/agent-clients/src/api-error-badge.ts",
+    text: "Signed out — run `agy` in a terminal and sign in with Google, then retry",
+    why: "antigravity provider auth badge tooltip: no in-app path yet",
+  },
 ];
 
 function sources(dir: string): string[] {

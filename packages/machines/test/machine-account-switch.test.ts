@@ -10,7 +10,7 @@ import {
   profileIsFleetAccount,
   resolveMachineSwitch,
   stripSwitchPrefix,
-} from "../machineAccountSwitch";
+} from "../src/machine-account-switch";
 
 describe("machineSwitchBlock", () => {
   const base = { isActive: false, thisProfile: "petrosianasho" };

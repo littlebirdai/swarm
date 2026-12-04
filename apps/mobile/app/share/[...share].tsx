@@ -15,7 +15,7 @@ import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import { Mono } from "@/constants/fonts";
 import { parseSharePath } from "@codecast/entities";
-import { setShareTokenScope } from "@codecast/web/lib/shareTokenScope";
+import { setShareTokenScope } from "@codecast/sessions/share-token-scope";
 import { useAuth } from "@/lib/auth";
 import { shareRedemption } from "@/lib/share-link-open";
 import { useMutation } from "convex/react";

@@ -2,7 +2,7 @@ import { describe, it, expect } from "bun:test";
 import {
   isResentCopyOfSentMessage,
   STALE_DRAFT_MIN_LENGTH,
-} from "./staleDraft";
+} from "../src/stale-draft";
 
 const LONG =
   "please drive a plan with a deep workflow to build and validate fixes to everything";

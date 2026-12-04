@@ -55,7 +55,7 @@ import {
 import { SessionHit } from "./SessionHit";
 import { ObjectHit } from "./ObjectHit";
 import { MessageSnippet } from "./MessageSnippet";
-import { teamMembersOf } from "@codecast/web/lib/activeTeam";
+import { teamMembersOf } from "@codecast/team/active-team";
 
 /** What the list shows: everything, conversations, chat, or one kind of object. */
 type Tab = "all" | "sessions" | "chat" | ObjectKind;

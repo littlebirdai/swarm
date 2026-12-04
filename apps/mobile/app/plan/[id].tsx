@@ -17,7 +17,7 @@ import { useConvexSync } from "@codecast/web/hooks/useConvexSync";
 import { useFocusedOpenScopeRow } from "@/hooks/use-focused-open-scope-row";
 import { RemovedScopeRow } from "@/components/objects/removed-scope-row";
 import { ingestPlanDetail } from "@codecast/web/hooks/useSyncPlans";
-import { inActiveWorkspace } from "@codecast/web/lib/workspaceScope";
+import { inActiveWorkspace } from "@codecast/team/workspace-scope";
 import { useFeedLoading } from "@/hooks/useSyncWorkspaceData";
 import { PLAN_STATUS_CONFIG } from "@/components/PlanItem";
 import { TaskItemRow, showTaskActions } from "@/components/TaskItem";

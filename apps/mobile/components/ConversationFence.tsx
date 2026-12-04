@@ -6,7 +6,7 @@ import {
   readConversationFence,
   replyPieces,
   type ConversationMessage,
-} from "@codecast/web/lib/conversationFence";
+} from "@codecast/sessions/conversation-fence";
 
 // The `conversation` fence on a phone (web: components/ConversationFence):
 // the thread as a back and forth, the agent on the right, then the agent's

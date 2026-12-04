@@ -36,7 +36,7 @@ import {
   isThreadResolved,
   withImages,
   type Comment,
-} from "@codecast/web/lib/commentThread";
+} from "@codecast/comments/comment-thread";
 import {
   askDecisionSession,
   decisionThreadComments,
@@ -44,7 +44,7 @@ import {
   newDecisionCommentId,
   sendDecisionComment,
 } from "@codecast/web/lib/decisionThread";
-import { teamMembersOf } from "@codecast/web/lib/activeTeam";
+import { teamMembersOf } from "@codecast/team/active-team";
 
 const api = _api as any;
 
