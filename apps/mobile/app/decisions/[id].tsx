@@ -21,22 +21,22 @@ import { MarkdownContent } from "@/components/MarkdownRenderer";
 import { CollapsibleBody } from "@/components/CollapsibleBody";
 import { QueueChip, askingSessionLine } from "@/components/decisions/QueueMeta";
 import { openLink } from "@/lib/links";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import {
   rosterEscalationTargets,
   type DecisionAnswerInput,
   type SessionDecisionItem,
-} from "@codecast/web/store/slices/decisions-slice";
-import { windowOrgTree } from "@codecast/web/store/orgSlice";
+} from "@codecast/client-store/slices/decisions-slice";
+import { windowOrgTree } from "@codecast/client-store/org-slice";
 import { useDecisionQueue } from "@codecast/web/hooks/useDecisionQueue";
-import { decisionQueueItems } from "@codecast/web/lib/decisionQueue";
+import { decisionQueueItems } from "@codecast/client-store/decision-queue";
 import { useDecisionDraft } from "@codecast/web/hooks/useDecisionDraft";
 import {
   useSyncDecisionDetail,
   useDecisionDetail,
-} from "@codecast/web/hooks/useSyncDecisionDetail";
+} from "@codecast/client-hooks/use-sync-decision-detail";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
-import type { AnswerDraft } from "@codecast/web/lib/decisionAnswer";
+import type { AnswerDraft } from "@codecast/client-models/decision-answer";
 import {
   AnswerButton,
   AnswerControls,

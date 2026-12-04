@@ -24,11 +24,13 @@ const DIRS = [
   "lib",
   "store",
   "../../packages/client-store/src",
+  "../../packages/client-models/src",
+  "../../packages/client-hooks/src",
 ];
 
 // The mirror's legitimate writers.
 const ALLOWED = new Set([
-  "hooks/useSwitchWorkspace.ts", // the sanctioned switch
+  "../../packages/client-hooks/src/use-switch-workspace.ts", // the sanctioned switch
   "../../packages/client-store/src/inbox-store.ts", // defines updateClientUI and the ui bag
 ]);
 
@@ -54,7 +56,10 @@ describe("active-team pointer", () => {
   });
 
   test("the sanctioned switch writes BOTH halves", () => {
-    const src = readFileSync(join(ROOT, "hooks/useSwitchWorkspace.ts"), "utf8");
+    const src = readFileSync(
+      join(ROOT, "../../packages/client-hooks/src/use-switch-workspace.ts"),
+      "utf8",
+    );
     expect(src).toContain("updateClientUI({ active_team_id");
     expect(src).toContain("saveActiveTeam");
   });
@@ -146,13 +151,13 @@ describe("active-team pointer", () => {
   // therefore guard it with isConvexId (skip, never a personal fallback).
   test("feeders that pass the pointer to the server guard non-Convex ids", () => {
     const guarded = [
-      "hooks/useWorkspaceArgs.ts",
+      "../../packages/client-hooks/src/use-workspace-args.ts",
       "hooks/useSyncTeamInboxSessions.ts",
       "hooks/useSyncSavedViews.ts",
       "hooks/useConversationsWithError.ts",
       "hooks/useMentionQuery.ts",
       "hooks/useTeamFeed.ts",
-      "hooks/useSyncTeamMembers.ts",
+      "../../packages/client-hooks/src/use-sync-team-members.ts",
       "hooks/useSessionShipState.ts",
       "components/InviteModal.tsx",
     ];

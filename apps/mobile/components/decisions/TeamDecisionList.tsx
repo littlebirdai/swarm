@@ -8,7 +8,7 @@ import {
   themedStyles,
   useTheme,
 } from "@/constants/Theme";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import { useDecisionRows } from "@codecast/web/hooks/useDecisionRows";
 import {
@@ -20,7 +20,7 @@ import {
   decisionOwner,
   decisionView,
   isEscalated,
-} from "@codecast/web/lib/decisions/decisionRows";
+} from "@codecast/client-models/decisions/decision-rows";
 import { ageShort } from "@codecast/web/lib/lineFlow";
 import { teamMembersOf } from "@codecast/team/active-team";
 

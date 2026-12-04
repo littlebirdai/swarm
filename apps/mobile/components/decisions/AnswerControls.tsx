@@ -28,7 +28,7 @@ import { mixColor } from "@/lib/solColor";
 import type {
   DecisionAnswerInput,
   SessionDecisionItem,
-} from "@codecast/web/store/slices/decisions-slice";
+} from "@codecast/client-store/slices/decisions-slice";
 import { useDecisionDraft } from "@codecast/web/hooks/useDecisionDraft";
 import {
   ANSWER_WORDS,
@@ -37,7 +37,7 @@ import {
   moveInOrder,
   togglePicked,
   type AnswerDraft,
-} from "@codecast/web/lib/decisionAnswer";
+} from "@codecast/client-models/decision-answer";
 
 export interface AnswerLook {
   text: string;

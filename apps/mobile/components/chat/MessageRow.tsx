@@ -9,13 +9,13 @@ import {
   Linking,
   useWindowDimensions,
 } from "react-native";
-import { useStorageImageUrl } from "@codecast/web/hooks/useStorageImageUrl";
+import { useStorageImageUrl } from "@codecast/client-hooks/use-storage-image-url";
 import {
   attachmentKind,
   type ChatAttachmentKind,
   type ChatMessageView,
 } from "@codecast/web/components/chat/chatTypes";
-import type { ChatMessageRow } from "@codecast/web/store/inboxStore";
+import type { ChatMessageRow } from "@codecast/client-store/inbox-store";
 import { Text as RNText } from "@/components/Themed";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";

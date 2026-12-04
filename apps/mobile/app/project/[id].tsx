@@ -9,9 +9,9 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Text as RNText } from "@/components/Themed";
 import { CHROME_FONT_CAP, useTheme } from "@/constants/Theme";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
-import { type ProjectItem } from "@codecast/web/store/slices/plans-projects-slice";
-import { windowOrgTree } from "@codecast/web/store/orgSlice";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { type ProjectItem } from "@codecast/client-store/slices/plans-projects-slice";
+import { windowOrgTree } from "@codecast/client-store/org-slice";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import { useFocusedOpenScopeRow } from "@/hooks/use-focused-open-scope-row";
 import { RemovedScopeRow } from "@/components/objects/removed-scope-row";
@@ -23,7 +23,7 @@ import {
   initiativesOfProject,
   initiativeProgress,
 } from "@codecast/inbox/initiatives";
-import { projectDefaultSessionOf } from "@codecast/web/lib/projectDefaultSession";
+import { projectDefaultSessionOf } from "@codecast/client-models/project-default-session";
 import { sessionsUnder } from "@codecast/web/components/org/goalsLayout";
 import type { OrgTree } from "@codecast/org/org-types";
 import { isOnProjectBoard } from "@codecast/tasks";

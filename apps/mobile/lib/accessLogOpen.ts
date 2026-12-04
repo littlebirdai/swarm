@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { useMutation } from "convex/react";
 import { api } from "@codecast/convex/convex/_generated/api";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
-import { viewerTeamIsRegulated } from "@codecast/web/lib/regulatedData";
+import { viewerTeamIsRegulated } from "@codecast/client-models/regulated-data";
 
 export function useRecordConversationOpen(
   conversationId: string | null | undefined,

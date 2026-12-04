@@ -7,7 +7,7 @@
 import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
 import { useInboxStore } from "../../store/inboxStore";
 import { LANE_COPY, firstAsks, type MailAbilities } from "./lane";
-import { ASKS } from "./assistantPromise";
+import { ASKS } from "@codecast/client-models/simple/assistant-asks";
 
 /** Starters stop being offered once the person has this many conversations
  *  with the assistant: by then they know what to ask. */

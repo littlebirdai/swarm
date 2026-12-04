@@ -2,8 +2,8 @@ import { closeTooltip, type CloseRow } from "@codecast/web/lib/sessionClose";
 import {
   closeFactsInStore,
   type CloseStore,
-} from "@codecast/web/lib/closeFactsInStore";
-import type { TaskRow } from "@codecast/web/components/triggerTasks";
+} from "@codecast/client-models/close-facts-in-store";
+import type { TaskRow } from "@codecast/client-models/trigger-tasks";
 import { killReviewOf } from "@codecast/web/components/consequential/killReview";
 
 // The words of a row's Close and Kill on the phone, from the same decision and

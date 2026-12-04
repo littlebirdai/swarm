@@ -11,7 +11,7 @@ import { Text as RNText } from "@/components/Themed";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import * as Haptics from "expo-haptics";
 import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { api } from "@codecast/convex/convex/_generated/api";
 import { useLayoutEffect, useMemo, useState } from "react";
 import { useNavigation, useRouter } from "expo-router";
@@ -29,7 +29,7 @@ import { AccessRequestActions } from "@/components/access-request-actions";
 import {
   openAccessRequest,
   useParticipantRequest,
-} from "@codecast/web/hooks/use-participants";
+} from "@codecast/client-hooks/use-participants";
 import { cleanNotificationBody } from "@codecast/notifications/text";
 import {
   notificationActor,

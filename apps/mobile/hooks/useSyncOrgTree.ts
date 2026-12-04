@@ -1,6 +1,6 @@
-import { useInboxStore } from "@codecast/web/store/inboxStore";
-import { windowOrgTree } from "@codecast/web/store/orgSlice";
-import { useSyncOrgTreeFull } from "@codecast/web/hooks/useSyncOrgTree";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { windowOrgTree } from "@codecast/client-store/org-slice";
+import { useSyncOrgTreeFull } from "@codecast/client-hooks/use-sync-org-tree";
 import type { OrgTree } from "@codecast/org/org-types";
 
 // The org tree for the active workspace (the store's workspace mirror, as on

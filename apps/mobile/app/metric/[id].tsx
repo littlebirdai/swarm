@@ -44,7 +44,7 @@ import {
 } from "@/components/objects/ObjectParts";
 import { Vital, ago, opsStyles } from "@/components/ops/OpsRows";
 import { MetricChart } from "@/components/ops/MetricChart";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
 import {
@@ -55,8 +55,8 @@ import {
   useSyncOpsGroupTransitions,
   useSyncOpsSources,
   useSyncOpsWatches,
-} from "@codecast/web/hooks/useSyncOps";
-import { useWatchSeriesLive } from "@codecast/web/hooks/useSyncOpsMetrics";
+} from "@codecast/client-hooks/use-sync-ops";
+import { useWatchSeriesLive } from "@codecast/client-hooks/use-sync-ops-metrics";
 import {
   HEALTH_LOOK,
   KIND_LABEL,

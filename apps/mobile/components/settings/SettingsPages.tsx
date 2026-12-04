@@ -14,13 +14,13 @@ import { useMutation } from "convex/react";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { api } from "@codecast/convex/convex/_generated/api";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import {
   resolveImageThumbs,
   resolveShowCharacters,
 } from "@codecast/inbox/ui-pref-defaults";
-import { useSettingsData } from "@codecast/web/hooks/useSyncSettings";
-import { LANE_COPY } from "@codecast/web/components/simple/lane";
+import { useSettingsData } from "@codecast/client-hooks/use-sync-settings";
+import { LANE_COPY } from "@codecast/client-models/simple/lane";
 import { PlanPage } from "@/components/hosted/PlanPage";
 import { MailPage } from "@/components/hosted/MailPage";
 import { VaultPage } from "./VaultPage";

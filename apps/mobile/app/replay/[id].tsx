@@ -74,7 +74,7 @@ import {
   useOpsReplayTimeline,
   useSyncOpsReplay,
   useSyncOpsReplays,
-} from "@codecast/web/hooks/useSyncOps";
+} from "@codecast/client-hooks/use-sync-ops";
 import type { OpsReplay } from "@codecast/ingest/ops-types";
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires

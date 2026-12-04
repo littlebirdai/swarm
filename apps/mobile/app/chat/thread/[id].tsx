@@ -27,7 +27,7 @@ import {
   useInboxStore,
   selectChannelReadMarker,
   selectThreadMuted,
-} from "@codecast/web/store/inboxStore";
+} from "@codecast/client-store/inbox-store";
 import {
   useThreadMessages,
   useThreadSync,

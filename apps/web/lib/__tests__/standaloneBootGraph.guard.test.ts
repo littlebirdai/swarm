@@ -27,6 +27,8 @@ const FORBIDDEN = [
   /^lib\/calls\/callManager\.ts$/,
   /^src\/compat\/next-navigation\.ts$/,
 ];
+const CLIENT_MODELS = "@codecast/client-models/";
+const CLIENT_MODELS_SRC = resolve(WEB, "../../packages/client-models/src");
 const FORBIDDEN_PACKAGES = [/^@codecast\/client-store(?:\/|$)/];
 
 const IMPORT_RE =
@@ -51,6 +53,10 @@ function resolveSpec(from: string, spec: string): string | null {
   if (ALIASES[spec]) return join(WEB, ALIASES[spec]);
   if (spec.startsWith("@/")) return resolveFile(join(WEB, spec.slice(2)));
   if (spec.startsWith(".")) return resolveFile(resolve(dirname(from), spec));
+  if (spec.startsWith(CLIENT_MODELS))
+    return resolveFile(
+      join(CLIENT_MODELS_SRC, spec.slice(CLIENT_MODELS.length)),
+    );
   return null; // a package: never the app
 }
 

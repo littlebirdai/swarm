@@ -7296,9 +7296,6 @@
   "apps/mobile/lib/diffRows.ts": {
     "swarm/no-comments": 7
   },
-  "apps/mobile/lib/dispatch-outbox.ts": {
-    "swarm/no-comments": 11
-  },
   "apps/mobile/lib/durableCreatePolicy.test.ts": {
     "swarm/no-comments": 2
   },
@@ -16477,9 +16474,6 @@
   "apps/web/components/castCommand.test.ts": {
     "swarm/no-comments": 20
   },
-  "apps/web/components/castCommand.ts": {
-    "swarm/no-comments": 185
-  },
   "apps/web/components/changes/ChangeBoard.tsx": {
     "swarm/no-comments": 13
   },
@@ -17809,9 +17803,6 @@
   "apps/web/components/fleetBands.test.ts": {
     "swarm/no-comments": 47
   },
-  "apps/web/components/fleetBands.ts": {
-    "swarm/no-comments": 60
-  },
   "apps/web/components/goals/GoalsDocument.mount.test.tsx": {
     "swarm/no-comments": 1
   },
@@ -19109,9 +19100,6 @@
   "apps/web/components/ops/appsModel.test.ts": {
     "swarm/no-comments": 7
   },
-  "apps/web/components/ops/appsModel.ts": {
-    "swarm/no-comments": 71
-  },
   "apps/web/components/ops/chart/MetricPlot.tsx": {
     "react/refs": 1,
     "swarm/no-comments": 15,
@@ -19266,9 +19254,6 @@
   },
   "apps/web/components/ops/sourceHealth.test.ts": {
     "swarm/no-comments": 6
-  },
-  "apps/web/components/ops/sourceHealth.ts": {
-    "swarm/no-comments": 64
   },
   "apps/web/components/ops/sourceOverviewModel.test.ts": {
     "swarm/no-comments": 3
@@ -19647,9 +19632,6 @@
   "apps/web/components/org/lines/useHeads.ts": {
     "swarm/no-comments": 10
   },
-  "apps/web/components/org/orgCardModel.ts": {
-    "swarm/no-comments": 42
-  },
   "apps/web/components/org/orgDecisions.test.ts": {
     "swarm/no-comments": 3
   },
@@ -19671,9 +19653,6 @@
   "apps/web/components/org/orgFrame.ts": {
     "swarm/no-comments": 7
   },
-  "apps/web/components/org/orgGhostsFor.ts": {
-    "swarm/no-comments": 26
-  },
   "apps/web/components/org/orgLayout.ghosts.test.ts": {
     "swarm/no-comments": 26
   },
@@ -19683,14 +19662,8 @@
   "apps/web/components/org/orgLayout.test.ts": {
     "swarm/no-comments": 18
   },
-  "apps/web/components/org/orgLayout.ts": {
-    "swarm/no-comments": 126
-  },
   "apps/web/components/org/orgMeta.test.ts": {
     "swarm/no-comments": 5
-  },
-  "apps/web/components/org/orgMeta.ts": {
-    "swarm/no-comments": 25
   },
   "apps/web/components/org/orgPager.test.ts": {
     "swarm/no-comments": 5
@@ -19745,7 +19718,7 @@
     "swarm/no-comments": 25
   },
   "apps/web/components/org/orgZoom.ts": {
-    "swarm/no-comments": 9
+    "swarm/no-comments": 7
   },
   "apps/web/components/org/proposalContexts.ts": {
     "swarm/no-comments": 1
@@ -19759,14 +19732,8 @@
   "apps/web/components/org/proposalSubjects.test.ts": {
     "swarm/no-comments": 36
   },
-  "apps/web/components/org/proposalSubjects.ts": {
-    "swarm/no-comments": 78
-  },
   "apps/web/components/org/proposalTree.test.ts": {
     "swarm/no-comments": 8
-  },
-  "apps/web/components/org/proposalTree.ts": {
-    "swarm/no-comments": 45
   },
   "apps/web/components/org/scope/ConversationWithPanel.tsx": {
     "swarm/no-comments": 20
@@ -19864,20 +19831,11 @@
   "apps/web/components/org/staffingAsks.test.ts": {
     "swarm/no-comments": 18
   },
-  "apps/web/components/org/staffingAsks.ts": {
-    "swarm/no-comments": 38
-  },
   "apps/web/components/org/staffingModel.test.ts": {
     "swarm/no-comments": 35
   },
-  "apps/web/components/org/staffingModel.ts": {
-    "swarm/no-comments": 70
-  },
   "apps/web/components/org/staffingRevise.test.ts": {
     "swarm/no-comments": 4
-  },
-  "apps/web/components/org/staffingRevise.ts": {
-    "swarm/no-comments": 13
   },
   "apps/web/components/org/staffingSummary.test.ts": {
     "swarm/no-comments": 6
@@ -20630,9 +20588,6 @@
   "apps/web/components/shell/ShellHosts.tsx": {
     "swarm/no-comments": 17
   },
-  "apps/web/components/shellWords.ts": {
-    "swarm/no-comments": 18
-  },
   "apps/web/components/ship/Journey.deploysLink.test.tsx": {
     "swarm/no-comments": 2
   },
@@ -20712,35 +20667,17 @@
   "apps/web/components/simple/UseWhiskNow.tsx": {
     "swarm/no-comments": 8
   },
-  "apps/web/components/simple/askFirst.ts": {
-    "swarm/no-comments": 6
-  },
   "apps/web/components/simple/assistantPromise.ts": {
-    "swarm/no-comments": 21
+    "swarm/no-comments": 3
   },
   "apps/web/components/simple/billing.ts": {
     "swarm/no-comments": 15
   },
-  "apps/web/components/simple/connectionWords.ts": {
-    "swarm/no-comments": 7
-  },
   "apps/web/components/simple/lane.test.ts": {
     "swarm/no-comments": 31
   },
-  "apps/web/components/simple/lane.ts": {
-    "swarm/no-comments": 95
-  },
-  "apps/web/components/simple/laneBoot.ts": {
-    "swarm/no-comments": 8
-  },
   "apps/web/components/simple/laneLook.ts": {
     "swarm/no-comments": 4
-  },
-  "apps/web/components/simple/lanePaths.ts": {
-    "swarm/no-comments": 5
-  },
-  "apps/web/components/simple/planWords.ts": {
-    "swarm/no-comments": 7
   },
   "apps/web/components/simple/starterPool.ts": {
     "swarm/no-comments": 12
@@ -21062,17 +20999,11 @@
   "apps/web/components/triggerTasks.test.ts": {
     "swarm/no-comments": 53
   },
-  "apps/web/components/triggerTasks.ts": {
-    "swarm/no-comments": 201
-  },
   "apps/web/components/triggers/HorizonRail.tsx": {
     "swarm/no-comments": 27
   },
   "apps/web/components/triggers/hostedSchedule.test.ts": {
     "swarm/no-comments": 2
-  },
-  "apps/web/components/triggers/hostedSchedule.ts": {
-    "swarm/no-comments": 7
   },
   "apps/web/components/ui/HoverCard.mount.test.tsx": {
     "swarm/no-comments": 5
@@ -21559,9 +21490,6 @@
   "apps/web/hooks/ghostSweep.ts": {
     "swarm/no-comments": 35
   },
-  "apps/web/hooks/inbox-warm.ts": {
-    "swarm/no-comments": 78
-  },
   "apps/web/hooks/incrementalSync.test.ts": {
     "swarm/no-comments": 24
   },
@@ -21577,9 +21505,6 @@
   "apps/web/hooks/machineMoveFold.test.ts": {
     "swarm/no-comments": 2
   },
-  "apps/web/hooks/pageEmbedQuery.ts": {
-    "swarm/no-comments": 8
-  },
   "apps/web/hooks/pendingMessageCoverage.ts": {
     "swarm/no-comments": 11
   },
@@ -21591,9 +21516,6 @@
   },
   "apps/web/hooks/rootAgentOf.test.ts": {
     "swarm/no-comments": 4
-  },
-  "apps/web/hooks/syncWake.ts": {
-    "swarm/no-comments": 13
   },
   "apps/web/hooks/toolCallMemo.ts": {
     "swarm/no-comments": 13
@@ -21609,9 +21531,6 @@
     "react/immutability": 1,
     "swarm/no-comments": 72
   },
-  "apps/web/hooks/use-sync-role.ts": {
-    "swarm/no-comments": 2
-  },
   "apps/web/hooks/useAccountRecoveryToggles.ts": {
     "swarm/no-comments": 9
   },
@@ -21624,9 +21543,6 @@
   "apps/web/hooks/useActiveTeamLogsAccess.ts": {
     "swarm/no-comments": 1
   },
-  "apps/web/hooks/useAdoptTimezone.ts": {
-    "swarm/no-comments": 1
-  },
   "apps/web/hooks/useAgentFeatureChoice.ts": {
     "swarm/no-comments": 5
   },
@@ -21636,11 +21552,6 @@
   },
   "apps/web/hooks/useAttachCopy.ts": {
     "swarm/no-comments": 11
-  },
-  "apps/web/hooks/useBootstrapCollection.ts": {
-    "react/refs": 1,
-    "swarm/no-comments": 42,
-    "swarm/no-direct-use-effect": 1
   },
   "apps/web/hooks/useBottomAnchoredList.ts": {
     "react-hooks/exhaustive-deps": 2,
@@ -21720,10 +21631,6 @@
   "apps/web/hooks/useCodecastSignOut.ts": {
     "swarm/no-comments": 1
   },
-  "apps/web/hooks/useCollectionRows.ts": {
-    "react-hooks/exhaustive-deps": 2,
-    "swarm/no-comments": 18
-  },
   "apps/web/hooks/useColorThemes.ts": {
     "swarm/no-comments": 4
   },
@@ -21766,11 +21673,6 @@
     "react/preserve-manual-memoization": 1,
     "react/set-state-in-effect": 1,
     "swarm/no-comments": 4,
-    "swarm/no-direct-use-effect": 2
-  },
-  "apps/web/hooks/useConvexSync.ts": {
-    "react/refs": 4,
-    "swarm/no-comments": 13,
     "swarm/no-direct-use-effect": 2
   },
   "apps/web/hooks/useCopy.ts": {
@@ -21827,9 +21729,6 @@
   "apps/web/hooks/useDeployPress.tsx": {
     "swarm/no-comments": 3
   },
-  "apps/web/hooks/useDeployReach.ts": {
-    "swarm/no-comments": 9
-  },
   "apps/web/hooks/useDerivedSize.ts": {
     "swarm/no-comments": 3,
     "swarm/no-raw-resize-observer": 1
@@ -21873,10 +21772,6 @@
   },
   "apps/web/hooks/useEmailAuth.ts": {
     "swarm/no-comments": 19
-  },
-  "apps/web/hooks/useEnsureCommitFiles.ts": {
-    "react-hooks/exhaustive-deps": 1,
-    "swarm/no-comments": 4
   },
   "apps/web/hooks/useEnsureDispatch.ts": {
     "react/refs": 3,
@@ -21957,9 +21852,6 @@
   "apps/web/hooks/useForkActions.ts": {
     "swarm/no-comments": 30
   },
-  "apps/web/hooks/useForkTree.ts": {
-    "swarm/no-comments": 96
-  },
   "apps/web/hooks/useFrameTheme.ts": {
     "react-hooks/exhaustive-deps": 1,
     "swarm/no-comments": 8
@@ -21974,9 +21866,6 @@
   "apps/web/hooks/useGuestDoor.ts": {
     "react/refs": 2,
     "swarm/no-comments": 2
-  },
-  "apps/web/hooks/useGuestLinks.ts": {
-    "swarm/no-comments": 15
   },
   "apps/web/hooks/useGuestPreview.ts": {
     "swarm/no-comments": 3
@@ -22120,9 +22009,6 @@
   "apps/web/hooks/useMachineSwitchState.ts": {
     "swarm/no-comments": 9
   },
-  "apps/web/hooks/useManagedSessionFields.ts": {
-    "swarm/no-comments": 3
-  },
   "apps/web/hooks/useMcpConnections.ts": {
     "swarm/no-comments": 3
   },
@@ -22156,9 +22042,6 @@
   "apps/web/hooks/useMetricSeries.ts": {
     "swarm/no-comments": 15
   },
-  "apps/web/hooks/useMissingSessionRow.ts": {
-    "swarm/no-comments": 4
-  },
   "apps/web/hooks/useMySends.ts": {
     "react/immutability": 1,
     "swarm/no-comments": 35
@@ -22189,9 +22072,6 @@
   },
   "apps/web/hooks/useOffloadCommands.ts": {
     "swarm/no-comments": 11
-  },
-  "apps/web/hooks/useOneAnswer.ts": {
-    "swarm/no-comments": 6
   },
   "apps/web/hooks/useOpenDm.ts": {
     "swarm/no-comments": 5
@@ -22270,9 +22150,6 @@
   "apps/web/hooks/usePermissionRules.ts": {
     "swarm/no-comments": 4
   },
-  "apps/web/hooks/usePinnedAgents.ts": {
-    "swarm/no-comments": 8
-  },
   "apps/web/hooks/usePipelines.ts": {
     "swarm/no-comments": 14
   },
@@ -22323,9 +22200,6 @@
   },
   "apps/web/hooks/useReaderFold.ts": {
     "swarm/no-comments": 8
-  },
-  "apps/web/hooks/useRecentProjectsFeed.ts": {
-    "swarm/no-comments": 1
   },
   "apps/web/hooks/useRecentSwitcher.ts": {
     "swarm/ime-safe-key-handlers": 1,
@@ -22379,10 +22253,6 @@
     "react/refs": 1,
     "swarm/no-comments": 5
   },
-  "apps/web/hooks/useRoleMoveBack.ts": {
-    "react-hooks/exhaustive-deps": 1,
-    "swarm/no-comments": 5
-  },
   "apps/web/hooks/useRoleScope.ts": {
     "swarm/no-comments": 18
   },
@@ -22400,17 +22270,11 @@
     "react/refs": 7,
     "swarm/no-comments": 1
   },
-  "apps/web/hooks/useRoomTranscribeOff.ts": {
-    "swarm/no-comments": 2
-  },
   "apps/web/hooks/useRunVerify.ts": {
     "swarm/no-comments": 1
   },
   "apps/web/hooks/useRunnerSilence.ts": {
     "swarm/no-comments": 2
-  },
-  "apps/web/hooks/useRunningPermission.ts": {
-    "swarm/no-comments": 1
   },
   "apps/web/hooks/useScopeFeedStream.tsx": {
     "swarm/no-comments": 16
@@ -22420,9 +22284,6 @@
   },
   "apps/web/hooks/useScopeQueries.ts": {
     "swarm/no-comments": 5
-  },
-  "apps/web/hooks/useScopedRecentProjects.ts": {
-    "swarm/no-comments": 11
   },
   "apps/web/hooks/useScreenCursorSender.ts": {
     "swarm/no-comments": 6
@@ -22446,10 +22307,6 @@
   },
   "apps/web/hooks/useSenderContext.ts": {
     "swarm/no-comments": 1
-  },
-  "apps/web/hooks/useServerAuthSettled.ts": {
-    "react/refs": 4,
-    "swarm/no-comments": 51
   },
   "apps/web/hooks/useSessionCanvas.ts": {
     "react-hooks/exhaustive-deps": 2,
@@ -22500,9 +22357,6 @@
   "apps/web/hooks/useSessionThreadCards.ts": {
     "swarm/no-comments": 8
   },
-  "apps/web/hooks/useSessionTrailer.ts": {
-    "swarm/no-comments": 1
-  },
   "apps/web/hooks/useSetupFeatures.ts": {
     "swarm/no-comments": 6
   },
@@ -22541,9 +22395,6 @@
   "apps/web/hooks/useSlackConnect.ts": {
     "swarm/no-comments": 1
   },
-  "apps/web/hooks/useSplitQuery.ts": {
-    "swarm/no-comments": 24
-  },
   "apps/web/hooks/useSqueezeToFit.ts": {
     "react/immutability": 1,
     "swarm/no-comments": 12,
@@ -22570,13 +22421,6 @@
   },
   "apps/web/hooks/useStatusNotice.ts": {
     "swarm/no-comments": 3
-  },
-  "apps/web/hooks/useStorageImageUrl.ts": {
-    "react/immutability": 1,
-    "swarm/no-comments": 54
-  },
-  "apps/web/hooks/useSwitchWorkspace.ts": {
-    "swarm/no-comments": 19
   },
   "apps/web/hooks/useSyncAccountPool.ts": {
     "swarm/no-comments": 8
@@ -22616,24 +22460,15 @@
   "apps/web/hooks/useSyncCodeComments.ts": {
     "swarm/no-comments": 11
   },
-  "apps/web/hooks/useSyncCollection.ts": {
-    "swarm/no-comments": 40
-  },
   "apps/web/hooks/useSyncCore.ts": {
     "swarm/no-comments": 32,
     "swarm/no-direct-use-effect": 1
-  },
-  "apps/web/hooks/useSyncDecisionDetail.ts": {
-    "swarm/no-comments": 12
   },
   "apps/web/hooks/useSyncDecisionStacks.ts": {
     "swarm/no-comments": 6
   },
   "apps/web/hooks/useSyncDeployTargets.ts": {
     "swarm/no-comments": 8
-  },
-  "apps/web/hooks/useSyncDevices.ts": {
-    "swarm/no-comments": 5
   },
   "apps/web/hooks/useSyncExpectationsOverview.ts": {
     "swarm/no-comments": 6
@@ -22664,14 +22499,6 @@
   "apps/web/hooks/useSyncMigrations.ts": {
     "swarm/no-comments": 5
   },
-  "apps/web/hooks/useSyncOps.ts": {
-    "react-hooks/exhaustive-deps": 7,
-    "react/use-memo": 1,
-    "swarm/no-comments": 61
-  },
-  "apps/web/hooks/useSyncOpsMetrics.tsx": {
-    "swarm/no-comments": 11
-  },
   "apps/web/hooks/useSyncOrgHealth.mount.test.tsx": {
     "swarm/no-comments": 25
   },
@@ -22685,17 +22512,8 @@
   "apps/web/hooks/useSyncOrgProposals.ts": {
     "swarm/no-comments": 15
   },
-  "apps/web/hooks/useSyncOrgTree.ts": {
-    "swarm/no-comments": 17
-  },
-  "apps/web/hooks/useSyncPendingPermissions.ts": {
-    "swarm/no-comments": 5
-  },
   "apps/web/hooks/useSyncPipelines.ts": {
     "swarm/no-comments": 9
-  },
-  "apps/web/hooks/useSyncPlans.ts": {
-    "swarm/no-comments": 6
   },
   "apps/web/hooks/useSyncPrGuide.ts": {
     "swarm/no-comments": 9
@@ -22742,9 +22560,6 @@
   "apps/web/hooks/useSyncSessionThreads.ts": {
     "swarm/no-comments": 1
   },
-  "apps/web/hooks/useSyncSettings.ts": {
-    "swarm/no-comments": 20
-  },
   "apps/web/hooks/useSyncSignals.ts": {
     "swarm/no-comments": 15
   },
@@ -22768,12 +22583,6 @@
   "apps/web/hooks/useSyncTeamMachines.ts": {
     "swarm/no-comments": 2
   },
-  "apps/web/hooks/useSyncTeamMembers.ts": {
-    "swarm/no-comments": 3
-  },
-  "apps/web/hooks/useSyncTeams.ts": {
-    "swarm/no-comments": 13
-  },
   "apps/web/hooks/useSyncTimeline.ts": {
     "swarm/no-comments": 45
   },
@@ -22782,18 +22591,6 @@
   },
   "apps/web/hooks/useSyncTriggers.ts": {
     "swarm/no-comments": 38
-  },
-  "apps/web/hooks/useSyncUserSkills.ts": {
-    "swarm/no-comments": 14
-  },
-  "apps/web/hooks/useSyncViewerRoles.ts": {
-    "swarm/no-comments": 4
-  },
-  "apps/web/hooks/useSyncWeeklyCards.ts": {
-    "swarm/no-comments": 2
-  },
-  "apps/web/hooks/useSyncWorkflows.ts": {
-    "swarm/no-comments": 34
   },
   "apps/web/hooks/useTakeoverPreviews.ts": {
     "react/preserve-manual-memoization": 1,
@@ -22894,16 +22691,6 @@
   "apps/web/hooks/useWorkflowLaunch.ts": {
     "react/preserve-manual-memoization": 1,
     "swarm/no-comments": 1
-  },
-  "apps/web/hooks/useWorkspaceArgs.ts": {
-    "swarm/no-comments": 11
-  },
-  "apps/web/hooks/useWorkspaceCollection.ts": {
-    "react-hooks/exhaustive-deps": 3,
-    "swarm/no-comments": 43
-  },
-  "apps/web/hooks/useWorkspaceScope.tsx": {
-    "swarm/no-comments": 7
   },
   "apps/web/hooks/useWorkspaceSelection.ts": {
     "react/refs": 1,
@@ -23167,7 +22954,7 @@
     "swarm/no-comments": 9
   },
   "apps/web/lib/__tests__/inbox-projection-guards.guard.test.ts": {
-    "swarm/no-comments": 41
+    "swarm/no-comments": 40
   },
   "apps/web/lib/__tests__/inboxPlacementGuards.guard.test.ts": {
     "swarm/no-comments": 22
@@ -23580,102 +23367,6 @@
   "apps/web/lib/accountUsageChip.ts": {
     "swarm/no-comments": 7
   },
-  "apps/web/lib/acmeWorld/calls.ts": {
-    "swarm/no-comments": 17
-  },
-  "apps/web/lib/acmeWorld/changes.ts": {
-    "swarm/no-comments": 7
-  },
-  "apps/web/lib/acmeWorld/chatExtras.ts": {
-    "swarm/no-comments": 9
-  },
-  "apps/web/lib/acmeWorld/code.ts": {
-    "swarm/no-comments": 7
-  },
-  "apps/web/lib/acmeWorld/conversations.ts": {
-    "swarm/no-comments": 8
-  },
-  "apps/web/lib/acmeWorld/convexStub.ts": {
-    "swarm/no-comments": 18
-  },
-  "apps/web/lib/acmeWorld/decisions.ts": {
-    "swarm/no-comments": 20
-  },
-  "apps/web/lib/acmeWorld/docs.ts": {
-    "swarm/no-comments": 5
-  },
-  "apps/web/lib/acmeWorld/extras.ts": {
-    "swarm/no-comments": 19
-  },
-  "apps/web/lib/acmeWorld/faces.ts": {
-    "swarm/no-comments": 3
-  },
-  "apps/web/lib/acmeWorld/forks.ts": {
-    "swarm/no-comments": 8
-  },
-  "apps/web/lib/acmeWorld/inbox.ts": {
-    "swarm/no-comments": 5
-  },
-  "apps/web/lib/acmeWorld/integrations.ts": {
-    "swarm/no-comments": 5
-  },
-  "apps/web/lib/acmeWorld/machineSessions.ts": {
-    "swarm/no-comments": 31
-  },
-  "apps/web/lib/acmeWorld/machines.ts": {
-    "swarm/no-comments": 17
-  },
-  "apps/web/lib/acmeWorld/messaging.ts": {
-    "swarm/no-comments": 6
-  },
-  "apps/web/lib/acmeWorld/orgProposals.ts": {
-    "swarm/no-comments": 6
-  },
-  "apps/web/lib/acmeWorld/orgRoles.ts": {
-    "swarm/no-comments": 7
-  },
-  "apps/web/lib/acmeWorld/pages.ts": {
-    "swarm/no-comments": 8
-  },
-  "apps/web/lib/acmeWorld/parts.ts": {
-    "swarm/no-comments": 9
-  },
-  "apps/web/lib/acmeWorld/plans.ts": {
-    "swarm/no-comments": 3
-  },
-  "apps/web/lib/acmeWorld/pullRequests.ts": {
-    "swarm/no-comments": 8
-  },
-  "apps/web/lib/acmeWorld/recall.ts": {
-    "swarm/no-comments": 12
-  },
-  "apps/web/lib/acmeWorld/retriesPlan.ts": {
-    "swarm/no-comments": 9
-  },
-  "apps/web/lib/acmeWorld/search.ts": {
-    "swarm/no-comments": 5
-  },
-  "apps/web/lib/acmeWorld/seed.ts": {
-    "swarm/no-comments": 13
-  },
-  "apps/web/lib/acmeWorld/sharing.ts": {
-    "swarm/no-comments": 9
-  },
-  "apps/web/lib/acmeWorld/teamActivity.ts": {
-    "swarm/no-comments": 7
-  },
-  "apps/web/lib/acmeWorld/teamSessions.ts": {
-    "swarm/no-comments": 8
-  },
-  "apps/web/lib/acmeWorld/triggers.ts": {
-    "swarm/no-comments": 16
-  },
-  "apps/web/lib/acmeWorld/workflows.ts": {
-    "swarm/no-comments": 5
-  },
-  "apps/web/lib/acmeWorld/world.ts": {
-    "swarm/no-comments": 38
-  },
   "apps/web/lib/agentColors.ts": {
     "swarm/no-comments": 11
   },
@@ -23690,9 +23381,6 @@
   },
   "apps/web/lib/agentToolSetupSteps.ts": {
     "swarm/no-comments": 8
-  },
-  "apps/web/lib/analytics.native.ts": {
-    "swarm/no-comments": 9
   },
   "apps/web/lib/analytics.ts": {
     "swarm/no-comments": 120
@@ -23743,7 +23431,7 @@
     "swarm/no-comments": 3
   },
   "apps/web/lib/browserFocus.ts": {
-    "swarm/no-comments": 32
+    "swarm/no-comments": 31
   },
   "apps/web/lib/browserGhost.ts": {
     "swarm/no-comments": 35
@@ -23772,20 +23460,11 @@
   "apps/web/lib/bubbleColor.ts": {
     "swarm/no-comments": 6
   },
-  "apps/web/lib/builtinCommands.ts": {
-    "swarm/no-comments": 4
-  },
   "apps/web/lib/bulkMovePlan.test.ts": {
     "swarm/no-comments": 3
   },
   "apps/web/lib/bulkMovePlan.ts": {
     "swarm/no-comments": 8
-  },
-  "apps/web/lib/cadence.ts": {
-    "swarm/no-comments": 5
-  },
-  "apps/web/lib/calls/asrPipe.ts": {
-    "swarm/no-comments": 126
   },
   "apps/web/lib/calls/callCursors.ts": {
     "swarm/no-comments": 44
@@ -23846,9 +23525,6 @@
   },
   "apps/web/lib/calls/knockToasts.ts": {
     "swarm/no-comments": 44
-  },
-  "apps/web/lib/calls/liveRoomsPush.ts": {
-    "swarm/no-comments": 3
   },
   "apps/web/lib/calls/livekitMedia.ts": {
     "swarm/no-comments": 22
@@ -23957,9 +23633,6 @@
   "apps/web/lib/castChart.ts": {
     "swarm/no-comments": 29
   },
-  "apps/web/lib/castDiff.ts": {
-    "swarm/no-comments": 10
-  },
   "apps/web/lib/castWidgets.ts": {
     "swarm/no-comments": 16
   },
@@ -24020,9 +23693,6 @@
   "apps/web/lib/chatListeners.ts": {
     "swarm/no-comments": 12
   },
-  "apps/web/lib/chatLive.ts": {
-    "swarm/no-comments": 12
-  },
   "apps/web/lib/chatMentionWakes.ts": {
     "swarm/no-comments": 15
   },
@@ -24053,9 +23723,6 @@
   "apps/web/lib/cliConnected.ts": {
     "swarm/no-comments": 6
   },
-  "apps/web/lib/closeFactsInStore.ts": {
-    "swarm/no-comments": 6
-  },
   "apps/web/lib/codeLanguage.ts": {
     "swarm/no-comments": 16
   },
@@ -24082,9 +23749,6 @@
   },
   "apps/web/lib/compressImage.ts": {
     "swarm/no-comments": 30
-  },
-  "apps/web/lib/connectorReturn.ts": {
-    "swarm/no-comments": 43
   },
   "apps/web/lib/contextProjectPath.ts": {
     "swarm/no-comments": 10
@@ -24113,9 +23777,6 @@
   },
   "apps/web/lib/conversationSearch.ts": {
     "swarm/no-comments": 25
-  },
-  "apps/web/lib/conversationTitle.ts": {
-    "swarm/no-comments": 7
   },
   "apps/web/lib/conversationTurnDefaults.ts": {
     "swarm/no-comments": 4
@@ -24147,20 +23808,11 @@
   "apps/web/lib/daemonHealthCopy.ts": {
     "swarm/no-comments": 31
   },
-  "apps/web/lib/decisionAnswer.ts": {
-    "swarm/no-comments": 10
-  },
   "apps/web/lib/decisionCategory.ts": {
     "swarm/no-comments": 6
   },
-  "apps/web/lib/decisionDiscussion.ts": {
-    "swarm/no-comments": 10
-  },
   "apps/web/lib/decisionGroups.ts": {
     "swarm/no-comments": 31
-  },
-  "apps/web/lib/decisionLinks.ts": {
-    "swarm/no-comments": 17
   },
   "apps/web/lib/decisionOpenRegistry.ts": {
     "swarm/no-comments": 7
@@ -24171,17 +23823,11 @@
   "apps/web/lib/decisionQueueCursor.ts": {
     "swarm/no-comments": 3
   },
-  "apps/web/lib/decisionThread.ts": {
-    "swarm/no-comments": 10
-  },
   "apps/web/lib/decisions/decisionBulk.ts": {
     "swarm/no-comments": 8
   },
   "apps/web/lib/decisions/decisionRows.test.ts": {
     "swarm/no-comments": 6
-  },
-  "apps/web/lib/decisions/decisionRows.ts": {
-    "swarm/no-comments": 23
   },
   "apps/web/lib/decisions/decisionSet.ts": {
     "swarm/no-comments": 6
@@ -24476,9 +24122,6 @@
   "apps/web/lib/hostedApproval.test.ts": {
     "swarm/no-comments": 2
   },
-  "apps/web/lib/hostedApproval.ts": {
-    "swarm/no-comments": 20
-  },
   "apps/web/lib/hostedComposer.ts": {
     "swarm/no-comments": 7
   },
@@ -24490,9 +24133,6 @@
   },
   "apps/web/lib/idleAnimationPause.ts": {
     "swarm/no-comments": 21
-  },
-  "apps/web/lib/imageByteCache.ts": {
-    "swarm/no-comments": 66
   },
   "apps/web/lib/imageDims.ts": {
     "swarm/no-comments": 12
@@ -24546,9 +24186,6 @@
   },
   "apps/web/lib/laneRedirect.test.ts": {
     "swarm/no-comments": 3
-  },
-  "apps/web/lib/laneRedirect.ts": {
-    "swarm/no-comments": 19
   },
   "apps/web/lib/lastTurns.ts": {
     "swarm/no-comments": 2
@@ -25150,9 +24787,6 @@
   "apps/web/lib/modelSwitch.test.ts": {
     "swarm/no-comments": 8
   },
-  "apps/web/lib/modelSwitch.ts": {
-    "swarm/no-comments": 24
-  },
   "apps/web/lib/modelSwitchWeb.ts": {
     "swarm/no-comments": 4
   },
@@ -25268,9 +24902,6 @@
   "apps/web/lib/openSessionAtMessage.ts": {
     "swarm/no-comments": 5
   },
-  "apps/web/lib/openWebSocket.ts": {
-    "swarm/no-comments": 6
-  },
   "apps/web/lib/opsEventStyles.ts": {
     "swarm/no-comments": 6
   },
@@ -25319,9 +24950,6 @@
   "apps/web/lib/passkeyPresence.ts": {
     "swarm/no-comments": 31
   },
-  "apps/web/lib/patchParser.ts": {
-    "swarm/no-comments": 18
-  },
   "apps/web/lib/pathLabel.ts": {
     "swarm/no-comments": 57
   },
@@ -25360,9 +24988,6 @@
   },
   "apps/web/lib/projectColors.ts": {
     "swarm/no-comments": 5
-  },
-  "apps/web/lib/projectDefaultSession.ts": {
-    "swarm/no-comments": 1
   },
   "apps/web/lib/projectSourceLedger.ts": {
     "swarm/no-comments": 1
@@ -25406,9 +25031,6 @@
   "apps/web/lib/reducedMotion.ts": {
     "swarm/no-comments": 1
   },
-  "apps/web/lib/regulatedData.ts": {
-    "swarm/no-comments": 5
-  },
   "apps/web/lib/rehypeSearchHighlight.ts": {
     "swarm/no-comments": 2
   },
@@ -25439,9 +25061,6 @@
   "apps/web/lib/remoteMachineSetup.ts": {
     "swarm/no-comments": 1
   },
-  "apps/web/lib/renamedPages.ts": {
-    "swarm/no-comments": 11
-  },
   "apps/web/lib/renderAssistantBody.tsx": {
     "swarm/no-comments": 6
   },
@@ -25457,14 +25076,8 @@
   "apps/web/lib/repoContent.ts": {
     "swarm/no-comments": 1
   },
-  "apps/web/lib/repoNavigation.ts": {
-    "swarm/no-comments": 3
-  },
   "apps/web/lib/repoTransport.tsx": {
     "swarm/no-comments": 30
-  },
-  "apps/web/lib/repoView.ts": {
-    "swarm/no-comments": 76
   },
   "apps/web/lib/resolveWatchMessage.ts": {
     "swarm/no-comments": 7
@@ -25553,9 +25166,6 @@
   "apps/web/lib/secretLook.ts": {
     "swarm/no-comments": 7
   },
-  "apps/web/lib/sendToSession.ts": {
-    "swarm/no-comments": 1
-  },
   "apps/web/lib/sendableText.ts": {
     "swarm/no-comments": 4
   },
@@ -25570,9 +25180,6 @@
   },
   "apps/web/lib/sessionActivity.ts": {
     "swarm/no-comments": 5
-  },
-  "apps/web/lib/sessionAgentActions.ts": {
-    "swarm/no-comments": 2
   },
   "apps/web/lib/sessionCanvas.ts": {
     "swarm/no-comments": 25
@@ -25622,17 +25229,8 @@
   "apps/web/lib/sessionSkills.test.ts": {
     "swarm/no-comments": 5
   },
-  "apps/web/lib/sessionSkills.ts": {
-    "swarm/no-comments": 6
-  },
   "apps/web/lib/sessionStatus.ts": {
     "swarm/no-comments": 66
-  },
-  "apps/web/lib/sessionSummary.ts": {
-    "swarm/no-comments": 9
-  },
-  "apps/web/lib/sessionTitle.ts": {
-    "swarm/no-comments": 5
   },
   "apps/web/lib/sessionViewVisit.ts": {
     "swarm/no-comments": 18
@@ -25754,9 +25352,6 @@
   "apps/web/lib/tabTitle.ts": {
     "swarm/no-comments": 26
   },
-  "apps/web/lib/taskActions.ts": {
-    "swarm/no-comments": 25
-  },
   "apps/web/lib/taskChain.ts": {
     "swarm/no-comments": 17
   },
@@ -25837,9 +25432,6 @@
   },
   "apps/web/lib/terminal/panelPrefs.ts": {
     "swarm/no-comments": 12
-  },
-  "apps/web/lib/terminal/remotePane.ts": {
-    "swarm/no-comments": 3
   },
   "apps/web/lib/terminal/termConnection.ts": {
     "swarm/no-comments": 107
@@ -26185,9 +25777,6 @@
   },
   "apps/web/lib/workflowLaunch.ts": {
     "swarm/no-comments": 3
-  },
-  "apps/web/lib/workspaceScope.ts": {
-    "swarm/no-comments": 1
   },
   "apps/web/perf/budgets.ts": {
     "swarm/no-comments": 40
@@ -26789,15 +26378,6 @@
   "apps/web/store/__tests__/hotReplaceConfig.test.ts": {
     "swarm/no-comments": 21
   },
-  "apps/web/store/__tests__/idbCache.native.sqlite.test.ts": {
-    "swarm/no-comments": 18
-  },
-  "apps/web/store/__tests__/idbCache.native.test.ts": {
-    "swarm/no-comments": 53
-  },
-  "apps/web/store/__tests__/idbCacheWriteBehind.native.test.ts": {
-    "swarm/no-comments": 5
-  },
   "apps/web/store/__tests__/idbCollectionDiff.test.ts": {
     "swarm/no-comments": 7
   },
@@ -26900,9 +26480,6 @@
   },
   "apps/web/store/__tests__/messageRetention.test.ts": {
     "swarm/no-comments": 5
-  },
-  "apps/web/store/__tests__/nativeCacheReadPlan.test.ts": {
-    "swarm/no-comments": 6
   },
   "apps/web/store/__tests__/needsYouCommandRule.test.ts": {
     "swarm/no-comments": 7
@@ -27396,15 +26973,6 @@
   "apps/web/store/firstRunState.ts": {
     "swarm/no-comments": 6
   },
-  "apps/web/store/idb-cache.native.ts": {
-    "swarm/no-comments": 80
-  },
-  "apps/web/store/idbCacheKeys.native.ts": {
-    "swarm/no-comments": 20
-  },
-  "apps/web/store/idbCacheWriteBehind.native.ts": {
-    "swarm/no-comments": 35
-  },
   "apps/web/store/inboxDigestCompare.ts": {
     "swarm/no-comments": 123
   },
@@ -27425,9 +26993,6 @@
   },
   "apps/web/store/principalBoundary.ts": {
     "swarm/no-comments": 5
-  },
-  "apps/web/store/simSlot.ts": {
-    "swarm/no-comments": 2
   },
   "apps/web/store/stageSplit.wide.test.ts": {
     "swarm/no-comments": 5
@@ -28167,11 +27732,324 @@
   "packages/chat/test/timeline.test.ts": {
     "swarm/no-comments": 21
   },
+  "packages/client-hooks/src/image-byte-cache.ts": {
+    "swarm/no-comments": 66
+  },
+  "packages/client-hooks/src/inbox-warm.ts": {
+    "swarm/no-comments": 78
+  },
+  "packages/client-hooks/src/page-embed-query.ts": {
+    "swarm/no-comments": 8
+  },
+  "packages/client-hooks/src/sim-slot.ts": {
+    "swarm/no-comments": 2
+  },
+  "packages/client-hooks/src/sync-wake.ts": {
+    "swarm/no-comments": 13
+  },
+  "packages/client-hooks/src/use-adopt-timezone.ts": {
+    "swarm/no-comments": 1
+  },
+  "packages/client-hooks/src/use-bootstrap-collection.ts": {
+    "react/refs": 1,
+    "swarm/no-comments": 42
+  },
   "packages/client-hooks/src/use-coarse-now.ts": {
     "react/purity": 1
   },
+  "packages/client-hooks/src/use-collection-rows.ts": {
+    "react-hooks/exhaustive-deps": 2,
+    "swarm/no-comments": 18
+  },
+  "packages/client-hooks/src/use-convex-sync.ts": {
+    "react/refs": 4,
+    "swarm/no-comments": 13
+  },
+  "packages/client-hooks/src/use-deploy-reach.ts": {
+    "swarm/no-comments": 9
+  },
+  "packages/client-hooks/src/use-ensure-commit-files.ts": {
+    "react-hooks/exhaustive-deps": 1,
+    "swarm/no-comments": 4
+  },
+  "packages/client-hooks/src/use-fork-tree.ts": {
+    "swarm/no-comments": 96
+  },
+  "packages/client-hooks/src/use-guest-links.ts": {
+    "swarm/no-comments": 15
+  },
+  "packages/client-hooks/src/use-managed-session-fields.ts": {
+    "swarm/no-comments": 3
+  },
+  "packages/client-hooks/src/use-missing-session-row.ts": {
+    "swarm/no-comments": 4
+  },
   "packages/client-hooks/src/use-now-when.ts": {
     "react/refs": 2
+  },
+  "packages/client-hooks/src/use-one-answer.ts": {
+    "swarm/no-comments": 6
+  },
+  "packages/client-hooks/src/use-pinned-agents.ts": {
+    "swarm/no-comments": 8
+  },
+  "packages/client-hooks/src/use-recent-projects-feed.ts": {
+    "swarm/no-comments": 1
+  },
+  "packages/client-hooks/src/use-role-move-back.ts": {
+    "react-hooks/exhaustive-deps": 1,
+    "swarm/no-comments": 5
+  },
+  "packages/client-hooks/src/use-room-transcribe-off.ts": {
+    "swarm/no-comments": 2
+  },
+  "packages/client-hooks/src/use-running-permission.ts": {
+    "swarm/no-comments": 1
+  },
+  "packages/client-hooks/src/use-scoped-recent-projects.ts": {
+    "swarm/no-comments": 11
+  },
+  "packages/client-hooks/src/use-server-auth-settled.ts": {
+    "react/refs": 4,
+    "swarm/no-comments": 51
+  },
+  "packages/client-hooks/src/use-session-trailer.ts": {
+    "swarm/no-comments": 1
+  },
+  "packages/client-hooks/src/use-split-query.ts": {
+    "swarm/no-comments": 24
+  },
+  "packages/client-hooks/src/use-storage-image-url.ts": {
+    "react/immutability": 1,
+    "swarm/no-comments": 54
+  },
+  "packages/client-hooks/src/use-switch-workspace.ts": {
+    "swarm/no-comments": 19
+  },
+  "packages/client-hooks/src/use-sync-collection.ts": {
+    "swarm/no-comments": 40
+  },
+  "packages/client-hooks/src/use-sync-decision-detail.ts": {
+    "swarm/no-comments": 12
+  },
+  "packages/client-hooks/src/use-sync-devices.ts": {
+    "swarm/no-comments": 5
+  },
+  "packages/client-hooks/src/use-sync-ops-metrics.tsx": {
+    "swarm/no-comments": 11
+  },
+  "packages/client-hooks/src/use-sync-ops.ts": {
+    "react-hooks/exhaustive-deps": 7,
+    "react/use-memo": 1,
+    "swarm/no-comments": 61
+  },
+  "packages/client-hooks/src/use-sync-org-tree.ts": {
+    "swarm/no-comments": 17
+  },
+  "packages/client-hooks/src/use-sync-pending-permissions.ts": {
+    "swarm/no-comments": 5
+  },
+  "packages/client-hooks/src/use-sync-plans.ts": {
+    "swarm/no-comments": 6
+  },
+  "packages/client-hooks/src/use-sync-settings.ts": {
+    "swarm/no-comments": 20
+  },
+  "packages/client-hooks/src/use-sync-team-members.ts": {
+    "swarm/no-comments": 3
+  },
+  "packages/client-hooks/src/use-sync-teams.ts": {
+    "swarm/no-comments": 13
+  },
+  "packages/client-hooks/src/use-sync-user-skills.ts": {
+    "swarm/no-comments": 14
+  },
+  "packages/client-hooks/src/use-sync-viewer-roles.ts": {
+    "swarm/no-comments": 4
+  },
+  "packages/client-hooks/src/use-sync-weekly-cards.ts": {
+    "swarm/no-comments": 2
+  },
+  "packages/client-hooks/src/use-sync-workflows.ts": {
+    "swarm/no-comments": 34
+  },
+  "packages/client-hooks/src/use-workspace-args.ts": {
+    "swarm/no-comments": 11
+  },
+  "packages/client-hooks/src/use-workspace-collection.ts": {
+    "react-hooks/exhaustive-deps": 3,
+    "swarm/no-comments": 43
+  },
+  "packages/client-hooks/src/use-workspace-scope.tsx": {
+    "swarm/no-comments": 7
+  },
+  "packages/client-hooks/src/workspace-scope.ts": {
+    "swarm/no-comments": 1
+  },
+  "packages/client-models/src/browser-tab-id.ts": {
+    "swarm/no-comments": 1
+  },
+  "packages/client-models/src/builtin-commands.ts": {
+    "swarm/no-comments": 4
+  },
+  "packages/client-models/src/cadence.ts": {
+    "swarm/no-comments": 5
+  },
+  "packages/client-models/src/calls/asr-pipe.ts": {
+    "swarm/no-comments": 126
+  },
+  "packages/client-models/src/cast-command.ts": {
+    "swarm/no-comments": 185
+  },
+  "packages/client-models/src/cast-diff.ts": {
+    "swarm/no-comments": 10
+  },
+  "packages/client-models/src/chat-live.ts": {
+    "swarm/no-comments": 12
+  },
+  "packages/client-models/src/close-facts-in-store.ts": {
+    "swarm/no-comments": 6
+  },
+  "packages/client-models/src/connector-return.ts": {
+    "swarm/no-comments": 43
+  },
+  "packages/client-models/src/conversation-title.ts": {
+    "swarm/no-comments": 7
+  },
+  "packages/client-models/src/decision-answer.ts": {
+    "swarm/no-comments": 10
+  },
+  "packages/client-models/src/decision-discussion.ts": {
+    "swarm/no-comments": 10
+  },
+  "packages/client-models/src/decision-links.ts": {
+    "swarm/no-comments": 17
+  },
+  "packages/client-models/src/decision-thread.ts": {
+    "swarm/no-comments": 10
+  },
+  "packages/client-models/src/decisions/decision-rows.ts": {
+    "swarm/no-comments": 23
+  },
+  "packages/client-models/src/fleet-bands.ts": {
+    "swarm/no-comments": 60
+  },
+  "packages/client-models/src/hosted-approval.ts": {
+    "swarm/no-comments": 20
+  },
+  "packages/client-models/src/lane-redirect.ts": {
+    "swarm/no-comments": 19
+  },
+  "packages/client-models/src/model-switch.ts": {
+    "swarm/no-comments": 24
+  },
+  "packages/client-models/src/open-web-socket.ts": {
+    "swarm/no-comments": 6
+  },
+  "packages/client-models/src/ops/apps-model.ts": {
+    "swarm/no-comments": 71
+  },
+  "packages/client-models/src/ops/source-health.ts": {
+    "swarm/no-comments": 64
+  },
+  "packages/client-models/src/org/org-card-model.ts": {
+    "swarm/no-comments": 42
+  },
+  "packages/client-models/src/org/org-ghosts-for.ts": {
+    "swarm/no-comments": 26
+  },
+  "packages/client-models/src/org/org-layout.ts": {
+    "swarm/no-comments": 126
+  },
+  "packages/client-models/src/org/org-meta.ts": {
+    "swarm/no-comments": 25
+  },
+  "packages/client-models/src/org/org-zoom-level.ts": {
+    "swarm/no-comments": 2
+  },
+  "packages/client-models/src/org/proposal-subjects.ts": {
+    "swarm/no-comments": 78
+  },
+  "packages/client-models/src/org/proposal-tree.ts": {
+    "swarm/no-comments": 45
+  },
+  "packages/client-models/src/org/staffing-asks.ts": {
+    "swarm/no-comments": 38
+  },
+  "packages/client-models/src/org/staffing-model.ts": {
+    "swarm/no-comments": 70
+  },
+  "packages/client-models/src/org/staffing-revise.ts": {
+    "swarm/no-comments": 13
+  },
+  "packages/client-models/src/patch-parser.ts": {
+    "swarm/no-comments": 18
+  },
+  "packages/client-models/src/project-default-session.ts": {
+    "swarm/no-comments": 1
+  },
+  "packages/client-models/src/regulated-data.ts": {
+    "swarm/no-comments": 5
+  },
+  "packages/client-models/src/renamed-pages.ts": {
+    "swarm/no-comments": 11
+  },
+  "packages/client-models/src/repo-navigation.ts": {
+    "swarm/no-comments": 3
+  },
+  "packages/client-models/src/repo-view.ts": {
+    "swarm/no-comments": 76
+  },
+  "packages/client-models/src/send-to-session.ts": {
+    "swarm/no-comments": 1
+  },
+  "packages/client-models/src/session-agent-actions.ts": {
+    "swarm/no-comments": 2
+  },
+  "packages/client-models/src/session-skills.ts": {
+    "swarm/no-comments": 6
+  },
+  "packages/client-models/src/session-summary.ts": {
+    "swarm/no-comments": 9
+  },
+  "packages/client-models/src/session-title.ts": {
+    "swarm/no-comments": 5
+  },
+  "packages/client-models/src/shell-words.ts": {
+    "swarm/no-comments": 18
+  },
+  "packages/client-models/src/simple/ask-first.ts": {
+    "swarm/no-comments": 6
+  },
+  "packages/client-models/src/simple/assistant-asks.ts": {
+    "swarm/no-comments": 18
+  },
+  "packages/client-models/src/simple/connection-words.ts": {
+    "swarm/no-comments": 7
+  },
+  "packages/client-models/src/simple/lane-boot.ts": {
+    "swarm/no-comments": 8
+  },
+  "packages/client-models/src/simple/lane-paths.ts": {
+    "swarm/no-comments": 5
+  },
+  "packages/client-models/src/simple/lane.ts": {
+    "swarm/no-comments": 95
+  },
+  "packages/client-models/src/simple/plan-words.ts": {
+    "swarm/no-comments": 7
+  },
+  "packages/client-models/src/task-actions.ts": {
+    "swarm/no-comments": 25
+  },
+  "packages/client-models/src/terminal/remote-pane.ts": {
+    "swarm/no-comments": 3
+  },
+  "packages/client-models/src/trigger-tasks.ts": {
+    "swarm/no-comments": 201
+  },
+  "packages/client-models/src/triggers/hosted-schedule.ts": {
+    "swarm/no-comments": 7
   },
   "packages/client-store/src/agent-connections-slice.ts": {
     "swarm/no-comments": 5
@@ -28281,6 +28159,9 @@
   },
   "packages/client-store/src/live-artifacts-slice.ts": {
     "swarm/no-comments": 39
+  },
+  "packages/client-store/src/live-rooms-push.ts": {
+    "swarm/no-comments": 3
   },
   "packages/client-store/src/meeting-bots-slice.ts": {
     "swarm/no-comments": 20
@@ -28692,6 +28573,102 @@
   },
   "packages/files/test/index.test.ts": {
     "swarm/no-comments": 2
+  },
+  "packages/fixtures-acme/src/calls.ts": {
+    "swarm/no-comments": 17
+  },
+  "packages/fixtures-acme/src/changes.ts": {
+    "swarm/no-comments": 7
+  },
+  "packages/fixtures-acme/src/chat-extras.ts": {
+    "swarm/no-comments": 9
+  },
+  "packages/fixtures-acme/src/code.ts": {
+    "swarm/no-comments": 7
+  },
+  "packages/fixtures-acme/src/conversations.ts": {
+    "swarm/no-comments": 8
+  },
+  "packages/fixtures-acme/src/convex-stub.ts": {
+    "swarm/no-comments": 18
+  },
+  "packages/fixtures-acme/src/decisions.ts": {
+    "swarm/no-comments": 20
+  },
+  "packages/fixtures-acme/src/docs.ts": {
+    "swarm/no-comments": 5
+  },
+  "packages/fixtures-acme/src/extras.ts": {
+    "swarm/no-comments": 19
+  },
+  "packages/fixtures-acme/src/faces.ts": {
+    "swarm/no-comments": 3
+  },
+  "packages/fixtures-acme/src/forks.ts": {
+    "swarm/no-comments": 8
+  },
+  "packages/fixtures-acme/src/inbox.ts": {
+    "swarm/no-comments": 5
+  },
+  "packages/fixtures-acme/src/integrations.ts": {
+    "swarm/no-comments": 5
+  },
+  "packages/fixtures-acme/src/machine-sessions.ts": {
+    "swarm/no-comments": 31
+  },
+  "packages/fixtures-acme/src/machines.ts": {
+    "swarm/no-comments": 17
+  },
+  "packages/fixtures-acme/src/messaging.ts": {
+    "swarm/no-comments": 6
+  },
+  "packages/fixtures-acme/src/org-proposals.ts": {
+    "swarm/no-comments": 6
+  },
+  "packages/fixtures-acme/src/org-roles.ts": {
+    "swarm/no-comments": 7
+  },
+  "packages/fixtures-acme/src/pages.ts": {
+    "swarm/no-comments": 8
+  },
+  "packages/fixtures-acme/src/parts.ts": {
+    "swarm/no-comments": 9
+  },
+  "packages/fixtures-acme/src/plans.ts": {
+    "swarm/no-comments": 3
+  },
+  "packages/fixtures-acme/src/pull-requests.ts": {
+    "swarm/no-comments": 8
+  },
+  "packages/fixtures-acme/src/recall.ts": {
+    "swarm/no-comments": 12
+  },
+  "packages/fixtures-acme/src/retries-plan.ts": {
+    "swarm/no-comments": 9
+  },
+  "packages/fixtures-acme/src/search.ts": {
+    "swarm/no-comments": 5
+  },
+  "packages/fixtures-acme/src/seed.ts": {
+    "swarm/no-comments": 13
+  },
+  "packages/fixtures-acme/src/sharing.ts": {
+    "swarm/no-comments": 9
+  },
+  "packages/fixtures-acme/src/team-activity.ts": {
+    "swarm/no-comments": 7
+  },
+  "packages/fixtures-acme/src/team-sessions.ts": {
+    "swarm/no-comments": 8
+  },
+  "packages/fixtures-acme/src/triggers.ts": {
+    "swarm/no-comments": 16
+  },
+  "packages/fixtures-acme/src/workflows.ts": {
+    "swarm/no-comments": 5
+  },
+  "packages/fixtures-acme/src/world.ts": {
+    "swarm/no-comments": 38
   },
   "packages/flows/src/flowEdit.ts": {
     "swarm/no-comments": 29

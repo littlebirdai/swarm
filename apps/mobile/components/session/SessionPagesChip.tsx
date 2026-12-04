@@ -17,11 +17,11 @@ import {
 import { openLink } from "@/lib/links";
 import { useSessionPages } from "@codecast/web/hooks/useSessionPages";
 import { pageShareUrl } from "@codecast/entities";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import {
   usePageEmbedQuery,
   type PageInfo,
-} from "@codecast/web/hooks/pageEmbedQuery";
+} from "@codecast/client-hooks/page-embed-query";
 import { useConvexAuth } from "convex/react";
 import { mobileRelativeTime } from "@codecast/render/mobileSessionStyle";
 

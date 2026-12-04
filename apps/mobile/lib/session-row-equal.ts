@@ -1,4 +1,4 @@
-import { rowSigExcluding } from "@codecast/web/store/wakeSig";
+import { rowSigExcluding } from "@codecast/client-store/wake-sig";
 import { agentStatusAt } from "@codecast/inbox/session-liveness";
 
 // Row fields that move on every daemon beat or model call without changing

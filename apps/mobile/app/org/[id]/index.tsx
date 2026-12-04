@@ -22,7 +22,7 @@ import { Mono } from "@/constants/fonts";
 import { RoleFace } from "@/components/org/RoleFace";
 import { useSyncOrgTree } from "@/hooks/useSyncOrgTree";
 import { SessionScreen } from "../../session/[id]";
-import { parentName } from "@codecast/web/components/org/orgMeta";
+import { parentName } from "@codecast/client-models/org/org-meta";
 import { canEditRole, scopeSeatOf } from "@codecast/web/lib/scopePage";
 import { ledgerLines, roleOnlineLedger } from "@codecast/team/role-online";
 import { autonomyOn } from "@codecast/org/roleAutonomy";

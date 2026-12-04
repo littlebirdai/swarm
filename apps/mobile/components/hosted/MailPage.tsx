@@ -20,7 +20,7 @@ import {
   LANE_COPY,
   connectionControls,
   plainConnectError,
-} from "@codecast/web/components/simple/lane";
+} from "@codecast/client-models/simple/lane";
 import {
   WHISK_HOME,
   useLaneMail,
@@ -30,7 +30,7 @@ import {
   disconnectNote,
   emailAbility,
   mailboxLine,
-} from "@codecast/web/components/simple/connectionWords";
+} from "@codecast/client-models/simple/connection-words";
 import { Callout, HostedButton, Pill } from "./HostedUI";
 import { HOSTED_RADIUS, useHostedTheme } from "./hostedTheme";
 

@@ -12,7 +12,7 @@ import { router } from "expo-router";
 import Feather from "@expo/vector-icons/Feather";
 import { Text } from "@/components/Themed";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { useTriggers } from "@codecast/web/hooks/useSyncTriggers";
 import {
   ARMED_STATUSES,
@@ -21,12 +21,12 @@ import {
   triggerEndVerb,
   triggerEndWords,
   type TaskRow,
-} from "@codecast/web/components/triggerTasks";
+} from "@codecast/client-models/trigger-tasks";
 import {
   LANE_COPY,
   routineLastRun,
   routineSchedule,
-} from "@codecast/web/components/simple/lane";
+} from "@codecast/client-models/simple/lane";
 import { Empty, HostedButton } from "./HostedUI";
 import { useHostedTheme } from "./hostedTheme";
 

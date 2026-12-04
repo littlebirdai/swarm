@@ -1,18 +1,11 @@
-import { track } from "../lib/analytics";
+import { track } from "@codecast/analytics/track";
 import { useRemovedScopeProbes } from "./use-removed-scope-probes";
 import { openScopeRows } from "../store/removed-rows";
 import { api } from "@codecast/convex/convex/_generated/api";
 import type { PlatformStoreInternals } from "@platform/engine";
 import { admitUnheldSessions } from "../store/cacheRetention";
 import { useInboxStore } from "../store/inboxStore";
-import {
-  scopePersistenceAccount,
-  loadOutboxStrict,
-  cacheStorage,
-  loadScopeRecords,
-  writeScopeCommit,
-  PERSISTENCE_AVAILABLE,
-} from "../store/idb-cache";
+import { getStorePersistence } from "@codecast/client-store/store-persistence";
 import { createScopeReplicaRuntime } from "../store/scope-replica-runtime";
 import { scopeProtectedKeys } from "../store/scope-removals";
 import type { HeldScopeRows } from "../store/scope-replay-rows";
@@ -223,16 +216,19 @@ function createReplaySession(
   const store = () =>
     useInboxStore.getState() as ReturnType<typeof useInboxStore.getState> &
       PlatformStoreInternals;
-  const epoch = scopePersistenceAccount.epoch();
+  const persistence = getStorePersistence();
+  const scopeAccount = persistence.account();
+  const scopeStorage = () => persistence.cacheStorage().scopeStorage;
+  const epoch = scopeAccount.epoch();
   const current = () =>
     !signal.aborted &&
-    epoch === scopePersistenceAccount.epoch() &&
+    epoch === scopeAccount.epoch() &&
     store().currentUser?._id === viewer &&
     store().syncRole !== "follower" &&
     scopeWriterStatus(viewer) !== "promoting";
   const canPersist = () =>
-    PERSISTENCE_AVAILABLE &&
-    scopePersistenceAccount.current() === viewer &&
+    persistence.available() &&
+    scopeAccount.current() === viewer &&
     scopeWriterStatus(viewer) === "owner";
   const readProtection = (
     rows: Parameters<typeof scopeProtectedKeys>[1],
@@ -264,7 +260,7 @@ function createReplaySession(
       canPersist,
       readProtection,
       write: (input, fence) =>
-        writeScopeCommit(
+        scopeStorage()!.commit(
           input,
           fence,
           (entry) => store()._scopeOutboxKeys?.(entry) ?? [],
@@ -274,13 +270,13 @@ function createReplaySession(
             canPersist() &&
             !store().scopeMachine[input.scope]?.tombstoned,
         ),
-      load: loadScopeRecords,
+      load: (fence) => persistence.loadScopeRecords(fence),
       refreshDeferrals: (keys) => {
         void replica.releaseDeferrals(keys).catch(() => {});
       },
       holdTee: () => scopeReplicationHost(viewer)?.holdTee() ?? (() => {}),
       publish: (updates) => scopeReplicationHost(viewer)?.publish(updates),
-      loadOutboxStrict,
+      loadOutboxStrict: () => persistence.loadOutboxStrict(),
       reconcileOutbox: (entries) => {
         for (const entry of entries)
           store()._trackOutboxEntry?.(
@@ -331,7 +327,7 @@ function createReplaySession(
     },
     signal,
   );
-  const stopRotation = cacheStorage.scopeStorage?.onRotation?.(() => {
+  const stopRotation = scopeStorage()?.onRotation?.(() => {
     if (!current() || !canPersist()) return;
     for (const scope of replica.subscribed()) {
       replica.transition(scope, {

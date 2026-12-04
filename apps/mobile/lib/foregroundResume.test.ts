@@ -3,7 +3,7 @@
 // opened since launch), and a tap that lands before sign-in runs once the
 // token arrives.
 // Run: bun test lib/foregroundResume.test.ts
-import "@codecast/web/test-helpers/store-persistence";
+import "./test-store-persistence";
 import { beforeAll, beforeEach, expect, mock, test } from "bun:test";
 
 (globalThis as any).__DEV__ = false;
@@ -33,13 +33,13 @@ mock.module("@/lib/convex", () => ({
 mock.module("@/modules/codecast-push-prefetch", () => ({
   pushPrefetchNative: null,
 }));
-mock.module("@codecast/web/hooks/inbox-warm", () => ({
+mock.module("@codecast/client-hooks/inbox-warm", () => ({
   readForward: async (_http: unknown, convId: string, after: number) => {
     reads.push({ convId, after });
     return 1;
   },
 }));
-mock.module("@codecast/web/store/inboxStore", () => ({
+mock.module("@codecast/client-store/inbox-store", () => ({
   isConvexId: (id: string) => /^[a-z0-9]{32}$/.test(id),
   ensureHydrated: async (convId: string) => {
     if (!state.messages[convId]?.length && disk[convId])

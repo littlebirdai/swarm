@@ -39,7 +39,7 @@ import {
   groupStatusColor,
   opsStyles,
 } from "@/components/ops/OpsRows";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { STATUS_CONFIG } from "@/components/TaskItem";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import { sampleWho, shortUrl } from "@codecast/ingest/sample-text";
@@ -52,7 +52,7 @@ import {
   useSyncOpsGroup,
   useSyncOpsReplay,
   useSyncOpsSources,
-} from "@codecast/web/hooks/useSyncOps";
+} from "@codecast/client-hooks/use-sync-ops";
 import { replayOffset } from "@codecast/ingest/issue-samples";
 import { replayRefId } from "@codecast/entities";
 import type { OpsGroup, OpsSample } from "@codecast/ingest/ops-types";

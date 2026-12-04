@@ -26,9 +26,9 @@ import {
 import { router as appRouter, useRouter } from "expo-router";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
-import { type BucketItem } from "@codecast/web/store/slices/buckets-and-reads-slice";
-import { sortLabels } from "@codecast/web/store/inbox/utils/manual-ordering";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { type BucketItem } from "@codecast/client-store/slices/buckets-and-reads-slice";
+import { sortLabels } from "@codecast/client-store/inbox/utils/manual-ordering";
 import {
   AGENT_MODEL_CONFIG,
   AGENT_PICKER_OPTIONS,
@@ -58,7 +58,7 @@ import {
   useDefaultAgentType,
   useOnlyHostedAgent,
   usePinnedPickerOptions,
-} from "@codecast/web/hooks/usePinnedAgents";
+} from "@codecast/client-hooks/use-pinned-agents";
 import { startHostedConversation } from "@codecast/web/lib/startHostedConversation";
 import { AssistantStart } from "@/components/hosted/AssistantStart";
 import { RecentScreenshots } from "@/components/session/RecentScreenshots";
@@ -76,7 +76,7 @@ import {
 } from "@/components/session/MessageComposer";
 import { useComposerField, nativeComposerText } from "@/lib/composerField";
 import { GestureHandlerRootView } from "@/lib/gestureHandler";
-import { useScopedRecentProjects } from "@codecast/web/hooks/useScopedRecentProjects";
+import { useScopedRecentProjects } from "@codecast/client-hooks/use-scoped-recent-projects";
 import { labelHexColor } from "@/lib/labelColors";
 import { type Device, deviceDisplayName } from "@/components/DevicesSection";
 import { AgentGlyph } from "@/components/AgentLogo";

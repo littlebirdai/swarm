@@ -21,12 +21,12 @@ import { AppState, type AppStateStatus } from "react-native";
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "@codecast/convex/convex/_generated/api";
 import { socketStats } from "@codecast/network/socket-stats";
-import { readForward } from "@codecast/web/hooks/inbox-warm";
+import { readForward } from "@codecast/client-hooks/inbox-warm";
 import {
   ensureHydrated,
   isConvexId,
   useInboxStore,
-} from "@codecast/web/store/inboxStore";
+} from "@codecast/client-store/inbox-store";
 import { convex, CONVEX_URL } from "@/lib/convex";
 import { pushPrefetchNative } from "@/modules/codecast-push-prefetch";
 

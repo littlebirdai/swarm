@@ -21,8 +21,8 @@ import {
   useSyncPullRequest,
   usePullRequest,
 } from "@codecast/web/hooks/useSyncTimeline";
-import { useSessionTrailer } from "@codecast/web/hooks/useSessionTrailer";
-import { useEnsureCommitFiles } from "@codecast/web/hooks/useEnsureCommitFiles";
+import { useSessionTrailer } from "@codecast/client-hooks/use-session-trailer";
+import { useEnsureCommitFiles } from "@codecast/client-hooks/use-ensure-commit-files";
 import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
 import { commitCarriesDiffs } from "@codecast/pull-requests/commitDiffs";
 import { PR_STATE_META, prStateKey } from "@codecast/web/lib/prView";
@@ -30,8 +30,11 @@ import { accentVar } from "@codecast/web/lib/externalEvents";
 import {
   splitCommitMessage,
   unwrapCommitBody,
-} from "@codecast/web/lib/repoView";
-import { useInboxStore, useTrackedStore } from "@codecast/web/store/inboxStore";
+} from "@codecast/client-models/repo-view";
+import {
+  useInboxStore,
+  useTrackedStore,
+} from "@codecast/client-store/inbox-store";
 import { Text as RNText } from "@/components/Themed";
 import {
   Spacing,

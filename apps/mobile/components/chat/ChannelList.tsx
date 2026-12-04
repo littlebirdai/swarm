@@ -19,11 +19,11 @@ import { useChatRail } from "@codecast/web/hooks/useChatSync";
 import {
   isChatRailLive,
   subscribeChatRailLive,
-} from "@codecast/web/lib/chatLive";
+} from "@codecast/client-models/chat-live";
 import {
   useInboxStore,
   type ChatRailChannel,
-} from "@codecast/web/store/inboxStore";
+} from "@codecast/client-store/inbox-store";
 import { SlackLogo } from "@/components/SlackLogo";
 import { ChatAvatar } from "./MessageRow";
 import {

@@ -7,7 +7,7 @@ import {
   isHostedAgentType,
 } from "@codecast/agent-clients/agentClients";
 import { MOBILE_AGENT_TINT } from "@codecast/render/mobileSessionStyle";
-import { conversationTitle } from "@codecast/web/components/simple/lane";
+import { conversationTitle } from "@codecast/client-models/simple/lane";
 import type { SessionData } from "@/components/session-item";
 
 export function formatRelativeTime(timestamp: number): string {

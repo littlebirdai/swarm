@@ -17,7 +17,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "convex/react";
-import { useInboxStore, useMyUserId } from "@codecast/web/store/inboxStore";
+import { useInboxStore, useMyUserId } from "@codecast/client-store/inbox-store";
 import {
   roomRecordingLive,
   type RoomRecordingFields,
@@ -43,7 +43,7 @@ import {
 import {
   useRoomTranscribeOff,
   useRoomWordsPublic,
-} from "@codecast/web/hooks/useRoomTranscribeOff";
+} from "@codecast/client-hooks/use-room-transcribe-off";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import { formatCallTime } from "@codecast/entities";
 import { getLivekit } from "@/lib/calls/livekitNative";

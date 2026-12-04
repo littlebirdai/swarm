@@ -20,7 +20,7 @@ import {
   stepText,
   type ToolCallLike,
   type ToolResultLike,
-} from "@codecast/web/components/simple/lane";
+} from "@codecast/client-models/simple/lane";
 import {
   useConversationApprovals,
   useConversationWorking,
@@ -33,8 +33,8 @@ import {
   notePreview,
   routineState,
 } from "@codecast/hosted-assistant/made-line";
-import { hostedApprovalState } from "@codecast/web/lib/hostedApproval";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { hostedApprovalState } from "@codecast/client-models/hosted-approval";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { useTriggers } from "@codecast/web/hooks/useSyncTriggers";
 import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
 import { api as _api } from "@codecast/convex/convex/_generated/api";

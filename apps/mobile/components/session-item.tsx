@@ -21,8 +21,8 @@ import {
   type ReactNode,
 } from "react";
 import { cleanUserMessage } from "@codecast/render/session-message";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
-import { showsBlockedBadge } from "@codecast/web/store/inbox/utils/session-classify";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { showsBlockedBadge } from "@codecast/client-store/inbox/utils/session-classify";
 import { apiErrorBadge } from "@codecast/agent-clients/api-error-badge";
 import { resolveImageThumbs } from "@codecast/inbox/ui-pref-defaults";
 import { useAckAssignment } from "@codecast/web/hooks/useAckAssignment";

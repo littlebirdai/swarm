@@ -12,13 +12,13 @@ import { Text as RNText } from "@/components/Themed";
 import { CHROME_FONT_CAP, useTheme } from "@/constants/Theme";
 import { codeFont } from "@/constants/fonts";
 import { CodeRuns } from "@/components/CodeRuns";
-import { useWorkflowRun } from "@codecast/web/hooks/useSyncWorkflows";
+import { useWorkflowRun } from "@codecast/client-hooks/use-sync-workflows";
 import {
   useNamedFlow,
   useRunFlow,
   type FlowLibraryState,
 } from "@codecast/web/hooks/useFlowObject";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { type AppFlow } from "@codecast/web/lib/line/flowPool";
 import {
   flowDiagram,
@@ -57,14 +57,14 @@ import {
   type EditMark,
 } from "@codecast/web/lib/line/flowEditCard";
 import { CastDiff } from "@/components/CastDiff";
-import { useSessionFlowRuns } from "@codecast/web/hooks/useSyncWorkflows";
+import { useSessionFlowRuns } from "@codecast/client-hooks/use-sync-workflows";
 import { MessageIdentity } from "@codecast/web/lib/conversationBlockContexts";
 import { runShip } from "@codecast/web/lib/ship/sessionShip";
 import {
   usePipelineModels,
   usePipelineWorkspace,
 } from "@codecast/web/hooks/usePipelines";
-import { useActiveWorkspaceKey } from "@codecast/web/hooks/useWorkspaceCollection";
+import { useActiveWorkspaceKey } from "@codecast/client-hooks/use-workspace-collection";
 import {
   repoName,
   spanWords,

@@ -18,6 +18,7 @@ const { REGISTERED_COLLECTION_KEYS, REPLICATED_STORE_KEYS } =
   await import("../store/clientSyncRegistry");
 const { desktopWindowKeys } = await import("../store/desktop-panel-keys");
 await import("../lib/store-persistence-web");
+await import("../lib/client-hooks-runtime-web");
 const { replicationFollowerFor, replicationHostFor } =
   await import("../store/sync-replication");
 const { useInboxStore } = await import("../store/inboxStore");

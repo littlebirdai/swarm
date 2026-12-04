@@ -13,7 +13,7 @@
 import { AppState, type AppStateStatus } from "react-native";
 import { api } from "@codecast/convex/convex/_generated/api";
 import { socketStats } from "@codecast/network/socket-stats";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { convex } from "@/lib/convex";
 import { track } from "@/lib/analytics";
 import {

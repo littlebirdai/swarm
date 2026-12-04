@@ -26,7 +26,7 @@ import { api } from "@codecast/convex/convex/_generated/api";
 import {
   useInboxStore,
   selectChannelReadMarker,
-} from "@codecast/web/store/inboxStore";
+} from "@codecast/client-store/inbox-store";
 import {
   useChannelMessages,
   useChannelMessagesSync,

@@ -30,19 +30,19 @@ import {
 } from "@/components/decisions/AnswerControls";
 import { openLink } from "@/lib/links";
 import { confirmPresence } from "@/lib/presence";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import type {
   DecisionAnswerInput,
   SessionDecisionItem,
-} from "@codecast/web/store/slices/decisions-slice";
-import { decisionQueueItems } from "@codecast/web/lib/decisionQueue";
+} from "@codecast/client-store/slices/decisions-slice";
+import { decisionQueueItems } from "@codecast/client-store/decision-queue";
 import { useDecisionDraft } from "@codecast/web/hooks/useDecisionDraft";
 import {
   useSyncDecisionDetail,
   useDecisionDetail,
-} from "@codecast/web/hooks/useSyncDecisionDetail";
+} from "@codecast/client-hooks/use-sync-decision-detail";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
-import type { AnswerDraft } from "@codecast/web/lib/decisionAnswer";
+import type { AnswerDraft } from "@codecast/client-models/decision-answer";
 import { decisionAnswerLabel } from "@codecast/decisions/decisionAnswers";
 import { pageShareUrl } from "@codecast/entities";
 import { appAlert } from "@/lib/popups";

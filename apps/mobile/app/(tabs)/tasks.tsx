@@ -23,11 +23,11 @@ import {
   useAppearanceKey,
   useTheme,
 } from "@/constants/Theme";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
-import { type TaskItem } from "@codecast/web/store/slices/tasks-slice";
-import { type DocItem } from "@codecast/web/store/slices/docs-slice";
-import { type PlanItem } from "@codecast/web/store/slices/plans-projects-slice";
-import { createTaskAndAdopt } from "@codecast/web/lib/taskActions";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { type TaskItem } from "@codecast/client-store/slices/tasks-slice";
+import { type DocItem } from "@codecast/client-store/slices/docs-slice";
+import { type PlanItem } from "@codecast/client-store/slices/plans-projects-slice";
+import { createTaskAndAdopt } from "@codecast/client-models/task-actions";
 import {
   buildTaskTree,
   isOnHumanBoard,
@@ -39,7 +39,7 @@ import {
   DOC_SHELF_FILTER_LABELS,
   type DocShelfFilter,
 } from "@codecast/docs";
-import { useWorkspaceCollection } from "@codecast/web/hooks/useWorkspaceCollection";
+import { useWorkspaceCollection } from "@codecast/client-hooks/use-workspace-collection";
 import { filterToWorkspace } from "@codecast/team/workspace-scope";
 import { useFeedLoading } from "@/hooks/useSyncWorkspaceData";
 import { useActiveTeam, useSwitchActiveTeam } from "@/hooks/useWorkspaceArgs";

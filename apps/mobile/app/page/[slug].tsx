@@ -25,22 +25,25 @@ import { api } from "@codecast/convex/convex/_generated/api";
 import { pageShareUrl } from "@codecast/entities";
 import { pageEmbedUrl, pageServingOrigin } from "@codecast/pages/pageEdge";
 import { mobileRelativeTime } from "@codecast/render/mobileSessionStyle";
-import { useInboxStore, useTrackedStore } from "@codecast/web/store/inboxStore";
+import {
+  useInboxStore,
+  useTrackedStore,
+} from "@codecast/client-store/inbox-store";
 import {
   newPageCommentClientId,
   withPageCommentStubs,
-} from "@codecast/web/store/pageCommentStubs";
+} from "@codecast/client-store/page-comment-stubs";
 import type {
   PageCommentRow,
   PageThreadRow,
-} from "@codecast/web/store/threadTypes";
+} from "@codecast/client-store/thread-types";
 import {
   pageGateKeys,
   usePageEmbedQuery,
   type PageInfo,
-} from "@codecast/web/hooks/pageEmbedQuery";
+} from "@codecast/client-hooks/page-embed-query";
 import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
-import { useConvexSync } from "@codecast/web/hooks/useConvexSync";
+import { useConvexSync } from "@codecast/client-hooks/use-convex-sync";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import { useConvexAuth } from "convex/react";
 import { Text as RNText, TextInput } from "@/components/Themed";

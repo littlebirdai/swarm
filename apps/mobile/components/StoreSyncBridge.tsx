@@ -2,32 +2,32 @@ import { useEffect, useState } from "react";
 import { AppState } from "react-native";
 import { useSyncCore } from "@codecast/web/hooks/useSyncCore";
 import { usePendingMessageCoverage } from "@codecast/web/hooks/usePendingMessageCoverage";
-import { useAdoptTimezone } from "@codecast/web/hooks/useAdoptTimezone";
+import { useAdoptTimezone } from "@codecast/client-hooks/use-adopt-timezone";
 import { useSessionCommandResults } from "@codecast/web/hooks/useSessionCommands";
 import { useSyncLandedReach } from "@codecast/web/hooks/useSessionShipState";
-import { useSyncDevices } from "@codecast/web/hooks/useSyncDevices";
-import { useRecentProjectsFeed } from "@codecast/web/hooks/useRecentProjectsFeed";
+import { useSyncDevices } from "@codecast/client-hooks/use-sync-devices";
+import { useRecentProjectsFeed } from "@codecast/client-hooks/use-recent-projects-feed";
 import {
   setTriggerFeedArgs,
   useSyncTriggers,
 } from "@codecast/web/hooks/useSyncTriggers";
-import { useSyncTeams } from "@codecast/web/hooks/useSyncTeams";
-import { useSyncTeamMembers } from "@codecast/web/hooks/useSyncTeamMembers";
+import { useSyncTeams } from "@codecast/client-hooks/use-sync-teams";
+import { useSyncTeamMembers } from "@codecast/client-hooks/use-sync-team-members";
 import { useChatChannelsSync } from "@codecast/web/hooks/useChatSync";
 import { ChatPrefetchFeeder } from "@codecast/web/hooks/useChatPrefetch";
 import { useCallBaseFeeds } from "@codecast/web/hooks/useCallBaseFeeds";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { activeTeamIdOf } from "@codecast/team/active-team";
 import { useSyncWorkspaceData } from "@/hooks/useSyncWorkspaceData";
 import { useSyncSecrets } from "@codecast/web/hooks/useSyncSecrets";
-import { useFetchUserSkillsOnce } from "@codecast/web/hooks/useSyncUserSkills";
-import { emitSyncWake } from "@codecast/web/hooks/syncWake";
+import { useFetchUserSkillsOnce } from "@codecast/client-hooks/use-sync-user-skills";
+import { emitSyncWake } from "@codecast/client-hooks/sync-wake";
 import {
   flushPersistence,
   loadSplitRows,
   persistSplitRows,
-} from "@codecast/web/store/idb-cache";
-import { setSplitPersistence } from "@codecast/web/hooks/useSplitQuery";
+} from "@/lib/store-persistence-mobile";
+import { setSplitPersistence } from "@codecast/client-hooks/use-split-query";
 import { bootMark } from "@/lib/bootProfile";
 
 // The split inbox queries keep their rows in the SQLite cache across launches
@@ -125,7 +125,7 @@ function StoreSyncBridgeInner() {
   useEffect(() => {
     const sub = AppState.addEventListener("change", (state) => {
       if (state === "active") emitSyncWake();
-      // Scheduled cache writes (idbCache.native) ride a short delay; iOS may
+      // Scheduled cache writes ride a short delay; iOS may
       // suspend or kill a backgrounded app at any moment, so land them now.
       else void flushPersistence();
     });

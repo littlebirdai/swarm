@@ -22,15 +22,15 @@ import {
   useInboxStore,
   useTrackedStore,
   sessionsWithPendingSend,
-} from "@codecast/web/store/inboxStore";
-import { pendingSendWakeSig } from "@codecast/web/store/inbox/state/wake-signatures";
-import { teamInboxIdsOf } from "@codecast/web/store/inbox/view/inbox-membership";
-import { type TaskItem } from "@codecast/web/store/slices/tasks-slice";
+} from "@codecast/client-store/inbox-store";
+import { pendingSendWakeSig } from "@codecast/client-store/inbox/state/wake-signatures";
+import { teamInboxIdsOf } from "@codecast/client-store/inbox/view/inbox-membership";
+import { type TaskItem } from "@codecast/client-store/slices/tasks-slice";
 import {
   fleetBandFor,
   fleetCountedSessions,
   fleetSessionsWakeSig,
-} from "@codecast/web/components/fleetBands";
+} from "@codecast/client-models/fleet-bands";
 import { teamMembersOf } from "@codecast/team/active-team";
 import { filterToWorkspace } from "@codecast/team/workspace-scope";
 import {
@@ -43,7 +43,7 @@ import {
   ORG_STATE_META,
   standingLineOf,
   standingWaits,
-} from "@codecast/web/components/org/orgMeta";
+} from "@codecast/client-models/org/org-meta";
 import {
   ORG_STATE_ORDER,
   type OrgPerson,

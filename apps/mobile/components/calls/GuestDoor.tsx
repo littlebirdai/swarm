@@ -2,10 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, Share, StyleSheet, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { useMutation } from "convex/react";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
-import { useGuestLinks } from "@codecast/web/hooks/useGuestLinks";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useGuestLinks } from "@codecast/client-hooks/use-guest-links";
 import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
-import { useConvexSync } from "@codecast/web/hooks/useConvexSync";
+import { useConvexSync } from "@codecast/client-hooks/use-convex-sync";
 import {
   admitGuest,
   denyGuest,

@@ -6,7 +6,7 @@ import {
   createChatPrefetcher,
   offRailChatNotificationMessageIds,
 } from "../lib/chatPrefetch";
-import { captureError } from "../lib/analytics";
+import { captureError } from "@codecast/analytics/track";
 import { CHAT_PAGE_SIZE, ingestChatPage } from "../lib/ingestChatPage";
 import { isChatRailLive, subscribeChatRailLive } from "../lib/chatLive";
 import { isConvexId } from "../lib/entityLinks";

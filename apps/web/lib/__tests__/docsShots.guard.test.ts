@@ -1,9 +1,9 @@
 // The docs shots mode (lib/docsShots) and the Acme fixture world it seeds
-// (lib/acmeWorld) must never reach a production bundle. Production folds
-// `DOCS_SHOTS` to false, which drops the one dynamic import of the mode in
-// src/main.tsx; a static import anywhere else would ship the fixture world
-// (and its fake sign-in) to every visitor. Only lib/docsShots/flag.ts, which
-// holds no fixtures, may be imported by app code.
+// (packages/fixtures-acme, via lib/acmeWorld) must never reach production.
+// Production folds `DOCS_SHOTS` to false, which drops the one dynamic import of
+// the mode in src/main.tsx; a static import anywhere else would ship the
+// fixture world (and its fake sign-in) to every visitor. Only
+// lib/docsShots/flag.ts, which holds no fixtures, may be imported by app code.
 
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -48,7 +48,7 @@ describe("docs shots stay out of production code", () => {
       if (SKIP_PREFIXES.some((p) => rel.startsWith(p))) continue;
       const text = readFileSync(file, "utf-8");
       for (const m of text.matchAll(
-        /(?:from\s+|import\s*\(\s*)["']([^"']*(?:acmeWorld|docsShots)[^"']*)["']/g,
+        /(?:from\s+|import\s*\(\s*)["']([^"']*(?:acmeWorld|docsShots|fixtures-acme)[^"']*)["']/g,
       )) {
         const spec = m[1];
         if (/docsShots\/flag$/.test(spec)) continue;

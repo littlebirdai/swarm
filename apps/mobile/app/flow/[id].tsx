@@ -49,10 +49,10 @@ import {
   useSyncPoolFlows,
   useTeamDefaultFlowSlug,
   useWorkflowRun,
-} from "@codecast/web/hooks/useSyncWorkflows";
+} from "@codecast/client-hooks/use-sync-workflows";
 import { useSyncRuns } from "@codecast/web/hooks/useSyncRuns";
 import { useSyncTeamShipFeeds } from "@codecast/web/hooks/useSessionShipState";
-import { useActiveWorkspaceKey } from "@codecast/web/hooks/useWorkspaceCollection";
+import { useActiveWorkspaceKey } from "@codecast/client-hooks/use-workspace-collection";
 import { compactAge } from "@codecast/sessions/thread-state-view";
 import { flowBySlug, type AppFlow } from "@codecast/web/lib/line/flowPool";
 import { defaultFlowOf, takesSessionChange } from "@codecast/flows/flowPool";

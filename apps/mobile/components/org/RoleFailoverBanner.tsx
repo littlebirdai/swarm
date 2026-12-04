@@ -8,8 +8,8 @@ import FontAwesome from "@expo/vector-icons/FontAwesome";
 import * as Haptics from "expo-haptics";
 import { Text } from "@/components/Themed";
 import { Spacing, themedStyles, useTheme } from "@/constants/Theme";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
-import { windowOrgTree } from "@codecast/web/store/orgSlice";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { windowOrgTree } from "@codecast/client-store/org-slice";
 import type { OrgTree } from "@codecast/org/org-types";
 import { canEditRole } from "@codecast/web/lib/scopePage";
 import { ledgerLines, moveRoleBackLedger } from "@codecast/team/role-online";
@@ -18,7 +18,7 @@ import {
   roleFailoverBillsUnder,
   roleFailoverReasonWords,
 } from "@codecast/org/roleFailover";
-import { useRoleMoveBack } from "@codecast/web/hooks/useRoleMoveBack";
+import { useRoleMoveBack } from "@codecast/client-hooks/use-role-move-back";
 import { appAlert } from "@/lib/popups";
 
 export function RoleFailoverBanner({

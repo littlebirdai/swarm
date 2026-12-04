@@ -24,8 +24,8 @@ import {
   useStoreOwnersEnv,
   useSessionRoleFacts,
 } from "@codecast/web/hooks/useOwnersStoreEnv";
-import { useSyncOrgTreeFeeder } from "@codecast/web/hooks/useSyncOrgTree";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useSyncOrgTreeFeeder } from "@codecast/client-hooks/use-sync-org-tree";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { requestSessionMove } from "@codecast/web/lib/session-commands";
 import {
   Theme,

@@ -1,6 +1,5 @@
 import { expect, mock, test } from "bun:test";
 import * as web from "../idb-cache";
-import * as native from "../idb-cache.native";
 import { createLazySqliteStorage } from "./storage-bindings";
 import type { CacheStorage } from "./storage";
 
@@ -20,13 +19,10 @@ const aliases = [
   ["writeConversationUserMessages", "writeConversationUserMessages"],
   ["writePatches", "writePatchesToIDB"],
 ] as const satisfies ReadonlyArray<
-  readonly [keyof CacheStorage, keyof typeof web & keyof typeof native]
+  readonly [keyof CacheStorage, keyof typeof web]
 >;
 
-for (const [platform, module] of [
-  ["web", web],
-  ["native", native],
-] as const) {
+for (const [platform, module] of [["web", web]] as const) {
   for (const [method, alias] of aliases) {
     test(`${platform} ${alias} follows its cache instance method`, () => {
       const storage = module.cacheStorage;
@@ -44,19 +40,6 @@ for (const [platform, module] of [
     });
   }
 }
-
-test("native paint reads follow the cache instance", async () => {
-  const storage = native.cacheStorage;
-  const original = storage.loadPaintCacheSync;
-  const result = { sessions: {} };
-  storage.loadPaintCacheSync = () => result;
-  try {
-    expect(native.loadPaintCacheSync()).toBe(result);
-    expect(await storage.loadPaintCache()).toBe(result);
-  } finally {
-    storage.loadPaintCacheSync = original;
-  }
-});
 
 function deferredSqliteModule(overrides: Partial<CacheStorage> = {}) {
   const writes: string[] = [];

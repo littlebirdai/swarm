@@ -23,7 +23,7 @@ import {
   normalizeCastCategory,
   vaultShortIdIn,
   type ParsedCastCommand,
-} from "@codecast/web/components/castCommand";
+} from "@codecast/client-models/cast-command";
 import { decideOutputId } from "@codecast/web/components/conversation/classify";
 import {
   flowCommandTarget,

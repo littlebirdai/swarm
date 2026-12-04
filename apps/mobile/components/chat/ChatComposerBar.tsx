@@ -12,7 +12,7 @@ import { Text as RNText } from "@/components/Themed";
 import Feather from "@expo/vector-icons/Feather";
 import * as Haptics from "expo-haptics";
 import { useTypingReporter } from "@codecast/web/hooks/useChatTyping";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import { MentionStrip, type MentionCandidate } from "./MentionStrip";
 import { composerAttachments, type ChatAttachmentArg } from "./chatUpload";

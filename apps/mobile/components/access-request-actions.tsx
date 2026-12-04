@@ -2,11 +2,11 @@ import { View as RNView } from "react-native";
 import { useTheme } from "@/constants/Theme";
 import { ActionButton, objectStyles } from "@/components/objects/ObjectParts";
 import { appAlert } from "@/lib/popups";
-import { answerAccessRequest } from "@codecast/web/hooks/use-participants";
+import { answerAccessRequest } from "@codecast/client-hooks/use-participants";
 import { grantLedger, RUNG_NAME } from "@codecast/team/access-request-ledger";
 import { ledgerLines } from "@codecast/team/role-online";
-import type { ParticipantRequest } from "@codecast/web/store/steer-composer-state";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import type { ParticipantRequest } from "@codecast/client-store/steer-composer-state";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 
 function stillOpen(row: ParticipantRequest) {
   const live = useInboxStore.getState().participantRequests[row._id];

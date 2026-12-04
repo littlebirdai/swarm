@@ -42,7 +42,7 @@ import {
   ago,
   opsStyles,
 } from "@/components/ops/OpsRows";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import {
   useOpsGroups,
@@ -54,12 +54,12 @@ import {
   useSyncOpsSourceOpenGroups,
   useSyncOpsSources,
   useSyncOpsWatches,
-} from "@codecast/web/hooks/useSyncOps";
+} from "@codecast/client-hooks/use-sync-ops";
 import {
   sourceActivity,
   sourceHealth,
   type HealthTone,
-} from "@codecast/web/components/ops/sourceHealth";
+} from "@codecast/client-models/ops/source-health";
 import { formatValue } from "@codecast/ingest/metric-model";
 import type { OpsGroup, OpsSource, OpsWatch } from "@codecast/ingest/ops-types";
 

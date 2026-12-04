@@ -36,6 +36,8 @@ const DIRS = [
   "lib",
   "store",
   "../../packages/client-store/src",
+  "../../packages/client-models/src",
+  "../../packages/client-hooks/src",
 ];
 // Derived from the registry: a collection declares `workspaceScoped: true`
 // and this guard covers it — no second list to keep in step.
@@ -44,8 +46,14 @@ const SCOPED = WORKSPACE_SCOPED_KEYS;
 // Files that legitimately touch the raw collections. Each needs a REASON, and
 // none of them renders a workspace-scoped LIST.
 const ALLOWED = new Map<string, string>([
-  ["hooks/useWorkspaceCollection.ts", "the sanctioned reader itself"],
-  ["lib/workspaceScope.ts", "the predicate itself"],
+  [
+    "../../packages/client-hooks/src/use-workspace-collection.ts",
+    "the sanctioned reader itself",
+  ],
+  [
+    "../../packages/client-hooks/src/workspace-scope.ts",
+    "the predicate itself",
+  ],
   [
     "../../packages/client-store/src/inbox-store.ts",
     "the store defines the collections",
@@ -63,7 +71,7 @@ const ALLOWED = new Map<string, string>([
     "merges a server snapshot with live rows, no enumeration by workspace",
   ],
   [
-    "lib/taskActions.ts",
+    "../../packages/client-models/src/task-actions.ts",
     "short_id LOOKUP for a write the server re-authorizes",
   ],
   [
@@ -304,7 +312,7 @@ const SLOT_ALLOWED = new Map<string, string>([
     "the feeder: writes the set and clears it on a team switch",
   ],
   [
-    "hooks/inbox-warm.ts",
+    "../../packages/client-hooks/src/inbox-warm.ts",
     "change detection on the slot's identity; the roles it warms are read through windowOrgTree",
   ],
   [
@@ -334,7 +342,7 @@ const ROWS_READ = new RegExp(
 // entity or team (read in the file), so they never list a workspace.
 const ROWS_ALLOWED = new Map<string, string>([
   [
-    "hooks/useSyncWorkflows.ts",
+    "../../packages/client-hooks/src/use-sync-workflows.ts",
     "the viewer's own workflows, one workflow's runs, one run by id, one conversation's flow runs",
   ],
   [

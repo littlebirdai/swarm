@@ -21,8 +21,8 @@ import { MarkdownContent } from "@/components/MarkdownRenderer";
 import { RelativeTime } from "@/components/RelativeTime";
 import { ChatComposerBar } from "@/components/chat/ChatComposerBar";
 import type { MentionCandidate } from "@/components/chat/MentionStrip";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
-import { windowOrgTree } from "@codecast/web/store/orgSlice";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { windowOrgTree } from "@codecast/client-store/org-slice";
 import {
   useDecisionThread,
   useDecisionThreadReadAt,
@@ -43,7 +43,7 @@ import {
   markDecisionThreadRead,
   newDecisionCommentId,
   sendDecisionComment,
-} from "@codecast/web/lib/decisionThread";
+} from "@codecast/client-models/decision-thread";
 import { teamMembersOf } from "@codecast/team/active-team";
 
 const api = _api as any;

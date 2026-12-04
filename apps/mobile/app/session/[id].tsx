@@ -1,7 +1,7 @@
 import { OwnedRecoveryWarning } from "@/components/session/owned-recovery-warning";
 import { captureError } from "@/lib/analytics";
 import { ChangesProvider } from "@codecast/web/components/changes/ChangesContext";
-import { sessionRepository } from "@codecast/web/lib/repoNavigation";
+import { sessionRepository } from "@codecast/client-models/repo-navigation";
 import {
   MOVE_VERBS,
   moveAgentOptions,
@@ -11,8 +11,8 @@ import {
   forkSessionAsAgent,
   sessionRowFor,
   switchSessionAgent,
-} from "@codecast/web/lib/sessionAgentActions";
-import { usePinnedAgentIds } from "@codecast/web/hooks/usePinnedAgents";
+} from "@codecast/client-models/session-agent-actions";
+import { usePinnedAgentIds } from "@codecast/client-hooks/use-pinned-agents";
 import { AccountRecoveryBanner } from "@/components/AccountRecoveryBanner";
 import {
   ConversationSlideOut,
@@ -79,7 +79,7 @@ import {
   useInboxStore,
   isConvexId,
   retryPendingSend,
-} from "@codecast/web/store/inboxStore";
+} from "@codecast/client-store/inbox-store";
 import { CODECAST_BASE_URL, sharePath } from "@codecast/entities";
 import { sessionIdentity } from "@codecast/web/lib/sessionIdentity";
 import {
@@ -137,7 +137,7 @@ import {
 } from "@codecast/web/lib/messageNavigator";
 import { resolveMessageSender } from "@codecast/messages/message-sender";
 import { useSenderContext } from "@codecast/web/hooks/useSenderContext";
-import { resolveSessionTitle } from "@codecast/web/lib/sessionTitle";
+import { resolveSessionTitle } from "@codecast/client-models/session-title";
 import { hasRichMarkdown } from "@codecast/render/rich-markdown";
 import {
   formatModel,
@@ -164,11 +164,11 @@ import {
   type StickyPrompt,
 } from "@/components/session/StickyPromptBanner";
 import { useConversationMessages } from "@codecast/web/hooks/use-conversation-messages";
-import { useStorageImageUrl } from "@codecast/web/hooks/useStorageImageUrl";
+import { useStorageImageUrl } from "@codecast/client-hooks/use-storage-image-url";
 import {
   usePendingMessageStatus,
   usePendingPermissions,
-} from "@codecast/web/hooks/useSyncPendingPermissions";
+} from "@codecast/client-hooks/use-sync-pending-permissions";
 import { pendingMessageHoldReason } from "@codecast/messages/pending-banner";
 import { HeldSendRow } from "@/components/HeldSendRow";
 import { TerminalOfferBar } from "@/components/terminal/TerminalOfferBar";
@@ -182,14 +182,14 @@ import {
 import {
   useForkTree,
   type FlatForkNode,
-} from "@codecast/web/hooks/useForkTree";
+} from "@codecast/client-hooks/use-fork-tree";
 import {
   useConversationCommentsSync,
   useConversationCommentRows,
 } from "@codecast/web/hooks/useConversationCommentsSync";
-import { useManagedSessionFields } from "@codecast/web/hooks/useManagedSessionFields";
-import { beginLocalFork } from "@codecast/web/store/beginLocalFork";
-import { useMissingSessionLookup } from "@codecast/web/hooks/useMissingSessionRow";
+import { useManagedSessionFields } from "@codecast/client-hooks/use-managed-session-fields";
+import { beginLocalFork } from "@codecast/client-store/begin-local-fork";
+import { useMissingSessionLookup } from "@codecast/client-hooks/use-missing-session-row";
 import { useAckActiveSession } from "@/hooks/useAckActiveSession";
 import { PermissionCard } from "@/components/PermissionCard";
 import { ApprovalElicitationCard } from "@/components/approval-elicitation-card";
@@ -238,7 +238,7 @@ import {
 import { DecisionCard } from "@/components/decisions/DecisionCard";
 import { PermissionRecordLine } from "@/components/decisions/PermissionRecord";
 import { permissionRecord } from "@codecast/decisions/commandRun";
-import { useRunningPermission } from "@codecast/web/hooks/useRunningPermission";
+import { useRunningPermission } from "@codecast/client-hooks/use-running-permission";
 import { ProposalBatchContext } from "@/components/org/ProposalCard";
 import { usePendingDecisionItems } from "@codecast/web/hooks/useDecisionQueue";
 import { attachReviewToMessage } from "@codecast/web/lib/reviewActions";
@@ -246,7 +246,7 @@ import {
   hostedApprovalAnswer,
   hostedApprovalState,
   type HostedApprovalState,
-} from "@codecast/web/lib/hostedApproval";
+} from "@codecast/client-models/hosted-approval";
 import { HostedSources, HostedStep } from "@/components/hosted/Steps";
 import { ReplyChips } from "@/components/hosted/ReplyChips";
 import { searchedSources } from "@codecast/hosted-assistant/hosted-receipt";
@@ -266,7 +266,7 @@ import { useLinkDown } from "@/hooks/useLinkDown";
 import {
   answerNote,
   conversationTitle,
-} from "@codecast/web/components/simple/lane";
+} from "@codecast/client-models/simple/lane";
 import {
   useConversationApprovals,
   useConversationWorking,
@@ -335,7 +335,7 @@ import {
   stripSystemTags as stripTagsShared,
 } from "@codecast/web/components/conversation/classify";
 import type { ParsedContextBlock } from "@codecast/web/components/conversation/types";
-import { sayTextOf } from "@codecast/web/components/castCommand";
+import { sayTextOf } from "@codecast/client-models/cast-command";
 import { useRecordConversationOpen } from "@/lib/accessLogOpen";
 import type { ParsedApiError } from "@codecast/web/components/conversation/types";
 import {

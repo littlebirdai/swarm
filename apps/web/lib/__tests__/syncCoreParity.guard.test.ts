@@ -272,10 +272,16 @@ describe("the useSyncCore import closure is Hermes-safe", () => {
       seen.add(rel);
       const dir = join(rel, "..");
       for (const m of src.matchAll(
-        /from\s+["'](?:(\.\.?\/[^"']+)|@codecast\/client-store\/([^"']+))["']/g,
+        /from\s+["'](?:(\.\.?\/[^"']+)|@codecast\/client-store\/([^"']+)|@codecast\/client-hooks\/([^"']+)|@codecast\/client-models\/([^"']+))["']/g,
       )) {
         const base = (
-          m[1] ? join(dir, m[1]) : join("../../packages/client-store/src", m[2])
+          m[1]
+            ? join(dir, m[1])
+            : m[2]
+              ? join("../../packages/client-store/src", m[2])
+              : m[3]
+                ? join("../../packages/client-hooks/src", m[3])
+                : join("../../packages/client-models/src", m[4])
         ).replace(/\.tsx?$/, "");
         // A native twin shadows the web file on Metro; walk the twin instead.
         for (const ext of [
@@ -304,7 +310,7 @@ describe("the useSyncCore import closure is Hermes-safe", () => {
     // Sanity: the walk reaches the store and the warm loop (the module that
     // carried the last import.meta), so a pass is not vacuous.
     for (const must of [
-      "hooks/inbox-warm.ts",
+      "../../packages/client-hooks/src/inbox-warm.ts",
       "../../packages/client-store/src/inbox-store.ts",
       "hooks/useInboxDigestCompare.ts",
     ]) {

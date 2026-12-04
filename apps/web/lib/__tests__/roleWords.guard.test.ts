@@ -16,6 +16,7 @@ const ROOTS = [
   join(WEB_ROOT, "components"),
   join(WEB_ROOT, "lib"),
   join(WEB_ROOT, "hooks"),
+  join(WEB_ROOT, "..", "..", "packages", "client-models", "src"),
 ];
 
 const WORDS: ReadonlyArray<[string, RegExp]> = [
@@ -72,10 +73,10 @@ const ALLOWED: ReadonlyArray<[string, string]> = [
     "under the mention caps",
   ],
   // The hosted assistant's paid plan: a month's allowance of use, billing, not a role's limit.
-  ["apps/web/components/simple/lane.ts", "month's allowance"],
-  ["apps/web/components/simple/lane.ts", "Allowance used"],
-  ["apps/web/components/simple/lane.ts", "plan's allowance"],
-  ["apps/web/components/simple/planWords.ts", "allowance each month"],
+  ["packages/client-models/src/simple/lane.ts", "month's allowance"],
+  ["packages/client-models/src/simple/lane.ts", "Allowance used"],
+  ["packages/client-models/src/simple/lane.ts", "plan's allowance"],
+  ["packages/client-models/src/simple/plan-words.ts", "allowance each month"],
   ["apps/web/components/settings/SettingsModal.tsx", "billing usage allowance"],
   ["apps/web/lib/navPages.ts", "plan usage billing allowance"],
   // A line's size budget: how many changed lines one change may hold.
@@ -84,7 +85,7 @@ const ALLOWED: ReadonlyArray<[string, string]> = [
   ["apps/web/lib/line/shippedLine.generated.ts", "size budget"],
   ["apps/web/lib/line/shippedFlowStations.generated.ts", "size budget"],
   // A sample request a person might give the assistant: a trip's money.
-  ["apps/web/components/simple/assistantPromise.ts", "rough budget"],
+  ["packages/client-models/src/simple/assistant-asks.ts", "rough budget"],
   // The team's monthly model spend for the learning loop (LL10): billing, not a role's limit.
   ["apps/web/components/settings/TeamModelBudget.tsx", "Model budget"],
   ["apps/web/components/settings/TeamModelBudget.tsx", "Monthly cap"],
