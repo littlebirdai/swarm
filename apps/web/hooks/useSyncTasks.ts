@@ -14,7 +14,7 @@ import {
 } from "./reconcileCrawl";
 import { useBootstrapCollection } from "./useBootstrapCollection";
 import { useWorkspaceCollection } from "./useWorkspaceCollection";
-import { track } from "../lib/analytics";
+import { track } from "@codecast/analytics/track";
 import {
   useWorkspaceArgs,
   useFeederWorkspace,

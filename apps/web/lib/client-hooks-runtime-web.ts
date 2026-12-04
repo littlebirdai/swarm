@@ -3,11 +3,21 @@ import {
   DEFAULT_CLIENT_RUNTIME,
   type ClientRuntime,
 } from "@codecast/client-hooks/runtime";
+import { getPlatform } from "./analytics";
+import { removeVerifiedArchivedBody } from "./archive-detail-fallback";
+import { useWebDeferredCache } from "./deferred-cache-web";
 import { whenInputQuiet } from "./inputQuiet";
+import { useWebSyncReplication } from "./sync-role-web";
+import { windowDrawsTranscripts } from "./windowRole";
 
 export const webClientRuntime: ClientRuntime = {
   ...DEFAULT_CLIENT_RUNTIME,
   whenInputQuiet,
+  analyticsPlatform: getPlatform,
+  windowDrawsTranscripts,
+  useSyncReplication: useWebSyncReplication,
+  useDeferredCache: useWebDeferredCache,
+  removeVerifiedArchivedBody,
 };
 
 configureClientHooksRuntime(webClientRuntime);

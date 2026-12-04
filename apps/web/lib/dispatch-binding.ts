@@ -1,4 +1,4 @@
-import { removeVerifiedArchivedBody } from "./archive-detail-fallback";
+import { getClientHooksRuntime } from "@codecast/client-hooks/runtime";
 import {
   detailAccountIsCurrent,
   detailReadIsCurrent,
@@ -41,7 +41,7 @@ import {
 import { deadRecordingPress } from "./calls/recordingPress";
 import { storableActionArgs } from "./tab-safe-path";
 import { getWriteLog, recordWrite } from "../store/writeLog";
-import { captureError } from "./analytics";
+import { captureError } from "@codecast/analytics/track";
 import { featureOffMessage } from "@platform/flags";
 import { TEAM_FEATURE_CATALOG } from "./teamFeatureRule";
 
@@ -202,12 +202,13 @@ export function makeDispatchBinding(
               !reportDetailInvalidation({ ids: [id], cause: "archive" }) &&
               detailOwner
             )
-              return removeVerifiedArchivedBody(
-                id,
-                detailOwner,
-                dispatchedAt,
-                detailWrite,
-              )
+              return getClientHooksRuntime()
+                .removeVerifiedArchivedBody(
+                  id,
+                  detailOwner,
+                  dispatchedAt,
+                  detailWrite,
+                )
                 .catch(() => {})
                 .then(() => res);
           } else {

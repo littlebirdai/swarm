@@ -164,7 +164,7 @@ import {
   type StickyPrompt,
 } from "@/components/session/StickyPromptBanner";
 import { useConversationMessages } from "@codecast/web/hooks/use-conversation-messages";
-import { useStorageImageUrl } from "@codecast/web/hooks/useStorageImageUrl";
+import { useStorageImageUrl } from "@codecast/client-hooks/use-storage-image-url";
 import {
   usePendingMessageStatus,
   usePendingPermissions,

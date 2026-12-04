@@ -373,6 +373,7 @@ const { ConvexProviderWithAuth } = await import("convex/react");
 const { getFunctionName } = await import("convex/server");
 const { MemoryRouter } = await import("react-router");
 await import("../lib/store-persistence-web");
+await import("../lib/client-hooks-runtime-web");
 const { useInboxStore } = await import("../store/inboxStore");
 
 // --- A Convex client that answers nothing and counts everything asked -------

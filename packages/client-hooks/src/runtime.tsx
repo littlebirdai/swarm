@@ -1,4 +1,6 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
+import type { ClientSyncStoreKey } from "@codecast/client-store/client-sync-registry";
+import type { detailReadPosition } from "@codecast/client-store/doc-detail-cache";
 
 export type Reachability = {
   isOnline(): boolean;
@@ -32,10 +34,24 @@ export type Share = {
   }): Promise<void>;
 };
 
+export type AnalyticsPlatform = "desktop" | "web" | "mobile";
+
+export type RemoveVerifiedArchivedBody = (
+  id: string,
+  accountId: string,
+  dispatchedAt: number,
+  position: ReturnType<typeof detailReadPosition>,
+) => Promise<void>;
+
 export type ClientRuntime = {
   reachability: Reachability;
   lifecycle: Lifecycle;
   whenInputQuiet: WhenInputQuiet;
+  analyticsPlatform(): AnalyticsPlatform;
+  windowDrawsTranscripts(): boolean;
+  useSyncReplication(eligible: boolean): void;
+  useDeferredCache(key: ClientSyncStoreKey, wanted: boolean): boolean;
+  removeVerifiedArchivedBody: RemoveVerifiedArchivedBody;
   toast?: Toast;
   clipboard?: Clipboard;
   share?: Share;
@@ -91,6 +107,11 @@ export const DEFAULT_CLIENT_RUNTIME: ClientRuntime = {
   reachability: defaultReachability,
   lifecycle: defaultLifecycle,
   whenInputQuiet: runAtOnce,
+  analyticsPlatform: () => "web",
+  windowDrawsTranscripts: () => true,
+  useSyncReplication: () => {},
+  useDeferredCache: () => true,
+  removeVerifiedArchivedBody: async () => {},
 };
 
 let configuredRuntime: ClientRuntime = DEFAULT_CLIENT_RUNTIME;

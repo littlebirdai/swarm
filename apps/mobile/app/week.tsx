@@ -40,7 +40,7 @@ import {
   type WeekWhich,
 } from "@codecast/usage/weeklyCard";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { useCollectionRows } from "@codecast/web/hooks/useCollectionRows";
+import { useCollectionRows } from "@codecast/client-hooks/use-collection-rows";
 import { useSyncWeeklyCards } from "@codecast/web/hooks/useSyncWeeklyCards";
 import { useMountEffect } from "@codecast/client-hooks/use-mount-effect";
 import { weekCardLedger } from "@codecast/team/week-card-ledger";

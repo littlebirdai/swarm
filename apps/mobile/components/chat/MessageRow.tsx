@@ -9,7 +9,7 @@ import {
   Linking,
   useWindowDimensions,
 } from "react-native";
-import { useStorageImageUrl } from "@codecast/web/hooks/useStorageImageUrl";
+import { useStorageImageUrl } from "@codecast/client-hooks/use-storage-image-url";
 import {
   attachmentKind,
   type ChatAttachmentKind,

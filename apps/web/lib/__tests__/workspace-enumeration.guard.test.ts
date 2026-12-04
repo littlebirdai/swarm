@@ -36,6 +36,7 @@ const DIRS = [
   "lib",
   "store",
   "../../packages/client-store/src",
+  "../../packages/client-hooks/src",
 ];
 // Derived from the registry: a collection declares `workspaceScoped: true`
 // and this guard covers it — no second list to keep in step.
@@ -44,8 +45,14 @@ const SCOPED = WORKSPACE_SCOPED_KEYS;
 // Files that legitimately touch the raw collections. Each needs a REASON, and
 // none of them renders a workspace-scoped LIST.
 const ALLOWED = new Map<string, string>([
-  ["hooks/useWorkspaceCollection.ts", "the sanctioned reader itself"],
-  ["lib/workspaceScope.ts", "the predicate itself"],
+  [
+    "../../packages/client-hooks/src/use-workspace-collection.ts",
+    "the sanctioned reader itself",
+  ],
+  [
+    "../../packages/client-hooks/src/workspace-scope.ts",
+    "the predicate itself",
+  ],
   [
     "../../packages/client-store/src/inbox-store.ts",
     "the store defines the collections",
@@ -304,7 +311,7 @@ const SLOT_ALLOWED = new Map<string, string>([
     "the feeder: writes the set and clears it on a team switch",
   ],
   [
-    "hooks/inbox-warm.ts",
+    "../../packages/client-hooks/src/inbox-warm.ts",
     "change detection on the slot's identity; the roles it warms are read through windowOrgTree",
   ],
   [

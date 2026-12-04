@@ -12,7 +12,8 @@
     ".": "./src/index.ts",
     "./error-cause": "./src/error-cause.ts",
     "./mobile-events": "./src/mobile-events.ts",
-    "./scrub-secret-paths": "./src/scrub-secret-paths.ts"
+    "./scrub-secret-paths": "./src/scrub-secret-paths.ts",
+    "./track": "./src/track.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.3.3"

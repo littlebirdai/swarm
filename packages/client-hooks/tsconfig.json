@@ -1,6 +1,7 @@
 {
   "extends": "../tsconfig/library.json",
   "compilerOptions": {
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"]
   }
 }

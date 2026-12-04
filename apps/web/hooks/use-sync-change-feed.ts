@@ -1,4 +1,4 @@
-import { track } from "../lib/analytics";
+import { track } from "@codecast/analytics/track";
 import { useRemovedScopeProbes } from "./use-removed-scope-probes";
 import { openScopeRows } from "../store/removed-rows";
 import { api } from "@codecast/convex/convex/_generated/api";
