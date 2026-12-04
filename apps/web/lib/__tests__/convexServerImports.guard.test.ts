@@ -67,6 +67,7 @@ const result = checkRatchet({
     ),
     "packages/client-store/src",
     "packages/client-hooks/src",
+    "packages/client-models/src",
   ],
   ignoreDirs: ["__tests__"],
   exempt: (rel) => /\.test\.tsx?$/.test(rel),

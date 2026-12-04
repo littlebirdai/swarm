@@ -12,7 +12,7 @@ import { useDecisionQueue } from "@codecast/web/hooks/useDecisionQueue";
 import {
   waitingOnPerson,
   type QueueItem,
-} from "@codecast/web/lib/decisionQueue";
+} from "@codecast/client-store/decision-queue";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import { QueueChip, askingSessionLine } from "@/components/decisions/QueueMeta";
 import { TeamDecisionList } from "@/components/decisions/TeamDecisionList";

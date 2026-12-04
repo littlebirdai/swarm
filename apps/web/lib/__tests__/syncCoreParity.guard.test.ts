@@ -272,14 +272,16 @@ describe("the useSyncCore import closure is Hermes-safe", () => {
       seen.add(rel);
       const dir = join(rel, "..");
       for (const m of src.matchAll(
-        /from\s+["'](?:(\.\.?\/[^"']+)|@codecast\/client-store\/([^"']+)|@codecast\/client-hooks\/([^"']+))["']/g,
+        /from\s+["'](?:(\.\.?\/[^"']+)|@codecast\/client-store\/([^"']+)|@codecast\/client-hooks\/([^"']+)|@codecast\/client-models\/([^"']+))["']/g,
       )) {
         const base = (
           m[1]
             ? join(dir, m[1])
             : m[2]
               ? join("../../packages/client-store/src", m[2])
-              : join("../../packages/client-hooks/src", m[3])
+              : m[3]
+                ? join("../../packages/client-hooks/src", m[3])
+                : join("../../packages/client-models/src", m[4])
         ).replace(/\.tsx?$/, "");
         // A native twin shadows the web file on Metro; walk the twin instead.
         for (const ext of [

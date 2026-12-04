@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Feather from "@expo/vector-icons/Feather";
 import { Text } from "@/components/Themed";
-import { LANE_COPY } from "@codecast/web/components/simple/lane";
+import { LANE_COPY } from "@codecast/client-models/simple/lane";
 import { useLaneMailAbilities } from "@codecast/web/components/simple/useLaneMail";
 import { useStarterPool } from "@codecast/web/components/simple/starterPool";
 import { useHostedAskGate } from "@codecast/web/components/simple/useHostedAskGate";

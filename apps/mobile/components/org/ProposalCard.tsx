@@ -32,7 +32,7 @@ import {
   subjectStatusWords,
   type RecordGroupCard,
   type SubjectCard,
-} from "@codecast/web/components/org/proposalSubjects";
+} from "@codecast/client-models/org/proposal-subjects";
 import {
   FIELD_ASKS,
   cardEntry,

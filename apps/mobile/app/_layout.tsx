@@ -83,7 +83,7 @@ import {
   startForegroundResume,
 } from "@/lib/foregroundResume";
 import * as Font from "expo-font";
-import { setTaskErrorReporter } from "@codecast/web/lib/taskActions";
+import { setTaskErrorReporter } from "@codecast/client-models/task-actions";
 import { StoreSyncBridge } from "@/components/StoreSyncBridge";
 import { ClientRuntimeProvider } from "@codecast/client-hooks/runtime";
 import { mobileClientRuntime } from "@/lib/client-hooks-runtime-mobile";

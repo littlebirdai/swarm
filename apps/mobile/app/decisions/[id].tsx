@@ -29,14 +29,14 @@ import {
 } from "@codecast/client-store/slices/decisions-slice";
 import { windowOrgTree } from "@codecast/client-store/org-slice";
 import { useDecisionQueue } from "@codecast/web/hooks/useDecisionQueue";
-import { decisionQueueItems } from "@codecast/web/lib/decisionQueue";
+import { decisionQueueItems } from "@codecast/client-store/decision-queue";
 import { useDecisionDraft } from "@codecast/web/hooks/useDecisionDraft";
 import {
   useSyncDecisionDetail,
   useDecisionDetail,
 } from "@codecast/client-hooks/use-sync-decision-detail";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
-import type { AnswerDraft } from "@codecast/web/lib/decisionAnswer";
+import type { AnswerDraft } from "@codecast/client-models/decision-answer";
 import {
   AnswerButton,
   AnswerControls,

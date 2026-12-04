@@ -42,6 +42,7 @@ const DIRS = [
   "store",
   "shortcuts",
   "../../packages/client-store/src",
+  "../../packages/client-models/src",
 ];
 const EXTS = ["", ".ts", ".tsx", "/index.ts", "/index.tsx"];
 

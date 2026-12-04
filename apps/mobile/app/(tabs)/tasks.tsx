@@ -27,7 +27,7 @@ import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { type TaskItem } from "@codecast/client-store/slices/tasks-slice";
 import { type DocItem } from "@codecast/client-store/slices/docs-slice";
 import { type PlanItem } from "@codecast/client-store/slices/plans-projects-slice";
-import { createTaskAndAdopt } from "@codecast/web/lib/taskActions";
+import { createTaskAndAdopt } from "@codecast/client-models/task-actions";
 import {
   buildTaskTree,
   isOnHumanBoard,

@@ -5,7 +5,7 @@
 import {
   buildBranches,
   type OrgLayoutView,
-} from "@codecast/web/components/org/orgLayout";
+} from "@codecast/client-models/org/org-layout";
 import type {
   OrgPerson,
   OrgRole,

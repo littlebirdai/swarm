@@ -40,7 +40,7 @@ import {
   type OrgTree,
   type StateCounts,
 } from "./orgTypes";
-import type { ZoomLevel } from "./orgZoom";
+import type { ZoomLevel } from "@codecast/client-models/org/org-zoom-level";
 import type { OrgProposalChange } from "./orgStaffingTypes";
 import {
   ORG_SIZES,

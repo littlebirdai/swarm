@@ -20,7 +20,7 @@ import {
   decisionOwner,
   decisionView,
   isEscalated,
-} from "@codecast/web/lib/decisions/decisionRows";
+} from "@codecast/client-models/decisions/decision-rows";
 import { ageShort } from "@codecast/web/lib/lineFlow";
 import { teamMembersOf } from "@codecast/team/active-team";
 

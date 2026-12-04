@@ -26,6 +26,7 @@
     "@codecast/changes": "workspace:*",
     "@codecast/chat": "workspace:*",
     "@codecast/client-hooks": "workspace:*",
+    "@codecast/client-models": "workspace:*",
     "@codecast/client-store": "workspace:*",
     "@codecast/cloud-hosts": "workspace:*",
     "@codecast/comments": "workspace:*",

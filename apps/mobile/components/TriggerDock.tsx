@@ -14,7 +14,7 @@ import {
   triggerEndWords,
   type TriggerRow,
   type TaskRow,
-} from "@codecast/web/components/triggerTasks";
+} from "@codecast/client-models/trigger-tasks";
 import {
   describeTaskCadence,
   fmtClock,

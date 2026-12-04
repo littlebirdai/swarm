@@ -45,6 +45,7 @@ describe("the deleted classifiers stay deleted (placeInboxRows is the chokepoint
         "shortcuts",
         "tips",
         "../../packages/client-store/src",
+        "../../packages/client-models/src",
       ]),
     ).toEqual([]);
   }, 120_000);
