@@ -577,10 +577,29 @@ describe("the org feeders follow the workspace pointer", () => {
       "useSyncOrgHealth.ts",
       "useSyncOrgProposals.ts",
     ]) {
-      const src = readFileSync(
+      let src = readFileSync(
         join(import.meta.dir, "..", "..", "hooks", file),
         "utf8",
       );
+      const shim = src
+        .trim()
+        .match(/^export \* from "@codecast\/client-hooks\/([^"]+)";?$/);
+      if (shim) {
+        src = readFileSync(
+          join(
+            import.meta.dir,
+            "..",
+            "..",
+            "..",
+            "..",
+            "packages",
+            "client-hooks",
+            "src",
+            `${shim[1]}.ts`,
+          ),
+          "utf8",
+        );
+      }
       expect(src).toMatch(/clientState\.ui\?\.active_team_id/);
       expect(src).toMatch(/team_id: activeTeamId/);
     }

@@ -38,7 +38,7 @@ afterAll(() => {
   restoreGlobals();
 });
 
-mock.module("../../../../../hooks/useSyncCollection", () => ({
+mock.module("@codecast/client-hooks/use-sync-collection", () => ({
   useSyncCollection: () => ({ ready: true }),
   useFeederError: () => {},
   entityIdArgs: () => "skip",

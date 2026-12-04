@@ -18,7 +18,7 @@ mock.module("../../../lib/convexUrl", () => ({
   CONVEX_URL: "https://convex.test",
   getConvexUrl: () => "https://convex.test",
 }));
-mock.module("../../../hooks/useQueryNoThrow", () => ({
+mock.module("@codecast/client-hooks/use-query-no-throw", () => ({
   useQueryNoThrow: () => ({ data: undefined, error: null }),
 }));
 
