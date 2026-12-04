@@ -8,7 +8,7 @@ import {
 } from "bun:test";
 import { useInboxStore } from "../inboxStore";
 import { isViewersWorkflow, lineWorkflowStubId } from "../lineWorkflowSlice";
-import { SHIPPED_LINE } from "../../lib/line/shippedLine.generated";
+import { SHIPPED_LINE } from "@codecast/client-models/line/shipped-line.generated";
 import {
   editStation,
   forkShippedLine,

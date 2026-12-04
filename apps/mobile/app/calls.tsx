@@ -19,7 +19,10 @@ import * as Haptics from "expo-haptics";
 import { isRecRoomKey, callLength } from "@codecast/calls/callRoomKeys";
 import { useCallList, useCallPlaces } from "@codecast/web/hooks/useSyncCalls";
 import { isCallLive } from "@codecast/calls/call-status";
-import { callTitle, type CallPlace } from "@codecast/web/lib/calls/roomLabels";
+import {
+  callTitle,
+  type CallPlace,
+} from "@codecast/client-models/calls/room-labels";
 import { firstName } from "@codecast/calls/speakers";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { Text as RNText } from "@/components/Themed";

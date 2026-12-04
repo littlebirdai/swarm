@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { SHIPPED_LINE } from "../shippedLine.generated";
+import { SHIPPED_LINE } from "@codecast/client-models/line/shipped-line.generated";
 import { runVisits, type LineGraph, type MapRun } from "../lineMap";
 import * as F from "./lineFixtures";
 

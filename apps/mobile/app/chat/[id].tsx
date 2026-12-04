@@ -59,8 +59,8 @@ import {
   fromChatView,
   type MobileChatMessage,
 } from "@/components/chat/MessageRow";
-import { threadRootOf } from "@codecast/web/components/chat/chatTypes";
-import { channelDisplayName } from "@codecast/web/lib/chatViews";
+import { threadRootOf } from "@codecast/client-store/chat-types";
+import { channelDisplayName } from "@codecast/client-models/chat-views";
 import { useFocusedChatScopeViewTarget } from "@/hooks/use-focused-scope-view-target";
 import { type MentionCandidate } from "@/components/chat/MentionStrip";
 import { useSessionIdentityLookup } from "@/components/identity";

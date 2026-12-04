@@ -28,7 +28,7 @@ import {
   targetNow,
   teamRowOfView,
   type TeamDeployRow,
-} from "@codecast/web/lib/deploys/targets";
+} from "@codecast/client-models/deploys/targets";
 import { fmtClock, fmtDuration } from "@codecast/triggers/trigger-cadence";
 import { compactAge } from "@codecast/sessions/thread-state-view";
 import {
@@ -63,7 +63,7 @@ import {
   pressLedger,
   rollBackHere,
   sendPress,
-} from "@codecast/web/lib/deploys/press";
+} from "@codecast/client-models/deploys/press";
 import { ledgerLines } from "@codecast/team/role-online";
 
 const api = _api as any;

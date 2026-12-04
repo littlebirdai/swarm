@@ -20,7 +20,7 @@ import { MarkdownContent } from "@/components/MarkdownRenderer";
 import { CollapsibleBody } from "@/components/CollapsibleBody";
 import { themedStyles, useTheme } from "@/constants/Theme";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { findEntityInStore } from "@codecast/web/lib/liveEntities";
+import { findEntityInStore } from "@codecast/client-models/live-entities";
 import { useSyncOrgProposal } from "@codecast/web/hooks/useSyncOrgProposals";
 import { useProposalChanges } from "@codecast/web/components/org/proposalHooks";
 import { batchSendWords } from "@codecast/web/lib/reviewActions";

@@ -39,7 +39,7 @@ hooks/useLineComments.ts 1
 hooks/useSessionImages.ts 1
 hooks/useTemplateHire.ts 1
 lib/calls/callManager.ts 11
-lib/calls/guestDoorActions.ts 2
+client-models/src/calls/guest-door-actions.ts 2
 lib/calls/recorder.ts 2
 lib/calls/roomPrewarm.ts 2
 lib/calls/scribeEngine.ts 4

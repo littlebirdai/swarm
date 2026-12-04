@@ -8,7 +8,7 @@ import type { StyleProp, ViewStyle } from "react-native";
 import {
   sessionIdentity,
   type IdentityRow,
-} from "@codecast/web/lib/sessionIdentity";
+} from "@codecast/client-models/session-identity";
 import { useIdentityPrefs } from "@codecast/web/hooks/useIdentityPrefs";
 import { MobileSessionFace } from "./MobileSessionFace";
 

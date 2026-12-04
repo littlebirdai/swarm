@@ -20,7 +20,7 @@ import { ChatAvatar } from "@/components/chat/MessageRow";
 import { showNotice } from "@/lib/undoBar";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { useChatRail } from "@codecast/web/hooks/useChatSync";
-import { channelDisplayName } from "@codecast/web/lib/chatViews";
+import { channelDisplayName } from "@codecast/client-models/chat-views";
 import { teamMembersOf } from "@codecast/team/active-team";
 import { isPerson } from "@codecast/team/memberKind";
 

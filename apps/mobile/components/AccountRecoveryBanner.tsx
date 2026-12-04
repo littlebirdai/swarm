@@ -18,7 +18,7 @@ import {
   limitContinueTarget,
   otherModelFor,
   parkedModelFamily,
-} from "@codecast/web/lib/limitContinue";
+} from "@codecast/client-models/limit-continue";
 import { Text as RNText } from "@/components/Themed";
 import { showNotice } from "@/lib/undoBar";
 import { Spacing, themedStyles, useTheme } from "@/constants/Theme";

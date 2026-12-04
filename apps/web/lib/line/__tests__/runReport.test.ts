@@ -1,6 +1,6 @@
 import { noAnswerFacts } from "../decisionOutcome";
 import { describe, expect, test } from "bun:test";
-import { SHIPPED_LINE } from "../shippedLine.generated";
+import { SHIPPED_LINE } from "@codecast/client-models/line/shipped-line.generated";
 import { union57382Run, union57467Run } from "./unionLineRuns.fixture";
 import { ct57659Run2, ct57659Run3, ct57659Run5 } from "./ct57659Runs.fixture";
 import { NEVER_STARTED_CAUSE, stationEnd, stopWords } from "../runReport";

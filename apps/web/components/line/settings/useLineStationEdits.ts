@@ -16,7 +16,7 @@ import type {
 } from "@codecast/line/lineProfile";
 import { useInboxStore } from "../../../store/inboxStore";
 import { lineWriteGate, type RosterDevice } from "../../../lib/lineSettings";
-import { SHIPPED_LINE } from "../../../lib/line/shippedLine.generated";
+import { SHIPPED_LINE } from "@codecast/client-models/line/shipped-line.generated";
 import {
   resetAllStationEdits,
   stationDiffs,

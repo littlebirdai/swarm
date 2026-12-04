@@ -14,7 +14,7 @@ import {
   attachmentKind,
   type ChatAttachmentKind,
   type ChatMessageView,
-} from "@codecast/web/components/chat/chatTypes";
+} from "@codecast/client-store/chat-types";
 import type { ChatMessageRow } from "@codecast/client-store/inbox-store";
 import { Text as RNText } from "@/components/Themed";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
@@ -32,7 +32,7 @@ import {
   MobileIdentityFace,
   MobileSessionIdentityLine,
 } from "@/components/identity";
-import type { IdentityRow } from "@codecast/web/lib/sessionIdentity";
+import type { IdentityRow } from "@codecast/client-models/session-identity";
 
 // One chat message on mobile. The same rules as the web row, in RN idiom:
 // a fixed avatar gutter that keeps its width when a message is grouped under
