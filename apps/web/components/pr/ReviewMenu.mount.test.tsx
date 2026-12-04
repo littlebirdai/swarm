@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { act, useState } from "react";
 import { makeFunctionReference, type FunctionArgs } from "convex/server";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { SendOutcome } from "@codecast/comments";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { SendOutcome } from "@swarm/comments";
 import { mountWeb } from "../../test-helpers/mountWeb";
 import { testToasts } from "../../test-helpers/testToasts";
 import { waitForPopupClose } from "../../test-helpers/waitForPopupClose";

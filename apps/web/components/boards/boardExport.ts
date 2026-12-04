@@ -18,7 +18,7 @@ import {
   unflatten,
   unionBox,
   type Box,
-} from "@codecast/artifacts/board";
+} from "@swarm/artifacts/board";
 import { BOARD_ART_URLS } from "./boardArtUrls";
 import { wrapRuns, type Run } from "./boardMarks";
 import { colorToken, shapeFill, stickyFill, tint } from "./boardColors";

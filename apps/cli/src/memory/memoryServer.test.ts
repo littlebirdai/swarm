@@ -4,7 +4,7 @@
 // so a delete lands in its own trash.
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import * as fs from "fs";
 import * as http from "http";
 import * as os from "os";

@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/mention-context";
+export * from "@swarm/client-models/mention-context";

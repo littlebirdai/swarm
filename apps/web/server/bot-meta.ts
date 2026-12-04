@@ -1,7 +1,7 @@
 import type { Context, Next } from "hono";
 import { readFile } from "fs/promises";
 import { join } from "path";
-import { parseSharePath } from "@codecast/entities";
+import { parseSharePath } from "@swarm/entities";
 import {
   fetchGuestLink,
   fetchShared,

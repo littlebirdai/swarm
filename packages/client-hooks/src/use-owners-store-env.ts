@@ -14,8 +14,8 @@
  */
 
 import { useShallow } from "zustand/react/shallow";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { reparentToastLine } from "@codecast/client-store/org-slice";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { reparentToastLine } from "@swarm/client-store/org-slice";
 import { useOrgRoles } from "./use-org-roles";
 import type { OwnersEnv } from "./use-owners";
 

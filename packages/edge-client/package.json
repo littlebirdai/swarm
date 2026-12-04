@@ -1,5 +1,5 @@
 {
-  "name": "@codecast/edge-client",
+  "name": "@swarm/edge-client",
   "version": "0.0.1",
   "private": true,
   "license": "MIT",
@@ -13,10 +13,10 @@
     "./relay-liveness": "./src/relay-liveness.ts"
   },
   "dependencies": {
-    "@codecast/edge-contract": "workspace:*",
-    "@codecast/effect-kit": "workspace:*",
-    "@codecast/relay-client": "workspace:*",
-    "@codecast/relay-contract": "workspace:*",
+    "@swarm/edge-contract": "workspace:*",
+    "@swarm/effect-kit": "workspace:*",
+    "@swarm/relay-client": "workspace:*",
+    "@swarm/relay-contract": "workspace:*",
     "effect": "catalog:"
   }
 }

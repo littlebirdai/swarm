@@ -5,29 +5,29 @@ import {
   isOrgChangeDecidable,
   latestOrgRevisionAt,
   type OrgVerdictSeen,
-} from "@codecast/org/orgProposal";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+} from "@swarm/org/orgProposal";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import {
   type PlanItem,
   type ProjectItem,
-} from "@codecast/client-store/slices/plans-projects-slice";
+} from "@swarm/client-store/slices/plans-projects-slice";
 import { useSyncOrgTree } from "./use-sync-org-tree";
 import { useInitiatives } from "./use-initiatives";
 import { useWorkspaceCollection } from "./use-workspace-collection";
-import { findEntityInStore } from "@codecast/client-models/live-entities";
+import { findEntityInStore } from "@swarm/client-models/live-entities";
 import {
   proposalWorkspace,
   sameWorkspace,
-} from "@codecast/client-models/org/staffing-model";
+} from "@swarm/client-models/org/staffing-model";
 import {
   namedTaskRefs,
   type SubjectLive,
-} from "@codecast/client-models/org/proposal-subjects";
+} from "@swarm/client-models/org/proposal-subjects";
 import type {
   OrgProposalChange,
   OrgProposalListRow,
-} from "@codecast/org/org-staffing-types";
-import type { OrgTree } from "@codecast/org/org-types";
+} from "@swarm/org/org-staffing-types";
+import type { OrgTree } from "@swarm/org/org-types";
 
 const changesSig = (
   all: Record<string, OrgProposalChange>,

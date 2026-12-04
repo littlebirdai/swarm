@@ -5,8 +5,8 @@ import {
   THROTTLE_BANNER_PREFIX,
   BLOCKED_BANNER_KINDS,
   CONTINUE_BANNER_KINDS,
-} from "@codecast/agent-clients/apiErrorBanner";
-import { openTasksVouchForWaiting } from "@codecast/sessions/openTasks";
+} from "@swarm/agent-clients/apiErrorBanner";
+import { openTasksVouchForWaiting } from "@swarm/sessions/openTasks";
 import { describe, expect, test } from "bun:test";
 // The REAL web helpers, imported so the cross-check below enforces the
 // convex/web agreement instead of restating it.

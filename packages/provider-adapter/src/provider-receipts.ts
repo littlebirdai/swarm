@@ -4,7 +4,7 @@ import type {
   DeliveryReceiptRecord,
   ResumeSpec,
   StartSpec,
-} from "@codecast/provider-contract";
+} from "@swarm/provider-contract";
 import * as Effect from "effect/Effect";
 import { inDoubt, refused } from "./options";
 import { processError } from "./provider-process";

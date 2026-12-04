@@ -2,7 +2,7 @@ import {
   patchConversationLifecycle,
   writeInferredAgentStatus,
 } from "./lib/sessionStatusWriter";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import {
   DELIVERED_ECHO_ADOPTION_WINDOW_MS,
   stampedDeliveryRow,
@@ -30,7 +30,7 @@ import {
 } from "./functions";
 import { addRoleTokens } from "./lib/orgCaps";
 import { calibrationSlot } from "./usageCalibration";
-import { weightedTokens } from "@codecast/usage/usageLimits";
+import { weightedTokens } from "@swarm/usage/usageLimits";
 import { linkLocalCommitToConversation } from "./gitActivity";
 import {
   deleteFileChange,
@@ -86,7 +86,7 @@ import {
   navPromptPatch,
 } from "./userMessagesFilter";
 import { dropMirroredMessage } from "./searchMirror";
-import { countMatches, parseSearchTerms } from "@codecast/search";
+import { countMatches, parseSearchTerms } from "@swarm/search";
 import { batchHasLoopEvent, deriveLoopState } from "./loopState";
 import {
   nextAgentStatusOnAddMessages,
@@ -109,8 +109,8 @@ import {
   type FileChangeBody,
   type FileChangeRef,
 } from "./fileChanges/extractor";
-import { activityLine } from "@codecast/render/toolCall";
-import type { SessionActivity } from "@codecast/inbox/inboxProjection";
+import { activityLine } from "@swarm/render/toolCall";
+import type { SessionActivity } from "@swarm/inbox/inboxProjection";
 import {
   attachmentViews,
   extractSessionImages,

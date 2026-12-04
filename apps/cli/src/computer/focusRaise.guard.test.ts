@@ -27,12 +27,12 @@
 // the allowlist; an entry needs a reason the raise is the agent's explicit
 // ask, and a stale entry (a file that no longer raises) fails the guard too.
 
-import { walkSources } from "@codecast/test-helpers/walkSources";
+import { walkSources } from "@swarm/test-helpers/walkSources";
 import { describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import { codeLines } from "@codecast/test-helpers/codeLines";
+import { codeLines } from "@swarm/test-helpers/codeLines";
 import { NONE, setupHarness } from "../test-helpers/computerSetupHarness.js";
 import { runComputerSetup, type ComputerSetupDeps } from "./setup.js";
 

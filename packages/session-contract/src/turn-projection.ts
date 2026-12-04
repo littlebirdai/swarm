@@ -1,4 +1,4 @@
-import type { CanonicalEvent } from "@codecast/edge-contract";
+import type { CanonicalEvent } from "@swarm/edge-contract";
 import { sessionMachine, type SessionState } from "./session-machine";
 
 export const TURN_PROJECTION_VERSION = 1;

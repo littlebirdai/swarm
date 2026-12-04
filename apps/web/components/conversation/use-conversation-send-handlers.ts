@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState, type RefObject } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { useSessionEscape } from "../../hooks/useSessionComposerControls";
 import { askSideQuestion } from "../../lib/sideAnswers";
 import { animatedHideSession } from "../../store/undoActions";

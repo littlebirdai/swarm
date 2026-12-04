@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-remote-search";
+export * from "@swarm/client-hooks/use-remote-search";

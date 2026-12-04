@@ -8,9 +8,9 @@ import {
   taskStatusChoices,
   teamTaskStatuses,
   type TeamTaskStatus,
-} from "@codecast/tasks/statuses";
+} from "@swarm/tasks/statuses";
 
-// The six status CATEGORIES (see @codecast/tasks/statuses.ts). Teams
+// The six status CATEGORIES (see @swarm/tasks/statuses.ts). Teams
 // refine them with named statuses; tasks.status always holds the category.
 export const VALID_TASK_STATUSES = TASK_STATUS_CATEGORIES;
 
@@ -38,7 +38,7 @@ export async function loadTeamTaskStatuses(
 }
 
 // Resolve a status write against the team's configured statuses (Linear-style
-// custom statuses; see @codecast/tasks/statuses.ts).
+// custom statuses; see @swarm/tasks/statuses.ts).
 //
 // - `status` names a category, or a team status by id or name ("today"). A
 //   team status in `status` is the same write as sending it as `status_id`,

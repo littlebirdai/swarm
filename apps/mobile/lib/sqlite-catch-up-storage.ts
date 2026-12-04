@@ -1,5 +1,5 @@
 import type { SqliteDriver } from "@platform/engine/sqlite";
-import type { CatchUpStorage } from "@codecast/notifications/catch-up";
+import type { CatchUpStorage } from "@swarm/notifications/catch-up";
 import { DURABLE_META_TABLE_SQL, mobileCacheDriver } from "./sqlite-cache";
 import { openMobileSqliteDriver } from "./sqlite-driver";
 import { LEGACY_KV_DATABASE } from "./sqlite-migration";

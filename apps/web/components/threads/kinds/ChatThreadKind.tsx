@@ -1,7 +1,7 @@
 import { useChatScopeViewTarget } from "../../../hooks/use-scope-view-target";
 import { useCallback, useMemo } from "react";
 import { Hash, Lock, Users } from "lucide-react";
-import { authorGroupKey, buildChatTimeline } from "@codecast/chat";
+import { authorGroupKey, buildChatTimeline } from "@swarm/chat";
 import { useInboxStore } from "../../../store/inboxStore";
 import type { ChatAttachment } from "../../../store/chatSlice";
 import { useThreadMessages, useThreadSync } from "../../../hooks/useChatSync";

@@ -6,8 +6,8 @@
 //
 // Kept free of the web call engine and of the `@/` alias: Metro reads this
 // file for the phone, where `@/` means the mobile app.
-import { api } from "@codecast/convex/convex/_generated/api";
-import { callAnchorHref, callMomentHref } from "@codecast/calls/callLinks";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { callAnchorHref, callMomentHref } from "@swarm/calls/callLinks";
 import {
   isRecordingFilming,
   RECORDING_LOST_TITLE,
@@ -15,10 +15,10 @@ import {
   recordingKeptWords,
   recordingStoppedItselfWords,
   type CallRecordingStopReason,
-} from "@codecast/calls/callRecordings";
+} from "@swarm/calls/callRecordings";
 import { useQueryNoThrow } from "./use-query-no-throw";
-import { firstName, speakerShortName } from "@codecast/calls/speakers";
-import type { RoomRecordingLive } from "@codecast/calls/room-recording-fields";
+import { firstName, speakerShortName } from "@swarm/calls/speakers";
+import type { RoomRecordingLive } from "@swarm/calls/room-recording-fields";
 
 /** How the room's last run ended (convex roomRecordingEnd): still being
  *  finished, finished, or failed, why, and who stopped it if somebody did.

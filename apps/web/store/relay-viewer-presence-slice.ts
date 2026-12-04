@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/relay-viewer-presence-slice";
+export * from "@swarm/client-store/relay-viewer-presence-slice";

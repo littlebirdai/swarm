@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/chat-prefetch";
+export * from "@swarm/client-models/chat-prefetch";

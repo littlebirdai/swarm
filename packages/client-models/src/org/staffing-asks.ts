@@ -7,12 +7,12 @@ import {
   resolveOrgAsks,
   type OrgAskNames,
   isOrgQuietChange,
-} from "@codecast/org/orgProposal";
+} from "@swarm/org/orgProposal";
 import type {
   OrgProposalChange,
   OrgProposalRow,
-} from "@codecast/org/org-staffing-types";
-import type { OrgTree } from "@codecast/org/org-types";
+} from "@swarm/org/org-staffing-types";
+import type { OrgTree } from "@swarm/org/org-types";
 import {
   isDecidable,
   isSyncChange,

@@ -27,8 +27,8 @@ import { scheduleLiveActivityRefresh } from "./lib/liveActivityRefresh";
 import { wakeDevicesFor } from "./cloudWake";
 import { internal } from "./_generated/api";
 import { ConvexError, v } from "convex/values";
-import { peopleOf } from "@codecast/team/memberKind";
-import { planSyncChange } from "@codecast/team/syncPlan";
+import { peopleOf } from "@swarm/team/memberKind";
+import { planSyncChange } from "@swarm/team/syncPlan";
 import { paginationOptsValidator } from "convex/server";
 import type {
   PaginationOptions,
@@ -49,12 +49,12 @@ import {
   LOCAL_AGENT_CLIENTS,
   isPinnableAgentId,
   findModelOption,
-} from "@codecast/agent-clients/agentClients";
-import { pinnableAgentIds } from "@codecast/agent-clients/agentPins";
+} from "@swarm/agent-clients/agentClients";
+import { pinnableAgentIds } from "@swarm/agent-clients/agentPins";
 import {
   CLOUD_SESSION_SOURCES,
   cloudSessionSyncSettings,
-} from "@codecast/agent-clients/cloudSessionSync";
+} from "@swarm/agent-clients/cloudSessionSync";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { adminChangesZones, recutChangesDays } from "./lib/changesDirty";
 import { normalizeTimezone } from "./lib/teamDay";
@@ -76,15 +76,15 @@ import {
   matchDirectoryMapping,
   type DirectoryMapping,
 } from "./privacy";
-import { isUnattendedConversation } from "@codecast/sessions/unattended";
-import { isReservedDevice } from "@codecast/cloud-hosts/cloudPlacement";
-import { isTestArtifactPath } from "@codecast/agent-clients/testArtifacts";
-import { repositoryKeyOfRemote } from "@codecast/capabilities/capabilityScopes";
+import { isUnattendedConversation } from "@swarm/sessions/unattended";
+import { isReservedDevice } from "@swarm/cloud-hosts/cloudPlacement";
+import { isTestArtifactPath } from "@swarm/agent-clients/testArtifacts";
+import { repositoryKeyOfRemote } from "@swarm/capabilities/capabilityScopes";
 import {
   DAEMON_COMMAND_TTL_MS,
   daemonCommandTtlMs,
   WORK_STARTING_DAEMON_COMMANDS,
-} from "@codecast/daemon/daemonCommands";
+} from "@swarm/daemon/daemonCommands";
 import {
   activeTeamMembershipFor,
   canAccessTask,

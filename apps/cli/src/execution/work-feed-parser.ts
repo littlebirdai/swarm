@@ -1,4 +1,4 @@
-import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
+import { STEER_BATON_CAPABILITY } from "@swarm/edge-contract";
 import {
   FENCED_EXECUTION_PROTOCOL_VERSION,
   FENCED_RUNTIME_CAPABILITIES,
@@ -7,11 +7,11 @@ import {
   type DefinitionPolicy,
   type ReadyBinding,
   type RuntimeCapability,
-} from "@codecast/agent-clients/executionBinding";
+} from "@swarm/agent-clients/executionBinding";
 import {
   agentSupportsExecutionTransport,
   parseExecutionAgentClientId,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import type { EnsureBindingRequest } from "./types.js";
 
 function object(value: unknown, label: string): Record<string, unknown> {

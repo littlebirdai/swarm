@@ -1,8 +1,8 @@
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { createElement, useCallback, useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { commandsSession } from "@codecast/inbox/inboxProjection";
+import { commandsSession } from "@swarm/inbox/inboxProjection";
 import {
   selectComposerControl,
   type ComposerControlCommand,

@@ -1,4 +1,4 @@
-import type { RelayHub } from "@codecast/relay-contract";
+import type { RelayHub } from "@swarm/relay-contract";
 import { Clock } from "effect/Clock";
 import * as Effect from "effect/Effect";
 import { Relay, type RelayConnection } from "../src/index";

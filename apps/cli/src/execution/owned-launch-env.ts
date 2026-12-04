@@ -9,7 +9,7 @@ import {
   STABLE_ENV_EXCLUDE,
   STABLE_ENV_MODE,
   type StableLaunchPrefs,
-} from "@codecast/snippets/stableContext";
+} from "@swarm/snippets/stableContext";
 import {
   accountLaunchInfo,
   activeProfileName,

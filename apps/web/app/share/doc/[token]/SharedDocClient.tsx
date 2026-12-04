@@ -4,9 +4,9 @@
 // on wide screens, the doc's own timeline under it.
 import { useState, type ReactNode } from "react";
 import type { Components } from "react-markdown";
-import { docTypeLabel, stripTitleHeading } from "@codecast/docs";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { formatDateFull, formatDateSmart } from "@codecast/time";
+import { docTypeLabel, stripTitleHeading } from "@swarm/docs";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { formatDateFull, formatDateSmart } from "@swarm/time";
 import { MarkdownBlocks } from "../../../../components/tools/MarkdownRenderer";
 import { MD_COMPONENTS } from "../../../../lib/markdownComponents";
 import { useWatchEffect } from "../../../../hooks/useWatchEffect";
@@ -21,7 +21,7 @@ import {
   type Tone,
 } from "../../SharedObjectPage";
 import { docTypeStyle } from "../../../../lib/docTypeStyle";
-import { isArtifactDocType } from "@codecast/artifacts";
+import { isArtifactDocType } from "@swarm/artifacts";
 import { SharedLiveArtifact } from "../../../../components/live/SharedLiveArtifact";
 import { hasLiveSharedView } from "../../../../components/live/registry";
 

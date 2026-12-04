@@ -1,6 +1,6 @@
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
-import type { SeatState } from "@codecast/convex/convex/teamBilling";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
+import type { SeatState } from "@swarm/convex/convex/teamBilling";
 import { useQueryNoThrow } from "./useQueryNoThrow";
 
 export type EnforcedSeatState = Extract<SeatState, { enforced: true }>;

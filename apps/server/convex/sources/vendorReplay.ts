@@ -23,8 +23,8 @@ import { v } from "convex/values";
 import { action } from "../functions";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
-import { readVendorCapture, type CaptureCarry } from "@codecast/replay/capture";
-import { type RrwebEvent } from "@codecast/replay/rrweb";
+import { readVendorCapture, type CaptureCarry } from "@swarm/replay/capture";
+import { type RrwebEvent } from "@swarm/replay/rrweb";
 import { gzipSync, strFromU8, strToU8 } from "fflate";
 import {
   REPLAYS_ROOT,
@@ -37,15 +37,15 @@ import { sha256Hex } from "../lib/hash";
 import { readBodyCapped } from "../lib/tokenHttp";
 import { gunzipCapped, putChunk, storeReplayDom } from "../lib/replayChunks";
 import { importExternalCore } from "../lib/replayImport";
-import { REPLAY_LIMITS } from "@codecast/replay/replay";
-import { REPLAY_DOM_LIMITS } from "@codecast/replay/replayPlayer";
+import { REPLAY_LIMITS } from "@swarm/replay/replay";
+import { REPLAY_DOM_LIMITS } from "@swarm/replay/replayPlayer";
 import {
   REPLAY_REST,
   VENDOR_REFRESH_RETRY,
   needsRest,
   needsVendorImport,
   type VendorRefreshWhy,
-} from "@codecast/replay/replay";
+} from "@swarm/replay/replay";
 
 /** What an adapter read of one recording. */
 export interface VendorRecording {

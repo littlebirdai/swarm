@@ -1,6 +1,6 @@
 import { approvalToolFence } from "../launchCommand.js";
-import type { AgentClientId } from "@codecast/agent-clients/agentClients";
-import type { resolveAgentLaunch } from "@codecast/agents/agentDefinitions";
+import type { AgentClientId } from "@swarm/agent-clients/agentClients";
+import type { resolveAgentLaunch } from "@swarm/agents/agentDefinitions";
 import type { definitionLaunchFlags } from "../agentLaunch";
 import type { ExecFlags } from "../execCommand";
 import type { PrintLaunch } from "./approval-print-client";

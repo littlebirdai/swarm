@@ -6,14 +6,14 @@ import {
   RESERVED_OBJECT_PREFIXES,
   type ModManifest,
   type ModObjectKind,
-} from "@codecast/mods/mods";
+} from "@swarm/mods/mods";
 import {
   extCollectionCapability,
   extCollectionForObjectKind,
   validateExtCollections,
-} from "@codecast/mods/ext-collections";
+} from "@swarm/mods/ext-collections";
 import { applyGrantEvent } from "../extGrants";
-import { actorMayGrant, type ExtGrantActor } from "@codecast/mods/ext-grants";
+import { actorMayGrant, type ExtGrantActor } from "@swarm/mods/ext-grants";
 import {
   insertRow,
   patchRow,

@@ -2,17 +2,17 @@ import {
   PANE_INTERACTIVE_TTL_MS,
   PANE_LEASE_MS,
   hexToBytes,
-} from "@codecast/daemon/terminalStream";
+} from "@swarm/daemon/terminalStream";
 import {
   createRelayClient,
   TERMINAL_CAPABILITIES,
   type RelayClientOptions,
-} from "@codecast/relay-client";
+} from "@swarm/relay-client";
 import {
   TERMINAL_MAX_PENDING_INPUTS,
   TerminalInputLedger,
   TerminalWatchLease,
-} from "@codecast/relay-contract";
+} from "@swarm/relay-contract";
 import type { PaneFrame, PaneRelay } from "./paneStream.js";
 
 export type PaneGrantRequest = (

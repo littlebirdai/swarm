@@ -10,7 +10,7 @@ import { WorkerUnavailable } from "./workers/worker-errors.js";
 import {
   authorizesTeardown,
   confineToOwningDevice,
-} from "@codecast/sessions/liveness";
+} from "@swarm/sessions/liveness";
 import { currentAgentStatus } from "./hook-status-ingress.js";
 import * as fs from "fs";
 import * as path from "path";

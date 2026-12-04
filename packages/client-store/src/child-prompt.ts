@@ -1,8 +1,5 @@
-import {
-  rollupParentIdOf,
-  type RollupRow,
-} from "@codecast/inbox/inboxMembership";
-import { childAskingAt } from "@codecast/inbox/inboxProjection";
+import { rollupParentIdOf, type RollupRow } from "@swarm/inbox/inboxMembership";
+import { childAskingAt } from "@swarm/inbox/inboxProjection";
 import {
   pendingDecisionConvIds,
   sessionHasOpenQuestion,

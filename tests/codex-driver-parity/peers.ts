@@ -5,14 +5,14 @@ import {
   FENCED_RUNTIME_CAPABILITIES,
   parseStartedDeliveryPermit,
   type ReadyBinding,
-} from "@codecast/agent-clients/executionBinding";
+} from "@swarm/agent-clients/executionBinding";
 import {
   createProviderAdapter,
   type ProviderOwnedSession,
-} from "@codecast/provider-adapter";
-import type { PromptAnswer } from "@codecast/edge-contract";
-import type { ProviderEvent } from "@codecast/provider-contract";
-import { waitFor } from "@codecast/test-helpers/waitFor";
+} from "@swarm/provider-adapter";
+import type { PromptAnswer } from "@swarm/edge-contract";
+import type { ProviderEvent } from "@swarm/provider-contract";
+import { waitFor } from "@swarm/test-helpers/waitFor";
 import {
   CodexAppServer,
   type ApprovalRequest,

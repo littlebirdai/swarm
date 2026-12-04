@@ -9,8 +9,8 @@ import {
   offsetIntoRecording,
   recordingSubject,
   type CallMomentMiss,
-} from "@codecast/calls/callRecordings";
-import { formatCallTime, parseCallRef } from "@codecast/entities";
+} from "@swarm/calls/callRecordings";
+import { formatCallTime, parseCallRef } from "@swarm/entities";
 import { toVideoFile, useCallRecordings } from "../../hooks/useRoomRecording";
 import { useNearViewport } from "../../hooks/useNearViewport";
 import { useStableMediaSrcs } from "../../hooks/useStableMediaSrcs";

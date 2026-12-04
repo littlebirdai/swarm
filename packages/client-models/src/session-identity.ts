@@ -19,32 +19,32 @@ import {
   characterOf,
   defaultCharacterFor,
   type Character,
-} from "@codecast/org/sessionCharacter";
+} from "@swarm/org/sessionCharacter";
 import {
   isAvatarKey,
   defaultAvatarFor,
   avatarOf,
   type AvatarKey,
-} from "@codecast/org/orgAvatars";
-import { roleIdentity } from "@codecast/org/orgIdentity";
+} from "@swarm/org/orgAvatars";
+import { roleIdentity } from "@swarm/org/orgIdentity";
 import {
   isRoleIcon,
   pickRoleIconAccent,
   roleMonogram,
   type RoleIcon,
   type RoleIconAccent,
-} from "@codecast/org/roleIcon";
-import type { SessionRoleSnapshot } from "@codecast/client-store/inbox-store";
+} from "@swarm/org/roleIcon";
+import type { SessionRoleSnapshot } from "@swarm/client-store/inbox-store";
 import {
   identityRowOf,
   identitySig,
   roleIconSig,
   type IdentityRow,
-} from "@codecast/client-store/session-identity-sig";
+} from "@swarm/client-store/session-identity-sig";
 
 export { identityRowOf, identitySig, roleIconSig, type IdentityRow };
 import { assistantLabel } from "./conversation-block-styles";
-import { resolveShowCharacters } from "@codecast/inbox/ui-pref-defaults";
+import { resolveShowCharacters } from "@swarm/inbox/ui-pref-defaults";
 
 /** What a viewer chose about faces. `characters` (default on): roles wear
  *  animal characters, else their icon and title. `personifyAll` (default off):

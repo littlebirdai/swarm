@@ -6,7 +6,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -23,7 +23,7 @@ import {
   webAuthnRefusal,
   withScheme,
 } from "./siteGuard.js";
-import { SECRET_APPROVAL_TTL_MS } from "@codecast/secrets/secrets";
+import { SECRET_APPROVAL_TTL_MS } from "@swarm/secrets/secrets";
 import type { SigninMemory } from "../secrets/signin.js";
 import { readAudit } from "./audit.js";
 import type { SitePolicy } from "./policy.js";

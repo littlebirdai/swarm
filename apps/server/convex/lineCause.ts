@@ -17,11 +17,11 @@ import { createDataContext } from "./data";
 import { canAccessProject, canAccessTask } from "./lib/access";
 import { parseWorkspaceKey } from "./lib/accessKeys";
 import { allRolesInBoundary, userCanAccessRole } from "./lib/orgAccess";
-import { projectLeadOf } from "@codecast/org/orgLead";
+import { projectLeadOf } from "@swarm/org/orgLead";
 import { commitSignal, normalizeSignal } from "./signals";
 import { admitRoleRun, requeueForSweep, startLineRun } from "./orgLine";
 import { cancelCore, liveRunRefusal } from "./workflow_runs";
-import { CARD_GATE_NODE_ID } from "@codecast/line/changeCard";
+import { CARD_GATE_NODE_ID } from "@swarm/line/changeCard";
 
 export const LINE_SUBJECT_PREFIX = "line:";
 

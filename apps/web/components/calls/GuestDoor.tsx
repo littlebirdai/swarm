@@ -13,12 +13,12 @@ import {
   UserMinus,
   X,
 } from "lucide-react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   GUEST_LINK_TTL_MS,
   guestIdFromIdentity,
   isGuestIdentity,
-} from "@codecast/calls/callGuests";
+} from "@swarm/calls/callGuests";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 import { useGuestLinks } from "../../hooks/useGuestLinks";
 import { useWatchEffect } from "../../hooks/useWatchEffect";

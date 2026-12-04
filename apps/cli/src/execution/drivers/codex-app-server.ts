@@ -1,7 +1,7 @@
 import {
   FENCED_RUNTIME_CAPABILITIES,
   type RuntimeCapability,
-} from "@codecast/agent-clients/executionBinding";
+} from "@swarm/agent-clients/executionBinding";
 import { isAuthoritativeRefusal } from "../../codex-app-server.js";
 import { assertRuntimeDeliveryFence, type RuntimeDriver } from "../driver.js";
 import type {

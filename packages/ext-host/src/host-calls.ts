@@ -16,7 +16,7 @@ import {
   validHeaderValue,
   type GuardedFetch,
   type HostLookup,
-} from "@codecast/ext-runner/isolation";
+} from "@swarm/ext-runner/isolation";
 import {
   checkExec,
   checkFs,

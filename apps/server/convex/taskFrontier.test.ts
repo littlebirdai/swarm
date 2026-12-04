@@ -4,7 +4,7 @@
 // row it may start, model/effort/ephemeral write through update, and an
 // ephemeral task stays off the default list and out of the bell.
 import { describe, expect, test } from "bun:test";
-import { STALE_TASK_MS } from "@codecast/tasks/frontier";
+import { STALE_TASK_MS } from "@swarm/tasks/frontier";
 import type { FunctionArgs } from "convex/server";
 import { serverTest, type ServerTest } from "../test-helpers/database.testkit";
 import { fixtureRows, type NewRow } from "../test-helpers/rows.testkit";

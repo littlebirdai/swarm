@@ -6,7 +6,7 @@ import {
   setDefaultTimeout,
   test,
 } from "bun:test";
-import { computeBrokerCallDigest } from "@codecast/connectors/mcp-broker-policy";
+import { computeBrokerCallDigest } from "@swarm/connectors/mcp-broker-policy";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { asUser, serverTest } from "../test-helpers/database.testkit";

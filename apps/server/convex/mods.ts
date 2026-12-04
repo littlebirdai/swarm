@@ -7,7 +7,7 @@ import {
   resolveTeamForPath,
   type DirectoryMapping,
 } from "./privacy";
-import { validateManifest } from "@codecast/mods/mods";
+import { validateManifest } from "@swarm/mods/mods";
 import type { Id } from "./_generated/dataModel";
 import { LOG_CAP } from "./modLogs";
 import { teamSharedMods, withDevice } from "./modLocal";

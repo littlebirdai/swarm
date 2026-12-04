@@ -1,9 +1,9 @@
 "use client";
 
-import { flowName } from "@codecast/flows/flowPool";
+import { flowName } from "@swarm/flows/flowPool";
 import Link from "next/link";
 import { useDynamicRuns } from "../../hooks/useSyncWorkflows";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { AuthGuard } from "../../components/AuthGuard";
 import { DashboardLayout } from "../../components/DashboardLayout";
 import { WorkflowRunNodes } from "../../components/WorkflowRunNodes";

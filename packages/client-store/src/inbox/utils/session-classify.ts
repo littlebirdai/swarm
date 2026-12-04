@@ -1,5 +1,5 @@
-import { isConvexId } from "@codecast/entities";
-import { agentStatusAt } from "@codecast/inbox/session-liveness";
+import { isConvexId } from "@swarm/entities";
+import { agentStatusAt } from "@swarm/inbox/session-liveness";
 import { BLOCKED_REVIVE_TTL_MS } from "../../inbox-overlays";
 import type { InboxSession } from "../../inbox-store";
 import { liveKeyOf, projectableRowOf } from "./row-adapters";
@@ -7,7 +7,7 @@ import {
   isSubagentConversation,
   isAgentSpawnedConversation,
   nestParentIdOf,
-} from "@codecast/convex/convex/ccAccountsShared";
+} from "@swarm/convex/convex/ccAccountsShared";
 import {
   isHardBlocked,
   rowArmedHomes,
@@ -17,9 +17,9 @@ import {
   inboxEpoch,
   commandsSession,
   isUnderRole,
-} from "@codecast/inbox/inboxProjection";
-import { ACTIVE_AGENT_STATUSES } from "@codecast/sessions/agentStatus";
-import type { WorkState } from "@codecast/sessions/workState";
+} from "@swarm/inbox/inboxProjection";
+import { ACTIVE_AGENT_STATUSES } from "@swarm/sessions/agentStatus";
+import type { WorkState } from "@swarm/sessions/workState";
 
 export function isSessionHidden(
   s: Pick<

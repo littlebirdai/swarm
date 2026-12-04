@@ -23,7 +23,7 @@ mock.module("expo-haptics", () => ({
 }));
 mock.module("@expo/vector-icons", () => ({ Ionicons: "icon" }));
 // The button reads call config and live rooms off the store the sync bridge feeds.
-mock.module("@codecast/client-store/inbox-store", () => ({
+mock.module("@swarm/client-store/inbox-store", () => ({
   useInboxStore: (select) =>
     select({
       callConfig: { enabled: true, teams: ["team"] },

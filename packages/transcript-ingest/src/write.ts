@@ -1,9 +1,9 @@
-import { argumentValidationProblem } from "@codecast/convex-errors/convexErrors";
+import { argumentValidationProblem } from "@swarm/convex-errors/convexErrors";
 import {
   fitsTranscriptUplink,
   type TranscriptAppendResult,
   type TranscriptAppendWrite,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import type {
   SyncTranscriptUplink,
   TranscriptDeadlineHooks,
@@ -28,7 +28,7 @@ export type {
 export type {
   TranscriptAppendResult,
   TranscriptAppendWrite,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 
 export function isStartupReadFailure(
   error: unknown,

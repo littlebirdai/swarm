@@ -3,7 +3,7 @@ import { OwnedRecoveryWarning } from "./owned-recovery-warning";
 import { Suspense, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ChevronLeft, Split, Workflow } from "lucide-react";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import { firstUserPromptOf } from "../../hooks/useForkTree";
 import { useConversationIdentityRow } from "../../hooks/useLiveIdentityRow";
 import {

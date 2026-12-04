@@ -4,10 +4,7 @@ import {
 } from "./transcript-pass-state.js";
 import { resumeInFlight } from "./resume-state.js";
 import { pendingMessageOutcome } from "./pending-message-outcome.js";
-import {
-  authorizesTeardown,
-  verdictFromProbe,
-} from "@codecast/sessions/liveness";
+import { authorizesTeardown, verdictFromProbe } from "@swarm/sessions/liveness";
 import { sendAgentStatus } from "./agent-status-send.js";
 import { AGENT_STATUS_DIR } from "./hook-status-ingress.js";
 import { findReapTranscript } from "./orphan-reap-policy.js";
@@ -45,7 +42,7 @@ import { daemonWorkersEnabled } from "./workers/bridge.js";
 import { collectScan } from "./workers/scanClient.js";
 import { yieldScanBatch } from "./scanBatch.js";
 import { isSafeStatusSessionId } from "./statusSpool.js";
-import type { LivenessVerdict } from "@codecast/sessions/liveness";
+import type { LivenessVerdict } from "@swarm/sessions/liveness";
 import { defaultConfigDir } from "./config/configDir.js";
 import { jsonlTailApiError } from "./pane-transcript-probes.js";
 import { log, logConvexFailure } from "./daemon-log.js";

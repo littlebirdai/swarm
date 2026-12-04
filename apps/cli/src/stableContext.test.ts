@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import fs from "fs";
 import os from "os";
 import path from "path";

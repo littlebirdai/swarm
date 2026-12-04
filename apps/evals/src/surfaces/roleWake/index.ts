@@ -5,13 +5,13 @@ import {
   formatSessionMessage,
   parseScheduledTask,
   type WaitingSession,
-} from "@codecast/messages/machineMessages";
-import { triggerRunFrame } from "@codecast/triggers/triggerLifecycle";
-import { type RoleCard } from "@codecast/org/roleCard";
+} from "@swarm/messages/machineMessages";
+import { triggerRunFrame } from "@swarm/triggers/triggerLifecycle";
+import { type RoleCard } from "@swarm/org/roleCard";
 import {
   parseStandingSection,
   standingLineStale,
-} from "@codecast/org/briefStanding";
+} from "@swarm/org/briefStanding";
 import { UsageError } from "@platform/evals/cli";
 
 import { cliFetchRead } from "../../../../../apps/cli/src/cliHttp";

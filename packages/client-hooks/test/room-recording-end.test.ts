@@ -19,7 +19,7 @@ import {
   watchRoomRun,
   type RoomRecordingEnd,
 } from "../src/room-recording-end";
-import type { RoomRecordingLive } from "@codecast/calls/room-recording-fields";
+import type { RoomRecordingLive } from "@swarm/calls/room-recording-fields";
 
 // The walk every screen in a huddle takes over the room's runs (the web's
 // notice and the phone's call screen): a stop is said once, the presser of a

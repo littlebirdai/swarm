@@ -1,7 +1,7 @@
-import type { api } from "@codecast/convex/convex/_generated/api";
-import type { Doc, Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { api } from "@swarm/convex/convex/_generated/api";
+import type { Doc, Id } from "@swarm/convex/convex/_generated/dataModel";
 import type { FunctionReturnType } from "convex/server";
-import { testFaker } from "@codecast/test-helpers/faker";
+import { testFaker } from "@swarm/test-helpers/faker";
 import { EMPTY_COUNTS, type OrgRole } from "../../components/org/orgTypes";
 import type { InboxSession } from "../../store/inboxStore";
 import type { Message } from "../../store/slices/messages-slice";

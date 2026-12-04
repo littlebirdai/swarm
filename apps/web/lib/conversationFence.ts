@@ -1,1 +1,1 @@
-export * from "@codecast/sessions/conversation-fence";
+export * from "@swarm/sessions/conversation-fence";

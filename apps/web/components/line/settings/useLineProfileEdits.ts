@@ -9,7 +9,7 @@ import { useCallback, useMemo } from "react";
 import type {
   LineProfileEdit,
   PublishedLineProfile,
-} from "@codecast/line/lineProfile";
+} from "@swarm/line/lineProfile";
 import { useInboxStore } from "../../../store/inboxStore";
 import { newRequestId } from "../../../lib/session-commands";
 import { useCoarseNow } from "../../../hooks/useCoarseNow";

@@ -13,7 +13,7 @@
 // device and the other one alike.
 
 import { expect } from "bun:test";
-import { activeWorkspaceKeyOf } from "@codecast/team/workspace-scope";
+import { activeWorkspaceKeyOf } from "@swarm/team/workspace-scope";
 import { workspaceRows } from "../../../../hooks/useWorkspaceCollection";
 import { getUndoHistory } from "../../../undoStack";
 import { scenario } from "../dsl";

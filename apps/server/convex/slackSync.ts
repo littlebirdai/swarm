@@ -75,7 +75,7 @@ import {
   dmKeyFor,
   extractMentionHandles,
   memberHandle,
-} from "@codecast/chat";
+} from "@swarm/chat";
 import {
   markdownToSlack,
   hasStandalonePreviewLink,

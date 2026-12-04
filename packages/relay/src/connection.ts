@@ -12,7 +12,7 @@ import {
   type RelayHub,
   type RelayHubGrant,
   type RelayServerFrame,
-} from "@codecast/relay-contract";
+} from "@swarm/relay-contract";
 import type { Clock } from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";

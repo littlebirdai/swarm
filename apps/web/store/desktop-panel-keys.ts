@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/desktop-panel-keys";
+export * from "@swarm/client-store/desktop-panel-keys";

@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-decision-queue";
+export * from "@swarm/client-hooks/use-decision-queue";

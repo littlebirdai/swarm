@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/store-runtime";
+export * from "@swarm/client-store/store-runtime";

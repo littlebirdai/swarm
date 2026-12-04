@@ -1,1 +1,1 @@
-export * from "@codecast/notifications/text";
+export * from "@swarm/notifications/text";

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { act } from "react";
 import { toast } from "sonner";
 import { ORG_INTRO_HEAD_OF_PEOPLE } from "../../lib/orgIntro";

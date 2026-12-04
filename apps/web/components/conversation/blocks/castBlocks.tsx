@@ -8,12 +8,12 @@ import {
   useEnsureChatMessage,
 } from "../../../hooks/useChatSync";
 import { BrowserTabPill } from "../../browser/BrowserTabPill";
-import { parseThreadStateStatus } from "@codecast/sessions/threadState";
-import { truncateStr } from "@codecast/render/format";
+import { parseThreadStateStatus } from "@swarm/sessions/threadState";
+import { truncateStr } from "@swarm/render/format";
 import { entityRoute } from "../../../lib/entityLinks";
 import { parseTriggerCadence } from "../../triggerCadence";
 import { CollapsibleBody } from "../../CollapsibleBody";
-import { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { EntityIdPill } from "../../EntityIdPill";
 import { useEntityResolution } from "../../../lib/entityDisplay";
 import { RelativeTimeNow } from "../../../lib/conversationFormat";
@@ -41,7 +41,7 @@ import {
 import { useInboxStore, useTrackedStore } from "../../../store/inboxStore";
 import type { SessionDecisionItem } from "../../../store/slices/decisions-slice";
 import { useQueryNoThrow } from "../../../hooks/useQueryNoThrow";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { DocDates } from "../../DocDates";
 import { DecisionCompactCard } from "../../decisions/DecisionCompactCard";
 import {

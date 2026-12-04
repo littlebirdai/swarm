@@ -33,13 +33,13 @@ import {
   type OrgLogEntry,
   type OrgLogRow,
   type OrgUndoPreview,
-} from "@codecast/org/orgChange";
+} from "@swarm/org/orgChange";
 import {
   groupOrgLogByDay,
   orgLogClock,
   orgLogDoorWords,
   orgUndoCannotLine,
-} from "@codecast/org/orgLog";
+} from "@swarm/org/orgLog";
 import { cn } from "../../../lib/utils";
 import { OrgButton } from "../OrgButton";
 import { ORG_LOG_FOLD_ROWS } from "../../../lib/orgHistoryView";

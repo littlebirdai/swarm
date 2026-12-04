@@ -1,6 +1,6 @@
 import { lstatSync, realpathSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
-import { internalHostRefusal } from "@codecast/network/internalHost";
+import { internalHostRefusal } from "@swarm/network/internalHost";
 
 export type HostGrant = {
   readonly capabilities: readonly string[];

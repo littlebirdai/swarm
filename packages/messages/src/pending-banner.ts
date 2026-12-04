@@ -8,10 +8,10 @@
 // there would interrupt and discard live work. Only when the agent is genuinely idle
 // (or gone) and STILL hasn't taken the message is a restart the right escalation.
 
-import { UNCONFIRMED_DELIVERY_REASON } from "@codecast/sessions/pendingStatus";
-import { isRecoveryContinueClientId } from "@codecast/agent-clients/apiErrorBanner";
+import { UNCONFIRMED_DELIVERY_REASON } from "@swarm/sessions/pendingStatus";
+import { isRecoveryContinueClientId } from "@swarm/agent-clients/apiErrorBanner";
 import { isSessionMessage } from "./machineMessages";
-import { MID_TURN_AGENT_STATUSES } from "@codecast/sessions/agentStatus";
+import { MID_TURN_AGENT_STATUSES } from "@swarm/sessions/agentStatus";
 
 export type LiveAgentStatus =
   | "working"

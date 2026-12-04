@@ -4,7 +4,7 @@
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import { gatherShipFacts, shipParent, startShipCore } from "./ship";
-import { resolveShipPlan } from "@codecast/ship/shipPlan";
+import { resolveShipPlan } from "@swarm/ship/shipPlan";
 
 const OWNER = "users_owner" as any;
 const TEAM = "teams_acme" as any;

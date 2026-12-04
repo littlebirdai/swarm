@@ -25,7 +25,7 @@ import {
   APP_SURFACES,
   findAppSurface,
   type AppSurface,
-} from "@codecast/entities/appSurfaces";
+} from "@swarm/entities/appSurfaces";
 import { didYouMean, nearMatches } from "../commandSuggestion.js";
 import {
   CdpConnection,

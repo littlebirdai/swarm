@@ -17,7 +17,7 @@ import {
   type SsoPhase,
   type SsoRefusal,
   type TeamSsoState,
-} from "@codecast/policy/sso-state";
+} from "@swarm/policy/sso-state";
 
 const NOW = 1_000_000;
 const ISSUER = "https://idp.example.com/";

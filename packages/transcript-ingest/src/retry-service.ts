@@ -15,7 +15,7 @@ export type TranscriptRetryOptions = {
 export class TranscriptRetry extends Context.Service<
   TranscriptRetry,
   { readonly queue: RetryQueue }
->()("@codecast/transcript-ingest/TranscriptRetry") {
+>()("@swarm/transcript-ingest/TranscriptRetry") {
   static layer(options: TranscriptRetryOptions) {
     return Layer.effect(
       TranscriptRetry,

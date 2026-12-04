@@ -1,14 +1,14 @@
-import { parseCanonicalEvent, type EdgeJson } from "@codecast/edge-contract";
+import { parseCanonicalEvent, type EdgeJson } from "@swarm/edge-contract";
 import type {
   AnswerRequest,
   ControlOutcome,
   CloseOutcome,
-} from "@codecast/provider-contract";
+} from "@swarm/provider-contract";
 import type {
   RunFence,
   StartSpec,
   SteerRequest,
-} from "@codecast/provider-contract";
+} from "@swarm/provider-contract";
 import * as Clock from "effect/Clock";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";

@@ -14,7 +14,7 @@ import type {
   SimRunResponse,
   SimSessionSummary,
   StalenessWord,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 import { makeVerdict, statusPassRule } from "@platform/evals/analysis";
 import { NotFound, type HandlerPolicy } from "@platform/evals/query";
 

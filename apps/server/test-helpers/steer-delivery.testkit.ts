@@ -4,8 +4,8 @@ import {
   parseDeliveryStartResponse,
   parsePermitsNextResponse,
   STEER_BATON_CAPABILITY,
-} from "@codecast/edge-contract";
-import { TURN_STARTER_PROJECTION_VERSION } from "@codecast/session-contract/turn-projection";
+} from "@swarm/edge-contract";
+import { TURN_STARTER_PROJECTION_VERSION } from "@swarm/session-contract/turn-projection";
 import { asUser } from "./database.testkit";
 import { fixtureRows } from "./rows.testkit";
 import { setupRunLease } from "./run-lease.testkit";

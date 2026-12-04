@@ -11,14 +11,14 @@ import {
   isFleetProfile,
   isUsageExhausted,
   type CcUsage,
-} from "@codecast/convex/convex/ccAccountsShared";
-import { lineHostsRefuse } from "@codecast/convex/convex/ccSwitchAhead";
+} from "@swarm/convex/convex/ccAccountsShared";
+import { lineHostsRefuse } from "@swarm/convex/convex/ccSwitchAhead";
 import {
   exhaustedLabel,
   fallbackProfiles,
   peggedWindow,
   rankByHeadroom,
-} from "@codecast/usage/usageLimits";
+} from "@swarm/usage/usageLimits";
 
 export type LaneProfile = {
   name: string;

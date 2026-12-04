@@ -11,10 +11,10 @@
 
 import { useState } from "react";
 import { useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { toast } from "sonner";
 import { KeyRound } from "lucide-react";
-import { LOGIN_FLOW_STALE_MS } from "@codecast/convex/convex/ccAccountsShared";
+import { LOGIN_FLOW_STALE_MS } from "@swarm/convex/convex/ccAccountsShared";
 import { useCoarseNow } from "../hooks/useCoarseNow";
 import { useSettingsData } from "../hooks/useSyncSettings";
 import { useMountEffect } from "../hooks/useMountEffect";

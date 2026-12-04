@@ -1,4 +1,4 @@
-import { CODECAST_EVENTS, TELEMETRY_DISABLED_VAR } from "@codecast/analytics";
+import { CODECAST_EVENTS, TELEMETRY_DISABLED_VAR } from "@swarm/analytics";
 import { createServerAnalytics } from "@platform/analytics/server";
 
 export function syncProbeAnalytics(

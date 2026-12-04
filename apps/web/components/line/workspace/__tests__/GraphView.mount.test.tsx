@@ -40,7 +40,7 @@ afterAll(() => {
 
 let search = "";
 const moves: string[] = [];
-mock.module("@codecast/client-hooks/use-sync-collection", () => ({
+mock.module("@swarm/client-hooks/use-sync-collection", () => ({
   useSyncCollection: () => ({ ready: true }),
   useFeederError: () => {},
   entityIdArgs: () => "skip",
@@ -59,7 +59,7 @@ mock.module("next/navigation", () => ({
   usePathname: () => "/line/pr-1",
   useSearchParams: () => new URLSearchParams(search),
 }));
-mock.module("@codecast/client-hooks/use-query-no-throw", () => ({
+mock.module("@swarm/client-hooks/use-query-no-throw", () => ({
   useQueryNoThrow: () => ({ data: null }),
 }));
 

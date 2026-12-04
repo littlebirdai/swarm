@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-sync-inbox-sessions";
+export * from "@swarm/client-hooks/use-sync-inbox-sessions";

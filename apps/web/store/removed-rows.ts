@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/removed-rows";
+export * from "@swarm/client-store/removed-rows";

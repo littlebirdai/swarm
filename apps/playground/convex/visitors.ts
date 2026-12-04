@@ -6,8 +6,8 @@ import { v } from "convex/values";
 import {
   characterOf,
   normalizeCharacterFields,
-} from "@codecast/org/sessionCharacter";
-import type { AvatarKey } from "@codecast/org/orgAvatars";
+} from "@swarm/org/sessionCharacter";
+import type { AvatarKey } from "@swarm/org/orgAvatars";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { fail } from "./lib/errors";

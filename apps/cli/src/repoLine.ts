@@ -43,8 +43,8 @@ import {
   REPO_LINE_REL_PATH,
   type LineStationEdit,
   type PublishedRepoLine,
-} from "@codecast/line/lineProfile";
-import { DEFAULT_LINE_SLUG, LINE_SLUG_RE } from "@codecast/flows/lineSlug";
+} from "@swarm/line/lineProfile";
+import { DEFAULT_LINE_SLUG, LINE_SLUG_RE } from "@swarm/flows/lineSlug";
 
 export { REPO_LINE_FILE_RE, REPO_LINE_REL_DIR, REPO_LINE_REL_PATH };
 

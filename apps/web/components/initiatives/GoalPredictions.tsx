@@ -5,7 +5,7 @@
 // when a task predicts something.
 import { useMemo } from "react";
 import Link from "next/link";
-import { type InitiativeRow } from "@codecast/goals/initiative";
+import { type InitiativeRow } from "@swarm/goals/initiative";
 import {
   hitRateWords,
   predictionTally,
@@ -14,7 +14,7 @@ import {
   PREDICTION_VERDICT_WORDS,
   type PredictedEffect,
   type RealisedEffect,
-} from "@codecast/goals/predictedEffect";
+} from "@swarm/goals/predictedEffect";
 import { useWorkspaceCollection } from "../../hooks/useWorkspaceCollection";
 import { useMetricSeries } from "../../hooks/useMetricSeries";
 import { RecordSection as Section } from "./InitiativeRecord";

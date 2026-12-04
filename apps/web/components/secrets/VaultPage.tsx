@@ -28,7 +28,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { type SecretKind, type SecretMeta } from "@codecast/secrets/secrets";
+import { type SecretKind, type SecretMeta } from "@swarm/secrets/secrets";
 import {
   useLinkedSecret,
   useSecrets,

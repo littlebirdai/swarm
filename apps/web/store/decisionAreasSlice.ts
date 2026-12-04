@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/decision-areas-slice";
+export * from "@swarm/client-store/decision-areas-slice";

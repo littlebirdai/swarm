@@ -1,6 +1,6 @@
 import { resumeSessionCache, lastResumeAt } from "./resume-state.js";
 import { subagentActiveAgoMs } from "./subagent-links.js";
-import { isClosedSession } from "@codecast/inbox/closedSession";
+import { isClosedSession } from "@swarm/inbox/closedSession";
 import { selfExecInfo } from "./selfExec.js";
 import { hasOpenBackgroundWork } from "./agent-status-send.js";
 import { ASK_INPUT_DIR, knownAgentStatus } from "./hook-status-ingress.js";

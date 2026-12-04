@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { briefGoalRefs } from "@codecast/goals/goalsBrief";
+import { briefGoalRefs } from "@swarm/goals/goalsBrief";
 import type { Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { mutation } from "./functions";

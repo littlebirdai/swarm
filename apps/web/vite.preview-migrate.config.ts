@@ -53,7 +53,7 @@ export default defineConfig({
     alias: {
       ...sharedResolve.alias,
       "convex/react": path.resolve(here, "preview/mocks/convexReact.ts"),
-      "@codecast/convex/convex/_generated/api": path.resolve(
+      "@swarm/convex/convex/_generated/api": path.resolve(
         here,
         "preview/mocks/generatedApi.ts",
       ),

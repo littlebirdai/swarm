@@ -9,7 +9,7 @@ import {
   notificationRoute,
   showsBannerEntity,
   type BannerRequest,
-} from "@codecast/desktop-contract/banner-gate";
+} from "@swarm/desktop-contract/banner-gate";
 
 type View = { active: string | null };
 

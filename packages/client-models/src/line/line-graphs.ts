@@ -9,12 +9,12 @@
 // each, for any graph's stations, and the shape a graph that is not
 // codecast's line takes on the map (its terminal steps folded into the map's
 // ends, its stations given a phase).
-import { DEFAULT_STEPS_LABEL } from "@codecast/flows/lineSlug";
-import { CARD_GATE_NODE_ID, LINE_END_NODES } from "@codecast/line/changeCard";
-import { DEFAULT_LINE_SLUG } from "@codecast/flows/lineSlug";
-import { isRepoLineSlug } from "@codecast/line/lineProfile";
+import { DEFAULT_STEPS_LABEL } from "@swarm/flows/lineSlug";
+import { CARD_GATE_NODE_ID, LINE_END_NODES } from "@swarm/line/changeCard";
+import { DEFAULT_LINE_SLUG } from "@swarm/flows/lineSlug";
+import { isRepoLineSlug } from "@swarm/line/lineProfile";
 import { choiceWords, stationWords, type LinePhaseKey } from "./run-report";
-import { PHASE_ORDER, guessPhase } from "@codecast/flows/linePhases";
+import { PHASE_ORDER, guessPhase } from "@swarm/flows/linePhases";
 import { knownName } from "./source-names";
 export { fileStepLabel, stepLabel } from "./run-report";
 

@@ -29,7 +29,7 @@ import {
 } from "../lib/calls/walkie";
 import { useInboxStore, useTrackedStore } from "../store/inboxStore";
 import { teamHasFeature } from "../lib/teamFeatures";
-import { PRESENCE_BUCKET_MS } from "@codecast/convex/convex/presenceState";
+import { PRESENCE_BUCKET_MS } from "@swarm/convex/convex/presenceState";
 import { describeRoom } from "../lib/calls/roomLabels";
 import { memberDisplayName } from "../lib/liveEntities";
 import {

@@ -16,7 +16,7 @@ import {
   guestLinkRefusalParts,
   type CallGuestView,
   type GuestLinkRefusal,
-} from "@codecast/calls/callGuests";
+} from "@swarm/calls/callGuests";
 import { useCoarseNow } from "../../../hooks/useCoarseNow";
 import { GUEST_PRIMARY } from "./MeetChrome";
 

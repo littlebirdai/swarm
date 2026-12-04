@@ -2,7 +2,7 @@ import { SignedXml } from "xml-crypto";
 import type {
   SamlAssertionFields,
   SsoSignInFailure,
-} from "@codecast/policy/sso-sign-in";
+} from "@swarm/policy/sso-sign-in";
 import {
   XMLDSIG_NS,
   childElements,

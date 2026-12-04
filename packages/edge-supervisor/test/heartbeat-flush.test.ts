@@ -1,10 +1,10 @@
 import { expect } from "bun:test";
-import { makeFacade } from "@codecast/effect-kit/effect";
-import { it } from "@codecast/effect-kit/effect/testing";
+import { makeFacade } from "@swarm/effect-kit/effect";
+import { it } from "@swarm/effect-kit/effect/testing";
 import {
   HEARTBEAT_FLUSH_INTERVAL_MS,
   type AgentStatus,
-} from "@codecast/sessions/agentStatus";
+} from "@swarm/sessions/agentStatus";
 import * as Effect from "effect/Effect";
 import { adjust } from "effect/testing/TestClock";
 import {

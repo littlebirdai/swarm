@@ -1,4 +1,4 @@
-import { useSyncDocsPaginated } from "@codecast/client-hooks/use-sync-docs";
+import { useSyncDocsPaginated } from "@swarm/client-hooks/use-sync-docs";
 import { useWorkspaceArgs } from "./useWorkspaceArgs";
 
 export function useSyncDocs() {

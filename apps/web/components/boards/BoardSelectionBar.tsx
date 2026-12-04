@@ -37,7 +37,7 @@ import {
   BOARD_COLORS,
   boardArtFor,
   type AlignMode,
-} from "@codecast/artifacts/board";
+} from "@swarm/artifacts/board";
 import { BoardArtPicker } from "./BoardArtPicker";
 import { SHAPE_CHOICES, shapeChoice } from "./boardShapeChoices";
 import { BOARD_ART_URLS } from "./boardArtUrls";

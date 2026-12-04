@@ -6,11 +6,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 
-import type {
-  Candidate,
-  RenderClass,
-  RunRow,
-} from "@codecast/evals-api/evalsApi";
+import type { Candidate, RenderClass, RunRow } from "@swarm/evals-api/evalsApi";
 import {
   renderBatch as renderBatchAt,
   renderClasses as renderClassesWith,

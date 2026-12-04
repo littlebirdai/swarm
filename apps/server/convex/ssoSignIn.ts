@@ -4,7 +4,7 @@ import {
   effectiveSsoPhase,
   ssoGovernsEmail,
   type SsoPhase,
-} from "@codecast/policy/sso-state";
+} from "@swarm/policy/sso-state";
 import {
   SSO_CLOCK_SKEW_MS,
   SSO_GRANT_TTL_MS,
@@ -18,7 +18,7 @@ import {
   type SsoSignInEvent,
   type SsoSignInFailure,
   type SsoSignInState,
-} from "@codecast/policy/sso-sign-in";
+} from "@swarm/policy/sso-sign-in";
 import { internalMutation, internalQuery } from "./functions";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";

@@ -4,7 +4,7 @@
 // pushes to the store; the readers paint from the store, waking on a
 // signature of the fields the panels draw.
 import { useMemo } from "react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useSyncCollection } from "./useSyncCollection";
 import { useCollectionRows } from "./useCollectionRows";
 import { useInboxStore } from "../store/inboxStore";

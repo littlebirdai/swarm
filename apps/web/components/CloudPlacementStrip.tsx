@@ -16,7 +16,7 @@ import {
   CLOUD_PLACEMENT_STEPS,
   type CloudPlacementProgress,
   type CloudPlacementStep,
-} from "@codecast/cloud-hosts/cloudPlacementProgress";
+} from "@swarm/cloud-hosts/cloudPlacementProgress";
 import { useInboxStore } from "../store/inboxStore";
 import { useCoarseNow } from "../hooks/useCoarseNow";
 import { useHostLoads } from "../hooks/useHostLoads";

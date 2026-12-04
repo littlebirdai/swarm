@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { api, internal } from "./_generated/api";
-import { randomSsoToken } from "@codecast/policy/sso-sign-in";
+import { randomSsoToken } from "@swarm/policy/sso-sign-in";
 import { ISSUER, refusal } from "../test-helpers/team-sso.testkit";
 import { OIDC_REDIRECT_URI, patchEnv } from "../test-helpers/sso-idp.testkit";
 import {

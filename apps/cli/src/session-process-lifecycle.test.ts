@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type {
   SessionProcessFacade,
   SessionProcessHost,
-} from "@codecast/session-process";
+} from "@swarm/session-process";
 import {
   ensureSessionProcessOrExit,
   startSessionProcessLifecycle,

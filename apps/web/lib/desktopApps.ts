@@ -1,6 +1,6 @@
 // The desktop's apps: Chat and Work, each a window of its own.
 //
-// The table of which routes belong to which app is @codecast/desktop-contract/
+// The table of which routes belong to which app is @swarm/desktop-contract/
 // app-windows, shared with the shell so the two sides can never disagree
 // about where a path lands. This module is the web's side of it: which app
 // THIS document is, which app windows exist, how to open one, and the rule
@@ -16,7 +16,7 @@ import {
   placeRoute,
   sectionForRoute,
   type DesktopApp,
-} from "@codecast/desktop-contract/app-windows";
+} from "@swarm/desktop-contract/app-windows";
 import {
   bridge,
   getDesktopWindowRole,

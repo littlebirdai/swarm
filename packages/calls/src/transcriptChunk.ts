@@ -15,7 +15,7 @@
 import {
   AGENT_CLIENTS,
   fromConvexAgentType,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 
 export type TranscriptChunkSegment = { speaker_name: string; text: string };
 

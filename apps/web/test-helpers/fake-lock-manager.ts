@@ -1,1 +1,1 @@
-export * from "@codecast/test-helpers/fake-lock-manager";
+export * from "@swarm/test-helpers/fake-lock-manager";

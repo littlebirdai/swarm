@@ -24,17 +24,14 @@ import type {
 import {
   DEFAULT_TASK_STATUS_NAMES,
   teamTaskStatuses,
-} from "@codecast/tasks/statuses";
-import { waitClause, waitTargetOf, type TaskWait } from "@codecast/tasks/graph";
-import { targetDayOf } from "@codecast/time";
+} from "@swarm/tasks/statuses";
+import { waitClause, waitTargetOf, type TaskWait } from "@swarm/tasks/graph";
+import { targetDayOf } from "@swarm/time";
 import {
   INITIATIVE_RECORD_NOUN,
   type InitiativeRecordOp,
-} from "@codecast/goals/initiative";
-import {
-  assigneeLabelOf,
-  resolveAssigneeInfo,
-} from "@codecast/org/live-entities";
+} from "@swarm/goals/initiative";
+import { assigneeLabelOf, resolveAssigneeInfo } from "@swarm/org/live-entities";
 import type { UndoPolicy } from "../policy";
 import type { OrgReparentSessionTarget } from "../../org-slice";
 import { counted, quoted, sessionTitle } from "../labels";

@@ -8,12 +8,12 @@ import {
   type ReachDeployRef,
   type ReachState,
   type TargetReach,
-} from "@codecast/deploys/deployReach";
+} from "@swarm/deploys/deployReach";
 import {
   commitTouchesTarget,
   type CommitCiState,
-} from "@codecast/deploys/deployTargets";
-import { REACH_LOOK, deployAgo } from "@codecast/line/deploy-pill";
+} from "@swarm/deploys/deployTargets";
+import { REACH_LOOK, deployAgo } from "@swarm/line/deploy-pill";
 import {
   deploysOf,
   targetNow,

@@ -1,4 +1,4 @@
-import { permissionsSig } from "@codecast/mods/mods";
+import { permissionsSig } from "@swarm/mods/mods";
 import type { ModRow } from "./host";
 
 /**

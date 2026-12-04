@@ -28,7 +28,7 @@ import {
   isSpoolableStatus,
   isSafeStatusSessionId,
 } from "./statusSpool.js";
-import type { AgentStatus } from "@codecast/sessions/agentStatus";
+import type { AgentStatus } from "@swarm/sessions/agentStatus";
 import { defaultConfigDir } from "./config/configDir.js";
 import { log } from "./daemon-log.js";
 import { hookServerHost } from "./hook-server-host.js";

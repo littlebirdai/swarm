@@ -14,7 +14,7 @@ import {
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
-import { isCiRunRecord } from "@codecast/signals/signalFingerprint";
+import { isCiRunRecord } from "@swarm/signals/signalFingerprint";
 import { Text as RNText } from "@/components/Themed";
 import { Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import { Mono, uiFace } from "@/constants/fonts";
@@ -39,10 +39,10 @@ import {
   groupStatusColor,
   opsStyles,
 } from "@/components/ops/OpsRows";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { STATUS_CONFIG } from "@/components/TaskItem";
-import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
-import { sampleWho, shortUrl } from "@codecast/ingest/sample-text";
+import { useCoarseNow } from "@swarm/client-hooks/use-coarse-now";
+import { sampleWho, shortUrl } from "@swarm/ingest/sample-text";
 import {
   detailGone,
   useOpsGroup,
@@ -52,10 +52,10 @@ import {
   useSyncOpsGroup,
   useSyncOpsReplay,
   useSyncOpsSources,
-} from "@codecast/client-hooks/use-sync-ops";
-import { replayOffset } from "@codecast/ingest/issue-samples";
-import { replayRefId } from "@codecast/entities";
-import type { OpsGroup, OpsSample } from "@codecast/ingest/ops-types";
+} from "@swarm/client-hooks/use-sync-ops";
+import { replayOffset } from "@swarm/ingest/issue-samples";
+import { replayRefId } from "@swarm/entities";
+import type { OpsGroup, OpsSample } from "@swarm/ingest/ops-types";
 
 const KIND_WORD: Record<string, string> = {
   error: "error",

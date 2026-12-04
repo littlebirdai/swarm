@@ -3,7 +3,7 @@ import { currentTimeMillis } from "effect/Clock";
 import { addFinalizer, forkChild, gen, sleep, sync } from "effect/Effect";
 import { join } from "effect/Fiber";
 import { adjust } from "effect/testing/TestClock";
-import { it } from "@codecast/effect-kit/effect/testing";
+import { it } from "@swarm/effect-kit/effect/testing";
 
 it.effect(
   "advances an hour of sleep using the TestClock",

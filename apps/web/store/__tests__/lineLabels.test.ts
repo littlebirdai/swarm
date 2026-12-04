@@ -11,7 +11,7 @@ import {
 } from "bun:test";
 import { useInboxStore } from "../inboxStore";
 import { lineLabelStubId } from "../lineSlice";
-import { lineLabelKey } from "@codecast/line/line-labels";
+import { lineLabelKey } from "@swarm/line/line-labels";
 
 const s = () => useInboxStore.getState() as any;
 const ME = "u".repeat(32);

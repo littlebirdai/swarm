@@ -3,7 +3,7 @@
 // list price, tokens and sessions, with the billed and subscription split in
 // its hover card. Hidden until at least one of its sessions reported tokens.
 
-import type { TaskCost } from "@codecast/convex/convex/taskCost";
+import type { TaskCost } from "@swarm/convex/convex/taskCost";
 import { HoverCard } from "../ui/HoverCard";
 import { usd } from "../../lib/line/flowStages";
 import { formatTokens } from "../charter/charterMeta";

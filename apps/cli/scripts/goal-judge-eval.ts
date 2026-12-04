@@ -17,8 +17,8 @@ import {
   buildGoalJudgePrompt,
   parseGoalVerdict,
   renderGoalEvidence,
-} from "@codecast/messages/sessionGoal";
-import { parseJsonBlock } from "@codecast/judges/modelCall";
+} from "@swarm/messages/sessionGoal";
+import { parseJsonBlock } from "@swarm/judges/modelCall";
 import { GOAL_JUDGE_FIXTURES } from "./goal-judge-fixtures";
 
 const arg = (name: string, fallback?: string) => {

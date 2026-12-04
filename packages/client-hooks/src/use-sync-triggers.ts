@@ -7,15 +7,15 @@ import {
   usePaginatedQuery,
   type ConvexReactClient,
 } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import { useInboxStore, isConvexId } from "@codecast/client-store/inbox-store";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
+import { useInboxStore, isConvexId } from "@swarm/client-store/inbox-store";
 import {
   ARMED_STATUSES,
   foreignTriggerConvIds,
   mergeTriggerRosters,
   type TaskRow,
-} from "@codecast/client-models/trigger-tasks";
-import { makeCollectionSig } from "@codecast/client-store/wake-sig";
+} from "@swarm/client-models/trigger-tasks";
+import { makeCollectionSig } from "@swarm/client-store/wake-sig";
 import { useSyncCollection, keyRowsBy } from "./use-sync-collection";
 import { useCollectionRows } from "./use-collection-rows";
 import { useConvexSync } from "./use-convex-sync";

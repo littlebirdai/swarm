@@ -11,8 +11,8 @@ import { join } from "node:path";
 import {
   FENCED_RUNTIME_CAPABILITIES,
   type ReadyBinding,
-} from "@codecast/agent-clients/executionBinding";
-import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
+} from "@swarm/agent-clients/executionBinding";
+import { STEER_BATON_CAPABILITY } from "@swarm/edge-contract";
 import {
   claudeCheckpointOf,
   claudeOwnedProfile,

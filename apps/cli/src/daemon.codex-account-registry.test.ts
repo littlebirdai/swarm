@@ -6,7 +6,7 @@
 // later without the record — a pane nobody can attribute, silently.
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
-import { codeLines } from "@codecast/test-helpers/codeLines";
+import { codeLines } from "@swarm/test-helpers/codeLines";
 import { functionBlock } from "./test-helpers/sourceRegion.js";
 
 const src = ["./daemon.ts", "./account-usage-maintenance.ts"]

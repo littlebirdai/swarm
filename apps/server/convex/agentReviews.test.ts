@@ -5,14 +5,14 @@ import { insertDevice } from "../test-helpers/device.testkit";
 // both turns built from the kept body, renews and hands it back, and its
 // findings file as signals under the judge. R2 and the model are stubbed at fetch.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import { convexTest } from "convex-test";
 import { gunzipSync, gzipSync, strFromU8, strToU8 } from "fflate";
 import schema from "./schema";
 import { api, internal } from "./_generated/api";
 import { hashToken } from "./apiTokens";
 import { allModules } from "./testModules.testkit";
-import { AGENT_FINDINGS_TURN } from "@codecast/judges/agentJudges";
+import { AGENT_FINDINGS_TURN } from "@swarm/judges/agentJudges";
 
 const TOKEN = "r".repeat(64);
 const T0 = Date.now();

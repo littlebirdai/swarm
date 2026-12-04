@@ -6,7 +6,7 @@
 // opens; older pages are walked once, between keystrokes, until the server
 // says the range is read to its end.
 import { useConvex } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useInboxStore } from "../store/inboxStore";
 import { useServerAuthSettled } from "./useServerAuthSettled";
 import { useWatchEffect } from "./useWatchEffect";

@@ -1,4 +1,4 @@
-import { captureError } from "@codecast/analytics/track";
+import { captureError } from "@swarm/analytics/track";
 import { isAgentDrivenTab } from "./desktopHandoff";
 
 export const AGENT_ALERTS_OVERRIDE = "codecast-agent-alerts";

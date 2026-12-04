@@ -1,5 +1,5 @@
 import { heartbeatOf } from "./lib/sessionHeartbeat";
-import { isClosedSession } from "@codecast/inbox/closedSession";
+import { isClosedSession } from "@swarm/inbox/closedSession";
 import {
   mutation,
   query,
@@ -13,8 +13,8 @@ import {
 } from "./lib/sessionNotify";
 export { deliverSessionNotification, deliverSessionNotificationToParties };
 import { routeUpHears, routeUpWaitingSession } from "./agentTasks";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
-import { openTasksVouchForWaiting } from "@codecast/sessions/openTasks";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
+import { openTasksVouchForWaiting } from "@swarm/sessions/openTasks";
 import { v } from "convex/values";
 import { commentIdValidator } from "./lib/conversationCommentRows";
 import { internal } from "./_generated/api";

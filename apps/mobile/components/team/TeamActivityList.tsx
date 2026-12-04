@@ -8,8 +8,8 @@ import {
 import { Text as RNText } from "@/components/Themed";
 import { useRouter } from "expo-router";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { useTeamFeed } from "@codecast/client-hooks/use-team-feed";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { useTeamFeed } from "@swarm/client-hooks/use-team-feed";
 import { Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import {
   InboxRowEnvProvider,
@@ -17,7 +17,7 @@ import {
   type SessionData,
 } from "@/components/session-item";
 import { SessionListSkeleton } from "@/components/SkeletonLoader";
-import { teamMembersOf } from "@codecast/team/active-team";
+import { teamMembersOf } from "@swarm/team/active-team";
 
 /** The team's sessions, newest first: the web's team Activity feed on the
  *  phone. Rows come from the shared store (useTeamFeed), so a cached feed

@@ -2,7 +2,7 @@ import type {
   Attribution,
   BisectPlan,
   RunRow,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 import {
   NO_LEGACY,
   planFrom as planWith,

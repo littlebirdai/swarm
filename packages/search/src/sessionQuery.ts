@@ -17,13 +17,13 @@
 // an operator but is not one (`http:`, `todo:`) stays text. Values may be
 // quoted: `file:"docs/a b.md"`.
 
-import { parseEndDate, parseRelativeDate } from "@codecast/time";
+import { parseEndDate, parseRelativeDate } from "@swarm/time";
 import { tokenizeQuery } from "./tokenize";
 import {
   extractRepoFromRemoteUrl,
   parseOwnerRepo,
   parsePrRef,
-} from "@codecast/pull-requests/prRefs";
+} from "@swarm/pull-requests/prRefs";
 
 export type SessionQueryPr = { number: number; repository?: string };
 

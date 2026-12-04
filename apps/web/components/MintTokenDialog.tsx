@@ -12,15 +12,15 @@ import { captureException } from "@sentry/react";
 import { encryptProviderKey } from "../lib/providerKeyCrypto";
 import { Input } from "./ui/input";
 import { useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { toast } from "sonner";
 import { KeyRound } from "lucide-react";
 import {
   MINT_FLOW_STALE_MS,
   profileHasSetupToken,
-} from "@codecast/convex/convex/ccAccountsShared";
+} from "@swarm/convex/convex/ccAccountsShared";
 import { useCoarseNow } from "../hooks/useCoarseNow";
-import { profileLabel } from "@codecast/usage/usageLimits";
+import { profileLabel } from "@swarm/usage/usageLimits";
 import { Button } from "./ui/button";
 import {
   Dialog,

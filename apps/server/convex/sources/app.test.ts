@@ -14,7 +14,7 @@ import {
   generateSigningKey,
   pathAndQueryOf,
   verifyCodecastRequest,
-} from "@codecast/connectors/codecastSignature";
+} from "@swarm/connectors/codecastSignature";
 
 const h = (fn: any) => fn._handler;
 const KEY = "test-connection-secrets-key";

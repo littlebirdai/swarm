@@ -1,6 +1,6 @@
 import { afterEach, expect, jest, spyOn, test } from "bun:test";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { ConvexProviderWithAuth, useConvex } from "convex/react";
 import { getFunctionName, makeFunctionReference } from "convex/server";
 import { act, type ReactNode } from "react";
@@ -8,7 +8,7 @@ import {
   emptyInboxTally,
   INBOX_PROJECTION_VERSION,
   type InboxProjection,
-} from "@codecast/inbox/inboxProjection";
+} from "@swarm/inbox/inboxProjection";
 import { mountWeb } from "../../test-helpers/mountWeb";
 import { pending, type testConvex } from "../../test-helpers/testConvex";
 import { emitSyncWake } from "../syncWake";

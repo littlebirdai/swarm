@@ -22,7 +22,7 @@ import { v } from "convex/values";
 import { internalAction, internalMutation, internalQuery } from "../functions";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
-import type { ReplayFacts } from "@codecast/replay/list";
+import type { ReplayFacts } from "@swarm/replay/list";
 import { replayFactsValidator } from "../ingestSchema";
 import {
   connFor,

@@ -17,8 +17,8 @@
 // raises ("sim client: ...", "sim server: ...", "sim ctx: ...") is a harness
 // gap and propagates.
 
-import type { SimClient } from "@codecast/convex/convex/simBackend.testing";
-import { type AgentStatus } from "@codecast/sessions/agentStatus";
+import type { SimClient } from "@swarm/convex/convex/simBackend.testing";
+import { type AgentStatus } from "@swarm/sessions/agentStatus";
 import { performRedo, performUndo } from "../../undoStack";
 import type { RealmWindow } from "./realm";
 import { daemonDeviceFor, sessionIdFor, type SimWorld } from "./world";

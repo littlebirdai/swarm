@@ -7,22 +7,22 @@ import {
   bucketSeries,
   kindTriggerEvents,
   sourceFilterAdmits,
-} from "@codecast/ingest/ingest";
-import { parseStackFrame } from "@codecast/signals/signalFingerprint";
+} from "@swarm/ingest/ingest";
+import { parseStackFrame } from "@swarm/signals/signalFingerprint";
 import {
   capForeignText,
   escapeForeignControlChars,
   fenceForeignText,
   FOREIGN_TEXT_CAPS,
   inlineForeignText,
-} from "@codecast/fence/fence";
-import type { ReplayEvent } from "@codecast/replay/replay";
-import type { OpsEvent, OpsGroup, OpsReplay } from "@codecast/ingest/ops-types";
-import { formatCallTime } from "@codecast/entities";
+} from "@swarm/fence/fence";
+import type { ReplayEvent } from "@swarm/replay/replay";
+import type { OpsEvent, OpsGroup, OpsReplay } from "@swarm/ingest/ops-types";
+import { formatCallTime } from "@swarm/entities";
 import {
   formatCodecastConfig,
   mergeCodecastConfig,
-} from "@codecast/connectors/codecastConfig";
+} from "@swarm/connectors/codecastConfig";
 
 export { bucketSeries };
 
@@ -383,7 +383,7 @@ export type FixFacts = {
  * The fix session's opening prompt: the refs to read, the recorded facts
  * fenced as untrusted data (an error message or a url is the product's
  * payload, and anyone who can make the product fail can write it), and the
- * ask. The fence is the shared one (@codecast/fence/fence), whose nonce no recorded
+ * ask. The fence is the shared one (@swarm/fence/fence), whose nonce no recorded
  * text can close early.
  */
 export function fixPrompt(f: FixFacts): string {

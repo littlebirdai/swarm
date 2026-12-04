@@ -1,4 +1,4 @@
-import type { RelayServerFrame } from "@codecast/relay-contract";
+import type { RelayServerFrame } from "@swarm/relay-contract";
 
 export type RelaySignal = Extract<RelayServerFrame, { seq: number }>;
 export type RelayEvent =

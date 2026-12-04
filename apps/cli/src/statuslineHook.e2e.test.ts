@@ -12,9 +12,9 @@
 // claude binary, and a `cast accounts token` env file to authenticate with (the
 // windows only appear on a Claude.ai subscription, never on API billing).
 
-import { waitFor } from "@codecast/test-helpers/waitFor";
+import { waitFor } from "@swarm/test-helpers/waitFor";
 import { describe, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as http from "node:http";

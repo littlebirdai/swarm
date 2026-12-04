@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { act } from "react";
 import { styleValue } from "../../../test-helpers/modernDom";
 import { mountWeb } from "../../../test-helpers/mountWeb";

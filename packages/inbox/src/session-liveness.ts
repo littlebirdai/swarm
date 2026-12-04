@@ -4,7 +4,7 @@ import {
   trustedStatusAt,
   type LiveFactsRow,
 } from "./inboxProjection";
-import { isHibernated } from "@codecast/sessions/hibernation";
+import { isHibernated } from "@swarm/sessions/hibernation";
 
 // A session row as the shared live derivation reads it (deriveLiveAt): the
 // replicated facts plus the base fields the rules branch on. ONE adapter for

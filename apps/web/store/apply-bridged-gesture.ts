@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/apply-bridged-gesture";
+export * from "@swarm/client-store/apply-bridged-gesture";

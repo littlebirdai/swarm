@@ -15,9 +15,9 @@ import {
   STABLE_ENV_GLOBAL,
   STABLE_ENV_MODE,
   type StableLaunchPrefs,
-} from "@codecast/snippets/stableContext";
-import { type StableMode } from "@codecast/snippets/snippets";
-import { type AgentClientId } from "@codecast/agent-clients/agentClients";
+} from "@swarm/snippets/stableContext";
+import { type StableMode } from "@swarm/snippets/snippets";
+import { type AgentClientId } from "@swarm/agent-clients/agentClients";
 import { STABLE_FEED_HOOK_FILE } from "./codecastOwned.js";
 import { defaultConfigDir, HOOK_STATE_DIR } from "./config/configDir.js";
 import { STABLE_CONTEXT_SERVED_VERB } from "./fastPath.js";

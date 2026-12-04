@@ -1,7 +1,7 @@
 import type {
   ProviderDeliverInput,
   SupervisorBus,
-} from "@codecast/edge-supervisor/effect";
+} from "@swarm/edge-supervisor/effect";
 import * as Effect from "effect/Effect";
 import { DeliveryError, mapBusError, requestId } from "./journals";
 import type { DeliveryOptions, DeliveryPermit } from "./types";

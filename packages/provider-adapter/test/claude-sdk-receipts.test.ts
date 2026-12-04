@@ -1,12 +1,12 @@
 import { expect } from "bun:test";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { it } from "@codecast/effect-kit/effect/testing";
+import { it } from "@swarm/effect-kit/effect/testing";
 import type {
   DeliveryReceiptJournal,
   ProviderEvent,
-} from "@codecast/provider-contract";
-import { waitFor } from "@codecast/test-helpers/waitFor";
+} from "@swarm/provider-contract";
+import { waitFor } from "@swarm/test-helpers/waitFor";
 import * as Effect from "effect/Effect";
 import { createProviderAdapter, type ProviderOwnedSession } from "../src";
 import {

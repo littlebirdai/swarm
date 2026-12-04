@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";

@@ -24,30 +24,27 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import {
   useCallDetail,
   useCallPlaces,
-} from "@codecast/client-hooks/use-sync-calls";
-import { isCallLive } from "@codecast/calls/call-status";
-import { callTitle } from "@codecast/client-models/calls/room-labels";
-import { speakerColor, speakerShortName } from "@codecast/calls/speakers";
-import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
-import { useCallRecordings } from "@codecast/client-hooks/calls/call-recordings-feed";
-import { playableFiles, videoAt } from "@codecast/calls/call-video";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import { isRecRoomKey } from "@codecast/calls/callRoomKeys";
-import {
-  parseCallAnchor,
-  parseCallMomentParam,
-} from "@codecast/calls/callLinks";
-import { segmentAt } from "@codecast/calls/callRecordings";
+} from "@swarm/client-hooks/use-sync-calls";
+import { isCallLive } from "@swarm/calls/call-status";
+import { callTitle } from "@swarm/client-models/calls/room-labels";
+import { speakerColor, speakerShortName } from "@swarm/calls/speakers";
+import { useQueryNoThrow } from "@swarm/client-hooks/use-query-no-throw";
+import { useCallRecordings } from "@swarm/client-hooks/calls/call-recordings-feed";
+import { playableFiles, videoAt } from "@swarm/calls/call-video";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
+import { isRecRoomKey } from "@swarm/calls/callRoomKeys";
+import { parseCallAnchor, parseCallMomentParam } from "@swarm/calls/callLinks";
+import { segmentAt } from "@swarm/calls/callRecordings";
 import {
   buildEntityUrl,
   callRefId,
   formatCallTime,
   isConvexId,
-} from "@codecast/entities";
+} from "@swarm/entities";
 import { openWebPage } from "@/lib/links";
 import { Text as RNText } from "@/components/Themed";
 import {

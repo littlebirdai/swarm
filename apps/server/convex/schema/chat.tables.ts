@@ -188,7 +188,7 @@ export const chatTables = {
     content: v.string(),
     // Resolved SERVER-side by parsing `content` against the team roster. Never a
     // caller argument: a client-supplied id array is a notification cannon.
-    // Three shapes in one array (@codecast/chat ChatMentionRef): a bare
+    // Three shapes in one array (@swarm/chat ChatMentionRef): a bare
     // user id is a person (every row written before roles and sessions could be
     // named is this shape alone), an object is a role (`@<handle>`, org_roles),
     // a session (`@<7-char short id>`, conversations), or a person who exists
@@ -233,7 +233,7 @@ export const chatTables = {
     // The audio is a NORMAL attachment above (mime audio/webm) — a voice message
     // is a message with a recording, not a second kind of row, so playback,
     // search, permalinks and threads need nothing new. See
-    // @codecast/chat isLiveVoiceRow: a live row renders but has not
+    // @swarm/chat isLiveVoiceRow: a live row renders but has not
     // notified, so it counts for nothing until it is done.
     voice: v.optional(
       v.object({
@@ -303,7 +303,7 @@ export const chatTables = {
     // placeholder: a reply in a thread the anchor follows woke it without
     // addressing it, and the anchor decides whether to speak; "passed" is its
     // decision to stay quiet. Neither renders anywhere and neither counts as a
-    // reply — see @codecast/chat isSilentAgentRow. A session handed a
+    // reply — see @swarm/chat isSilentAgentRow. A session handed a
     // chat line gets a "thinking" row of its own (chatSessionReplies), closed
     // as a "passed" tombstone when it answers elsewhere or not at all.
     agent_status: v.optional(
@@ -464,7 +464,7 @@ export const chatTables = {
       v.literal("none"),
     ),
     // Thread roots in this channel whose replies this member silenced
-    // (@codecast/chat threadMute). Mentions still notify.
+    // (@swarm/chat threadMute). Mentions still notify.
     muted_threads: v.optional(v.array(v.string())),
     joined_at: v.optional(v.number()),
     updated_at: v.number(),
@@ -491,7 +491,7 @@ export const chatTables = {
     ),
     // chat: root chat_messages id. comment: `${conversation_id}:${anchorKey}`
     // where anchorKey is `msg:<message_id>` | `file:<path>:<line>` | `global`
-    // (commentAnchorKey in @codecast/comments). task: task id.
+    // (commentAnchorKey in @swarm/comments). task: task id.
     // page: artifact id (one card per page discussion). code:
     // `${repository}@${ref}#${anchorKey}` (codeThreadRootKey), one thread of
     // review_comments on a commit, a pull request head or a line of either.

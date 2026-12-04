@@ -10,7 +10,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import {
   identityRowOf,
   liveRoleSig,
@@ -22,8 +22,8 @@ import {
   type RoleAuthor,
   type RoleRows,
   type SessionIdentity,
-} from "@codecast/client-models/session-identity";
-import { roleRowsOf, roleRowsSig } from "@codecast/client-models/role-rows";
+} from "@swarm/client-models/session-identity";
+import { roleRowsOf, roleRowsSig } from "@swarm/client-models/role-rows";
 import { useIdentityPrefs } from "./use-identity-prefs";
 
 /** Answers the role rows for everything below it instead of the store; null

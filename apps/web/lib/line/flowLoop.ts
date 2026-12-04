@@ -5,8 +5,8 @@
 // next signal. Each stage carries the counts the store holds now. Pure: the
 // Loop view draws it from the flow map, the runs, the deploys and the flows
 // the roles own.
-import type { FlowMap } from "@codecast/line/flowMap";
-import { segmentTopOf } from "@codecast/flows/flowPool";
+import type { FlowMap } from "@swarm/line/flowMap";
+import { segmentTopOf } from "@swarm/flows/flowPool";
 import type { AppFlow } from "./flowPool";
 import type { OwnedFlow } from "./ownedFlows";
 

@@ -10,8 +10,8 @@ import {
   validateSamlAssertion,
   wellFormedSsoToken,
   type SsoSignInFailure,
-} from "@codecast/policy/sso-sign-in";
-import { emailDomain } from "@codecast/policy/sso-state";
+} from "@swarm/policy/sso-sign-in";
+import { emailDomain } from "@swarm/policy/sso-state";
 import { sha256Hex } from "../hash";
 import { ipRateLimited } from "../httpRateLimit";
 import {

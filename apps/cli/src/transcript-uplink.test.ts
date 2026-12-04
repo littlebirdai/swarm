@@ -2,8 +2,8 @@ import { afterAll, expect, spyOn, test } from "bun:test";
 import {
   createTranscriptUplink,
   type TranscriptUplinkClient,
-} from "@codecast/edge-client";
-import type { TranscriptAppendRequest } from "@codecast/edge-contract";
+} from "@swarm/edge-client";
+import type { TranscriptAppendRequest } from "@swarm/edge-contract";
 import {
   chmod,
   mkdtemp,
@@ -16,12 +16,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { withTranscriptDeadline } from "./workers/ingestDeadline";
 import { SyncService } from "./syncService";
-import { openSupervisorBus } from "@codecast/edge-supervisor";
-import { openTranscriptUplinkRoute } from "@codecast/transcript-ingest";
+import { openSupervisorBus } from "@swarm/edge-supervisor";
+import { openTranscriptUplinkRoute } from "@swarm/transcript-ingest";
 import {
   attachTranscriptUplink,
   type TranscriptUplinkClientLike,
-} from "@codecast/transcript-ingest/write";
+} from "@swarm/transcript-ingest/write";
 
 const buses: Array<Promise<{ dispose(): Promise<void> }>> = [];
 afterAll(async () => {

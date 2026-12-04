@@ -6,8 +6,8 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { callFrameSeenRef } from "@codecast/calls/callRecordings";
-import { replayFrameSeenRef } from "@codecast/replay/replayPlayer";
+import { callFrameSeenRef } from "@swarm/calls/callRecordings";
+import { replayFrameSeenRef } from "@swarm/replay/replayPlayer";
 
 let home: string;
 let savedDir: string | undefined;

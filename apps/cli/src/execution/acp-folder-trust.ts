@@ -1,4 +1,4 @@
-import type { AcpProviderAgent } from "@codecast/provider-adapter";
+import type { AcpProviderAgent } from "@swarm/provider-adapter";
 
 export type AcpFolderTrust = (
   agent: AcpProviderAgent,

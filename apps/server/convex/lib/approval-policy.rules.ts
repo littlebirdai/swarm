@@ -4,7 +4,7 @@ import {
   type OwnerApprovalPolicy,
   type ResolvedApprovalLevel,
   type TeamApprovalPolicy,
-} from "@codecast/policy/approval-policy";
+} from "@swarm/policy/approval-policy";
 type DbCtx = { db: any };
 
 type PolicyConversation = Pick<

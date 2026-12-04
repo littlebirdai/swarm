@@ -6,16 +6,16 @@
 // connect goes to Whisk and comes back through /connect/whisk.
 import { useState } from "react";
 import { useAction } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import type {
   WhiskConnectionView,
   WhiskReturnPath,
-} from "@codecast/convex/convex/whisk";
+} from "@swarm/convex/convex/whisk";
 import { useSettingsData } from "./use-sync-settings";
 import { useConnectGesture } from "./use-connect-gesture";
 import { useWatchEffect } from "./use-watch-effect";
 import { GATE_DEADLINE_MS, useConnectAvailable } from "./assistant-promise";
-import type { MailAbilities } from "@codecast/client-models/simple/lane";
+import type { MailAbilities } from "@swarm/client-models/simple/lane";
 
 /** Whisk's web home, where "Open Whisk" goes before the server has said. */
 export const WHISK_HOME = "https://whisk.email";

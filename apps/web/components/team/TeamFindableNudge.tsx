@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useConvex, useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { AtSign } from "lucide-react";
 import { toast } from "sonner";
 import { useMountEffect } from "../../hooks/useMountEffect";

@@ -1,4 +1,4 @@
-import { parseRelayGrantClaims } from "@codecast/relay-contract";
+import { parseRelayGrantClaims } from "@swarm/relay-contract";
 import { Clock } from "effect/Clock";
 import { Service } from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -38,7 +38,7 @@ export interface RelayOptions {
 export class TokenVerifier extends Service<
   TokenVerifier,
   { verify: (token: string) => string | null }
->()("@codecast/relay/TokenVerifier") {}
+>()("@swarm/relay/TokenVerifier") {}
 
 export class Relay extends Service<
   Relay,
@@ -47,7 +47,7 @@ export class Relay extends Service<
     drain: Effect.Effect<void>;
     isDraining: Effect.Effect<boolean>;
   }
->()("@codecast/relay/Relay") {
+>()("@swarm/relay/Relay") {
   static layer(options: RelayOptions) {
     return Layer.effect(Relay, makeRelay(options)).pipe(
       Layer.provide(

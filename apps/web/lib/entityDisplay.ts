@@ -1,7 +1,7 @@
 import { createContext, useContext, useMemo } from "react";
 import { useQueryNoThrow } from "../hooks/useQueryNoThrow";
 import { useRepoObject } from "../hooks/useRepoObject";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import {
   entityRoute,
   personRefOf,
@@ -199,7 +199,7 @@ export type EntityResolution = {
 };
 
 /** A fixed answer for a reference: what the resolver returns in place of a query. */
-import type { EntityFixture } from "@codecast/client-models/entity-fixture";
+import type { EntityFixture } from "@swarm/client-models/entity-fixture";
 
 export type { EntityFixture };
 

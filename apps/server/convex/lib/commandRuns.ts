@@ -12,11 +12,11 @@ import {
   commandLine,
   runResultText,
   type CommandRun,
-} from "@codecast/decisions/commandRun";
+} from "@swarm/decisions/commandRun";
 import {
   decisionAnswerClientId,
   parseDecisionAnswer,
-} from "@codecast/decisions/decisionAnswers";
+} from "@swarm/decisions/decisionAnswers";
 import type { Doc, Id } from "../_generated/dataModel";
 import { consumePresence, presenceRefusal } from "./presence";
 import { isSessionOwner } from "../sessionOwners";

@@ -13,7 +13,7 @@ import {
   esc,
   type ChartTheme,
 } from "../ops/chart/chartTheme";
-import { dashboard } from "@codecast/artifacts";
+import { dashboard } from "@swarm/artifacts";
 
 type ChartOk = Extract<dashboard.ChartEval, { state: "ok" }>;
 

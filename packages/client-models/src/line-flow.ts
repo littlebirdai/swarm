@@ -22,19 +22,19 @@ import {
   LINE_SIGNAL_WINDOW_MS,
   type LineFinderDecl,
   type PublishedLineProfile,
-} from "@codecast/line/lineProfile";
+} from "@swarm/line/lineProfile";
 import {
   priority as linePriority,
   type Severity,
-} from "@codecast/convex/convex/lib/linePriority";
-import { LINE_GOAL, NO_GOAL } from "@codecast/goals/goalsBrief";
+} from "@swarm/convex/convex/lib/linePriority";
+import { LINE_GOAL, NO_GOAL } from "@swarm/goals/goalsBrief";
 import {
   lineRunOutcome,
   type AnsweredGate,
   type LineRunEnd,
-} from "@codecast/line/changeCard";
-import { runEnd, shippedUnanswered } from "@codecast/line/causeHistory";
-import { quietWatchEnd } from "@codecast/line/flowMap";
+} from "@swarm/line/changeCard";
+import { runEnd, shippedUnanswered } from "@swarm/line/causeHistory";
+import { quietWatchEnd } from "@swarm/line/flowMap";
 import {
   isLiveRun,
   runLiveNode,
@@ -42,18 +42,18 @@ import {
   type LiveNode,
   type RunNodeStatus,
 } from "./task-line";
-import { isConvexId } from "@codecast/entities";
+import { isConvexId } from "@swarm/entities";
 import { runHref } from "./decision-links";
 import {
   lineForkIndex,
   lineRunKind,
   type LineRunKind,
-} from "@codecast/line/line-stations";
+} from "@swarm/line/line-stations";
 import type { ProjectGraph } from "./line/line-graphs";
 import {
   judgeReviewLine,
   type JudgeReviewView,
-} from "@codecast/judges/judgeReview";
+} from "@swarm/judges/judgeReview";
 
 export const HOUR = 60 * 60 * 1000;
 export const DAY = 24 * HOUR;

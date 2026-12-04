@@ -7,8 +7,8 @@ import { Text as RNText } from "@/components/Themed";
 import {
   identityLine,
   type IdentityRow,
-} from "@codecast/client-models/session-identity";
-import { useIdentityPrefs } from "@codecast/client-hooks/use-identity-prefs";
+} from "@swarm/client-models/session-identity";
+import { useIdentityPrefs } from "@swarm/client-hooks/use-identity-prefs";
 import { useTheme } from "@/constants/Theme";
 import { markedRuns } from "@/components/search/highlight";
 

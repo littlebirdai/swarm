@@ -36,7 +36,7 @@ import {
   conversationRowPlan,
   teamDeletionSteps,
 } from "./lib/deletionPlans";
-import { isRecordingActive } from "@codecast/calls/callRecordings";
+import { isRecordingActive } from "@swarm/calls/callRecordings";
 import { retireTeam } from "./lib/teamRetire";
 
 type Kind = Doc<"data_deletions">["kind"];

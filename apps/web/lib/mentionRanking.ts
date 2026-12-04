@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/mention-ranking";
+export * from "@swarm/client-models/mention-ranking";

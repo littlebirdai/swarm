@@ -1,8 +1,8 @@
 // The Prompts page's data: one team day of typed sends (convex
 // userSends.teamDay) fed into `teamPrompts`, and the page's reader over it.
 import { useCallback, useMemo } from "react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { PromptRow } from "@codecast/convex/convex/userSends";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { PromptRow } from "@swarm/convex/convex/userSends";
 import { useCollectionRows } from "./useCollectionRows";
 import {
   useSyncCollection,

@@ -33,8 +33,8 @@ import {
 } from "./functions";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { recRoomKey } from "@codecast/calls/callRoomKeys";
-import { TRANSCRIBE_MAX_BYTES } from "@codecast/calls/recordingAudio";
+import { recRoomKey } from "@swarm/calls/callRoomKeys";
+import { TRANSCRIBE_MAX_BYTES } from "@swarm/calls/recordingAudio";
 import { authorizeRoom } from "./callRooms";
 import { verifyApiToken } from "./apiTokens";
 import { canAccessConversation } from "./lib/access";

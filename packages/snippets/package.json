@@ -1,5 +1,5 @@
 {
-  "name": "@codecast/snippets",
+  "name": "@swarm/snippets",
   "version": "0.0.1",
   "private": true,
   "license": "MIT",
@@ -18,9 +18,9 @@
     "@types/bun": "^1.3.3"
   },
   "dependencies": {
-    "@codecast/browser": "workspace:*",
-    "@codecast/capabilities": "workspace:*",
-    "@codecast/messages": "workspace:*",
-    "@codecast/org": "workspace:*"
+    "@swarm/browser": "workspace:*",
+    "@swarm/capabilities": "workspace:*",
+    "@swarm/messages": "workspace:*",
+    "@swarm/org": "workspace:*"
   }
 }

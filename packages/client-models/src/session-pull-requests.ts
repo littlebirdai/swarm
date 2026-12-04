@@ -4,16 +4,16 @@
 // index per change of either collection, shared by every card; a card
 // subscribes to its own entry as a short digest, so a push that changes
 // nothing it draws wakes nothing.
-import { isConvexId } from "@codecast/entities";
-import { isSessionHidden } from "@codecast/client-store/inbox/utils/session-classify";
-import { nestParentIdOf } from "@codecast/convex/convex/ccAccountsShared";
+import { isConvexId } from "@swarm/entities";
+import { isSessionHidden } from "@swarm/client-store/inbox/utils/session-classify";
+import { nestParentIdOf } from "@swarm/convex/convex/ccAccountsShared";
 import type { ExternalEventAccent } from "./external-events";
-import { SESSION_CARD_MAX_SESSIONS } from "@codecast/convex/convex/lib/prSessions";
+import { SESSION_CARD_MAX_SESSIONS } from "@swarm/convex/convex/lib/prSessions";
 
 export {
   isFullPullRequest,
   overlayCardPullRequests,
-} from "@codecast/client-store/card-pull-request-rows";
+} from "@swarm/client-store/card-pull-request-rows";
 
 export type LinkedPrState = "open" | "draft" | "merged" | "closed";
 export type LinkedPrCi = "success" | "failure" | "pending" | null;

@@ -1,20 +1,20 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useConvex, useQuery } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
-import type { Conversation } from "@codecast/client-models/conversation-row";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
+import type { Conversation } from "@swarm/client-models/conversation-row";
 import {
   useInboxStore,
   useTrackedStore,
   feedPagePersistence,
   isConvexId,
   type InboxSession,
-} from "@codecast/client-store/inbox-store";
+} from "@swarm/client-store/inbox-store";
 import {
   sessionsWakeSig,
   ownTeamRowsSig,
-} from "@codecast/client-store/inbox/state/wake-signatures";
-import { isAgentActive } from "@codecast/client-store/inbox/utils/session-classify";
+} from "@swarm/client-store/inbox/state/wake-signatures";
+import { isAgentActive } from "@swarm/client-store/inbox/utils/session-classify";
 import {
   feedCoverMetaKey,
   newestTs,
@@ -23,16 +23,16 @@ import {
   walkStep,
   FEED_CATCHUP_PAGE_LIMIT,
   FEED_CATCHUP_MAX_PAGES,
-} from "@codecast/inbox/feed-catchup";
-import { resolveSessionAuthor } from "@codecast/client-models/live-entities";
+} from "@swarm/inbox/feed-catchup";
+import { resolveSessionAuthor } from "@swarm/client-models/live-entities";
 import {
   shouldShowSession,
   isWarmupSession,
-} from "@codecast/client-models/session-filters";
+} from "@swarm/client-models/session-filters";
 import {
   mergeOwnSessionsIntoTeamFeed,
   visibleTeamFeedRows,
-} from "@codecast/client-models/team-feed-rows";
+} from "@swarm/client-models/team-feed-rows";
 import { useTeamFeature } from "./team-features";
 import { useCoarseNow } from "./use-coarse-now";
 import { useViewerIdentity } from "./use-team-roster";

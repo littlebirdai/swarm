@@ -6,7 +6,7 @@
 import {
   citationSpans,
   spanLines,
-} from "@codecast/convex/convex/lib/sessionAskCitations";
+} from "@swarm/convex/convex/lib/sessionAskCitations";
 
 export const ASK_CITE_HREF = "#ask-cite-";
 

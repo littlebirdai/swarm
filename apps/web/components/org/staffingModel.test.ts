@@ -34,8 +34,8 @@ import {
   REVIEW_START_GRACE_MS,
 } from "./staffingModel";
 import type { OrgTree } from "./orgTypes";
-import { AVATAR_KEYS } from "@codecast/org/orgAvatars";
-import { ORG_CHANGE_APPLY_RANK } from "@codecast/org/orgProposal";
+import { AVATAR_KEYS } from "@swarm/org/orgAvatars";
+import { ORG_CHANGE_APPLY_RANK } from "@swarm/org/orgProposal";
 
 const P = ORG_STAFFING_FIXTURE_PROPOSAL;
 const H = ORG_STAFFING_FIXTURE_HEALTH;
@@ -586,7 +586,7 @@ describe("the org feeders follow the workspace pointer", () => {
       );
       const shim = src
         .trim()
-        .match(/^export \* from "@codecast\/client-hooks\/([^"]+)";?$/);
+        .match(/^export \* from "@swarm\/client-hooks\/([^"]+)";?$/);
       if (shim) {
         src = readFileSync(
           join(

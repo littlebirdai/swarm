@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import {
   FALLBACK_TRANSCRIBE_MODEL,
   LIVE_TRANSCRIBE_MODEL,
-} from "@codecast/calls/transcribeLanguage";
+} from "@swarm/calls/transcribeLanguage";
 import { api } from "./_generated/api";
 import { dmRoomKey } from "./callRooms";
 import { asUser, serverTest } from "../test-helpers/database.testkit";

@@ -21,7 +21,7 @@ import { androidAppOrigin, originsFor } from "./passkeys";
 import {
   isPresenceRequired,
   type PresenceAction,
-} from "@codecast/secrets/secrets";
+} from "@swarm/secrets/secrets";
 
 setDefaultTimeout(60_000);
 

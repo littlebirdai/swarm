@@ -1,1 +1,1 @@
-export * from "@codecast/line/flow-edit-fence";
+export * from "@swarm/line/flow-edit-fence";

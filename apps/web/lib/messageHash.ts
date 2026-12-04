@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/message-hash";
+export * from "@swarm/client-models/message-hash";

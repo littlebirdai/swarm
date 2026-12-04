@@ -3,7 +3,7 @@ import { describe, expect, spyOn, test } from "bun:test";
 import {
   OWNED_RUNTIMES,
   type OwnedAgent,
-} from "@codecast/agent-clients/executionBinding";
+} from "@swarm/agent-clients/executionBinding";
 import type { Id } from "./_generated/dataModel";
 import { makeFakeDb } from "./testDb";
 import { deliveryRejectionCodes } from "./lib/delivery-slot.state";

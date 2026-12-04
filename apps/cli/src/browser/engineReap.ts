@@ -46,7 +46,7 @@ import { CdpConnection, readCdpJson, type CdpEndpoint } from "./cdp.js";
 import {
   authorizesTeardown,
   type LivenessVerdict,
-} from "@codecast/sessions/liveness";
+} from "@swarm/sessions/liveness";
 import { bridgeEndpointIfConfigured, engineBrowserFor } from "./bridge/real.js";
 import { defaultConfigDir } from "../config/configDir.js";
 

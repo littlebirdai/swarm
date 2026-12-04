@@ -1,4 +1,4 @@
-import { CODECAST_EVENTS } from "@codecast/analytics";
+import { CODECAST_EVENTS } from "@swarm/analytics";
 import { validateEvent } from "@platform/analytics/catalog";
 import { expect, spyOn, test } from "bun:test";
 import { storageTimings } from "../../store/persistence/storage-timings";

@@ -1,8 +1,8 @@
-import { agentSupportsExecutionTransport } from "@codecast/agent-clients/agentClients";
-import { ownedRuntimeTarget } from "@codecast/agent-clients/executionBinding";
-import { isValidWorktreeName } from "@codecast/agent-clients/executionBinding";
+import { agentSupportsExecutionTransport } from "@swarm/agent-clients/agentClients";
+import { ownedRuntimeTarget } from "@swarm/agent-clients/executionBinding";
+import { isValidWorktreeName } from "@swarm/agent-clients/executionBinding";
 import { v } from "convex/values";
-import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
+import { STEER_BATON_CAPABILITY } from "@swarm/edge-contract";
 import { capabilityValidator } from "./edge/execution.validators";
 import type { PermitFence } from "./delivery-slot.state";
 

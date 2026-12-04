@@ -1,7 +1,7 @@
 import { expectAbsent } from "../../../test-helpers/domExpect";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { BriefHand, ScopeSummary } from "@codecast/convex/convex/org";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { BriefHand, ScopeSummary } from "@swarm/convex/convex/org";
 import { afterAll, afterEach, mock, spyOn, test } from "bun:test";
 import assert from "node:assert/strict";
 import * as React from "react";

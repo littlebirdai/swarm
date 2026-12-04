@@ -14,7 +14,7 @@ import {
   INBOX_WINDOW_CAPS,
   isAssignedAwayFromViewer,
   type InboxTruncation,
-} from "@codecast/inbox/inboxProjection";
+} from "@swarm/inbox/inboxProjection";
 import { Id } from "../_generated/dataModel";
 import { INBOX_PINNED_CAP } from "../inboxProjection";
 import { shouldShowInInbox, isAdoptedChild } from "../inboxFilters";

@@ -1,1 +1,1 @@
-export * from "@codecast/render/insight-blocks";
+export * from "@swarm/render/insight-blocks";

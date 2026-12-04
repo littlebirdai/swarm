@@ -1,7 +1,7 @@
 import { useChatScopeViewTarget } from "../../hooks/use-scope-view-target";
 import { memo, useCallback, useRef, useState } from "react";
 import { ArrowUpRight, ChevronDown, MessageSquare } from "lucide-react";
-import { dmKeyFor } from "@codecast/chat";
+import { dmKeyFor } from "@swarm/chat";
 import { useInboxStore, useTrackedStore } from "../../store/inboxStore";
 import { holdConversationChatPeople } from "../../hooks/useConversationChatPeople";
 import { findDmChannelId, type ChatAttachment } from "../../store/chatSlice";

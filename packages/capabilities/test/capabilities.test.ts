@@ -31,7 +31,7 @@ import {
   scopePrecedence,
   slugMatchesSource,
   type ScopeKind,
-} from "@codecast/capabilities/capabilities";
+} from "@swarm/capabilities/capabilities";
 
 describe("capability enums", () => {
   it("has no duplicate members in any enum", () => {

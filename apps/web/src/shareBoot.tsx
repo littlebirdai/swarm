@@ -3,7 +3,7 @@ import { createRoot, hydrateRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router";
 import { ConvexProvider, ConvexReactClient } from "convex/react";
 import { CONVEX_URL } from "../lib/convexUrl";
-import { recoveringWebSocket } from "@codecast/network";
+import { recoveringWebSocket } from "@swarm/network";
 import SharedMessage from "../app/share/message/[token]/page";
 import SharedDoc from "../app/share/doc/[token]/page";
 import SharedPlan from "../app/share/plan/[token]/page";
@@ -23,7 +23,7 @@ import type { ComponentType } from "react";
 // lazy, because it carries the media stack (livekit-client) that no share
 // page should download.
 const GuestMeet = lazy(() => import("../app/meet/[token]/page"));
-import type { SharedObjectKind } from "@codecast/entities";
+import type { SharedObjectKind } from "@swarm/entities";
 
 /**
  * Standalone boot for /share/<kind>/<token> — see main.tsx.

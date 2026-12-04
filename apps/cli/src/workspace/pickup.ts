@@ -15,7 +15,7 @@
  * has none, and then the session's last activity is the best we can say.
  */
 
-import { repositoryKeyOfRemote } from "@codecast/capabilities/capabilityScopes";
+import { repositoryKeyOfRemote } from "@swarm/capabilities/capabilityScopes";
 import { cliFetchRead } from "../cliHttp.js";
 import { resolveSiteUrl } from "../config/types.js";
 import {

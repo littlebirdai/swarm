@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/deferred-cache-policy";
+export * from "@swarm/client-store/deferred-cache-policy";

@@ -1,18 +1,18 @@
 import { useRef, useSyncExternalStore } from "react";
 import { useConvex } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import {
   createChatPrefetcher,
   offRailChatNotificationMessageIds,
-} from "@codecast/client-models/chat-prefetch";
-import { captureError } from "@codecast/analytics/track";
+} from "@swarm/client-models/chat-prefetch";
+import { captureError } from "@swarm/analytics/track";
 import { CHAT_PAGE_SIZE, ingestChatPage } from "./ingest-chat-page";
 import {
   isChatRailLive,
   subscribeChatRailLive,
-} from "@codecast/client-models/chat-live";
-import { isConvexId } from "@codecast/entities";
+} from "@swarm/client-models/chat-live";
+import { isConvexId } from "@swarm/entities";
 import { useTeamFeature } from "./team-features";
 import { useWatchEffect } from "./use-watch-effect";
 

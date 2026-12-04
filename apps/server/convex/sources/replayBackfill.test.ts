@@ -22,7 +22,7 @@ import {
   replayBackfillResumes,
   replayBackfillStalled,
   type ReplayBackfill,
-} from "@codecast/replay/replay";
+} from "@swarm/replay/replay";
 
 const h = (fn: any) => fn._handler;
 

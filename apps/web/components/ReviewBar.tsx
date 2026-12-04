@@ -17,7 +17,7 @@ import {
   andList,
   ORG_REPLY_WORDS,
   type OrgReplyVerdict,
-} from "@codecast/org/orgProposal";
+} from "@swarm/org/orgProposal";
 import {
   isProposalAnswer,
   sortPendingComments,

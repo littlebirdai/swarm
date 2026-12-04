@@ -1,1 +1,1 @@
-export * from "@codecast/sessions/session-retirement";
+export * from "@swarm/sessions/session-retirement";

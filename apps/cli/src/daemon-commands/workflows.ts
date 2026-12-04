@@ -1,8 +1,8 @@
-import { snippetBySlug } from "@codecast/snippets/snippets";
+import { snippetBySlug } from "@swarm/snippets/snippets";
 import {
   isMachineSetting,
   MACHINE_SETTINGS,
-} from "@codecast/agent-clients/harnessHooks";
+} from "@swarm/agent-clients/harnessHooks";
 import * as fs from "fs";
 import { harnessCauseEnv } from "../harness.js";
 import { deviceId } from "../remote/device.js";

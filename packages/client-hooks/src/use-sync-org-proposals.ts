@@ -11,13 +11,13 @@
 // Without that, a row nothing on the server ever confirms (a hand-injected
 // proposal, a change deleted server side) lives in the persisted cache forever.
 import { useCallback, useMemo } from "react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import { useInboxStore, isConvexId } from "@codecast/client-store/inbox-store";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
+import { useInboxStore, isConvexId } from "@swarm/client-store/inbox-store";
 import { useSyncCollection } from "./use-sync-collection";
 import { useConvexSync } from "./use-convex-sync";
 import { useQueryNoThrow } from "./use-query-no-throw";
 import { isMissingFunctionError } from "./use-sync-org-tree";
-import { proposalListScope } from "@codecast/client-models/org/staffing-model";
+import { proposalListScope } from "@swarm/client-models/org/staffing-model";
 
 const api = _api as any;
 

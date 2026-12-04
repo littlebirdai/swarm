@@ -43,19 +43,19 @@ describe("resolveImport", () => {
   const from = join(ROOT, "apps/web/lib/x.ts");
 
   test("resolves workspace packages through their manifests, without node_modules", () => {
-    expect(resolveImport("@codecast/line/lineWords", from)).toBe(
+    expect(resolveImport("@swarm/line/lineWords", from)).toBe(
       join(ROOT, "packages/line/src/lineWords.ts"),
     );
-    expect(resolveImport("@codecast/test-helpers/codeLines", from)).toBe(
+    expect(resolveImport("@swarm/test-helpers/codeLines", from)).toBe(
       join(ROOT, "packages/test-helpers/src/codeLines.ts"),
     );
-    expect(resolveImport("@codecast/edge-contract", from)).toBe(
+    expect(resolveImport("@swarm/edge-contract", from)).toBe(
       join(ROOT, "packages/edge-contract/src/index.ts"),
     );
-    expect(resolveImport("@codecast/time", from)).toBe(
+    expect(resolveImport("@swarm/time", from)).toBe(
       join(ROOT, "packages/time/src/index.ts"),
     );
-    expect(resolveImport("@codecast/electron", from)).toBe(
+    expect(resolveImport("@swarm/electron", from)).toBe(
       join(ROOT, "apps/desktop/main.js"),
     );
     expect(resolveImport("mobile", from)).toBe(
@@ -65,7 +65,7 @@ describe("resolveImport", () => {
     // cannot load (a .d.ts) still lands in the package's area.
     expect(
       resolveImport(
-        "@codecast/convex/convex/_generated/dataModel",
+        "@swarm/convex/convex/_generated/dataModel",
         from,
       )?.startsWith(join(ROOT, "apps/server/")),
     ).toBe(true);

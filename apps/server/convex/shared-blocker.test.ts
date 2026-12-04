@@ -22,7 +22,7 @@ import {
 } from "./fleetBlockers";
 import { recordStartFailure } from "./lib/crash-loop-hold.state";
 import { internal } from "./_generated/api";
-import { isStackedAsk } from "@codecast/inbox/inboxMembership";
+import { isStackedAsk } from "@swarm/inbox/inboxMembership";
 
 const OWNER = "blocker-owner";
 const PARENTS = [0, 1, 2, 3].map((n) => ({

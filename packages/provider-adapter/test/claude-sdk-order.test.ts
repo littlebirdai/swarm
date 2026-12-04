@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { it } from "@codecast/effect-kit/effect/testing";
+import { it } from "@swarm/effect-kit/effect/testing";
 import * as Effect from "effect/Effect";
 import { claudeTurns } from "../src/claude-sdk-turns";
 import type { DurablePayload } from "../src/provider-events";

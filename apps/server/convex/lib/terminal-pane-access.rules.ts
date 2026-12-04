@@ -1,8 +1,8 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import { isValidPaneTarget } from "@codecast/daemon/terminalStream";
-import type { TerminalRung } from "@codecast/relay-contract";
+import { isValidPaneTarget } from "@swarm/daemon/terminalStream";
+import type { TerminalRung } from "@swarm/relay-contract";
 import { resolveReachableRunnerDevice } from "../devices";
 import { deviceHasFencedTerminal } from "./claims";
 import { sessionRung } from "./participant-access.rules";

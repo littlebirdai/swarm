@@ -22,16 +22,16 @@ import {
   useFocusEffect,
 } from "expo-router";
 import { useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   useInboxStore,
   selectChannelReadMarker,
   selectThreadMuted,
-} from "@codecast/client-store/inbox-store";
+} from "@swarm/client-store/inbox-store";
 import {
   useThreadMessages,
   useThreadSync,
-} from "@codecast/client-hooks/use-chat-sync";
+} from "@swarm/client-hooks/use-chat-sync";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import {
@@ -39,8 +39,8 @@ import {
   buildChatTimeline,
   memberHandle,
   dmOtherIds,
-} from "@codecast/chat";
-import { channelDisplayName } from "@codecast/client-models/chat-views";
+} from "@swarm/chat";
+import { channelDisplayName } from "@swarm/client-models/chat-views";
 import {
   MessageRow,
   fromChatView,
@@ -57,7 +57,7 @@ import { ImageViewer } from "@/components/chat/ImageViewer";
 import { TypingRow } from "@/components/chat/TypingRow";
 import type { ChatAttachmentArg } from "@/components/chat/chatUpload";
 import { appAlert } from "@/lib/popups";
-import { teamMembersOf } from "@codecast/team/active-team";
+import { teamMembersOf } from "@swarm/team/active-team";
 
 // One thread: the root as the subject, the replies under it, and a composer
 // that says out loud when a plain reply will reach the anchor. That hint comes

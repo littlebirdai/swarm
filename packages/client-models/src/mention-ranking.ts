@@ -1,5 +1,5 @@
 import type { MentionItem } from "./mention-item";
-import type { RecentVisit } from "@codecast/client-store/inbox-store";
+import type { RecentVisit } from "@swarm/client-store/inbox-store";
 import {
   DEFAULT_IDENTITY_PREFS,
   identityLine,

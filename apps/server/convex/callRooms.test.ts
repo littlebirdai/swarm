@@ -8,7 +8,7 @@ import {
   recRoomKey,
   sessionRoomKey,
 } from "./callRooms";
-import { CALL_MEMBER_STALE_MS } from "@codecast/calls/callRoomKeys";
+import { CALL_MEMBER_STALE_MS } from "@swarm/calls/callRoomKeys";
 
 import {
   TEAM,

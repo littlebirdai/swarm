@@ -5,7 +5,7 @@ import {
 import { sweepGitPlaneFleet, pollGitActivity } from "./git-plane-sweeps.js";
 import { sweepWipSnapshots } from "./wip-snapshots.js";
 import { managedHeartbeatSessions } from "./resume-state.js";
-import { mapLimit } from "@codecast/async";
+import { mapLimit } from "@swarm/async";
 import {
   reapIdleOrphanTerminals,
   reapIdleSimulators,

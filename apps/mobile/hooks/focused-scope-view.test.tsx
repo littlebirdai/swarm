@@ -3,7 +3,7 @@ import { expect, spyOn, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { createContext, useContext, useEffect } from "react";
 import { act, create } from "react-test-renderer";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { createFocusedScopeViewHooks } from "./focused-scope-view";
 
 const Focused = createContext(false);

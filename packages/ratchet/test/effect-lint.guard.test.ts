@@ -24,9 +24,9 @@ test("Oxlint enforces Effect zones, including indirect imports", async () => {
       outside,
       [
         'import { sleep } from "effect/Effect";',
-        'import "@codecast/edge-client/effect";',
-        'import "@codecast/effect-kit";',
-        'export * from "@codecast/effect-kit/effect/testing";',
+        'import "@swarm/edge-client/effect";',
+        'import "@swarm/effect-kit";',
+        'export * from "@swarm/effect-kit/effect/testing";',
         'type T = import("effect/Effect").Effect<void>;',
         "void import(`effect/Effect`);",
         'import Factory = require("effect/Clock");',
@@ -43,7 +43,7 @@ test("Oxlint enforces Effect zones, including indirect imports", async () => {
         'import "../does-not-exist";',
         'const text = "effect/Effect";',
         'fetch("effect/Effect");',
-        'import "@codecast/effect-kit/private";',
+        'import "@swarm/effect-kit/private";',
         '(require as NodeRequire)("effect/Effect");',
         '(<NodeRequire>require)("effect/Effect");',
         'require!("effect/Effect");',
@@ -64,7 +64,7 @@ test("Oxlint enforces Effect zones, including indirect imports", async () => {
     );
     writeFileSync(
       allowed,
-      'import { sleep } from "effect/Effect";\nimport { it } from "@codecast/effect-kit/effect/testing";\n',
+      'import { sleep } from "effect/Effect";\nimport { it } from "@swarm/effect-kit/effect/testing";\n',
     );
     const lint = Bun.spawn(
       oxlintCommand(["--no-ignore", outside, inside, allowed]),

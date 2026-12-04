@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/ship/journey-fixtures";
+export * from "@swarm/client-models/ship/journey-fixtures";

@@ -1,4 +1,4 @@
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import type { Value } from "convex/values";
 import type { FunctionReturnType } from "convex/server";
 import { mountWeb } from "../../test-helpers/mountWeb";

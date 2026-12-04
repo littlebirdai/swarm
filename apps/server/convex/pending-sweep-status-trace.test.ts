@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, jest, spyOn, test } from "bun:test";
-import { UNCONFIRMED_DELIVERY_REASON } from "@codecast/sessions/pendingStatus";
+import { UNCONFIRMED_DELIVERY_REASON } from "@swarm/sessions/pendingStatus";
 import { internal } from "./_generated/api";
 import { serverTest } from "../test-helpers/database.testkit";
 import { fixtureRows, type NewRow } from "../test-helpers/rows.testkit";

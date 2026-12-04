@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import type {
   MachineConnection,
   MachineSupervisor,
-} from "@codecast/edge-supervisor";
+} from "@swarm/edge-supervisor";
 import { createEdgeMachineCoordinator } from "./heartbeat-flush.js";
 import { pollUntil } from "./test-helpers/pollUntil.js";
 import { strictStub } from "./test-helpers/strictStub.js";

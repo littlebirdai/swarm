@@ -2,8 +2,8 @@ import { expect } from "bun:test";
 import {
   STEER_BATON_CAPABILITY,
   TAKEOVER_FENCE_CAPABILITY,
-} from "@codecast/edge-contract";
-import { it } from "@codecast/effect-kit/effect/testing";
+} from "@swarm/edge-contract";
+import { it } from "@swarm/effect-kit/effect/testing";
 import { findDefect } from "effect/Cause";
 import { Clock } from "effect/Clock";
 import * as Effect from "effect/Effect";

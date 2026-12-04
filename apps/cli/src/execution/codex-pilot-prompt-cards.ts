@@ -1,8 +1,8 @@
-import type { ClaimGrant } from "@codecast/edge-client";
-import type { CanonicalEvent, EdgeJson } from "@codecast/edge-contract";
-import type { AppServerPromptDetails } from "@codecast/provider-adapter";
+import type { ClaimGrant } from "@swarm/edge-client";
+import type { CanonicalEvent, EdgeJson } from "@swarm/edge-contract";
+import type { AppServerPromptDetails } from "@swarm/provider-adapter";
 import { makeFunctionReference } from "convex/server";
-import type { OwnedSession } from "@codecast/provider-contract";
+import type { OwnedSession } from "@swarm/provider-contract";
 import { redactSecrets } from "../redact.js";
 import type { SyncService } from "../syncService.js";
 import { ownedLabel, type OwnedRuntimeProfile } from "./driver.js";

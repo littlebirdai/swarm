@@ -12,7 +12,7 @@ import {
 } from "./predictions";
 import { targetSense } from "./lib/predictionTargets";
 import { goalPredictions } from "./lib/goalPredictions";
-import { compactCases } from "@codecast/goals/envs";
+import { compactCases } from "@swarm/goals/envs";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;

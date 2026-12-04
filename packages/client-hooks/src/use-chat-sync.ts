@@ -16,7 +16,7 @@
 // subscribes to a SIGNATURE of the fields it renders (store/wakeSig.ts) and
 // reads the raw collection in the body.
 
-import { titleLine } from "@codecast/messages/machineMessages";
+import { titleLine } from "@swarm/messages/machineMessages";
 import {
   useCallback,
   useMemo,
@@ -27,7 +27,7 @@ import {
 import { useIsSyncHost } from "./use-sync-role";
 import { agentName, agentTitle, type AnchorRow } from "./use-sync-anchors";
 import { useConvex } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import {
   useInboxStore,
   useTrackedStore,
@@ -45,7 +45,7 @@ import {
   type ChatRailRow,
   type ChatRailChannel,
   type ChatRailScope,
-} from "@codecast/client-store/inbox-store";
+} from "@swarm/client-store/inbox-store";
 import {
   channelsSig,
   messagesSig,
@@ -56,9 +56,9 @@ import {
   seatSig,
   sessionOriginSig,
   slackLinksSig,
-} from "@codecast/client-models/chat-wake-sigs";
+} from "@swarm/client-models/chat-wake-sigs";
 import { memberListSig } from "./use-team-roster";
-import { roleRowsOf, roleRowsSig } from "@codecast/client-models/role-rows";
+import { roleRowsOf, roleRowsSig } from "@swarm/client-models/role-rows";
 import {
   identityRowOf,
   roleOfUser,
@@ -66,9 +66,9 @@ import {
   withLiveRole,
   type IdentityPrefs,
   type RoleRows,
-} from "@codecast/client-models/session-identity";
+} from "@swarm/client-models/session-identity";
 import { identityPrefsNow, useIdentityPrefs } from "./use-identity-prefs";
-import type { SessionPersona } from "@codecast/client-models/chat-views";
+import type { SessionPersona } from "@swarm/client-models/chat-views";
 import { useConvexSync } from "./use-convex-sync";
 import { useQueryNoThrow } from "./use-query-no-throw";
 import { useTeamFeature } from "./team-features";
@@ -76,9 +76,9 @@ import {
   isChatRailLive,
   markChatRailLive,
   subscribeChatRailLive,
-} from "@codecast/client-models/chat-live";
-import { isConvexId } from "@codecast/entities";
-import { activeTeamIdOf, teamMembersOf } from "@codecast/team/active-team";
+} from "@swarm/client-models/chat-live";
+import { isConvexId } from "@swarm/entities";
+import { activeTeamIdOf, teamMembersOf } from "@swarm/team/active-team";
 import {
   buildHandleSets,
   foldReactions,
@@ -89,10 +89,10 @@ import {
   toMessageViews,
   type ChatMember,
   type HandleSets,
-} from "@codecast/client-models/chat-views";
-import type { ChatMessageView } from "@codecast/client-store/chat-types";
+} from "@swarm/client-models/chat-views";
+import type { ChatMessageView } from "@swarm/client-store/chat-types";
 import { CHAT_PAGE_SIZE, ingestChatPage } from "./ingest-chat-page";
-import { holdChatFocus } from "@codecast/client-models/chat-focus";
+import { holdChatFocus } from "@swarm/client-models/chat-focus";
 import { noteFaceContextRead } from "./chat/face-chat";
 
 import { useWatchEffect } from "./use-watch-effect";

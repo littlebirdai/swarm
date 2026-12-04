@@ -10,11 +10,11 @@ import { useInboxPlacement } from "@/hooks/useInboxPlacement";
 import {
   useInboxStore,
   type InboxViewMode,
-} from "@codecast/client-store/inbox-store";
-import { computeChipCounts } from "@codecast/client-store/inbox/view/inbox-chips";
-import { convBucketMap } from "@codecast/client-store/inbox/state/bucket-lookup";
-import { sortLabels } from "@codecast/client-store/inbox/utils/manual-ordering";
-import { resolveInboxViewMode } from "@codecast/client-store/slices/client-state-slice";
+} from "@swarm/client-store/inbox-store";
+import { computeChipCounts } from "@swarm/client-store/inbox/view/inbox-chips";
+import { convBucketMap } from "@swarm/client-store/inbox/state/bucket-lookup";
+import { sortLabels } from "@swarm/client-store/inbox/utils/manual-ordering";
+import { resolveInboxViewMode } from "@swarm/client-store/slices/client-state-slice";
 
 // The lens names as a segment says them. The two everyday lenses are always
 // shown; any other lens picked in the slide-out panel's View joins them while

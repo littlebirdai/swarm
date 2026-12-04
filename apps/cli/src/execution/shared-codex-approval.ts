@@ -2,8 +2,8 @@ import {
   codexApprovalHook,
   codexHookListRefusal,
   type AppServerPromptDetails,
-} from "@codecast/provider-adapter";
-import { STABLE_ENV_MODE } from "@codecast/snippets/stableContext";
+} from "@swarm/provider-adapter";
+import { STABLE_ENV_MODE } from "@swarm/snippets/stableContext";
 import type { SharedCodexPolicy } from "../codex-app-server";
 import type { AppServerThreadEntry } from "../codexTurnRecovery";
 import type { SyncService } from "../syncService";

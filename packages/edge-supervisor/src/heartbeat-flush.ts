@@ -3,7 +3,7 @@ import {
   deadTranscriptBeats,
   strikeUnknownBeats,
   type AgentStatus,
-} from "@codecast/sessions/agentStatus";
+} from "@swarm/sessions/agentStatus";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -65,7 +65,7 @@ export class HeartbeatFlush extends Context.Service<
       status: AgentStatus | undefined,
     ): Effect.Effect<void>;
   }
->()("@codecast/edge-supervisor/HeartbeatFlush") {
+>()("@swarm/edge-supervisor/HeartbeatFlush") {
   static readonly noop = Layer.effect(
     HeartbeatFlush,
     Effect.sync(() =>

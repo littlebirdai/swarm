@@ -4,11 +4,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FunctionArgs } from "convex/server";
 import type { api } from "../../../server/convex/_generated/api";
-import type { ClaimGrant } from "@codecast/edge-client";
-import { createProviderAdapter } from "@codecast/provider-adapter";
-import type { OwnedSession } from "@codecast/provider-contract";
-import type { CanonicalEvent } from "@codecast/edge-contract";
-import { waitFor } from "@codecast/test-helpers/waitFor";
+import type { ClaimGrant } from "@swarm/edge-client";
+import { createProviderAdapter } from "@swarm/provider-adapter";
+import type { OwnedSession } from "@swarm/provider-contract";
+import type { CanonicalEvent } from "@swarm/edge-contract";
+import { waitFor } from "@swarm/test-helpers/waitFor";
 import { fake, until } from "../../../../tests/codex-driver-parity/peers.js";
 import {
   question,

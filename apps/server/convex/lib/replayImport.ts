@@ -21,15 +21,15 @@ import {
   VENDOR_CONVERTER_VERSION,
   type ReplayEvent,
   type ReplayProvider,
-} from "@codecast/replay/replay";
+} from "@swarm/replay/replay";
 import {
   parseReplayEvents,
   replayCounts,
   sortReplayEvents,
-} from "@codecast/replay/events";
-import { renderTimeline } from "@codecast/replay/timeline";
-import { replayIssues } from "@codecast/replay/issues";
-import { replayShape } from "@codecast/replay/list";
+} from "@swarm/replay/events";
+import { renderTimeline } from "@swarm/replay/timeline";
+import { replayIssues } from "@swarm/replay/issues";
+import { replayShape } from "@swarm/replay/list";
 import { chunkReplayEvents, putChunk } from "./replayChunks";
 
 /** What an import carries about the DOM capture it stored (storeReplayDom). */

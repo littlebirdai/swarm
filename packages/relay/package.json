@@ -1,5 +1,5 @@
 {
-  "name": "@codecast/relay",
+  "name": "@swarm/relay",
   "version": "0.0.1",
   "private": true,
   "license": "MIT",
@@ -11,10 +11,10 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@codecast/relay-contract": "workspace:*",
+    "@swarm/relay-contract": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {
-    "@codecast/effect-kit": "workspace:*"
+    "@swarm/effect-kit": "workspace:*"
   }
 }

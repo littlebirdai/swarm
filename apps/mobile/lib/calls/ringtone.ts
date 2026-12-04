@@ -13,7 +13,7 @@
 // - Start/stop are generation-guarded: an interruption (phone call, Siri) can
 //   resurrect a paused player, and a stop that lands mid-start must win.
 import { getCallSnapshot } from "./callManager";
-import { isCallSessionActive } from "@codecast/calls/call-session-controller";
+import { isCallSessionActive } from "@swarm/calls/call-session-controller";
 import { optionalNative } from "../optionalNative";
 
 // expo-audio is a NATIVE dependency loaded lazily and guarded: a JS bundle

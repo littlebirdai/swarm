@@ -1,6 +1,6 @@
 import { expectAbsent, expectPresent } from "../../test-helpers/domExpect";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import {
   afterAll,
   afterEach,

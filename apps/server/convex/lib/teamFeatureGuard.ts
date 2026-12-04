@@ -10,7 +10,7 @@ import {
   TEAM_FEATURES,
   workspaceFeatureEnabled,
   type TeamFeatureKey,
-} from "@codecast/policy/teamFeatures";
+} from "@swarm/policy/teamFeatures";
 import {
   attachedAvailability,
   createFeatureGuard,

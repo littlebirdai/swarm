@@ -9,7 +9,7 @@ import {
   splitShellCommand,
   wildcardMatch,
   type PermissionRule,
-} from "@codecast/policy/permissionRules";
+} from "@swarm/policy/permissionRules";
 
 const allow = (pattern: string, permission = "bash"): PermissionRule => ({
   permission,

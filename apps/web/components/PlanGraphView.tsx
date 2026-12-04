@@ -8,8 +8,8 @@ import {
   waitMetLabel,
   waitTone,
   type TaskWait,
-} from "@codecast/tasks/graph";
-import { isTerminalTaskStatus } from "@codecast/tasks/statuses";
+} from "@swarm/tasks/graph";
+import { isTerminalTaskStatus } from "@swarm/tasks/statuses";
 import { WAIT_TONE_STYLE } from "../lib/taskBlockers";
 import { useCoarseNow } from "../hooks/useCoarseNow";
 

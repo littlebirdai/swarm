@@ -1,1 +1,1 @@
-export * from "@codecast/render/tool-call-gist";
+export * from "@swarm/render/tool-call-gist";

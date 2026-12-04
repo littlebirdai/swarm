@@ -1,5 +1,5 @@
 import { presentToken } from "@platform/auth/tokenFormat";
-import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
+import { STEER_BATON_CAPABILITY } from "@swarm/edge-contract";
 import { internal } from "../convex/_generated/api";
 import { hashToken } from "../convex/apiTokens";
 import {

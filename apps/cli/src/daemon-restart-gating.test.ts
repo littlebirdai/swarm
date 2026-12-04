@@ -190,7 +190,7 @@ describe("daemon restart gating", () => {
         fs.writeFileSync(path.join(moduleDir, "update.ts"), src("update.ts"));
         fs.writeFileSync(
           path.join(root, "package.json"),
-          JSON.stringify({ name: "@codecast/cli", version }),
+          JSON.stringify({ name: "@swarm/cli", version }),
         );
         const deps = {
           fs,

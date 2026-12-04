@@ -6,7 +6,7 @@ import {
   roleIconStroke,
   roleIconSvg,
   type RoleIcon,
-} from "@codecast/org/roleIcon";
+} from "@swarm/org/roleIcon";
 import { ICONS, type IconKey } from "./icons";
 import {
   ACCENT,

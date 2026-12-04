@@ -5,13 +5,13 @@ import { ConvexError } from "convex/values";
 import type { FunctionReturnType } from "convex/server";
 import { toast } from "sonner";
 import { KeyRound, LifeBuoy } from "lucide-react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import {
   RECOVERY_BYPASS_DEFAULT_MS,
   type SsoPhase,
   type SsoProtocol,
-} from "@codecast/policy/sso-state";
+} from "@swarm/policy/sso-state";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 import { useCoarseNow, useNowWhen } from "../../hooks/useCoarseNow";
 import { relativeTime } from "../../lib/entityDisplay";

@@ -8,7 +8,7 @@ import { v } from "convex/values";
 import { internalAction, internalMutation, internalQuery } from "./functions";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { momentWho } from "@codecast/ingest/moments";
+import { momentWho } from "@swarm/ingest/moments";
 import { liveBodyKey, readKeptBody } from "./lib/momentBody";
 
 const PAGE = 40;

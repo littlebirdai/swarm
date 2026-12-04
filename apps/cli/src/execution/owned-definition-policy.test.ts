@@ -6,8 +6,8 @@ import {
   FENCED_RUNTIME_CAPABILITIES,
   type DefinitionPolicy,
   type ReadyBinding,
-} from "@codecast/agent-clients/executionBinding";
-import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
+} from "@swarm/agent-clients/executionBinding";
+import { STEER_BATON_CAPABILITY } from "@swarm/edge-contract";
 import { SAFE_MODE_MANDATE } from "../agentLaunch.js";
 import { acpOwnedProfile } from "./acp-owned-profile.js";
 import { claudeOwnedProfile } from "./claude-owned-profile.js";

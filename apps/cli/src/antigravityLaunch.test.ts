@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import * as fs from "fs";
 import * as path from "path";
-import { AGENT_CLIENTS } from "@codecast/agent-clients/agentClients";
+import { AGENT_CLIENTS } from "@swarm/agent-clients/agentClients";
 import {
   buildLaunchArgs,
   buildPrintArgs,
@@ -18,7 +18,7 @@ import {
   classifyLivePaneFor,
   isAntigravityTrustDialog,
 } from "./tmuxPaneState.js";
-import { sessionProcessGrepToken } from "@codecast/session-process";
+import { sessionProcessGrepToken } from "@swarm/session-process";
 import { buildBlankLaunchArgs, classifyStartedPane } from "./daemon.js";
 import { classifyTranscriptTailFor } from "./transcript-turn-status.js";
 import { planTrustPromptStep } from "./pane-input-guard.js";

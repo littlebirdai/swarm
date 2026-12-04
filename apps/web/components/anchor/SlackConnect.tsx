@@ -7,7 +7,7 @@
 
 import { useAction, useMutation } from "convex/react";
 import { useState } from "react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { SlackLogo } from "../SlackLogo";
 import { useAnchorSpace } from "../../hooks/useSyncAnchorSpace";
 

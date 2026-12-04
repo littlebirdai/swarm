@@ -1,4 +1,4 @@
-import { isHumanOnlyCategory } from "@codecast/convex/convex/lib/decisionCategory";
+import { isHumanOnlyCategory } from "@swarm/convex/convex/lib/decisionCategory";
 
 // What a category is FOR, in the words that matter to the reader: who is
 // allowed to answer. The bare word plus "assigned by the server" said

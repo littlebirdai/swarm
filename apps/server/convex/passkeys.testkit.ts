@@ -6,10 +6,7 @@
 // the ceremony (passkeys.test.ts covers that). The file name carries two dots
 // so the Convex bundler skips it.
 import { isoBase64URL, isoCBOR } from "@simplewebauthn/server/helpers";
-import {
-  PRESENCE_TTL_MS,
-  type PresenceAction,
-} from "@codecast/secrets/secrets";
+import { PRESENCE_TTL_MS, type PresenceAction } from "@swarm/secrets/secrets";
 import { sha256Hex } from "./lib/hash";
 import { grantString } from "./lib/presence";
 

@@ -18,8 +18,8 @@ import {
   staff,
   summarizeInputs,
 } from "./orgInitRun";
-import { headOfPeoplePrompt } from "@codecast/org/headOfPeoplePrompt";
-import { describeOrgChange, orgProposalBlock } from "@codecast/org/orgProposal";
+import { headOfPeoplePrompt } from "@swarm/org/headOfPeoplePrompt";
+import { describeOrgChange, orgProposalBlock } from "@swarm/org/orgProposal";
 
 // The review prompt is the Head of People's own text
 // (docs/architecture/head-of-people-prompt.md), filled in for the workspace.

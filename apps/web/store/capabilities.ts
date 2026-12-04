@@ -60,7 +60,7 @@ import { makeCollectionSig, rowSigExcluding } from "./wakeSig";
 import type {
   Capability,
   InstalledEntry,
-} from "@codecast/capabilities/capabilities";
+} from "@swarm/capabilities/capabilities";
 
 /* ---------------------------------------------------------------------------
  * Row shapes
@@ -622,7 +622,7 @@ export function parseCapabilityEntries(
  *
  * WHY THIS FOLD LOOKS LIKE THE SERVER'S
  *
- * The canonical fleet fold is in `@codecast/capabilities/fleetDiff`.
+ * The canonical fleet fold is in `@swarm/capabilities/fleetDiff`.
  *
  * So every name and every rule below is deliberately the canonical one —
  * `capabilityIdentity`, `pinOf`, `modal`, the case-folded key, the four row
@@ -880,7 +880,7 @@ function metaOf(entry: {
 import {
   capabilityIdentity,
   fleetRowKey as capabilityRowKey,
-} from "@codecast/capabilities/fleetDiff";
+} from "@swarm/capabilities/fleetDiff";
 export { capabilityIdentity, capabilityRowKey };
 
 /**

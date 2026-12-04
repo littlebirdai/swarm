@@ -9,7 +9,7 @@ import {
   LEVEL_STUCK_FILE_MS,
   type CheckoutLevel,
   type CheckoutTold,
-} from "@codecast/machines/checkouts";
+} from "@swarm/machines/checkouts";
 import {
   conflictGroups,
   dirtyPaths,

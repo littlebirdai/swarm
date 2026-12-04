@@ -91,7 +91,7 @@ export const effectImports = {
         !inZone &&
         (isEffectModule(name) ||
           isEffectEntry(name) ||
-          /^@codecast\/effect-kit(?:\/|$)/.test(name) ||
+          /^@swarm\/effect-kit(?:\/|$)/.test(name) ||
           relativeEffectImport(file, name))
       ) {
         context.report({

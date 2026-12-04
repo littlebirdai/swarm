@@ -8,7 +8,7 @@ import type {
   OverviewResponse,
   SimFailureMoved,
   SimSessionSummary,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 import { evalsHref } from "./evalsPaths";
 import { plural, shortSha } from "@platform/evals/client";
 import { EvalsLink, useEvalsHost, VerdictGlyph } from "@platform/evals/react";

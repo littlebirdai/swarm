@@ -1,7 +1,7 @@
 import { useState, type ComponentType } from "react";
 import Link from "next/link";
 import { useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { copyToClipboard } from "../lib/utils";
 import { track } from "../lib/analytics";
 import { useWatchEffect } from "../hooks/useWatchEffect";

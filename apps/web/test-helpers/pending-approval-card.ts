@@ -1,5 +1,5 @@
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
-import { promptDigest } from "@codecast/edge-contract";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
+import { promptDigest } from "@swarm/edge-contract";
 
 export function pendingApprovalCardDigest(cardId: string) {
   return promptDigest({ prompt_id: cardId, kind: "permission" });

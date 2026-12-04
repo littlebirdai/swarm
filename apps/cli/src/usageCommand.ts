@@ -24,7 +24,7 @@ import {
   worstUsagePercent,
   type CcUsage,
   type RecoveryMode,
-} from "@codecast/usage/usageLimits";
+} from "@swarm/usage/usageLimits";
 import {
   accountTokenInfo,
   activeAccountSummary,

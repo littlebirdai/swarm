@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/inbox-digest-compare";
+export * from "@swarm/client-models/inbox-digest-compare";

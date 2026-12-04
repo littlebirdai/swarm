@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { formatDecisionAnswer } from "@codecast/decisions/decisionAnswers";
+import { formatDecisionAnswer } from "@swarm/decisions/decisionAnswers";
 import {
   applyPendingMessageWrite,
   pendingMessageWrites,

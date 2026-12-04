@@ -1,1 +1,1 @@
-export * from "@codecast/fixtures-acme/inbox";
+export * from "@swarm/fixtures-acme/inbox";

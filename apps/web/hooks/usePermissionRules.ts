@@ -1,7 +1,7 @@
 // Saved approvals and denies (permission_rules): feeder + reader for
 // Settings > Approvals. The rows are the viewer's own, never a workspace's,
 // so the reader is a plain collection read.
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useSyncCollection } from "./useSyncCollection";
 import { useCollectionRows } from "./useCollectionRows";
 

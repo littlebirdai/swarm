@@ -7,7 +7,7 @@
 // card.json beside card.html, and with --publish publishes the page through
 // the same path as `cast publish --task`, so it lands on the task as evidence.
 //
-// The assembly, validation and rendering live in @codecast/line so a
+// The assembly, validation and rendering live in @swarm/line so a
 // workflow node and the web build the same card.
 import * as fs from "fs";
 import * as path from "path";
@@ -26,16 +26,16 @@ import {
   type ChangeCard,
   type ChangeVerdict,
   type RiskClass,
-} from "@codecast/line/changeCard";
+} from "@swarm/line/changeCard";
 import {
   alongsideMissing,
   validateProposalCard,
   type ProposalProof,
-} from "@codecast/line/proposalCard";
-import { findingConversation } from "@codecast/judges/judges";
-import { goalRefLabel } from "@codecast/goals/goalsBrief";
-import type { GoalsBrief } from "@codecast/goals/goalsBrief";
-import { renderChangeCardHtml } from "@codecast/line/changeCardHtml";
+} from "@swarm/line/proposalCard";
+import { findingConversation } from "@swarm/judges/judges";
+import { goalRefLabel } from "@swarm/goals/goalsBrief";
+import type { GoalsBrief } from "@swarm/goals/goalsBrief";
+import { renderChangeCardHtml } from "@swarm/line/changeCardHtml";
 import type { EvalResult } from "@platform/evals/contract";
 import { apiPost, type PublishDeps } from "./castApi.js";
 import { fmt } from "./colors.js";

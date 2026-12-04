@@ -7,7 +7,7 @@ import schema from "./schema";
 import { api } from "./_generated/api";
 import { allModules } from "./testModules.testkit";
 import { hashToken } from "./apiTokens";
-import { STAGE_PIN_LIMIT } from "@codecast/calls/stagePins";
+import { STAGE_PIN_LIMIT } from "@swarm/calls/stagePins";
 import { ensureCallBoard } from "./callStage";
 
 setDefaultTimeout(30_000);

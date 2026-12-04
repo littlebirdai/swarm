@@ -4,13 +4,13 @@
 //
 // A mod is a folder with a `codecast-mod.json` manifest and a hooks module
 // exporting `register(on)`. The CLI bundles the module together with the SDK
-// (@codecast/mods/sdk) into one script; the web loads that script into an
+// (@swarm/mods/sdk) into one script; the web loads that script into an
 // opaque-origin iframe and talks to it over postMessage with the protocol
 // below. The mod never touches the app's DOM: it returns element trees, and
 // codecast draws them with its own components.
 
 import { themeErrors, type ModTheme } from "./theme";
-import { internalHostRefusal } from "@codecast/network/internalHost";
+import { internalHostRefusal } from "@swarm/network/internalHost";
 
 /** Bumped when the host and the SDK baked into a mod stop understanding each other. */
 export const MOD_PROTOCOL = 1;

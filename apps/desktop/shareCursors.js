@@ -23,7 +23,7 @@
 const {
   SHARE_CURSORS_CHANNEL: CHANNEL,
   appChannel,
-} = require("@codecast/desktop-contract/channels");
+} = require("@swarm/desktop-contract/channels");
 const MAX_CURSORS = 24;
 // A shared window can move while arrows sit on it; follow it at this pace.
 const WINDOW_POLL_MS = 250;

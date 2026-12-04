@@ -6,8 +6,8 @@ import type {
   ResumeSpec,
   StartSpec,
   SteerRequest,
-} from "@codecast/provider-contract";
-import { withoutSecrets } from "@codecast/secrets/secretShapes";
+} from "@swarm/provider-contract";
+import { withoutSecrets } from "@swarm/secrets/secretShapes";
 import * as Effect from "effect/Effect";
 import * as Queue from "effect/Queue";
 import * as Result from "effect/Result";

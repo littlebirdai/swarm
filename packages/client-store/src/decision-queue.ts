@@ -30,19 +30,19 @@
 // whatever its score, so blocked-and-reachable always leads (sd-3584).
 // Among equal scores the oldest leads: a parked agent's cost grows with its
 // age, so oldest-first minimizes fleet idle time.
-import { BLOCKED_BANNER_KINDS } from "@codecast/agent-clients/apiErrorBanner";
-import { isStackedAsk } from "@codecast/inbox/inboxMembership";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
-import { APPROVAL_ANSWERS } from "@codecast/hosted-assistant/assistant";
-import { byImpact } from "@codecast/decisions/decisionImpact";
-import { nestParentIdOf } from "@codecast/convex/convex/ccAccountsShared";
+import { BLOCKED_BANNER_KINDS } from "@swarm/agent-clients/apiErrorBanner";
+import { isStackedAsk } from "@swarm/inbox/inboxMembership";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
+import { APPROVAL_ANSWERS } from "@swarm/hosted-assistant/assistant";
+import { byImpact } from "@swarm/decisions/decisionImpact";
+import { nestParentIdOf } from "@swarm/convex/convex/ccAccountsShared";
 import type { InboxSession } from "./inbox-store";
 import type {
   DecisionKind,
   DecisionOption,
   SessionDecisionItem,
 } from "./slices/decisions-slice";
-import { agentStatusAt } from "@codecast/inbox/session-liveness";
+import { agentStatusAt } from "@swarm/inbox/session-liveness";
 
 export type QueueItemSource = "decide" | "ask" | "permission";
 

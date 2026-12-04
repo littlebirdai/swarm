@@ -22,8 +22,8 @@ import {
   type CaseSetRead,
   type CaseSetSplit,
   type EnvCaseSetStanding,
-} from "@codecast/goals/envCases";
-import { ENVS_REL_PATH, type EnvDeclaration } from "@codecast/goals/envs";
+} from "@swarm/goals/envCases";
+import { ENVS_REL_PATH, type EnvDeclaration } from "@swarm/goals/envs";
 import type { Post } from "./envCommand.js";
 
 const TMP_PREFIX = "cast-cases-";

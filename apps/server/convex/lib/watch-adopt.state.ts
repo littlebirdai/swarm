@@ -1,11 +1,11 @@
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
-import { ownedRuntimeHandle } from "@codecast/agent-clients/executionBinding";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
+import { ownedRuntimeHandle } from "@swarm/agent-clients/executionBinding";
 import {
   canInjectRemoteInput,
   deriveInitialWatchAdoptState,
   type RemoteInputAdmission,
   type WatchAdoptRecord,
-} from "@codecast/sessions/watch-adopt-state";
+} from "@swarm/sessions/watch-adopt-state";
 import type { Doc } from "../_generated/dataModel";
 import {
   executionBinding,

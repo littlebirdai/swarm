@@ -5,20 +5,20 @@
 // local-first actions. The caller says how a failure reaches the person.
 import { useMemo, useState } from "react";
 import { useConvex } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import type { ResourceOffloadIntent } from "@codecast/machines/resourceOffloadIntent";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import type { MigrationBatch } from "@codecast/machines/migration-plan";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
+import type { ResourceOffloadIntent } from "@swarm/machines/resourceOffloadIntent";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import type { MigrationBatch } from "@swarm/machines/migration-plan";
 import type {
   OffloadPlan,
   OffloadSelection,
   ResourceActions,
   ResourceSession,
-} from "@codecast/machines/resource-types";
+} from "@swarm/machines/resource-types";
 import {
   applyRehearsals,
   type RehearsalRow,
-} from "@codecast/machines/resource-offload";
+} from "@swarm/machines/resource-offload";
 
 const api = _api as any;
 

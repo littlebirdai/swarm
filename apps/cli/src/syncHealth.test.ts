@@ -7,7 +7,7 @@ import {
   getStuckSyncs,
   STUCK_SYNC_THRESHOLD_MS,
 } from "./syncHealth.js";
-import { RetryQueue } from "@codecast/transcript-ingest/retry-queue";
+import { RetryQueue } from "@swarm/transcript-ingest/retry-queue";
 import type { SyncRecord } from "./syncLedger.js";
 
 const dirs: string[] = [];

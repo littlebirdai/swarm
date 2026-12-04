@@ -1,4 +1,4 @@
-import type { SteerRequest } from "@codecast/provider-contract";
+import type { SteerRequest } from "@swarm/provider-contract";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { ContentBlock, type Frame } from "./claude-sdk-schema";

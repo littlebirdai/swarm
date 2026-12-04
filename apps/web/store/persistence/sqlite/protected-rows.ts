@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/persistence/protected-rows";
+export * from "@swarm/client-store/persistence/protected-rows";

@@ -8,7 +8,7 @@ import {
   SENDABLE_CONVERSATION_FIELDS,
   TRIAGE_CONVERSATION_FIELDS,
   VISIBILITY_CONVERSATION_FIELDS,
-} from "@codecast/sessions/conversationFields";
+} from "@swarm/sessions/conversationFields";
 import { PLACEMENT_LIVENESS_FIELDS } from "./lib/inboxLivenessPlacement";
 
 // The manifest (packages/sessions/src/conversationFields) is the single declaration of what

@@ -26,8 +26,8 @@ import {
   CLOUD_AGENT_BRANCH_SEPARATOR,
   CLOUD_AGENT_PROVIDERS,
   cloudAgentRootId,
-} from "@codecast/agent-clients/cloudAgents";
-import { peggedWindow, planTypeLabel } from "@codecast/usage/usageLimits";
+} from "@swarm/agent-clients/cloudAgents";
+import { peggedWindow, planTypeLabel } from "@swarm/usage/usageLimits";
 import { readActiveCodexAuth } from "../codexAccounts.js";
 import {
   codexAccessExpired,

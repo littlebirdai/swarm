@@ -12,7 +12,7 @@ import { queueAtBefore } from "./lib/sessionQueue";
 import {
   formatJointMessage,
   parseJointMessage,
-} from "@codecast/messages/jointMessage";
+} from "@swarm/messages/jointMessage";
 
 // In-memory db: index
 // names ignored, eq constraints matched.

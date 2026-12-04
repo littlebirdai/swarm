@@ -24,7 +24,7 @@ import {
   useRepoFlows,
 } from "../../../hooks/useRepoFlows";
 import { appPool, linesFirst, type AppFlow } from "../../../lib/line/flowPool";
-import { defaultFlowOf, takesSessionChange } from "@codecast/flows/flowPool";
+import { defaultFlowOf, takesSessionChange } from "@swarm/flows/flowPool";
 import {
   asksBeforeLand,
   journeyOf,

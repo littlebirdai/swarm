@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import { classifyWorkState } from "@codecast/inbox/inboxProjection";
-import { type WorkState } from "@codecast/sessions/workState";
-import { agentStatusAt } from "@codecast/inbox/session-liveness";
+import { classifyWorkState } from "@swarm/inbox/inboxProjection";
+import { type WorkState } from "@swarm/sessions/workState";
+import { agentStatusAt } from "@swarm/inbox/session-liveness";
 import { type InboxSession } from "../inboxStore";
 import {
   classifySession,

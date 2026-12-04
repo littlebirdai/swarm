@@ -13,10 +13,10 @@ import type {
   LineStationPatch,
   PublishedLineProfile,
   PublishedRepoLine,
-} from "@codecast/line/lineProfile";
+} from "@swarm/line/lineProfile";
 import { useInboxStore } from "../../../store/inboxStore";
 import { lineWriteGate, type RosterDevice } from "../../../lib/lineSettings";
-import { SHIPPED_LINE } from "@codecast/client-models/line/shipped-line.generated";
+import { SHIPPED_LINE } from "@swarm/client-models/line/shipped-line.generated";
 import {
   resetAllStationEdits,
   stationDiffs,

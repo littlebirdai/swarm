@@ -2,7 +2,7 @@ import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { computeInboxSessions } from "./lib/inboxCompute";
 import { enqueuePendingMessage } from "./pendingMessages";
-import { inboxEpoch } from "@codecast/inbox/inboxProjection";
+import { inboxEpoch } from "@swarm/inbox/inboxProjection";
 import { makeFakeDb } from "./testDb";
 
 // A flow station is a subagent of its run's log, and the log is never listed,

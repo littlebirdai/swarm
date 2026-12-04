@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { buildWeekCard, weekBounds } from "@codecast/usage/weeklyCard";
+import { buildWeekCard, weekBounds } from "@swarm/usage/weeklyCard";
 import { weekCardLedger } from "../src/week-card-ledger";
 
 const now = Date.UTC(2026, 10, 3, 18);

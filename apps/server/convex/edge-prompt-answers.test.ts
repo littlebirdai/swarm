@@ -1,6 +1,6 @@
 import { cardPromptDigest } from "../test-helpers/approval-card-digest.testkit";
 import { expect, setSystemTime, test } from "bun:test";
-import type { CommandsNextResponse } from "@codecast/edge-contract";
+import type { CommandsNextResponse } from "@swarm/edge-contract";
 import { asUser } from "../test-helpers/database.testkit";
 import {
   edgePromptFixture,

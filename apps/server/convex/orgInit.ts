@@ -13,9 +13,9 @@ import {
   applyFileSession,
   looseSessionsOf,
 } from "./lib/orgSessionFiling";
-import { isWholeWorkspaceRole } from "@codecast/org/orgLead";
-import { matchHandle } from "@codecast/chat";
-import { movedFields } from "@codecast/org/orgChange";
+import { isWholeWorkspaceRole } from "@swarm/org/orgLead";
+import { matchHandle } from "@swarm/chat";
+import { movedFields } from "@swarm/org/orgChange";
 import { action, mutation, query } from "./functions";
 import { api, internal } from "./_generated/api";
 import { v } from "convex/values";
@@ -71,8 +71,8 @@ import {
   withUnplaced,
 } from "./lib/orgCoverage";
 import { planDriverRefs, readUnplaced } from "./orgUnplaced";
-import { isActiveTask } from "@codecast/tasks";
-import { DAILY_CAP_KEYS, type LandedCommit } from "@codecast/org/orgCapacity";
+import { isActiveTask } from "@swarm/tasks";
+import { DAILY_CAP_KEYS, type LandedCommit } from "@swarm/org/orgCapacity";
 import {
   overlapsAmong,
   performCreateRole,
@@ -101,10 +101,10 @@ import {
   roleStartsOnItsOwn,
   trustOf,
 } from "./lib/orgCaps";
-import { autonomyChangeWords } from "@codecast/org/roleAutonomy";
+import { autonomyChangeWords } from "@swarm/org/roleAutonomy";
 import { findDecision } from "./sessionDecisions";
-import { threadStateHeadline } from "@codecast/sessions/threadState";
-import { extractRepoFromRemoteUrl } from "@codecast/pull-requests/prRefs";
+import { threadStateHeadline } from "@swarm/sessions/threadState";
+import { extractRepoFromRemoteUrl } from "@swarm/pull-requests/prRefs";
 import {
   applyProposalChanges,
   extractOrgProposal,
@@ -139,15 +139,15 @@ import {
   type OrgRoleEditChange,
   describeOrgChange,
   applyCharterEdits,
-} from "@codecast/org/orgProposal";
+} from "@swarm/org/orgProposal";
 import {
   INITIATIVE_RECORD_MAX,
   INITIATIVE_RECORD_NOUN,
   mergeIntentSources,
   parseIntentSource,
   type IntentSource,
-} from "@codecast/goals/initiative";
-import { keepMetricReads, metricShape } from "@codecast/goals/metricStanding";
+} from "@swarm/goals/initiative";
+import { keepMetricReads, metricShape } from "@swarm/goals/metricStanding";
 import {
   performAddProjects,
   performCreateInitiative,
@@ -165,7 +165,7 @@ import {
   roleCheckOf,
   standingConversationOf,
 } from "./orgRoles";
-import { roleWakeOf } from "@codecast/org/rolePlaybook";
+import { roleWakeOf } from "@swarm/org/rolePlaybook";
 import { roleRoutineFor } from "./lib/orgRoutine";
 import { insertTask } from "./agentTasks";
 import { charterPatch } from "./lib/orgCharter";
@@ -2112,7 +2112,7 @@ export const takeoverPreview = query({
   },
 });
 
-// One writer for the sentence (@codecast/org/orgProposal.takeoverPhrase), so the
+// One writer for the sentence (@swarm/org/orgProposal.takeoverPhrase), so the
 // note before accept, the note after apply and every page say the same thing.
 export { takeoverPhrase };
 

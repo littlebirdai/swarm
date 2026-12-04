@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
-import { it } from "@codecast/effect-kit/effect/testing";
-import type { RunnerFetch, RunResult } from "@codecast/ext-runner/effect";
+import { it } from "@swarm/effect-kit/effect/testing";
+import type { RunnerFetch, RunResult } from "@swarm/ext-runner/effect";
 import * as Effect from "effect/Effect";
 import { readConfig } from "./config";
 import { EXT_RUN_PATH, EXT_RUN_PURPOSE } from "./ext-runner-route";

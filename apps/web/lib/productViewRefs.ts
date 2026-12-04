@@ -14,7 +14,7 @@ import {
   isProductViewAt,
   parseProductViewRef,
   type ProductViewRef,
-} from "@codecast/connectors/productView";
+} from "@swarm/connectors/productView";
 
 export const VIEW_FENCE_LANG = "view";
 

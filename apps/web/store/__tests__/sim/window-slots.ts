@@ -644,20 +644,20 @@ const SEAMS: Record<string, () => SlotSeam> = {
       "../../inbox-authority",
     ).__inboxAuthoritySimSlots() as SlotSeam,
   "../../packages/client-hooks/src/use-bootstrap-collection.ts": () =>
-    load<typeof import("@codecast/client-hooks/use-bootstrap-collection")>(
-      "@codecast/client-hooks/use-bootstrap-collection",
+    load<typeof import("@swarm/client-hooks/use-bootstrap-collection")>(
+      "@swarm/client-hooks/use-bootstrap-collection",
     ).__bootstrapSimSlots() as SlotSeam,
   "../../packages/client-hooks/src/use-sync-change-feed.ts": () =>
-    load<typeof import("@codecast/client-hooks/use-sync-change-feed")>(
-      "@codecast/client-hooks/use-sync-change-feed",
+    load<typeof import("@swarm/client-hooks/use-sync-change-feed")>(
+      "@swarm/client-hooks/use-sync-change-feed",
     ).__changeFeedSimSlots() as SlotSeam,
   "store/persistence/shared-outbox.ts": () =>
     load<typeof import("../../persistence/shared-outbox")>(
       "../../persistence/shared-outbox",
     ).sharedOutboxWindowSlots() as SlotSeam,
   "../../packages/client-hooks/src/reconcile-crawl.ts": () =>
-    load<typeof import("@codecast/client-hooks/reconcile-crawl")>(
-      "@codecast/client-hooks/reconcile-crawl",
+    load<typeof import("@swarm/client-hooks/reconcile-crawl")>(
+      "@swarm/client-hooks/reconcile-crawl",
     ).__reconcileCrawlSimSlots() as SlotSeam,
 };
 

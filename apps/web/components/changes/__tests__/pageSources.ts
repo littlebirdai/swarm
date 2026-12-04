@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import postcss from "postcss";
-import { codeLines } from "@codecast/test-helpers/codeLines";
+import { codeLines } from "@swarm/test-helpers/codeLines";
 import { WEB_ROOT, walkSources } from "../../../lib/__tests__/sourceWalk";
 
 /** Source with its comment lines dropped, so a mention in prose never counts. */

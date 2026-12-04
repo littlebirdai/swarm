@@ -8,7 +8,7 @@ import {
   dotenvVars,
   secretNameProblem,
   type SecretMeta,
-} from "@codecast/secrets/secrets";
+} from "@swarm/secrets/secrets";
 import {
   KIND_FIELDS,
   fieldValue,

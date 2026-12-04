@@ -1,6 +1,6 @@
 import "./fixtures/signedInPrincipal";
 import { describe, expect, it, beforeEach } from "bun:test";
-import { parseDecisionAnswer } from "@codecast/decisions/decisionAnswers";
+import { parseDecisionAnswer } from "@swarm/decisions/decisionAnswers";
 import {
   decisionQueueItems,
   findDecisionAnchorMessage,

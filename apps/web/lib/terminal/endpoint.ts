@@ -8,7 +8,7 @@
 // answers, which resolves multi-device setups with no server-side logic.
 
 import type { ConvexReactClient } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useInboxStore } from "../../store/inboxStore";
 import { isUsableEndpoint, isValidPort, loopbackWsUrl } from "./loopbackUrl";
 

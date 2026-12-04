@@ -1,6 +1,6 @@
 "use client";
 
-import { approvalButtonLabel } from "@codecast/hosted-assistant/assistant";
+import { approvalButtonLabel } from "@swarm/hosted-assistant/assistant";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useDecisionAnswer } from "../hooks/useDecisionAnswer";
 import { useDecisionDraftText } from "../hooks/useDecisionDraft";
@@ -59,10 +59,10 @@ import { MarkdownRenderer } from "./tools/MarkdownRenderer";
 import { KeyCap } from "./KeyboardShortcutsHelp";
 import { PublishedPageEmbed } from "./PublishedPageEmbed";
 import { useHeldOption } from "../lib/agentTabGuard";
-import { NOT_CONFIRMED } from "@codecast/secrets/secrets";
+import { NOT_CONFIRMED } from "@swarm/secrets/secrets";
 import { ChevronUp, ChevronDown } from "lucide-react";
 import { ShareControl } from "./ShareControl";
-import { policyTeamOf } from "@codecast/policy/managedPolicy";
+import { policyTeamOf } from "@swarm/policy/managedPolicy";
 import "./decisions/decisions.css";
 export { ThreadDecisionCard } from "./decisions/ThreadDecisionCard";
 import { useWatchEffect } from "../hooks/useWatchEffect";

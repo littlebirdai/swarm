@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/create-stub-rejection";
+export * from "@swarm/client-store/create-stub-rejection";

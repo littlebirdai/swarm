@@ -3,7 +3,7 @@ import {
   type CommandsNextResponse,
   type CommandsResultRequest,
   type EdgeJson,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
@@ -158,7 +158,7 @@ export class PromptCommandPump extends Context.Service<
     readonly wake: () => Effect.Effect<void>;
     readonly notifyPromptState: (hasOpen: boolean) => Effect.Effect<void>;
   }
->()("@codecast/edge-client/PromptCommandPump") {
+>()("@swarm/edge-client/PromptCommandPump") {
   static layer(options: PromptCommandPumpOptions) {
     const fallbackPollMs = options.fallbackPollMs ?? DEFAULT_FALLBACK_POLL_MS;
     const maxCommandsPerDrain =

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import Link from "next/link";
-import { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { Id } from "@swarm/convex/convex/_generated/dataModel";
 import type { DiffFile } from "./FileDiffView";
 import { PullRequestFiles } from "./pr/PullRequestFiles";
 import { prPageHref } from "../lib/repoView";

@@ -1,4 +1,4 @@
-import type { OrgObjectKind } from "@codecast/entities";
+import type { OrgObjectKind } from "@swarm/entities";
 import { spyOn, test } from "bun:test";
 import assert from "node:assert/strict";
 import { act } from "react";

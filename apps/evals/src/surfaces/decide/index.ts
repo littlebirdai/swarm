@@ -6,14 +6,14 @@ import type {
 import { UsageError } from "@platform/evals/cli";
 
 import { parseJsonBlock } from "../../../../../apps/server/convex/lib/anthropic";
-import { renderGuidanceFile } from "@codecast/snippets/snippets";
+import { renderGuidanceFile } from "@swarm/snippets/snippets";
 import { readSessionMoment, SESSION_LINE_FORMS } from "../../adapters/moment";
 import {
   readConversation,
   toRows,
   type MessageRow,
 } from "../../adapters/convo";
-import { parseDecisionAnswer } from "@codecast/decisions/decisionAnswers";
+import { parseDecisionAnswer } from "@swarm/decisions/decisionAnswers";
 import { JUDGE_MODEL } from "../../models";
 import { gate, type SurfaceImpl, type SurfaceRequest } from "../../surface";
 import { describeTurn } from "../roleWake/world";

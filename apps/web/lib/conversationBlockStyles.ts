@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/conversation-block-styles";
+export * from "@swarm/client-models/conversation-block-styles";

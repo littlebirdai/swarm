@@ -3,7 +3,7 @@ import type {
   ComposerPayload,
   SendState,
   TurnExpectation,
-} from "@codecast/client-store/steer-composer-state";
+} from "@swarm/client-store/steer-composer-state";
 
 export type {
   ComposerControlCommand,

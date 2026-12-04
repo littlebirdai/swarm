@@ -8,11 +8,8 @@
  */
 
 import * as fs from "node:fs";
-import {
-  envNameProblem,
-  secretNameProblem,
-} from "@codecast/secrets/secretRules";
-import { dataFolderFromManifest } from "@codecast/machines/dataSync";
+import { envNameProblem, secretNameProblem } from "@swarm/secrets/secretRules";
+import { dataFolderFromManifest } from "@swarm/machines/dataSync";
 import type {
   BrowserSpec,
   HostSpec,

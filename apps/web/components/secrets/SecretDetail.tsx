@@ -25,8 +25,8 @@ import {
   type SecretMetaEdit,
   type SecretVersionMeta,
   type SigninPayload,
-} from "@codecast/secrets/secrets";
-import { peopleOf } from "@codecast/team/memberKind";
+} from "@swarm/secrets/secrets";
+import { peopleOf } from "@swarm/team/memberKind";
 import { useInboxStore } from "../../store/inboxStore";
 import {
   useAskFirstLock,
@@ -60,7 +60,7 @@ import {
 import { KIND } from "../../lib/secretLook";
 import { useCopy } from "../../hooks/useCopy";
 import { useReveal } from "../../hooks/useReveal";
-import { entityRoute } from "@codecast/entities";
+import { entityRoute } from "@swarm/entities";
 import { ShareControl } from "../ShareControl";
 import { DeclineRequest, ValueEditor } from "./ValueForm";
 import {

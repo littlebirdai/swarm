@@ -1,7 +1,7 @@
 import { readEvent, requireOpened } from "./provider-fixture";
 import { appServerCase } from "./app-server-fixture";
 import { expect, spyOn } from "bun:test";
-import { it } from "@codecast/effect-kit/effect/testing";
+import { it } from "@swarm/effect-kit/effect/testing";
 import type { ProviderOwnedSession } from "../src";
 import * as Effect from "effect/Effect";
 import {

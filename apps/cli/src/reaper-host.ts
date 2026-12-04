@@ -1,13 +1,13 @@
 import type { createEdgeMachineCoordinator } from "./heartbeat-flush.js";
 import type { ConversationCache } from "./daemon-commands/dependencies.js";
-import type { AgentClientId } from "@codecast/agent-clients/agentClients";
+import type { AgentClientId } from "@swarm/agent-clients/agentClients";
 import type { ReapPlan } from "./hook-server-host.js";
 import type { ProcessOwnership } from "./sessionProcessMatcher.js";
 import type { SyncService } from "./syncService.js";
 import type {
   HookClaimEntry,
   SessionProcessFacade,
-} from "@codecast/session-process";
+} from "@swarm/session-process";
 import type { Config } from "./config/types.js";
 import type { CodexOwnedPilot } from "./execution/codex-owned-pilot.js";
 

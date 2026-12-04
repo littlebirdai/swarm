@@ -8,8 +8,8 @@ import { verifyApiToken } from "./apiTokens";
 import {
   parseChord,
   type KeyBindingOverride,
-} from "@codecast/keyboard/keyBindings";
-import { SHORTCUTS } from "@codecast/keyboard/shortcutCatalog";
+} from "@swarm/keyboard/keyBindings";
+import { SHORTCUTS } from "@swarm/keyboard/shortcutCatalog";
 
 async function clientStateRow(ctx: any, userId: any) {
   return await ctx.db

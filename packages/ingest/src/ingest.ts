@@ -10,7 +10,7 @@
 import {
   dropRequestIds,
   type SignalKind,
-} from "@codecast/signals/signalFingerprint";
+} from "@swarm/signals/signalFingerprint";
 import {
   JUDGE_BACKENDS,
   MOMENT_RETENTIONS,
@@ -19,7 +19,7 @@ import {
   type MomentEventItem,
 } from "./moments";
 import { isCiRunSeries, parseVolumeQuery } from "./volumeWatch";
-import { cleanKeepReasons } from "@codecast/replay/replay";
+import { cleanKeepReasons } from "@swarm/replay/replay";
 
 // ── Sources ──
 

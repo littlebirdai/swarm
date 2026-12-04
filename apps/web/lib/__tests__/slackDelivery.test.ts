@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { LINK_DEFAULTS } from "@codecast/convex/convex/lib/slackMirror";
+import { LINK_DEFAULTS } from "@swarm/convex/convex/lib/slackMirror";
 import { slackComposerDelivery } from "../slackDelivery";
 import type { ChatSlackLinkRow } from "../../store/chatSlice";
 

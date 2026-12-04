@@ -1,4 +1,4 @@
-import { parseGoalMessage } from "@codecast/messages/sessionGoal";
+import { parseGoalMessage } from "@swarm/messages/sessionGoal";
 import {
   isCommandMessage,
   isStrippedCommand,
@@ -10,37 +10,37 @@ import {
   commandExpansionName,
   isCodexTurnAbortedMessage,
   isInterruptNotice,
-} from "@codecast/render/conversation-processor";
-import { hasAgentSetupMarker } from "@codecast/capabilities/agentToolSetup";
+} from "@swarm/render/conversation-processor";
+import { hasAgentSetupMarker } from "@swarm/capabilities/agentToolSetup";
 import {
   isBootstrapPrompt,
   isPollResponsePayload,
   parseWorkflowHarnessFrame,
   sessionMessageIntentOf,
-} from "@codecast/messages/machineMessages";
-import { parseScreenRecordingMessage } from "@codecast/calls/screenRecording";
+} from "@swarm/messages/machineMessages";
+import { parseScreenRecordingMessage } from "@swarm/calls/screenRecording";
 import {
   classifyApiErrorBanner,
   isNoResponseStub,
   CLIENT_ERROR_BANNER_PREFIX,
-} from "@codecast/agent-clients/apiErrorBanner";
+} from "@swarm/agent-clients/apiErrorBanner";
 import {
   isAgentSwitchNotice,
   parseAgentSwitchNotice,
   isModelSwitchCommandName,
   isModelSwitchStdout,
   modelSwitchStdoutLabel,
-} from "@codecast/agent-clients/agentSwitch";
-import { parseDecisionAnswer } from "@codecast/decisions/decisionAnswers";
-import { parseVaultReady } from "@codecast/secrets/vaultMessages";
-import { isSessionEscalationMessage } from "@codecast/messages/machineMessages";
-import { parseSessionEscalation } from "@codecast/messages/sessionEscalation";
+} from "@swarm/agent-clients/agentSwitch";
+import { parseDecisionAnswer } from "@swarm/decisions/decisionAnswers";
+import { parseVaultReady } from "@swarm/secrets/vaultMessages";
+import { isSessionEscalationMessage } from "@swarm/messages/machineMessages";
+import { parseSessionEscalation } from "@swarm/messages/sessionEscalation";
 import {
   isMachineSwitchNotice,
   parseMachineSwitchNotice,
-} from "@codecast/machines/machineSwitch";
-import { isAskTool, isShellTool } from "@codecast/render/toolKinds";
-import { isPlanWriteToolCall } from "@codecast/render/toolCall";
+} from "@swarm/machines/machineSwitch";
+import { isAskTool, isShellTool } from "@swarm/render/toolKinds";
+import { isPlanWriteToolCall } from "@swarm/render/toolCall";
 import {
   isBackgroundBashToolCall,
   parseTaskNotificationBlock,
@@ -49,12 +49,9 @@ import {
   isCompactionSummaryMessage,
   stripMentionContext,
   stripPastedContent,
-} from "@codecast/messages/machineMessages";
-import {
-  jointAuthors,
-  parseJointMessage,
-} from "@codecast/messages/jointMessage";
-import { parseLineChat } from "@codecast/line/lineChat";
+} from "@swarm/messages/machineMessages";
+import { jointAuthors, parseJointMessage } from "@swarm/messages/jointMessage";
+import { parseLineChat } from "@swarm/line/lineChat";
 import {
   parseInboundSessionMessage,
   isSessionMessage,
@@ -71,7 +68,7 @@ import {
   parseChatWakePrompt,
   parseHuddleSummaryTag,
   isToolResultCarrier,
-} from "@codecast/render/session-message";
+} from "@swarm/render/session-message";
 import {
   parseCastCommandString,
   stripCdPrefix,
@@ -82,11 +79,11 @@ import {
   type ParsedCastCommand,
   type DecideArgs,
 } from "../cast-command";
-import { hasRichMarkdown } from "@codecast/render/rich-markdown";
+import { hasRichMarkdown } from "@swarm/render/rich-markdown";
 import {
   parseContextRecovery,
   parseSessionHandoff,
-} from "@codecast/messages/session-handoff";
+} from "@swarm/messages/session-handoff";
 import type {
   Message,
   ParsedApiError,
@@ -263,7 +260,7 @@ export function parseApiErrorContent(
   }
 
   // Banner detection (auth / limit / connection / fatal) shares the backend's
-  // classifier in @codecast/messages/machineMessages: anchored prefixes + a length cap
+  // classifier in @swarm/messages/machineMessages: anchored prefixes + a length cap
   // keep a long prose reply that merely opens like a banner from rendering as
   // a card. The generic "API Error:"-prefixed form keeps its original anchored
   // match (no cap) so a long JSON error payload still renders as the error card.

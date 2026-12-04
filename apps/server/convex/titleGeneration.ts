@@ -3,7 +3,7 @@ import {
   escapeForeignControlChars,
   fenceForeignText,
   inlineForeignText,
-} from "@codecast/fence/fence";
+} from "@swarm/fence/fence";
 import {
   internalMutation,
   internalAction,
@@ -15,11 +15,11 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { isRefusalProse } from "./idleSummary";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import {
   isToolResultCarrier,
   parseWorkflowHarnessFrame,
-} from "@codecast/messages/machineMessages";
+} from "@swarm/messages/machineMessages";
 import { callModel, CHEAP_MODEL, type SurfaceRequest } from "./lib/anthropic";
 import { earlierTitlesAfter } from "./searchCore";
 import { redactSecrets } from "./redact";

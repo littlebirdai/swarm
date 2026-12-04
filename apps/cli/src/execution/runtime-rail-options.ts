@@ -1,5 +1,5 @@
-import type { ReadyBinding } from "@codecast/agent-clients/executionBinding";
-import type { AttachedFileRef } from "@codecast/daemon/fileAttachment";
+import type { ReadyBinding } from "@swarm/agent-clients/executionBinding";
+import type { AttachedFileRef } from "@swarm/daemon/fileAttachment";
 import type { OwnedBootRegistrationOptions } from "./boot-registration.js";
 import type { CodexOwnedPilot } from "./codex-owned-pilot.js";
 import type { ExecutionConvexTransport } from "./convexControlPlane.js";

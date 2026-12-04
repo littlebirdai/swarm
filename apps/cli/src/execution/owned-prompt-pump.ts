@@ -7,9 +7,9 @@ import {
   type PromptCommandLatency,
   type PromptCommandPumpFacade,
   type PromptSessionSnapshot,
-} from "@codecast/edge-client";
-import type { ProviderOwnedSession } from "@codecast/provider-adapter";
-import type { AnswerRequest } from "@codecast/provider-contract";
+} from "@swarm/edge-client";
+import type { ProviderOwnedSession } from "@swarm/provider-adapter";
+import type { AnswerRequest } from "@swarm/provider-contract";
 export { isPromptStateEvent } from "./codex-pilot-prompt-cards.js";
 
 function toAnswerRequest(request: PromptAnswerDispatch): AnswerRequest {

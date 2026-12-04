@@ -84,7 +84,7 @@ test("every package the shell requires is a dependency, so the build packs it", 
     }
   }
   assert.deepEqual(missing, []);
-  assert.ok(provided.has("@codecast/desktop-contract"));
+  assert.ok(provided.has("@swarm/desktop-contract"));
 });
 
 test("a repository package the shell requires is a file dependency, never a workspace link", () => {
@@ -93,7 +93,7 @@ test("a repository package the shell requires is a file dependency, never a work
   );
   assert.deepEqual(linked, []);
   assert.equal(
-    pkg.dependencies["@codecast/desktop-contract"],
+    pkg.dependencies["@swarm/desktop-contract"],
     "file:../../packages/desktop-contract",
   );
 });
@@ -108,7 +108,7 @@ test("the shared desktop contract resolves from the shell", () => {
     "os-permissions",
     "shortcuts",
   ]) {
-    const mod = require(`@codecast/desktop-contract/${entry}`);
+    const mod = require(`@swarm/desktop-contract/${entry}`);
     assert.ok(Object.keys(mod).length > 0, entry);
   }
 });

@@ -46,10 +46,10 @@
 
 import { describe, test } from "bun:test";
 import { basename, dirname } from "node:path";
-import { fnv1a32 } from "@codecast/hash/fnv1a32";
-import { canonical } from "@codecast/org/orgChange";
-import { canAccessConversation } from "@codecast/convex/convex/lib/access";
-import { accessJudgeFor } from "@codecast/convex/convex/lib/accessKeys";
+import { fnv1a32 } from "@swarm/hash/fnv1a32";
+import { canonical } from "@swarm/org/orgChange";
+import { canAccessConversation } from "@swarm/convex/convex/lib/access";
+import { accessJudgeFor } from "@swarm/convex/convex/lib/accessKeys";
 import {
   INVARIANTS,
   checkInvariants,

@@ -14,8 +14,8 @@ import {
   SECRET_KINDS,
   type SecretKind,
   type SecretMeta,
-} from "@codecast/secrets/secrets";
-import type { VaultReadyMessage } from "@codecast/secrets/vaultMessages";
+} from "@swarm/secrets/secrets";
+import type { VaultReadyMessage } from "@swarm/secrets/vaultMessages";
 import {
   useHeldSecrets,
   useSecrets,

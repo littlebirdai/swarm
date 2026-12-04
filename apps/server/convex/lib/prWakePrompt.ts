@@ -9,8 +9,8 @@ import {
   escapeForeignControlChars,
   fenceForeignText,
   inlineForeignText,
-} from "@codecast/fence/fence";
-import { checkLabel } from "@codecast/pull-requests/prRefs";
+} from "@swarm/fence/fence";
+import { checkLabel } from "@swarm/pull-requests/prRefs";
 
 type PR = Doc<"pull_requests">;
 

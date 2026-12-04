@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/thread-prefetch";
+export * from "@swarm/client-models/thread-prefetch";

@@ -6,7 +6,7 @@ import {
   RECORDING_STARTED_TITLE,
   startedWords,
   STOP_RECORDING_ASK,
-} from "@codecast/client-hooks/room-recording-end";
+} from "@swarm/client-hooks/room-recording-end";
 import { Text } from "@/components/Themed";
 // A call surface is always dark (Solarized base03), whatever the app scheme.
 import { SolarizedLight as Theme } from "@/constants/Theme";
@@ -15,7 +15,7 @@ import {
   useConfirmStopRecording,
   useRoomRecordingMark,
 } from "@/lib/calls/recordingMark";
-import { useMyUserId } from "@codecast/client-store/inbox-store";
+import { useMyUserId } from "@swarm/client-store/inbox-store";
 import { LivePulse } from "./LiveRooms";
 
 // Runs this phone has already told its person about, by run id, the key the

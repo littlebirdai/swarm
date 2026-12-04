@@ -23,13 +23,10 @@ import {
   TrackEvent,
   type LocalTrack,
 } from "livekit-client";
-import {
-  addressesAgent,
-  agentSpokenNames,
-} from "@codecast/calls/transcriptChunk";
-import { callSpeakerName } from "@codecast/calls/callGuests";
-import { isAgentFaceIdentity } from "@codecast/calls/callRoomKeys";
-import { MID_TURN_AGENT_STATUSES } from "@codecast/sessions/agentStatus";
+import { addressesAgent, agentSpokenNames } from "@swarm/calls/transcriptChunk";
+import { callSpeakerName } from "@swarm/calls/callGuests";
+import { isAgentFaceIdentity } from "@swarm/calls/callRoomKeys";
+import { MID_TURN_AGENT_STATUSES } from "@swarm/sessions/agentStatus";
 import { agentStatusAt } from "../liveness";
 import { useInboxStore } from "../../store/inboxStore";
 import { characterFor } from "../sessionIdentity";

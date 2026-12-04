@@ -5,7 +5,7 @@ import {
   type RefObject,
 } from "react";
 import type { Virtualizer } from "@tanstack/react-virtual";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { ReviewScrollIndicators } from "../ReviewNavigation";
 import { composerPresenceEnabled } from "../../lib/composerPresence";
 import { EMPTY_CHILD_CONVERSATIONS } from "../../lib/conversationTurnDefaults";

@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/thread-types";
+export * from "@swarm/client-store/thread-types";

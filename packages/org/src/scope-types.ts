@@ -3,7 +3,7 @@
 // `org.brief` return these shapes; the page paints from them. Types live here
 // so the fixture, the hooks and the tabs agree on one definition.
 import type { GoalProgress } from "./roleGoals";
-import type { WorkState } from "@codecast/sessions/workState";
+import type { WorkState } from "@swarm/sessions/workState";
 import type { RoleWake } from "./rolePlaybook";
 import type { OrgReportsTo, StateCounts } from "./org-types";
 import { INITIATIVE_ACCENT } from "./initiative-colors";

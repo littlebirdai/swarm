@@ -12,8 +12,8 @@
 // say whose cookies it holds.
 
 import * as path from "node:path";
-import { RUN_ON_LAPTOP, askToRun } from "@codecast/decisions/commandRun";
-import { shellArg } from "@codecast/daemon/shellWords";
+import { RUN_ON_LAPTOP, askToRun } from "@swarm/decisions/commandRun";
+import { shellArg } from "@swarm/daemon/shellWords";
 import { apiPost, type PublishDeps } from "../castApi.js";
 import { OWN_LOGIN_REASON } from "../browser/credentials.js";
 import { refuseNavigation } from "../browser/siteGuard.js";
@@ -31,7 +31,7 @@ import {
   validatePayload,
   type SecretMeta,
   type SigninPayload,
-} from "@codecast/secrets/secrets";
+} from "@swarm/secrets/secrets";
 import {
   captureFromAgentBrowser,
   captureFromChrome,

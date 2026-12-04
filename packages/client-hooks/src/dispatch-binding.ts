@@ -6,7 +6,7 @@ import {
   fetchFreshDocDetail,
   invalidateDetailReads,
   reportDetailInvalidation,
-} from "@codecast/client-store/doc-detail-cache";
+} from "@swarm/client-store/doc-detail-cache";
 // The store's server dispatch binding and its failure handler, outside React.
 //
 // useEnsureDispatch wires these into the live store through a Convex
@@ -18,32 +18,32 @@ import {
   StaleDispatchBindingError,
   type DispatchFn,
 } from "@platform/engine";
-import { getStorePersistence } from "@codecast/client-store/store-persistence";
-import { stampDeliveryReceipts } from "@codecast/client-models/sync-delivery-receipts";
-import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
+import { getStorePersistence } from "@swarm/client-store/store-persistence";
+import { stampDeliveryReceipts } from "@swarm/client-models/sync-delivery-receipts";
+import { humanizeConvexError } from "@swarm/convex-errors/convexErrors";
 import {
   isChatRoomRefusal,
   useInboxStore,
   type InboxStoreState,
-} from "@codecast/client-store/inbox-store";
-import { isPermanentDispatchError } from "@codecast/client-store/mutative-middleware";
-import { getStoreRuntime } from "@codecast/client-store/store-runtime";
-import { dropRejectedOrgIntent } from "@codecast/client-store/org-slice";
-import { offerRollbackToHost } from "@codecast/client-store/sync-replication";
+} from "@swarm/client-store/inbox-store";
+import { isPermanentDispatchError } from "@swarm/client-store/mutative-middleware";
+import { getStoreRuntime } from "@swarm/client-store/store-runtime";
+import { dropRejectedOrgIntent } from "@swarm/client-store/org-slice";
+import { offerRollbackToHost } from "@swarm/client-store/sync-replication";
 import {
   recordSessionCommandDispatchError,
   SESSION_COMMAND_ACTIONS,
-} from "@codecast/client-models/session-commands";
+} from "@swarm/client-models/session-commands";
 import {
   recordCarefulMoveGesture,
   settleCarefulMoveRequest,
-} from "@codecast/client-models/careful-move-requests";
+} from "@swarm/client-models/careful-move-requests";
 import { deadRecordingPress } from "./recording-press";
-import { storableActionArgs } from "@codecast/client-models/tab-safe-path";
+import { storableActionArgs } from "@swarm/client-models/tab-safe-path";
 import { getWriteLog, recordWrite } from "./write-log";
-import { captureError } from "@codecast/analytics/track";
+import { captureError } from "@swarm/analytics/track";
 import { featureOffMessage } from "@platform/flags";
-import { TEAM_FEATURE_CATALOG } from "@codecast/team/team-feature-rule";
+import { TEAM_FEATURE_CATALOG } from "@swarm/team/team-feature-rule";
 
 /** The args of one `dispatch:dispatch` mutation call. */
 export type DispatchCallArgs = {
@@ -393,7 +393,7 @@ export function wasDispatchFailureReported(error: unknown): boolean {
   );
 }
 
-import { dispatchRefusalReason } from "@codecast/client-models/dispatch-refusal";
+import { dispatchRefusalReason } from "@swarm/client-models/dispatch-refusal";
 export { dispatchRefusalReason };
 
 /** The handler `_setDispatchError` takes: a dispatch gave up after its retries. */

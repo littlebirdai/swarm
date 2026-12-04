@@ -54,8 +54,8 @@ import {
   guestNoticeLines,
   noticeNews,
   type GuestNotice,
-} from "@codecast/calls/callGuests";
-import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
+} from "@swarm/calls/callGuests";
+import { humanizeConvexError } from "@swarm/convex-errors/convexErrors";
 import { Button } from "../../../components/ui/button";
 
 // The call, for a guest: the member's stage (StageViews: the same tiles, the

@@ -1,8 +1,8 @@
 import { useConvex } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { queryWithSignal } from "./query-with-signal";
-import { getStorePersistence } from "@codecast/client-store/store-persistence";
+import { getStorePersistence } from "@swarm/client-store/store-persistence";
 import { useRecoveryPoll } from "./use-recovery-poll";
 import { reconcilePendingMessageCoverage } from "./pending-message-coverage";
 

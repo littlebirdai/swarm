@@ -12,12 +12,12 @@
 
 import { useCallback, useState, useSyncExternalStore } from "react";
 import { useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import type {
   AgentSetupTool,
   AgentToolSetupStatus,
-} from "@codecast/capabilities/agentToolSetup";
+} from "@swarm/capabilities/agentToolSetup";
 import { useWatchEffect } from "../hooks/useWatchEffect";
 import { captureError } from "./analytics";
 import { useWatchedCommand } from "./useProviderKeyCommand";

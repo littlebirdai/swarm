@@ -7,7 +7,7 @@ import { _resetChildAuqProbeCacheForTests } from "./lib/inboxLivenessPlacement";
 import {
   INBOX_WINDOW_CAPS,
   shouldShowInInbox,
-} from "@codecast/inbox/inboxProjection";
+} from "@swarm/inbox/inboxProjection";
 
 // ct-73243: listInboxSessions timed out on heavy accounts ("Function execution
 // timed out (maximum duration: 3s)" and "Your request timed out performing too

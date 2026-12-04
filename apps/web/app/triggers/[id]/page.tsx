@@ -15,10 +15,10 @@
 
 import { useMemo, useState } from "react";
 import { ShareControl } from "../../../components/ShareControl";
-import { policyTeamOf } from "@codecast/policy/managedPolicy";
+import { policyTeamOf } from "@swarm/policy/managedPolicy";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useMutation } from "convex/react";
 import { copyToClipboard } from "../../../lib/utils";
 import { AuthGuard } from "../../../components/AuthGuard";

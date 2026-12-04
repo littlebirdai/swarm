@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/decision-thread-types";
+export * from "@swarm/client-store/decision-thread-types";

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { SHIPPED_LINE } from "@codecast/client-models/line/shipped-line.generated";
+import { SHIPPED_LINE } from "@swarm/client-models/line/shipped-line.generated";
 import {
   editStation,
   forkShippedLine,

@@ -6,7 +6,7 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import {
   permissionRuleKey,
   permissionRuleLabel,
-} from "@codecast/policy/permissionRules";
+} from "@swarm/policy/permissionRules";
 import { mutation, query } from "./functions";
 import { recordAuthorityEvent } from "./lib/authorityEvents";
 import type { Id } from "./_generated/dataModel";

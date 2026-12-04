@@ -3,16 +3,16 @@ import {
   inboxHeartbeatsFor,
   inboxUserHeartbeatRows,
 } from "./sessionHeartbeat";
-import type { AgentStatus } from "@codecast/sessions/agentStatus";
+import type { AgentStatus } from "@swarm/sessions/agentStatus";
 import {
   isBelowFoldAt,
   WORKING_SET_RECENCY_MS,
   INBOX_TRUNCATION_KINDS,
   INBOX_WINDOW_CAPS,
   type InboxTruncation,
-} from "@codecast/inbox/inboxProjection";
-import { INBOX_FACT_FIELDS } from "@codecast/inbox/inboxFields";
-import { openTasksVouchForWaiting } from "@codecast/sessions/openTasks";
+} from "@swarm/inbox/inboxProjection";
+import { INBOX_FACT_FIELDS } from "@swarm/inbox/inboxFields";
+import { openTasksVouchForWaiting } from "@swarm/sessions/openTasks";
 import { Id } from "../_generated/dataModel";
 import { HEARTBEAT_ALIVE_MS } from "../inboxFilters";
 import { isDaemonManagedRow } from "./liveSessions";

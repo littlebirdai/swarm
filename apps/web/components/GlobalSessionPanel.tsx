@@ -5,7 +5,7 @@ import React, { useState, useCallback, useRef, memo, useMemo } from "react";
 import { useWatchEffect } from "../hooks/useWatchEffect";
 import { useHiddenBucketsOpen } from "../hooks/useHiddenBucketsOpen";
 import { useConvex, useMutation, useQuery } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useQueryNoThrow } from "../hooks/useQueryNoThrow";
 import { useRouter } from "next/navigation";
 import {
@@ -31,10 +31,10 @@ import {
 import { useEventListener } from "../hooks/useEventListener";
 import { copyToClipboard, formatShortDate } from "../lib/utils";
 import { LoginCodePaste } from "./LoginCodePaste";
-import type { ThreadStateStatus } from "@codecast/sessions/threadState";
+import type { ThreadStateStatus } from "@swarm/sessions/threadState";
 import { ORG_STATE_META } from "./org/orgMeta";
 import { StatusDot } from "./StatusDot";
-import type { WorkState } from "@codecast/sessions/workState";
+import type { WorkState } from "@swarm/sessions/workState";
 import {
   useInboxStore,
   useTrackedStore,
@@ -127,23 +127,23 @@ import {
   LOGIN_FLOW_STALE_MS,
   runsOwnFleet,
   type CcUsage,
-} from "@codecast/convex/convex/ccAccountsShared";
+} from "@swarm/convex/convex/ccAccountsShared";
 import {
   contextShareOf,
   formatShare,
   formatTokens,
   restartPlan,
   restartReloadsContext,
-} from "@codecast/convex/convex/wakeCost";
-import { isClosedSession } from "@codecast/inbox/closedSession";
-import { withSafetyBlock } from "@codecast/agent-clients/apiErrorBanner";
-import { contextWindowTokens } from "@codecast/agent-clients/agentClients";
+} from "@swarm/convex/convex/wakeCost";
+import { isClosedSession } from "@swarm/inbox/closedSession";
+import { withSafetyBlock } from "@swarm/agent-clients/apiErrorBanner";
+import { contextWindowTokens } from "@swarm/agent-clients/agentClients";
 import {
   restartShareOfRemaining,
   formatCountdown,
-} from "@codecast/usage/usageLimits";
-import { USER_RESTS, type UserRest } from "@codecast/inbox/inboxProjection";
-import { describeDecision, pendingProposal } from "@codecast/usage/usageLimits";
+} from "@swarm/usage/usageLimits";
+import { USER_RESTS, type UserRest } from "@swarm/inbox/inboxProjection";
+import { describeDecision, pendingProposal } from "@swarm/usage/usageLimits";
 import { sessionLiveAt } from "../lib/liveness";
 import { TooltipProvider } from "./ui/tooltip";
 import { cleanTitle } from "../lib/conversationProcessor";
@@ -191,7 +191,7 @@ import { RoleFace } from "./org/RoleFace";
 import { OwnerAvatar } from "./OwnersBadge";
 import { CharacterPicker } from "./identity/CharacterPicker";
 import { standingRoleIdOf } from "../lib/sessionIdentity";
-import { isUnderRole } from "@codecast/inbox/inboxProjection";
+import { isUnderRole } from "@swarm/inbox/inboxProjection";
 import { AuthErrorBadge } from "./AuthErrorBadge";
 import { toast } from "sonner";
 import { toastWriteError } from "../lib/dispatch-binding";
@@ -253,7 +253,7 @@ import {
 import { actionFor } from "./conversation/HostedNotice";
 import { useThinkingAvailable } from "./simple/assistantPromise";
 import { useUpgradesOpen } from "./simple/billing";
-import type { NoticeKind } from "@codecast/hosted-assistant/assistant";
+import type { NoticeKind } from "@swarm/hosted-assistant/assistant";
 import { LabelChipsRow } from "./LabelChipsRow";
 import {
   DeviceIcon,

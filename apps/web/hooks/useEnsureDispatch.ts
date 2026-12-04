@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-ensure-dispatch";
+export * from "@swarm/client-hooks/use-ensure-dispatch";

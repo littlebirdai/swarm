@@ -5,7 +5,7 @@ import {
   PAGE_THEME_MESSAGE,
   PAGE_THEME_TOKENS,
   type PageThemeTokens,
-} from "@codecast/render/pageTheme";
+} from "@swarm/render/pageTheme";
 
 /** The --sol-* values this window paints with right now, whatever palette and
  *  visual style produced them. */

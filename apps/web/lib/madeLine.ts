@@ -1,1 +1,1 @@
-export * from "@codecast/hosted-assistant/made-line";
+export * from "@swarm/hosted-assistant/made-line";

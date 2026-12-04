@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/palette-pick-types";
+export * from "@swarm/client-store/palette-pick-types";

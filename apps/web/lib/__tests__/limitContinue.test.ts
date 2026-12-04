@@ -3,7 +3,7 @@ import {
   accountDisplayName,
   describeDecision,
   describeLastAction,
-} from "@codecast/usage/usageLimits";
+} from "@swarm/usage/usageLimits";
 import { limitRecoveryAction } from "../limitRecovery";
 
 const profiles = [

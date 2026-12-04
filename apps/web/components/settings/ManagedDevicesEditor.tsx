@@ -4,7 +4,7 @@
  * page runs in the order of the job: set up (the installer, then an
  * enrollment token with its configuration profile, then the push from the
  * MDM), the devices that enrolled, and the policy they carry (the shared
- * catalog, @codecast/policy/managedPolicy, the same keys the server
+ * catalog, @swarm/policy/managedPolicy, the same keys the server
  * guards and the heartbeat carries). Admins only (convex/managedDevices.ts).
  *
  * Policy writes, revokes and restores are store actions that paint at once.
@@ -22,13 +22,13 @@ import {
   ShieldCheck,
   SlidersHorizontal,
 } from "lucide-react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import {
   MANAGED_POLICY,
   parseTeamPolicy,
   type TeamPolicy,
-} from "@codecast/policy/managedPolicy";
+} from "@swarm/policy/managedPolicy";
 import { Switch } from "../ui/switch";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -51,7 +51,7 @@ import {
   DEFAULT_MDM_VENDOR,
   MDM_VENDORS,
   type MdmVendorId,
-} from "@codecast/convex/convex/lib/mdmVendors";
+} from "@swarm/convex/convex/lib/mdmVendors";
 
 const MDM_PKG_URL = "https://dl.codecast.sh/desktop/mdm/Codecast.pkg";
 

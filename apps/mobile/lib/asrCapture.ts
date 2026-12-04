@@ -16,7 +16,7 @@ import type { ConvexReactClient } from "convex/react";
 import {
   openAsrPcmSession,
   type AsrPcmSession,
-} from "@codecast/client-models/calls/asr-pipe";
+} from "@swarm/client-models/calls/asr-pipe";
 import { callsNativeAvailable } from "./calls/livekitNative";
 
 export type AsrCapture = {

@@ -1,1 +1,1 @@
-export * from "@codecast/pull-requests/repo-objects";
+export * from "@swarm/pull-requests/repo-objects";

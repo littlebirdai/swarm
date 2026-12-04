@@ -10,7 +10,7 @@ import type {
   SimCatalogResponse,
   SimGridCell,
   SimSessionSummary,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 import { MiniTrace } from "../resources/HealthStrip";
 import { evalsHref } from "./evalsPaths";
 import {

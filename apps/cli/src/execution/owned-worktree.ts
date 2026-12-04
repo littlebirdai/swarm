@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { isValidWorktreeName } from "@codecast/agent-clients/executionBinding";
+import { isValidWorktreeName } from "@swarm/agent-clients/executionBinding";
 import { deviceId } from "../remote/device.js";
 import {
   killOwnedGroup,
   processIdentity,
-} from "@codecast/provider-adapter/process-identity";
+} from "@swarm/provider-adapter/process-identity";
 import {
   canonicalName,
   epochAlive,

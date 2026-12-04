@@ -4,8 +4,8 @@ import {
   rowHeartbeatAliveAt,
   WORKING_SET_RECENCY_MS,
   type InboxTruncation,
-} from "@codecast/inbox/inboxProjection";
-import { HEARTBEAT_ALIVE_MS } from "@codecast/sessions/agentStatus";
+} from "@swarm/inbox/inboxProjection";
+import { HEARTBEAT_ALIVE_MS } from "@swarm/sessions/agentStatus";
 import { useInboxStore, type InboxSession } from "../inboxStore";
 
 const mine = "a".repeat(32);

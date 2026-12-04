@@ -1,20 +1,20 @@
 import { useRef, useCallback, useMemo, useState } from "react";
 import { useMutation, useConvex, type ConvexReactClient } from "convex/react";
-import { captureError } from "@codecast/analytics/track";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { captureError } from "@swarm/analytics/track";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   useInboxStore,
   InboxSession,
   isConvexId,
-} from "@codecast/client-store/inbox-store";
-import { getStoreRuntime } from "@codecast/client-store/store-runtime";
+} from "@swarm/client-store/inbox-store";
+import { getStoreRuntime } from "@swarm/client-store/store-runtime";
 import {
   classifySession,
   claimsViewer,
   isSub,
-} from "@codecast/client-store/inbox/utils/session-classify";
-import { agentStatusAt } from "@codecast/inbox/session-liveness";
-import { WORKING_SET_RECENCY_MS } from "@codecast/inbox/inboxProjection";
+} from "@swarm/client-store/inbox/utils/session-classify";
+import { agentStatusAt } from "@swarm/inbox/session-liveness";
+import { WORKING_SET_RECENCY_MS } from "@swarm/inbox/inboxProjection";
 import { startWarmLoop } from "./inbox-warm";
 import { useConvexSync } from "./use-convex-sync";
 import { useRecoveryPoll } from "./use-recovery-poll";
@@ -22,7 +22,7 @@ import { useInboxRecovery } from "./use-inbox-recovery";
 import { useIsSyncHost } from "./use-sync-role";
 import { queryWithSignal } from "./query-with-signal";
 import { useEnsureDispatch } from "./use-ensure-dispatch";
-import { inboxAuthoritativeFor } from "@codecast/client-store/inbox-authority";
+import { inboxAuthoritativeFor } from "@swarm/client-store/inbox-authority";
 import {
   useLiveInboxSessions,
   settleDisownClaims,
@@ -31,7 +31,7 @@ import { useQueryNoThrow } from "./use-query-no-throw";
 import { useSplitQueryNoThrow } from "./use-split-query";
 import { useFeederError } from "./use-sync-collection";
 import { onSyncWake } from "./sync-wake";
-import { startLivenessHold } from "@codecast/client-models/liveness-hold";
+import { startLivenessHold } from "@swarm/client-models/liveness-hold";
 import { subscribeCoarseTick } from "./use-coarse-now";
 import { useWatchEffect } from "./use-watch-effect";
 import {
@@ -43,8 +43,8 @@ import {
 import {
   inboxCrawlWsKey,
   inboxFloorStamped,
-} from "@codecast/inbox/sync-meta-keys";
-import { collectGhostSweepCandidates } from "@codecast/client-models/ghost-sweep";
+} from "@swarm/inbox/sync-meta-keys";
+import { collectGhostSweepCandidates } from "@swarm/client-models/ghost-sweep";
 import { applyEntityIds, emptyIdsByCollection } from "./use-sync-change-feed";
 
 import { useMountEffect } from "./use-mount-effect";

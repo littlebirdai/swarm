@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { Switch } from "../../components/ui/switch";
 import { FlowDiagram } from "../../components/line/widgets/FlowDiagram";
-import { SHIPPED_FLOWS } from "@codecast/client-models/line/shipped-flows.generated";
+import { SHIPPED_FLOWS } from "@swarm/client-models/line/shipped-flows.generated";
 import { flowDiagram } from "../../lib/line/flowDiagram";
 import "../../components/line/workspace/workspace.css";
 import {

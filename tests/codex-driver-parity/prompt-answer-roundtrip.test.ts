@@ -15,14 +15,14 @@ import { join, resolve } from "node:path";
 import {
   FENCED_EXECUTION_PROTOCOL_VERSION,
   FENCED_RUNTIME_CAPABILITIES,
-} from "@codecast/agent-clients/executionBinding";
+} from "@swarm/agent-clients/executionBinding";
 import {
   createPromptCommandPump,
   type EdgeTransport,
   type PromptCommandLatency,
-} from "@codecast/edge-client";
-import type { CanonicalEvent } from "@codecast/edge-contract";
-import { createProviderAdapter } from "@codecast/provider-adapter";
+} from "@swarm/edge-client";
+import type { CanonicalEvent } from "@swarm/edge-contract";
+import { createProviderAdapter } from "@swarm/provider-adapter";
 import { api, internal } from "../../apps/server/convex/_generated/api";
 import { asUser } from "../../apps/server/test-helpers/database.testkit";
 import { cardPromptDigest } from "../../apps/server/test-helpers/approval-card-digest.testkit";

@@ -1,1 +1,1 @@
-export * from "@codecast/calls/speakers";
+export * from "@swarm/calls/speakers";

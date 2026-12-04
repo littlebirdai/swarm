@@ -5,7 +5,7 @@
 // the hand's teardown 232 times that day. A Propose hand the runner killed at
 // its 30 minute timeout was still running 26 minutes later.
 import { describe, expect, spyOn, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";

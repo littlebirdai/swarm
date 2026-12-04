@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { expect, test } from "bun:test";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import React, { act, type ComponentProps } from "react";
 import { webBuilders } from "../../../test-helpers/builders";
 import { expectAbsent, expectPresent } from "../../../test-helpers/domExpect";

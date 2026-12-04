@@ -9,7 +9,7 @@
 import { useMutation } from "convex/react";
 import { useState } from "react";
 import { AlertTriangle, Mail, Plus, X } from "lucide-react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useCurrentUser } from "../../hooks/useCurrentUser";
 import { modernButton, modernField, modernLook } from "../ui/modernLook";
 

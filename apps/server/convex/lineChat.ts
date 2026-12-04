@@ -7,7 +7,7 @@
 // was killed gets a successor at the next message.
 //
 // A person's words travel the ordinary pending message rail in a <line-chat>
-// frame (@codecast/line/lineChat). The first message an answering session
+// frame (@swarm/line/lineChat). The first message an answering session
 // receives from a chat carries the brief: what the line is, where its record
 // lives, and the `line` fence a reply draws widgets with. The asks are kept
 // on the person's row (line_chats); each reply is the last thing the answering
@@ -23,7 +23,7 @@ import { resolveActor } from "./lib/actor";
 import { leadRoleOf } from "./lineCause";
 import { reachableRole, enqueuePendingMessage } from "./pendingMessages";
 import { spawnSessionCore } from "./spawn";
-import { normalizeSubagentCaps } from "@codecast/agent-clients/subagentFleet";
+import { normalizeSubagentCaps } from "@swarm/agent-clients/subagentFleet";
 import {
   DISCUSSION_MAX_CHARS,
   ownerName,
@@ -33,7 +33,7 @@ import {
   formatLineChat,
   lineFenceGuide,
   parseLineChat,
-} from "@codecast/line/lineChat";
+} from "@swarm/line/lineChat";
 
 type Ctx = { db: any };
 

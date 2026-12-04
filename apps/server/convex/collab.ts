@@ -2,7 +2,7 @@ import { mayActInSession } from "./lib/participant-access.rules";
 import { isConversationExecutionStopped } from "./lib/sessionStarts";
 import { findClaim } from "./lib/claims";
 import { bindingHasBatonCapability } from "./lib/edge/baton-capabilities.rules";
-import { TAKEOVER_FENCE_CAPABILITY } from "@codecast/edge-contract";
+import { TAKEOVER_FENCE_CAPABILITY } from "@swarm/edge-contract";
 import { isConversationSafetyBlocked } from "./conversationSafety";
 import { observedTurnValidator } from "./lib/pending-message-enqueue.rules";
 import {

@@ -1,14 +1,14 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { ReadyBinding } from "@codecast/agent-clients/executionBinding";
-import type { ClaimGrant } from "@codecast/edge-client";
+import type { ReadyBinding } from "@swarm/agent-clients/executionBinding";
+import type { ClaimGrant } from "@swarm/edge-client";
 import type {
   DeliveryFacade,
   ReceiptJournal,
   SteerJournal,
-} from "@codecast/delivery";
-import type { EdgeBlobResult } from "@codecast/edge-supervisor";
+} from "@swarm/delivery";
+import type { EdgeBlobResult } from "@swarm/edge-supervisor";
 import {
   BATON_CONVERTED_START_REASON,
   EDGE_PROTOCOL_VERSION as v,
@@ -20,11 +20,11 @@ import {
   type EdgeParseResult,
   type PermitsNextRequest,
   type PermitsNextResponse,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import type {
   DeliveryReceiptJournal,
   OwnedSession,
-} from "@codecast/provider-contract";
+} from "@swarm/provider-contract";
 import {
   makeOwnedProviderBridge,
   type BeforeSteer,
@@ -308,7 +308,7 @@ export class CodexPilotDelivery {
     this.serviceSession = session;
     const init: Promise<DeliveryFacade> = (async () => {
       const [{ createDeliveryService }, bus] = await Promise.all([
-        import("@codecast/delivery"),
+        import("@swarm/delivery"),
         sharedSupervisorBus(),
       ]);
       const checkpoint = () => this.context?.session.getCheckpoint();

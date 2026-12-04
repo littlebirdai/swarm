@@ -9,10 +9,10 @@ import {
   parseScheduledTask,
   type ScheduledTaskFrame,
   type WaitingSession,
-} from "@codecast/messages/machineMessages";
-import { withoutStashedRunNote } from "@codecast/triggers/triggerLifecycle";
-import { roleCardInitiativeLine } from "@codecast/org/roleCard";
-import { AREA_STATUS_WORDS } from "@codecast/org/orgAreas";
+} from "@swarm/messages/machineMessages";
+import { withoutStashedRunNote } from "@swarm/triggers/triggerLifecycle";
+import { roleCardInitiativeLine } from "@swarm/org/roleCard";
+import { AREA_STATUS_WORDS } from "@swarm/org/orgAreas";
 import { ShortcutTooltip } from "../../KeyboardShortcutsHelp";
 import { fmtDuration } from "../../triggerCadence";
 import { CollapsibleBody } from "../../CollapsibleBody";
@@ -187,7 +187,7 @@ function RoleWakeBlock({
             {frame.title}
           </span>
         )}
-        {/* What the person focused this run on (@codecast/org/orgReview), on the closed line. */}
+        {/* What the person focused this run on (@swarm/org/orgReview), on the closed line. */}
         {frame.focus && (
           <span
             className="min-w-0 shrink truncate text-sol-text-dim"

@@ -11,7 +11,7 @@ import {
   type JudgeFixCard,
   type JudgeFixCase,
   type JudgeFixGroup,
-} from "@codecast/judges/judgeFix";
+} from "@swarm/judges/judgeFix";
 import { cn } from "../../lib/utils";
 import { CardFacts, type CardFactsProps } from "../decisions/CardFacts";
 

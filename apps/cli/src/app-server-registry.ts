@@ -16,7 +16,7 @@ import { type AppServerThreadEntry } from "./codexTurnRecovery.js";
 import { isAppServerManagedCodexSessionHead } from "./codexWatcher.js";
 import { CodexAppServer, type ThreadItem } from "./codex-app-server.js";
 import { SyncService } from "./syncService.js";
-import { type RetryQueue } from "@codecast/transcript-ingest/retry-queue";
+import { type RetryQueue } from "@swarm/transcript-ingest/retry-queue";
 import { logError } from "./daemon-log.js";
 import { heartbeatHost, type HeartbeatHost } from "./heartbeat-host.js";
 

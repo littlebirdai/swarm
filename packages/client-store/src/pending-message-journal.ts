@@ -1,1 +1,1 @@
-export * from "@codecast/persistence/pending-message-journal";
+export * from "@swarm/persistence/pending-message-journal";

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { toast } from "sonner";
 import { CalendarClock, ShieldCheck, Timer } from "lucide-react";
 import { useInboxStore } from "../../store/inboxStore";

@@ -7,7 +7,7 @@ import { useLocation } from "react-router";
 import { useMutation, useConvexAuth } from "convex/react";
 import { useQueryNoThrow } from "../hooks/useQueryNoThrow";
 import { floorRequestDue, isBelowFloor } from "../lib/desktopFloor";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   isDesktop,
   onDeepLink,

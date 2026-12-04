@@ -214,7 +214,7 @@ if (
     });
   if (writerMutations.length) {
     const writerFile = Bun.resolveSync(
-      "@codecast/transcript-ingest/batch-writer",
+      "@swarm/transcript-ingest/batch-writer",
       srcDir,
     );
     let writer = fs.readFileSync(writerFile, "utf8");

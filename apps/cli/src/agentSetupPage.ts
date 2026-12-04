@@ -8,7 +8,7 @@
 import {
   agentSetupPageUrl,
   type AgentSetupTool,
-} from "@codecast/capabilities/agentToolSetup";
+} from "@swarm/capabilities/agentToolSetup";
 import { webBaseUrl } from "./config/readLocalConfig.js";
 import { deviceId } from "./remote/device.js";
 

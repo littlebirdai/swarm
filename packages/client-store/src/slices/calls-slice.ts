@@ -1,8 +1,8 @@
-import { guestIdentity } from "@codecast/calls/callGuests";
-import { parseStagePinRef, stagePinRowId } from "@codecast/calls/stagePins";
-import { carryRingStubs, dropSettledRings } from "@codecast/calls/ring-stubs";
-import { runFilesOf } from "@codecast/calls/call-video";
-import type { AppPermissionKind } from "@codecast/desktop-contract/os-permissions";
+import { guestIdentity } from "@swarm/calls/callGuests";
+import { parseStagePinRef, stagePinRowId } from "@swarm/calls/stagePins";
+import { carryRingStubs, dropSettledRings } from "@swarm/calls/ring-stubs";
+import { runFilesOf } from "@swarm/calls/call-video";
+import type { AppPermissionKind } from "@swarm/desktop-contract/os-permissions";
 import type {
   CallRoomFlags,
   GuestWaiting,

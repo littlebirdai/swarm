@@ -9,7 +9,7 @@ import {
   type SsoEventType,
   type SsoPhase,
   type TeamSsoState,
-} from "@codecast/policy/sso-state";
+} from "@swarm/policy/sso-state";
 import {
   action,
   internalMutation,

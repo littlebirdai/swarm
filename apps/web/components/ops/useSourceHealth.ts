@@ -3,13 +3,13 @@
 // its flow map. Readers only: the surface that mounts this feeds the lists
 // (OpsShell does; Settings mounts the feeders itself).
 import { createElement, Fragment, useMemo } from "react";
-import type { AppConnectionsResult } from "@codecast/connectors/appDescriptors";
+import type { AppConnectionsResult } from "@swarm/connectors/appDescriptors";
 import {
   parseAppManifest,
   watchKey,
   type AppManifest,
   type AppWatch,
-} from "@codecast/connectors/appConnector";
+} from "@swarm/connectors/appConnector";
 import { useCollectionRows } from "../../hooks/useCollectionRows";
 import { useCoarseNow } from "../../hooks/useCoarseNow";
 import { useFlowMapRow } from "../../hooks/useFlowMap";

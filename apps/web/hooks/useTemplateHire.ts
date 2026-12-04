@@ -2,10 +2,10 @@
 // org-hire.md H3, H11). One module, so the hire dialog and the role page share
 // it and a mount test can stand in for the server with one mock.
 import { useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { useCallback } from "react";
-import { fnv1a32 } from "@codecast/hash/fnv1a32";
+import { fnv1a32 } from "@swarm/hash/fnv1a32";
 import { useQueryNoThrow } from "./useQueryNoThrow";
 import { useSyncCollection } from "./useSyncCollection";
 import { useCollectionRows } from "./useCollectionRows";

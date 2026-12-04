@@ -19,12 +19,12 @@ import * as path from "path";
 import {
   CLIENT_ERROR_BANNER_PREFIX,
   classifyApiErrorBanner,
-} from "@codecast/agent-clients/apiErrorBanner";
+} from "@swarm/agent-clients/apiErrorBanner";
 import {
   CLOUD_AGENT_PROVIDERS,
   CLOUD_AGENT_RETRIED_SUFFIX,
   cloudAgentCardOf,
-} from "@codecast/agent-clients/cloudAgents";
+} from "@swarm/agent-clients/cloudAgents";
 import { json, type FakeCloudCall } from "../test-helpers/cloudFetch.js";
 import { tmp } from "../test-helpers/cloudAgentFakes.js";
 import {

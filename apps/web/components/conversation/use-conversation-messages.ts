@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { isAskTool } from "@codecast/render/toolKinds";
+import { isAskTool } from "@swarm/render/toolKinds";
 import { isContextOnlyUserMessage } from "../../lib/conversationProcessor";
 import { dropScrapedProseTwins } from "../../lib/proseTwins";
 import { messageAgentTypes } from "../../lib/messageAuthors";

@@ -21,7 +21,7 @@ import {
   sessionDestination,
   type OrgFileChange,
   type OrgFileSessionChange,
-} from "@codecast/org/orgProposal";
+} from "@swarm/org/orgProposal";
 import type { OrgScan } from "../org";
 import type { ApplyOpts, ApplyResult, Boundary } from "../orgInit";
 

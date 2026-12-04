@@ -3,7 +3,7 @@ import {
   classifyPrompt,
   parseCanonicalEvent,
   parseCommandsNextResponse,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import commandsNext from "./fixtures/commands.next.json";
 import promptOpened from "./fixtures/prompt.opened.json";
 import { expectParsed, expectParseError } from "./assertions";

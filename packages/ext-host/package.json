@@ -1,5 +1,5 @@
 {
-  "name": "@codecast/ext-host",
+  "name": "@swarm/ext-host",
   "version": "0.0.1",
   "private": true,
   "license": "MIT",
@@ -12,9 +12,9 @@
     "./effect": "./src/effect.ts"
   },
   "dependencies": {
-    "@codecast/effect-kit": "workspace:*",
-    "@codecast/ext-runner": "workspace:*",
-    "@codecast/network": "workspace:*",
+    "@swarm/effect-kit": "workspace:*",
+    "@swarm/ext-runner": "workspace:*",
+    "@swarm/network": "workspace:*",
     "effect": "catalog:"
   }
 }

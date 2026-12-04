@@ -11,8 +11,8 @@ import {
 } from "./vaultMirror.js";
 import { addVault, setVaultMirroring } from "./vaultRegistry.js";
 import { scanVault, vaultContentHash } from "./vaultScope.js";
-import type { VaultFileEntry } from "@codecast/vault/vaultProtocol";
-import type { VaultMirrorUpsertRequest } from "@codecast/vault/vaultMirror";
+import type { VaultFileEntry } from "@swarm/vault/vaultProtocol";
+import type { VaultMirrorUpsertRequest } from "@swarm/vault/vaultMirror";
 
 let base = "";
 let configDir = "";

@@ -10,14 +10,14 @@ import {
 import { stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
-import { mapLimit } from "@codecast/async";
+import { mapLimit } from "@swarm/async";
 import {
   type GuardCounts,
   GUARD_STATUSES,
   type GuardStatus,
   type RunRow,
   runRowProblems,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 import { parseRunId, summarizeRunFolder } from "@platform/evals/fs";
 
 import { judgeRuler } from "../adapters/judge";

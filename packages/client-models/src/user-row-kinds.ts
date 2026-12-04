@@ -6,12 +6,12 @@
 import {
   isCommandMessage,
   initialSubagentPromptId,
-} from "@codecast/render/conversation-processor";
-import { isModelSwitchStdout } from "@codecast/agent-clients/agentSwitch";
+} from "@swarm/render/conversation-processor";
+import { isModelSwitchStdout } from "@swarm/agent-clients/agentSwitch";
 import {
   isToolResultCarrier,
   stripInjectionNoise,
-} from "@codecast/render/session-message";
+} from "@swarm/render/session-message";
 import { classifyUserMessage } from "./conversation/classify";
 import type {
   Message,

@@ -1,5 +1,5 @@
-import { useInboxStore, isConvexId } from "@codecast/client-store/inbox-store";
-import { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { useInboxStore, isConvexId } from "@swarm/client-store/inbox-store";
+import { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { useWorkspaceScope } from "./use-workspace-scope";
 
 export type WorkspaceArgs =

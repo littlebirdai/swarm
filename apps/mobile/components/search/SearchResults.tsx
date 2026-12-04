@@ -19,7 +19,7 @@ import {
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import {
   NO_SEARCH_FILTERS,
   SEARCH_KIND_CAP,
@@ -29,17 +29,17 @@ import {
   useUniversalSearch,
   type SearchFilters,
   type SearchRange,
-} from "@codecast/client-hooks/use-universal-search";
+} from "@swarm/client-hooks/use-universal-search";
 import {
   objectKindLabel,
   type ObjectHit as ObjectHitRow,
   type ObjectKind,
-} from "@codecast/client-hooks/use-object-search";
-import type { SessionSearchRow } from "@codecast/client-hooks/instant-session-search";
+} from "@swarm/client-hooks/use-object-search";
+import type { SessionSearchRow } from "@swarm/client-hooks/instant-session-search";
 import {
   memberAvatarUrl,
   memberDisplayName,
-} from "@codecast/client-models/live-entities";
+} from "@swarm/client-models/live-entities";
 import { Text as RNText } from "@/components/Themed";
 import { BottomSheet } from "@/components/BottomSheet";
 import { ChatAvatar } from "@/components/chat/MessageRow";
@@ -55,7 +55,7 @@ import {
 import { SessionHit } from "./SessionHit";
 import { ObjectHit } from "./ObjectHit";
 import { MessageSnippet } from "./MessageSnippet";
-import { teamMembersOf } from "@codecast/team/active-team";
+import { teamMembersOf } from "@swarm/team/active-team";
 
 /** What the list shows: everything, conversations, chat, or one kind of object. */
 type Tab = "all" | "sessions" | "chat" | ObjectKind;

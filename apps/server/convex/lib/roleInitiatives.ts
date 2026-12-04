@@ -17,7 +17,7 @@ import {
   type MetricReading,
   type MetricSeries,
   type MetricTrend,
-} from "@codecast/goals/initiative";
+} from "@swarm/goals/initiative";
 import { seriesLookup } from "./metricSeries";
 import { goalHitRate } from "./goalPredictions";
 

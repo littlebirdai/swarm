@@ -1,4 +1,4 @@
-import { isConvexId } from "@codecast/entities";
+import { isConvexId } from "@swarm/entities";
 import type { InboxSession } from "../../inbox-store";
 import {
   type SessionRestState,
@@ -11,8 +11,8 @@ import {
   type InboxSortTime,
   inboxEpoch,
   inboxSortTimeOfRow,
-} from "@codecast/inbox/inboxProjection";
-import type { WorkState } from "@codecast/sessions/workState";
+} from "@swarm/inbox/inboxProjection";
+import type { WorkState } from "@swarm/sessions/workState";
 
 const REST_RANK: Record<SessionRestState, number> = {
   needs_input: 0,

@@ -6,7 +6,7 @@
 //
 // The server's list lives in convex/notificationRouter.ts; a convex test asserts
 // the schema, the router and the preference map agree. This is the client half.
-import { agentDisplayName } from "@codecast/agent-clients/agentClients";
+import { agentDisplayName } from "@swarm/agent-clients/agentClients";
 
 export type NotificationKind = "done" | "needs_you" | "failed";
 

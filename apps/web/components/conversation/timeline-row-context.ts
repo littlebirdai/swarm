@@ -1,5 +1,5 @@
-import { GROUP_WINDOW_MS } from "@codecast/chat";
-import { isRecoveryContinueClientId } from "@codecast/agent-clients/apiErrorBanner";
+import { GROUP_WINDOW_MS } from "@swarm/chat";
+import { isRecoveryContinueClientId } from "@swarm/agent-clients/apiErrorBanner";
 import type { useTimelineTurns } from "../../hooks/useTimelineTurns";
 import type { useToolResultMaps } from "../../hooks/useToolResultMaps";
 import type { SessionHandoffCard } from "./SessionHandoff";

@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/image-byte-cache";
+export * from "@swarm/client-hooks/image-byte-cache";

@@ -1,1 +1,1 @@
-export * from "@codecast/inbox/builtin-themes";
+export * from "@swarm/inbox/builtin-themes";

@@ -25,8 +25,8 @@ import {
 import { workspaceKeyOf } from "./orgPlacement";
 import { ORG_STATE_META } from "./orgMeta";
 import { useRouter, useSearchParams } from "next/navigation";
-import { objectHref } from "@codecast/entities";
-import { isHeadOfPeopleRole } from "@codecast/org/orgLead";
+import { objectHref } from "@swarm/entities";
+import { isHeadOfPeopleRole } from "@swarm/org/orgLead";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
 import { useSyncOrgProposal } from "../../hooks/useSyncOrgProposals";
 import { useSwitchWorkspace } from "../../hooks/useSwitchWorkspace";

@@ -8,8 +8,8 @@ import {
 } from "bun:test";
 
 setDefaultTimeout(300_000);
-import { _resetChildAuqProbeCacheForTests } from "@codecast/convex/convex/inboxLiveness";
-import type { SplitCache } from "@codecast/inbox/inboxSplit";
+import { _resetChildAuqProbeCacheForTests } from "@swarm/convex/convex/inboxLiveness";
+import type { SplitCache } from "@swarm/inbox/inboxSplit";
 import { convexToJson, jsonToConvex, type Value } from "convex/values";
 import { LIST_INBOX_SESSIONS_ARGS } from "../../hooks/useLiveInboxSessions";
 import {

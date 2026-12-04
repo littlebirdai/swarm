@@ -9,7 +9,7 @@ import {
   sustainedResourcePressure,
   type ResourcePoint,
   type ResourcePressure,
-} from "@codecast/machines/systemResources";
+} from "@swarm/machines/systemResources";
 import { cn } from "../../lib/utils";
 import {
   fmtAgo,

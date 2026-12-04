@@ -11,8 +11,8 @@
 import {
   SIDE_ANSWER_EXPIRE_MS,
   type SideAnswerRow,
-} from "@codecast/sessions/sessionAsk";
-import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
+} from "@swarm/sessions/sessionAsk";
+import { humanizeConvexError } from "@swarm/convex-errors/convexErrors";
 import { isConvexId, useInboxStore } from "../store/inboxStore";
 import { toast } from "sonner";
 import { settleEchoedSend } from "./decisionDiscussion";

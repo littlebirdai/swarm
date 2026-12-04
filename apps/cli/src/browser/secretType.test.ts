@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { SecretMeta } from "@codecast/secrets/secrets";
+import type { SecretMeta } from "@swarm/secrets/secrets";
 import type { ReadSecret } from "../secrets/inject.js";
 import {
   fieldFor,
@@ -398,7 +398,7 @@ describe("typeSecret", () => {
 
 describe("a typed value is one the transcript redaction scrubs", () => {
   test("the value valueFor types is among the Vault's redaction values, and redactSecrets removes it", async () => {
-    const { redactionValuesOf } = await import("@codecast/secrets/secrets");
+    const { redactionValuesOf } = await import("@swarm/secrets/secrets");
     const { setKnownValuesForTest } =
       await import("../known-value-redaction.js");
     const { redactSecrets } = await import("../secretRedaction.js");

@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { it } from "@codecast/effect-kit/effect/testing";
-import type { ProviderEvent } from "@codecast/provider-contract";
+import { it } from "@swarm/effect-kit/effect/testing";
+import type { ProviderEvent } from "@swarm/provider-contract";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";

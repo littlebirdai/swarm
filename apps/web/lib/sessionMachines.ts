@@ -1,13 +1,13 @@
 import type { Device } from "../components/DeviceBadge";
-import { deviceDisplayName } from "@codecast/machines/deviceName";
+import { deviceDisplayName } from "@swarm/machines/deviceName";
 import {
   cloudHostManaged,
   cloudHostRetired,
   cloudPlacementFor,
   isReservedDevice,
-} from "@codecast/cloud-hosts/cloudPlacement";
-import { type CloudHostReport } from "@codecast/cloud-hosts/cloudHostReport";
-import { type CloudStartFrom } from "@codecast/cloud-hosts/cloudWorkspace";
+} from "@swarm/cloud-hosts/cloudPlacement";
+import { type CloudHostReport } from "@swarm/cloud-hosts/cloudHostReport";
+import { type CloudStartFrom } from "@swarm/cloud-hosts/cloudWorkspace";
 import {
   defaultMachineId,
   intendedMachineId,

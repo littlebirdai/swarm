@@ -1,6 +1,6 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import { DOC_TYPES } from "@codecast/docs";
+import { DOC_TYPES } from "@swarm/docs";
 
 export const documentTables = {
   docs: defineTable({
@@ -14,7 +14,7 @@ export const documentTables = {
     home_scope: v.optional(v.string()),
     title: v.string(),
     content: v.string(),
-    // Derived from @codecast/docs DOC_TYPES so the schema and every
+    // Derived from @swarm/docs DOC_TYPES so the schema and every
     // client's type list cannot drift.
     doc_type: v.union(...DOC_TYPES.map((t) => v.literal(t))),
 

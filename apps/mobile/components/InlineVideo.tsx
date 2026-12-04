@@ -9,8 +9,8 @@ import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text as RNText } from "@/components/Themed";
 import { Theme, themedStyles, useTheme } from "@/constants/Theme";
-import { castPlayerScript } from "@codecast/convex/convex/lib/castPlayer";
-import { formatCallTime } from "@codecast/calls/callRecordings";
+import { castPlayerScript } from "@swarm/convex/convex/lib/castPlayer";
+import { formatCallTime } from "@swarm/calls/callRecordings";
 import { openLink } from "@/lib/links";
 import { optionalNative } from "@/lib/optionalNative";
 

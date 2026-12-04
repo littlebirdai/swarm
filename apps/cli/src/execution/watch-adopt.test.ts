@@ -1,5 +1,5 @@
 import { expect, mock, test } from "bun:test";
-import { FENCED_RUNTIME_CAPABILITIES } from "@codecast/agent-clients/executionBinding";
+import { FENCED_RUNTIME_CAPABILITIES } from "@swarm/agent-clients/executionBinding";
 import { WatchAdoptRunner } from "./watch-adopt";
 import { WatchAdoptFeed } from "./watch-adopt-feed";
 import type { ExecutionConvexTransport } from "./convexControlPlane";

@@ -15,7 +15,7 @@
 //
 // The recognizer itself is lib/calls/asrPipe: one websocket per track, PCM in,
 // VAD boundaries and completed utterances out. Nothing here touches audio.
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { openAsrPipe, type AsrPipe } from "./asrPipe";
 
 export type ConvexHandle = {

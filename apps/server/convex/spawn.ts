@@ -17,23 +17,23 @@ import {
   startSpawnedSession,
   type QueuedStart,
 } from "./subagentFleet";
-import { deviceDisplayName } from "@codecast/machines/deviceName";
-import { resolveAgentLaunch } from "@codecast/agents/agentDefinitions";
-import type { AgentDefinitionSpec } from "@codecast/agents/agentDefinitions";
+import { deviceDisplayName } from "@swarm/machines/deviceName";
+import { resolveAgentLaunch } from "@swarm/agents/agentDefinitions";
+import type { AgentDefinitionSpec } from "@swarm/agents/agentDefinitions";
 import {
   fromConvexAgentType,
   isHostedAgentType,
   toConvexAgentType,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import {
   normalizeSubagentCaps,
   type SubagentCaps,
-} from "@codecast/agent-clients/subagentFleet";
+} from "@swarm/agent-clients/subagentFleet";
 import {
   checkoutInUseMessage,
   type CloudWorkspaceMode,
-} from "@codecast/cloud-hosts/cloudWorkspace";
-import { isReservedDevice } from "@codecast/cloud-hosts/cloudPlacement";
+} from "@swarm/cloud-hosts/cloudWorkspace";
+import { isReservedDevice } from "@swarm/cloud-hosts/cloudPlacement";
 import { resolveDefinitionFor } from "./agentDefinitions";
 import {
   cloudSeedArg,
@@ -60,7 +60,7 @@ import {
   roleStartsOnItsOwn,
   roleTokensToday,
 } from "./lib/orgCaps";
-import { atCap } from "@codecast/org/orgCapacity";
+import { atCap } from "@swarm/org/orgCapacity";
 import {
   applyHandoffLink,
   findHandoffSource,

@@ -1,6 +1,6 @@
 import { join } from "node:path";
 
-import { mapLimit } from "@codecast/async";
+import { mapLimit } from "@swarm/async";
 
 import {
   cliFetchRead,
@@ -8,8 +8,8 @@ import {
 } from "../../../../apps/cli/src/cliHttp";
 import { parseJsonBlock } from "../../../../apps/server/convex/lib/anthropic";
 import { typedWords } from "../../../../apps/server/convex/lib/userSend";
-import { REDIRECT_WORDS } from "@codecast/messages/redirectWords";
-import { renderGuidanceFile } from "@codecast/snippets/snippets";
+import { REDIRECT_WORDS } from "@swarm/messages/redirectWords";
+import { renderGuidanceFile } from "@swarm/snippets/snippets";
 import {
   apiConfig,
   readConversation,

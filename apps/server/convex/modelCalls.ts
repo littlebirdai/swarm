@@ -40,7 +40,7 @@ import {
   type BudgetSummary,
   type ModelCallResult,
   type ModelCallSpec,
-} from "@codecast/judges/modelCall";
+} from "@swarm/judges/modelCall";
 import { vendorRefusalFor } from "./lib/vendorGuard";
 
 const purposeValidator = v.union(

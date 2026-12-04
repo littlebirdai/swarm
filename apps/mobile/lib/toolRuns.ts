@@ -3,8 +3,8 @@ import {
   isPlanWriteToolCall,
   summarizeToolGroup,
   type ToolCallLike,
-} from "@codecast/render/toolCall";
-import { isSayToolCall } from "@codecast/client-models/conversation/classify";
+} from "@swarm/render/toolCall";
+import { isSayToolCall } from "@swarm/client-models/conversation/classify";
 
 /**
  * Runs of tool calls in a transcript, folded to one "N steps" row each, the

@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/slices/gesture-bridge-slice";
+export * from "@swarm/client-store/slices/gesture-bridge-slice";

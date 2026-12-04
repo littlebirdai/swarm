@@ -6,9 +6,9 @@
 // answer. Shared by the CLI (parse on ask), the server (validate, settle,
 // deliver), the daemon (run) and the apps (render, gate the Run press).
 
-import { approvesSecretRead } from "@codecast/secrets/secrets";
-import { shellArg, shellWords } from "@codecast/daemon/shellWords";
-import { APPROVAL_ANSWERS } from "@codecast/decisions/approvalAnswers";
+import { approvesSecretRead } from "@swarm/secrets/secrets";
+import { shellArg, shellWords } from "@swarm/daemon/shellWords";
+import { APPROVAL_ANSWERS } from "@swarm/decisions/approvalAnswers";
 
 /** The answers are an approval's, so every surface draws the card as one. */
 export const RUN_OPTION = APPROVAL_ANSWERS.approve;

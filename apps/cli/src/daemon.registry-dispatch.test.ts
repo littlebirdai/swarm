@@ -8,7 +8,7 @@ import {
   LOCAL_AGENT_CLIENTS,
   type AgentClientId,
   type LocalAgentClientId,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import {
   parseTranscriptFor,
   parseSessionFile,
@@ -19,7 +19,7 @@ import {
   parseGrokSessionFile,
   parseMuseSessionFile,
 } from "./parser.js";
-import { sessionProcessGrepToken } from "@codecast/session-process";
+import { sessionProcessGrepToken } from "@swarm/session-process";
 import { classifyTranscriptTailFor } from "./transcript-turn-status.js";
 import { classifyGlyphlessClientPaneState } from "./tmuxPaneState.js";
 

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import type { ReactElement } from "react";
 import { mountWeb } from "../../../test-helpers/mountWeb";
 import { pendingApprovalCard } from "../../../test-helpers/pending-approval-card";

@@ -5,7 +5,7 @@ import {
   MEMORY_INDEX_LINE_SOFT_MAX,
   MEMORY_TYPES,
   type MemoryAtlas,
-} from "@codecast/memory";
+} from "@swarm/memory";
 import { memoryHealth, type MemoryHealth } from "./memoryView";
 import { MemoryLinkChip } from "./parts";
 

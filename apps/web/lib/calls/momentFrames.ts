@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/calls/moment-frames";
+export * from "@swarm/client-models/calls/moment-frames";

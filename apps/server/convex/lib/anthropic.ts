@@ -8,7 +8,7 @@ import { replyText, type MessagesRequest } from "@platform/assistant/messages";
 import {
   CHEAP_MODEL,
   sendsThinkingOff,
-} from "@codecast/agent-clients/modelOptions";
+} from "@swarm/agent-clients/modelOptions";
 import { vendorRefusalFor, type VendorGate } from "./vendorGuard";
 
 // sendsThinkingOff: whether prod posts this model with thinking off; the evals
@@ -428,4 +428,4 @@ export function modelCost(model: string, usage: ModelUsage): number {
 
 // The JSON value a reply starts with: one implementation, shared with the CLI
 // (learning-loop.md LL8, the model call contract).
-export { parseJsonBlock } from "@codecast/judges/modelCall";
+export { parseJsonBlock } from "@swarm/judges/modelCall";

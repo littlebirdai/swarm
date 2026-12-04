@@ -8,7 +8,7 @@ import {
   BLAME_ALGORITHM_VERSION,
   contentLinesToMatch,
   MAX_CONTENT_LINES,
-} from "@codecast/blame";
+} from "@swarm/blame";
 import { checkConversationAccess } from "./privacy";
 import {
   bodyBytes,

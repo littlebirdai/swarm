@@ -1,7 +1,7 @@
-import { reactionsForMessages } from "@codecast/client-store/chat-selectors";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { planCargoApply } from "@codecast/client-models/sync-log-cargo";
-import type { createScopeLogFreshness } from "@codecast/client-store/scope-log-freshness";
+import { reactionsForMessages } from "@swarm/client-store/chat-selectors";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { planCargoApply } from "@swarm/client-models/sync-log-cargo";
+import type { createScopeLogFreshness } from "@swarm/client-store/scope-log-freshness";
 import {
   missingScopeRows,
   scopeRowsByCollection,
@@ -14,7 +14,7 @@ import {
   type ScopeRowChange,
   type ScopeSeen,
   type ScopeSeenAction,
-} from "@codecast/client-store/scope-replay-rows";
+} from "@swarm/client-store/scope-replay-rows";
 import {
   batchGet,
   chunkIds,

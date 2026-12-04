@@ -1,7 +1,7 @@
 import {
   linkSendsOutbound,
   type SlackSendAuth,
-} from "@codecast/convex/convex/lib/slackMirror";
+} from "@swarm/convex/convex/lib/slackMirror";
 import type { ChatSlackLinkRow } from "../store/chatSlice";
 
 export type SlackDelivery = {

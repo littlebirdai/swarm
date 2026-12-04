@@ -1,5 +1,5 @@
-import { HOSTED_AGENT_TYPE } from "@codecast/hosted-assistant/assistant";
-import { DORMANT_CLAIM_TTL_MS } from "@codecast/sessions/agentStatus";
+import { HOSTED_AGENT_TYPE } from "@swarm/hosted-assistant/assistant";
+import { DORMANT_CLAIM_TTL_MS } from "@swarm/sessions/agentStatus";
 import { deriveLiveAt, rowLiveDeadlines } from "../src/inboxProjection";
 import { describe, expect, test } from "bun:test";
 import {

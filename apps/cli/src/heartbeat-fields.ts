@@ -1,12 +1,12 @@
 import {
   workerHealthFields,
   type WorkerHealthFields,
-} from "@codecast/machines/worker-health";
+} from "@swarm/machines/worker-health";
 import {
   SNIPPET_CATALOG,
   type DeviceSnippetSettings,
-} from "@codecast/snippets/snippets";
-import { machineSettingValues } from "@codecast/agent-clients/harnessHooks";
+} from "@swarm/snippets/snippets";
+import { machineSettingValues } from "@swarm/agent-clients/harnessHooks";
 import { EXITED_AGENT_SHELLS, REAP_FIELD_SEP } from "./orphan-reap-policy.js";
 import { daemonStartedAt, loopFreezes } from "./loop-freeze-probe.js";
 import { snapshotProcessTableAsync } from "./processTable.js";
@@ -21,7 +21,7 @@ import {
 import { checkForUpdates, isDevMode } from "./update.js";
 import { daemonWorkerHealth } from "./workers/bridge.js";
 import { type BootPacingTier } from "./bootPacing.js";
-import type { MachineSettingValues } from "@codecast/agent-clients/harnessHooks";
+import type { MachineSettingValues } from "@swarm/agent-clients/harnessHooks";
 import { type Config } from "./config/types.js";
 import type { LoopFreezeSummary } from "./loopFreezeState.js";
 import { log } from "./daemon-log.js";

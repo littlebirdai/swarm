@@ -17,7 +17,7 @@ import type { ConvexReactClient } from "convex/react";
 import type {
   EvalsRoutes,
   EvalsUnavailableReason,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 import {
   evalsCalls,
   EvalsRequestError,

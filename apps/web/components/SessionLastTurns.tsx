@@ -3,7 +3,7 @@
 // framing never show. Reads the store when the conversation is already loaded,
 // and otherwise asks the server for the newest readable turns.
 import { useMemo } from "react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useInboxStore } from "../store/inboxStore";
 import { useQueryNoThrow } from "../hooks/useQueryNoThrow";
 import { lastTurns } from "../lib/lastTurns";

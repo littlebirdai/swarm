@@ -1,5 +1,5 @@
 import type { MentionItem } from "./mention-item";
-import { mentionUserIds } from "@codecast/chat";
+import { mentionUserIds } from "@swarm/chat";
 import { parseChatDraftKey } from "./chat-draft-key";
 
 // What the conversation the reader is typing into already talks about.

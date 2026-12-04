@@ -14,7 +14,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import { Command } from "commander";
 import { COMMAND_GROUPS, type GroupDeps } from "./commandGroups.js";
 import { activateGroup, registerGroupStubs } from "./commandGroupActivation.js";

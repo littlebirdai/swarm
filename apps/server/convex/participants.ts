@@ -1,6 +1,6 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { STEER_BATON_CAPABILITY } from "@swarm/edge-contract";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";

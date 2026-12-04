@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/line/cause-history";
+export * from "@swarm/client-models/line/cause-history";

@@ -14,8 +14,8 @@ import { join } from "node:path";
 import {
   formatSessionMessage,
   parseScheduledTask,
-} from "@codecast/messages/machineMessages";
-import { triggerRunFrame } from "@codecast/triggers/triggerLifecycle";
+} from "@swarm/messages/machineMessages";
+import { triggerRunFrame } from "@swarm/triggers/triggerLifecycle";
 import { stripAnsi } from "@platform/cli-kit/render";
 
 import { ROLE_CHECK_PROMPT } from "../../../../../apps/server/convex/lib/orgRoutine";

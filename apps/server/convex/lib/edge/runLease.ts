@@ -1,17 +1,17 @@
 import { startApprovalRun } from "../approval-run.state";
-import { ownedRuntimeHandle } from "@codecast/agent-clients/executionBinding";
+import { ownedRuntimeHandle } from "@swarm/agent-clients/executionBinding";
 import { applyHeartbeat } from "../sessionStatusWriter";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import { isConversationSafetyBlocked } from "../../conversationSafety";
 import { isConversationExecutionStopped } from "../sessionStarts";
 import {
   TURN_PROJECTION_VERSION,
   TURN_STARTER_PROJECTION_VERSION,
-} from "@codecast/session-contract/turn-projection";
+} from "@swarm/session-contract/turn-projection";
 import {
   STEER_BATON_CAPABILITY,
   type CanonicalEvent,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import {
   activateEventRun,
   appendRunEvents,

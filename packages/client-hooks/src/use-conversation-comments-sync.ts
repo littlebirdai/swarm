@@ -1,13 +1,13 @@
 import { useCallback } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { useQueryNoThrow } from "./use-query-no-throw";
 import { useConvexSync } from "./use-convex-sync";
-import { isConvexId } from "@codecast/entities";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import type { Comment } from "@codecast/comments/comment-thread";
-import { commentsFromReviewOn } from "@codecast/client-models/comment-source";
+import { isConvexId } from "@swarm/entities";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import type { Comment } from "@swarm/comments/comment-thread";
+import { commentsFromReviewOn } from "@swarm/client-models/comment-source";
 
 // The comment feeder and the raw reader, in a leaf (no sonner, no DOM) so the
 // phone's session screen mounts the same feed and reads the same rows as the

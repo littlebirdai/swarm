@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/sync-feed-rows";
+export * from "@swarm/client-hooks/sync-feed-rows";

@@ -9,8 +9,8 @@
 import { useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { FileText, Plus } from "lucide-react";
-import { callPathRef } from "@codecast/calls/callLinks";
-import { isRecRoomKey } from "@codecast/calls/callRoomKeys";
+import { callPathRef } from "@swarm/calls/callLinks";
+import { isRecRoomKey } from "@swarm/calls/callRoomKeys";
 import { EntityIdPill } from "../EntityIdPill";
 import { AuthorAvatar } from "../entityDisplay";
 import { relativeTime } from "../../lib/entityDisplay";

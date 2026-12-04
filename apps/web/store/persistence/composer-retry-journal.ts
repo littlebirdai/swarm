@@ -1,4 +1,4 @@
-import { withoutSecrets } from "@codecast/secrets/secretShapes";
+import { withoutSecrets } from "@swarm/secrets/secretShapes";
 import { authPrincipal } from "../../lib/authPrincipal";
 import type { ComposerRetry } from "../steer-composer-state";
 import { db } from "./db";

@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/child-prompt";
+export * from "@swarm/client-store/child-prompt";

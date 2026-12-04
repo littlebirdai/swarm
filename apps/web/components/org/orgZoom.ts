@@ -8,9 +8,9 @@ import { useStore } from "@xyflow/react";
 import {
   zoomLevelOf,
   type ZoomLevel,
-} from "@codecast/client-models/org/org-zoom-level";
+} from "@swarm/client-models/org/org-zoom-level";
 
-export * from "@codecast/client-models/org/org-zoom-level";
+export * from "@swarm/client-models/org/org-zoom-level";
 
 /** A chart that keeps one layout at every zoom (the people chart) pins its
  *  cards' level here; zooming it scales the picture and the text keeps itself

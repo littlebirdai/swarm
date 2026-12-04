@@ -21,7 +21,7 @@ import {
   type MemoryFile,
   type MemoryProject,
   type MemoryProjectSummary,
-} from "@codecast/memory";
+} from "@swarm/memory";
 import {
   authorizeLocalRequest,
   corsHeaders,

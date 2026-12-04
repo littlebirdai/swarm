@@ -11,11 +11,7 @@ import { RoleFace } from "../org/RoleFace";
 import { ShortId } from "../ShortId";
 import { formatSearchTimestamp } from "../../lib/searchTimestamp";
 import { highlightMatch, getSnippet } from "../../lib/searchHighlight";
-import {
-  parseQueryTerms,
-  snippetAround,
-  termSpans,
-} from "@codecast/search/terms";
+import { parseQueryTerms, snippetAround, termSpans } from "@swarm/search/terms";
 import { memberAvatarUrl } from "../../lib/liveEntities";
 import type { ObjectHit as Hit } from "../../hooks/useObjectSearch";
 

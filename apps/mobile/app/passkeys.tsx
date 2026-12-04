@@ -14,12 +14,9 @@ import { Stack } from "expo-router";
 import { useMutation } from "convex/react";
 import * as Haptics from "expo-haptics";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
-import { api } from "@codecast/convex/convex/_generated/api";
-import {
-  isPresenceRequired,
-  type PasskeyMeta,
-} from "@codecast/secrets/secrets";
-import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { isPresenceRequired, type PasskeyMeta } from "@swarm/secrets/secrets";
+import { useQueryNoThrow } from "@swarm/client-hooks/use-query-no-throw";
 import { Text as RNText } from "@/components/Themed";
 import { formatRelativeTime } from "@/components/sessionFormat";
 import {

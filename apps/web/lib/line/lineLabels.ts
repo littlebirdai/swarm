@@ -1,1 +1,1 @@
-export * from "@codecast/line/line-labels";
+export * from "@swarm/line/line-labels";

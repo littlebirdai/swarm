@@ -3,7 +3,7 @@ import { insertDevice } from "../test-helpers/device.testkit";
 // embedding stubbed at fetch. Two dots in the name keep it out of the Convex
 // bundle (testModules.testkit.ts).
 import { convexTest } from "convex-test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import schema from "./schema";
 import { api, internal } from "./_generated/api";
 import { hashToken } from "./apiTokens";

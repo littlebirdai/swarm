@@ -1,17 +1,17 @@
 // Autocomplete for the session query language, shared by the /search input and
 // the command palette. The grammar (operator names, their hints, how a value is
-// quoted, where the token being typed starts) lives in @codecast/search;
+// quoted, where the token being typed starts) lives in @swarm/search;
 // this file only picks candidates for a value from what the client already
 // holds: the viewer's labels, teammates, the repositories and pull requests in
 // the store, and the files the viewer's recent sessions edited.
 
-import { extractRepoFromRemoteUrl } from "@codecast/pull-requests/prRefs";
+import { extractRepoFromRemoteUrl } from "@swarm/pull-requests/prRefs";
 import {
   matchingSessionOperators,
   sessionFilter,
   type SessionQueryCompletion,
   type SessionQueryOperator,
-} from "@codecast/search/sessionQuery";
+} from "@swarm/search/sessionQuery";
 import { matchScore } from "./mentionRanking";
 
 export type QuerySuggestion = {

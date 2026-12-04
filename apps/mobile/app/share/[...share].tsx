@@ -9,13 +9,13 @@ import {
 } from "react-native";
 import { Text as RNText } from "@/components/Themed";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
-import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { useQueryNoThrow } from "@swarm/client-hooks/use-query-no-throw";
+import { api } from "@swarm/convex/convex/_generated/api";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import { Mono } from "@/constants/fonts";
-import { parseSharePath } from "@codecast/entities";
-import { setShareTokenScope } from "@codecast/sessions/share-token-scope";
+import { parseSharePath } from "@swarm/entities";
+import { setShareTokenScope } from "@swarm/sessions/share-token-scope";
 import { useAuth } from "@/lib/auth";
 import { shareRedemption } from "@/lib/share-link-open";
 import { useMutation } from "convex/react";

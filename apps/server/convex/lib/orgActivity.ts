@@ -18,7 +18,7 @@ import type {
   StaleProject,
   StaleTask,
   StaleWork,
-} from "@codecast/org/orgCapacity";
+} from "@swarm/org/orgCapacity";
 
 const D = 86_400_000;
 export const STALE_PLAN_DAYS = 21;

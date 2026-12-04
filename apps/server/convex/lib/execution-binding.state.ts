@@ -1,10 +1,10 @@
 import { endExecutionRun } from "./edge/runEvents";
 import { endApprovalRun, fencedApprovalRunId } from "./approval-run.state";
-import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
+import { STEER_BATON_CAPABILITY } from "@swarm/edge-contract";
 import {
   ownedRuntimeHandle,
   type ReadyBinding,
-} from "@codecast/agent-clients/executionBinding";
+} from "@swarm/agent-clients/executionBinding";
 import {
   abortOwnedMoveOnStop,
   requireNoDeviceMove,

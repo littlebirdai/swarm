@@ -4,18 +4,18 @@
 // they have gone from deploy reach (deploys.md DP16), which this feeds. Relative
 // imports only: the phone's pill reads a reference through it too.
 import { useMemo } from "react";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { useDeployReach, type DeployReachRow } from "./use-deploy-reach";
-import { repoObjectRefOf } from "@codecast/pull-requests/repo-objects";
+import { repoObjectRefOf } from "@swarm/pull-requests/repo-objects";
 import {
   changeLifecycle,
   type ChangeFacts,
   type Lifecycle,
-} from "@codecast/line/change-lifecycle";
+} from "@swarm/line/change-lifecycle";
 import {
   isMerged,
   pullRequestFacts,
-} from "@codecast/client-models/changes/pull-request";
+} from "@swarm/client-models/changes/pull-request";
 
 /**
  * The lifecycle of a `pr` or `commit` entity row, or null when there is nothing to say yet: a commit says only where it

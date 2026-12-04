@@ -8,13 +8,13 @@
  * nothing.
  */
 
-import { deviceDisplayName } from "@codecast/machines/deviceName";
+import { deviceDisplayName } from "@swarm/machines/deviceName";
 import {
   localTmuxAttachCommand,
   sshTmuxAttachCommand,
   wslTmuxAttachCommand,
-} from "@codecast/daemon/sshAttach";
-import { tailnetShortName } from "@codecast/machines/peerTransport";
+} from "@swarm/daemon/sshAttach";
+import { tailnetShortName } from "@swarm/machines/peerTransport";
 import { visitorPlatform } from "../lib/visitorPlatform";
 
 export type SessionMachine = {
@@ -74,7 +74,7 @@ export function tailnetSshHost(
  * quotes, since the inner single quotes are already spent.
  *
  * The ssh shape itself (TTY flag, PATH prefix, quoting) lives in
- * @codecast/daemon/sshAttach (sshTmuxAttachCommand) so the CLI's post-move
+ * @swarm/daemon/sshAttach (sshTmuxAttachCommand) so the CLI's post-move
  * hint prints the identical command.
  *
  * ssh_host is pre-validated server-side against an allowlist (sanitizeSshHost

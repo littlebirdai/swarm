@@ -1,5 +1,5 @@
-import type { ChatRound } from "@codecast/chat";
-import type { SlackMirrorState } from "@codecast/convex/convex/lib/slackMirror";
+import type { ChatRound } from "@swarm/chat";
+import type { SlackMirrorState } from "@swarm/convex/convex/lib/slackMirror";
 // View models for the chat surface.
 //
 // Deliberately independent of the store row shapes. The presentational
@@ -7,7 +7,7 @@ import type { SlackMirrorState } from "@codecast/convex/convex/lib/slackMirror";
 // fixture, from an optimistic stub and from a synced server row — and so the
 // whole surface can be designed and screenshot-verified before the store exists.
 
-import type { ChatMentionRef, ChatVoiceStatus } from "@codecast/chat";
+import type { ChatMentionRef, ChatVoiceStatus } from "@swarm/chat";
 import type { IdentityRow } from "./session-identity-sig";
 
 export type ChatAuthor = {

@@ -11,7 +11,7 @@ import {
 import {
   handleCursorTranscriptEvent,
   syncStaleCursorTranscript,
-} from "@codecast/transcript-ingest";
+} from "@swarm/transcript-ingest";
 import { pollUntil } from "../../test-helpers/pollUntil.js";
 const FixtureSqlite = FixtureDatabase;
 const enabled = process.argv[2] === "true",

@@ -1,7 +1,7 @@
 import { useConvex } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { subscribeCoarseTick } from "./use-coarse-now";
 import { useMountEffect } from "./use-mount-effect";
 import { useEffect } from "react";

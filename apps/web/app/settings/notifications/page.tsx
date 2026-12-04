@@ -4,7 +4,7 @@ import { useInboxStore } from "../../../store/inboxStore";
 import { useCallback } from "react";
 import { AvatarImg } from "../../../lib/avatarCache";
 import { Switch } from "../../../components/ui/switch";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import {
   Bell,
   BellOff,
@@ -21,7 +21,7 @@ import {
 } from "../../../components/settings/ui";
 import { useOsPermission } from "../../../hooks/useOsPermissions";
 import { PermissionRow } from "../../../components/permissions/PermissionRow";
-import { peopleOf } from "@codecast/team/memberKind";
+import { peopleOf } from "@swarm/team/memberKind";
 
 /* This device's OS-level permission (System Settings / browser site
  * permission) — a separate axis from the in-app prefs below: with it off,

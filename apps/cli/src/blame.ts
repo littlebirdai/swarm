@@ -18,7 +18,7 @@ import {
   extractSessionTrailer,
   overlapLinesBySha,
   type ContentLine,
-} from "@codecast/blame";
+} from "@swarm/blame";
 import { defaultConfigDir } from "./config/configDir.js";
 import { webBaseUrl } from "./config/readLocalConfig.js";
 import { resolveSiteUrl } from "./config/types.js";

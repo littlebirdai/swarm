@@ -207,7 +207,7 @@ jobs:
         env:
           NODE_OPTIONS: --max-old-space-size=8192
         # lts/* moves on its own, so the Node.js version is part of the cache key.
-        run: BUILD_NODE_VERSION="$(node --version)" bunx turbo run build:check --filter=@codecast/web
+        run: BUILD_NODE_VERSION="$(node --version)" bunx turbo run build:check --filter=@swarm/web
 
       - name: Load the scripts that follow the web bundle
         if: matrix.target == 'other'
@@ -216,7 +216,7 @@ jobs:
 
       - name: Build everything else
         if: matrix.target == 'other'
-        run: bun run build --filter='!@codecast/web'
+        run: bun run build --filter='!@swarm/web'
 
   typecheck:
     needs: [code_paths]

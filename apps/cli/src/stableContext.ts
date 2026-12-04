@@ -15,15 +15,15 @@ import {
   type StableContextData,
   type StableContextItem,
   type StableFeedMode,
-} from "@codecast/snippets/stableContext";
-import { type StableMode } from "@codecast/snippets/snippets";
+} from "@swarm/snippets/stableContext";
+import { type StableMode } from "@swarm/snippets/snippets";
 import { formatFeedResults } from "./formatter.js";
 import { resolveSiteUrl } from "./config/types.js";
 import type { PushedPoolRow } from "./workflow/flowPool.js";
 import { fetchMappedProjects, teamForDirectory } from "./directoryTeam.js";
-import { orgContextBlock, type OrgWhere } from "@codecast/messages/orgWhere";
-import { fitProjectContextBlock } from "@codecast/projects/projectContext";
-import { restoresTaskContext } from "@codecast/tasks/resumeSources";
+import { orgContextBlock, type OrgWhere } from "@swarm/messages/orgWhere";
+import { fitProjectContextBlock } from "@swarm/projects/projectContext";
+import { restoresTaskContext } from "@swarm/tasks/resumeSources";
 import { formatModGuide } from "./mods/guide.js";
 import { defaultConfigDir } from "./config/configDir.js";
 import { resolveCastInvocation } from "./castInvocation.js";
@@ -681,7 +681,7 @@ export async function flowsLine(
     const [{ poolFlows, workspaceDefaultFlow }, { flowPathWords }] =
       await Promise.all([
         import("./workflow/flowPool.js"),
-        import("@codecast/flows/flowPool"),
+        import("@swarm/flows/flowPool"),
       ]);
     const pool = poolFlows(cwd ?? process.cwd(), null, pushed).filter(
       (f) => f.takes.includes("branch") && !f.errors.length,

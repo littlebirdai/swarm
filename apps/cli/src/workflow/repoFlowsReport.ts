@@ -7,9 +7,9 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { createHash } from "node:crypto";
 import { execFileAsync } from "../proc.js";
-import { repositoryKeyOfRemote } from "@codecast/capabilities/capabilityScopes";
-import type { RepoFlow, RepoFlowsReport } from "@codecast/flows/repoFlows";
-import { flowGraphAttr } from "@codecast/flows/flowPool";
+import { repositoryKeyOfRemote } from "@swarm/capabilities/capabilityScopes";
+import type { RepoFlow, RepoFlowsReport } from "@swarm/flows/repoFlows";
+import { flowGraphAttr } from "@swarm/flows/flowPool";
 import { repoFlowsDir } from "./flowPool.js";
 import { flowSnapshot } from "./shippedFlows.js";
 

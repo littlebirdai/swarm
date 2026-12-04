@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-managed-session-fields";
+export * from "@swarm/client-hooks/use-managed-session-fields";

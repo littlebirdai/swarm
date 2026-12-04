@@ -1,7 +1,4 @@
-import type {
-  StartDecision,
-  StartRequest,
-} from "@codecast/machines/memory-brake";
+import type { StartDecision, StartRequest } from "@swarm/machines/memory-brake";
 
 export type FencedStartGateOutcome =
   | { kind: "start" }

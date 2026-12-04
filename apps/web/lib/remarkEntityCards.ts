@@ -1,8 +1,4 @@
-import {
-  parseCallRef,
-  parseReplayRef,
-  replayRefStart,
-} from "@codecast/entities";
+import { parseCallRef, parseReplayRef, replayRefStart } from "@swarm/entities";
 import {
   parseEntityUrl,
   CONTEXTUAL_PR_REF_PREFIX,

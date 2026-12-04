@@ -1,4 +1,4 @@
-import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
+import { STEER_BATON_CAPABILITY } from "@swarm/edge-contract";
 import {
   applyOwnedDisposalProof,
   hasOwnedDisposalProof,
@@ -8,7 +8,7 @@ import { ConvexError } from "convex/values";
 import {
   OWNED_AGENTS,
   type OwnedAgentStatus,
-} from "@codecast/agent-clients/executionBinding";
+} from "@swarm/agent-clients/executionBinding";
 import type { Id } from "../_generated/dataModel";
 import type { DbCtx } from "./execution-binding.state";
 import {

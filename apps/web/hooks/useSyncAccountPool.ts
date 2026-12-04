@@ -1,7 +1,7 @@
 // The team's shared account pool (convex/accountPool.ts), store-fed. The
 // feeder mounts on each surface that shows the pool (Settings > Claude
 // Accounts, Settings > Account pool); both read the store through the readers.
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useSyncCollection } from "./useSyncCollection";
 import { useCollectionRows } from "./useCollectionRows";
 

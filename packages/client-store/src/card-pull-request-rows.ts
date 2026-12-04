@@ -1,7 +1,7 @@
 // The inbox chip feed's pull request rows (pull_requests.sessionCardPRs)
 // carry only the fields a chip draws. A leaf module: the store's replication
 // applies the same overlay as the feeder.
-import { SESSION_CARD_PR_FIELDS } from "@codecast/convex/convex/lib/prSessions";
+import { SESSION_CARD_PR_FIELDS } from "@swarm/convex/convex/lib/prSessions";
 
 type Row = Record<string, unknown>;
 

@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/slices/sync-cleanup-slice";
+export * from "@swarm/client-store/slices/sync-cleanup-slice";

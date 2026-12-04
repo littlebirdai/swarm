@@ -11,7 +11,7 @@
 // Type-only imports: the vite config loads this file to inline the default
 // theme (plugins/colorThemeBoot.ts), and Node cannot run the shared package's
 // TypeScript there. Keys and lookups live in colorTheme.ts.
-import type { ModTheme, ThemePalette } from "@codecast/mods/theme";
+import type { ModTheme, ThemePalette } from "@swarm/mods/theme";
 
 export const BUILTIN_THEME_SOURCE = "codecast";
 

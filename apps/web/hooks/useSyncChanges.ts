@@ -23,17 +23,17 @@
 // Readers subscribe to signatures of the fields the page renders. Story rows
 // change only when a rebuild writes them, so the lists stay still between
 // rebuilds whatever else moves in the store.
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import type {
   EditionRow,
   LiveRow,
   StoryRow,
   StorySessionRow,
   WorksRow,
-} from "@codecast/convex/convex/changesQueries";
-import { addDays } from "@codecast/convex/convex/lib/teamDay";
-import { isoWeekOf } from "@codecast/changes/week";
-import { normalizeRepository } from "@codecast/pull-requests/prRefs";
+} from "@swarm/convex/convex/changesQueries";
+import { addDays } from "@swarm/convex/convex/lib/teamDay";
+import { isoWeekOf } from "@swarm/changes/week";
+import { normalizeRepository } from "@swarm/pull-requests/prRefs";
 import { useCallback, useMemo } from "react";
 import { isConvexId } from "../store/inboxStore";
 import type { SyncOpts } from "../store/inboxStore";

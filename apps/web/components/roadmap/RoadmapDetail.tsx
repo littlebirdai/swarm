@@ -7,9 +7,9 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { ArrowUpRight, X } from "lucide-react";
-import type { InitiativeUpdateRow } from "@codecast/goals/initiative";
-import { objectHref } from "@codecast/entities";
-import { targetDayOf, targetDayStamp } from "@codecast/time";
+import type { InitiativeUpdateRow } from "@swarm/goals/initiative";
+import { objectHref } from "@swarm/entities";
+import { targetDayOf, targetDayStamp } from "@swarm/time";
 import { useInboxStore } from "../../store/inboxStore";
 import { HEALTH_COLOR } from "../../lib/initiativeColors";
 import { cn } from "../../lib/utils";

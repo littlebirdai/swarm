@@ -13,7 +13,7 @@ import * as collabRegistry from "./client-sync-registry.collab";
 import { MOVE_SYNC_COLLECTIONS } from "./client-sync-registry.moves";
 import { REPLICATED_EPHEMERAL_KEYS } from "./replicated-ephemeral-keys";
 import { DATA_SCOPE } from "./client-sync-registry.scope";
-import { thinPullRequestRow, thinTaskRow } from "@codecast/inbox/detail-rows";
+import { thinPullRequestRow, thinTaskRow } from "@swarm/inbox/detail-rows";
 export {
   DATA_SCOPE,
   EPHEMERAL_SLOT_SCOPE,
@@ -805,7 +805,7 @@ export const CLIENT_SYNC_REGISTRY = {
   // initiatives.webList returns the complete visible set of the workspace, so
   // a row absent from a push is gone. A workspace holds tens of them, which is
   // why they ride one live query and not the sync log. The row is raw
-  // (@codecast/goals/initiative): progress, leads and sub initiatives are
+  // (@swarm/goals/initiative): progress, leads and sub initiatives are
   // derived at render. A create paints a stub keyed by `client_key`; the
   // server row that carries the same key supersedes it.
   initiatives: {

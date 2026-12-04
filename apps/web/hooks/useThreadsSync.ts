@@ -12,7 +12,7 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useConvex } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import {
   useInboxStore,
   useTrackedStore,

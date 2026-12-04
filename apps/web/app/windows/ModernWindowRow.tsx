@@ -4,7 +4,7 @@ import { railRowPlacement } from "../../store/inbox/utils/row-adapters";
 import { sessionStatusOf } from "../../lib/sessionStatus";
 import { cleanTitle } from "../../lib/conversationProcessor";
 import { formatRowTime } from "../../lib/sessionCard";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import {
   SessionStatusMark,
   SessionStatusWord,

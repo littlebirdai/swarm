@@ -21,7 +21,7 @@ const repoRoot = path.resolve(mobileRoot, "../..");
 
 const ALIASES: [string, string][] = [
   ["@/", mobileRoot + "/"],
-  ["@codecast/convex/", path.join(repoRoot, "apps/server") + "/"],
+  ["@swarm/convex/", path.join(repoRoot, "apps/server") + "/"],
 ];
 
 function metroOptions(platform: "ios" | "android"): GraphOptions {
@@ -78,7 +78,7 @@ for (const platform of ["ios", "android"] as const) {
       );
       expect(webFiles.map(chainTo)).toEqual([]);
       const webSpecs = [...graph.externals].filter(
-        (spec) => spec === "@codecast/web" || spec.startsWith("@codecast/web/"),
+        (spec) => spec === "@swarm/web" || spec.startsWith("@swarm/web/"),
       );
       expect(webSpecs).toEqual([]);
     });
@@ -158,7 +158,7 @@ describe("mobile source", () => {
         else if (
           /\.(ts|tsx|js|cjs|mjs)$/.test(e.name) &&
           p !== path.join(mobileRoot, "lib/bundleGraph.guard.test.ts") &&
-          /(?:from\s*|import\s*\(\s*|import\s+|require\(\s*|mock\.module\(\s*)["']@codecast\/web(?:\/|["'])/.test(
+          /(?:from\s*|import\s*\(\s*|import\s+|require\(\s*|mock\.module\(\s*)["']@swarm\/web(?:\/|["'])/.test(
             fs.readFileSync(p, "utf8"),
           )
         )
@@ -177,6 +177,6 @@ describe("mobile source", () => {
       ...pkg.devDependencies,
       ...pkg.peerDependencies,
     };
-    expect(Object.keys(deps)).not.toContain("@codecast/web");
+    expect(Object.keys(deps)).not.toContain("@swarm/web");
   });
 });

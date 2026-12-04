@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { sessionQueryCompletion } from "@codecast/search/sessionQuery";
+import { sessionQueryCompletion } from "@swarm/search/sessionQuery";
 import {
   reposFromSessions,
   sessionQuerySuggestions,

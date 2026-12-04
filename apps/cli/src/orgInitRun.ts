@@ -8,7 +8,7 @@ import * as path from "path";
 import { spawn } from "./proc.js";
 import { fmt } from "./colors.js";
 import { unplacedLines } from "./orgUnplacedLines.js";
-import { headOfPeoplePrompt } from "@codecast/org/headOfPeoplePrompt";
+import { headOfPeoplePrompt } from "@swarm/org/headOfPeoplePrompt";
 import {
   ORG_CHANGE_KINDS,
   describeOrgChange,
@@ -21,10 +21,10 @@ import {
   type OrgProposalMode,
   type OrgReviseOp,
   type OrgSpecChange,
-} from "@codecast/org/orgProposal";
-import { formatRelative } from "@codecast/time";
-import { metricLine } from "@codecast/goals/initiative";
-import { reachedBreakdown, reachedTotal } from "@codecast/org/orgAreas";
+} from "@swarm/org/orgProposal";
+import { formatRelative } from "@swarm/time";
+import { metricLine } from "@swarm/goals/initiative";
+import { reachedBreakdown, reachedTotal } from "@swarm/org/orgAreas";
 import { formatDuration, parseDuration } from "./stackCommand.js";
 import {
   HEAD_OF_PEOPLE_HANDLE,

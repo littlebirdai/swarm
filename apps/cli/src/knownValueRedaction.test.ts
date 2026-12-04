@@ -16,7 +16,7 @@ import {
   redactWithMatcher,
   setKnownValuesForTest,
 } from "./known-value-redaction.js";
-import { redactionValuesOf } from "@codecast/secrets/secrets";
+import { redactionValuesOf } from "@swarm/secrets/secrets";
 import { redactSecrets } from "./secretRedaction.js";
 import { vaultRedactionSource } from "./secrets/redaction-source.js";
 

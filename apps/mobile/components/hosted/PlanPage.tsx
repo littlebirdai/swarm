@@ -16,7 +16,7 @@ import {
   SettingsScroll,
 } from "@/components/settings/SettingsUI";
 import { openLink, openWebPage } from "@/lib/links";
-import { PLANS } from "@codecast/hosted-assistant/assistant";
+import { PLANS } from "@swarm/hosted-assistant/assistant";
 import {
   LANE_COPY,
   TOPUP_AMOUNTS_USD,
@@ -31,14 +31,14 @@ import {
   usageHeadline,
   workedTimes,
   type SupportWords,
-} from "@codecast/client-models/simple/lane";
-import { useBilling } from "@codecast/client-hooks/billing";
+} from "@swarm/client-models/simple/lane";
+import { useBilling } from "@swarm/client-hooks/billing";
 import {
   planDay,
   usePlanFigures,
   usePlanMeter,
-} from "@codecast/client-hooks/use-plan-figures";
-import { supportMailto } from "@codecast/inbox/site-links";
+} from "@swarm/client-hooks/use-plan-figures";
+import { supportMailto } from "@swarm/inbox/site-links";
 import { Callout, HostedButton, HostedRow, Pill } from "./HostedUI";
 import { HOSTED_RADIUS_SM, useHostedTheme } from "./hostedTheme";
 

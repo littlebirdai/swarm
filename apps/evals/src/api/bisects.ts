@@ -5,7 +5,7 @@ import type {
   BisectResponse,
   BisectStartRequest,
   BisectState,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 import { bisectResponseOf, isBisectLive } from "@platform/evals/analysis";
 
 import {

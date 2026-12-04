@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { FENCED_RUNTIME_CAPABILITIES } from "@codecast/agent-clients/executionBinding";
+import { FENCED_RUNTIME_CAPABILITIES } from "@swarm/agent-clients/executionBinding";
 import {
   decideStart,
   type MemoryBrakeSample,
   type StartDecision,
   type StartRequest,
-} from "@codecast/machines/memory-brake";
+} from "@swarm/machines/memory-brake";
 import type { ExecutionConvexTransport } from "./convexControlPlane.js";
 import type { RuntimeDriver } from "./driver.js";
 import { FencedStartGate, hostLiveRuns } from "./fenced-start-gate.js";

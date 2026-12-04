@@ -3,7 +3,7 @@
 // same state transitions (DRY). These touch only the ephemeral review state in
 // inboxStore plus the composer-injection callback passed in by the caller.
 
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import {
   toBlockquote,
   formatPendingComments,
@@ -15,26 +15,26 @@ import {
   type QuotedImage,
   type QuotedPage,
   type ReviewVerdict,
-} from "@codecast/comments/quote-format";
-import type { ImageMarker } from "@codecast/client-models/image-marker";
+} from "@swarm/comments/quote-format";
+import type { ImageMarker } from "@swarm/client-models/image-marker";
 import {
   proposalRepliesText,
   type OrgProposalReply,
   type OrgReplyItem,
   type OrgReplyVerdict,
-} from "@codecast/org/orgProposal";
-import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
+} from "@swarm/org/orgProposal";
+import { humanizeConvexError } from "@swarm/convex-errors/convexErrors";
 import { proposalSeen } from "./proposal-hooks";
 import {
   orgVerdictRevisedNotice,
   type OrgReplyInput,
   type OrgReplyOpts,
-} from "@codecast/client-store/org-slice";
-import { toolCallGist } from "@codecast/render/tool-call-gist";
+} from "@swarm/client-store/org-slice";
+import { toolCallGist } from "@swarm/render/tool-call-gist";
 import {
   isRecordedQuote,
   quoteDraftsOn,
-} from "@codecast/comments/quote-draft-wire";
+} from "@swarm/comments/quote-draft-wire";
 
 export type PopulateFn = (text: string, opts?: { append?: boolean }) => void;
 

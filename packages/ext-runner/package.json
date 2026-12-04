@@ -1,5 +1,5 @@
 {
-  "name": "@codecast/ext-runner",
+  "name": "@swarm/ext-runner",
   "version": "0.0.1",
   "private": true,
   "license": "MIT",
@@ -13,8 +13,8 @@
     "./isolation": "./src/isolation.ts"
   },
   "dependencies": {
-    "@codecast/effect-kit": "workspace:*",
-    "@codecast/network": "workspace:*",
+    "@swarm/effect-kit": "workspace:*",
+    "@swarm/network": "workspace:*",
     "@jitl/quickjs-wasmfile-release-sync": "0.32.0",
     "effect": "catalog:",
     "quickjs-emscripten-core": "0.32.0"

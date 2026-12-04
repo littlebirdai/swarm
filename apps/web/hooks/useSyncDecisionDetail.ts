@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-sync-decision-detail";
+export * from "@swarm/client-hooks/use-sync-decision-detail";

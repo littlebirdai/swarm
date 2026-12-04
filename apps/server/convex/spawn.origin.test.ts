@@ -11,7 +11,7 @@ import {
   isSubagentConversation,
   isAgentTeamWorker,
 } from "./ccAccountsShared";
-import { rollupParentIdOf } from "@codecast/inbox/inboxMembership";
+import { rollupParentIdOf } from "@swarm/inbox/inboxMembership";
 
 const OWNER = "spawn-owner";
 const PARENT = {

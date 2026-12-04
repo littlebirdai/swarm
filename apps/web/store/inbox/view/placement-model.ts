@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/inbox/view/placement-model";
+export * from "@swarm/client-store/inbox/view/placement-model";

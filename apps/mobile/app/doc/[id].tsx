@@ -1,4 +1,4 @@
-import { stripTitleHeading } from "@codecast/docs";
+import { stripTitleHeading } from "@swarm/docs";
 import { useTextSize } from "@/hooks/useTextSize";
 import { sizeStyle } from "@/lib/textSize";
 import {
@@ -10,21 +10,21 @@ import {
 } from "react-native";
 import { Text as RNText } from "@/components/Themed";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import { Mono, uiFace } from "@/constants/fonts";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { useFeedLoading } from "@/hooks/useSyncWorkspaceData";
-import { useSyncDocDetail } from "@codecast/client-hooks/use-sync-docs";
+import { useSyncDocDetail } from "@swarm/client-hooks/use-sync-docs";
 import { useFocusedOpenScopeRow } from "@/hooks/use-focused-open-scope-row";
 import { RemovedScopeRow } from "@/components/objects/removed-scope-row";
-import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
-import { isConvexId } from "@codecast/client-store/inbox-store";
+import { useQueryNoThrow } from "@swarm/client-hooks/use-query-no-throw";
+import { isConvexId } from "@swarm/client-store/inbox-store";
 import { DOC_TYPE_CONFIG } from "@/components/DocItem";
 import { MarkdownContent } from "@/components/MarkdownRenderer";
-import { describeDates } from "@codecast/time";
-import { isArtifactDocType } from "@codecast/artifacts";
+import { describeDates } from "@swarm/time";
+import { isArtifactDocType } from "@swarm/artifacts";
 import { openWebPage, WEB_ORIGIN } from "@/lib/links";
 
 export default function DocDetailScreen() {

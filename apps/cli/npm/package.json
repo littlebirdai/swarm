@@ -1,5 +1,5 @@
 {
-  "name": "@codecast-sh/cli",
+  "name": "@swarm-sh/cli",
   "version": "1.1.159",
   "description": "See, steer, and remember every coding agent session — any agent, any machine.",
   "license": "MIT",

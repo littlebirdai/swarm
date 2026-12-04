@@ -31,7 +31,7 @@ const FOCUS_REQUEST_TIMEOUT_MS = 40_000;
 const REOPEN_REQUEST_TIMEOUT_MS = 75_000;
 
 /** Warm the endpoint cache (e.g. on pill render) so the click itself is fast. */
-export { extractBrowserTabId } from "@codecast/client-models/browser-tab-id";
+export { extractBrowserTabId } from "@swarm/client-models/browser-tab-id";
 
 export function prefetchBrowserFocusEndpoint(convex: ConvexReactClient): void {
   void getTerminalEndpoint(convex).catch(() => null);

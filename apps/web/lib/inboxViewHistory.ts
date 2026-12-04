@@ -15,7 +15,7 @@ import {
   sameFilterExtras,
   sameInboxView,
   type InboxViewSnapshot,
-} from "@codecast/inbox/inbox-view-snapshot";
+} from "@swarm/inbox/inbox-view-snapshot";
 
 export { sameFilterExtras, sameInboxView, type InboxViewSnapshot };
 

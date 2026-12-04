@@ -17,7 +17,7 @@ import {
   type InitiativeMilestone,
   type InitiativeQuestion,
   type IntentSource,
-} from "@codecast/goals/initiative";
+} from "@swarm/goals/initiative";
 import {
   andList,
   changeLine,

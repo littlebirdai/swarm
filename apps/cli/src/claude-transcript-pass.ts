@@ -19,7 +19,7 @@ import {
   AuthExpiredError,
 } from "./syncService.js";
 import type { ConversationCache } from "./daemon-commands/dependencies.js";
-import type { RetryQueue } from "@codecast/transcript-ingest/retry-queue";
+import type { RetryQueue } from "@swarm/transcript-ingest/retry-queue";
 import {
   type PendingMessages,
   bakImageRecoveryDone,

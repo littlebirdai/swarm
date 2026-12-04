@@ -1,10 +1,10 @@
 import { useCallback } from "react";
 import { useConvexAuth } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { useQueryNoThrow } from "./use-query-no-throw";
 import { useConvexSync } from "./use-convex-sync";
-import { applyLiveRoomsPush } from "@codecast/client-store/live-rooms-push";
+import { applyLiveRoomsPush } from "@swarm/client-store/live-rooms-push";
 
 /** The call feeds every platform needs, into the store:
  *    callConfig  is calling configured at all (gates every affordance)

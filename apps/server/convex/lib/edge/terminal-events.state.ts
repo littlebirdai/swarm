@@ -1,4 +1,4 @@
-import type { CanonicalEvent } from "@codecast/edge-contract";
+import type { CanonicalEvent } from "@swarm/edge-contract";
 import type { Doc } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
 import { executionHead } from "../execution-binding.state";

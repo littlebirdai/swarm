@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-running-permission";
+export * from "@swarm/client-hooks/use-running-permission";

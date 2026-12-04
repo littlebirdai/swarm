@@ -1,6 +1,6 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import { SECRET_EVENT_KINDS } from "@codecast/secrets/secrets";
+import { SECRET_EVENT_KINDS } from "@swarm/secrets/secrets";
 
 export const modTables = {
   // Saved list views — a named set of filters/grouping/sort for /tasks, /docs or

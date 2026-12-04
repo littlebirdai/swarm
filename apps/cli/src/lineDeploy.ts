@@ -19,14 +19,14 @@ import {
   LINE_DEPLOY_STEPS,
   type LineDeployProfile,
   type LineDeployStep,
-} from "@codecast/deploys/lineDeploy";
+} from "@swarm/deploys/lineDeploy";
 import { resolveCastInvocation } from "./castInvocation.js";
 import type { ResolvedLineProfile } from "./lineProfile.js";
 import {
   targetFromLineDeploy,
   type DeployTarget,
   type TargetDevPush,
-} from "@codecast/deploys/deployTargets";
+} from "@swarm/deploys/deployTargets";
 
 export type DeployStageReply = {
   project: { _id: string; short_id: string | null; title: string | null };

@@ -31,7 +31,7 @@ import {
   vaultReference,
   type FoundSecret,
 } from "./secretShapes";
-import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
+import { humanizeConvexError } from "@swarm/convex-errors/convexErrors";
 
 export type EnvEntry = { key: string; value: string };
 

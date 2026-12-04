@@ -120,7 +120,7 @@ read as "simple, fast, fun, and real software", in that order.
 - `apps/playground`: Vite + React 19 app (the shell) and `convex/` (its own
   Convex deployment, project `codecast-playground`, dev deployment in
   `.env.local`). It is a workspace member and imports:
-  - `@codecast/org/orgAvatars` and `sessionCharacter` for
+  - `@swarm/org/orgAvatars` and `sessionCharacter` for
     characters,
   - the avatar art (`apps/web/components/org/avatars/*.webp`) and the
     `RoleAvatar` component / `lib/orgAvatars.ts` pattern (import or a thin

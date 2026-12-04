@@ -17,7 +17,7 @@ import { useCallSync } from "../../hooks/useCallSync";
 import { useWalkieSync } from "../../hooks/useWalkieSync";
 import { useRoomThreadAlerts } from "../../hooks/useRoomThreadAlerts";
 import { isVoiceHost } from "../../lib/desktop";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { lazyNamed } from "../../lib/lazyNamed";
 
 // The command palette in PICK mode is how the stage's transcript rail chooses

@@ -11,7 +11,7 @@ import { closeDomWindow } from "../../../test-helpers/domGlobals";
 // The DM's server feeder and the chat router, replaced so the card reads the
 // conversation the test seeds into the store.
 const realChatSync = await import("../../../hooks/useChatSync");
-mock.module("@codecast/client-hooks/use-chat-sync", () => ({
+mock.module("@swarm/client-hooks/use-chat-sync", () => ({
   ...realChatSync,
   useChannelMessagesSync: () => ({}),
 }));
@@ -38,7 +38,7 @@ const restoreGlobals = replaceGlobals({
 const { createRoot } = await import("react-dom/client");
 const { FaceMessages } = await import("../FaceMessages");
 const { useInboxStore } = await import("../../../store/inboxStore");
-const { dmKeyFor } = await import("@codecast/chat");
+const { dmKeyFor } = await import("@swarm/chat");
 const { activeTeamIdOf } = await import("../../../lib/activeTeam");
 
 let root: Root | null = null;

@@ -1,7 +1,7 @@
 import { workspaceName } from "../../hooks/useWorkspaceSelection";
 import { useCallback, useRef, useState } from "react";
 import { GitBranch, Check, Search, Terminal, Users } from "lucide-react";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { Input } from "../ui/input";
 import { KeyCap } from "../KeyboardShortcutsHelp";
 import {

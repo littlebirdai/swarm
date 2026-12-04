@@ -1,5 +1,5 @@
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { RelayClientOptions } from "@codecast/relay-client";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { RelayClientOptions } from "@swarm/relay-client";
 import type { ConvexReactClient } from "convex/react";
 import { sync } from "./mutative-middleware";
 

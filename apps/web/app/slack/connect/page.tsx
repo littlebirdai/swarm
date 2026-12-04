@@ -4,7 +4,7 @@ import { useAction, useConvexAuth } from "convex/react";
 import { useNavigate } from "react-router";
 import { useCallback, useRef, useState } from "react";
 import { captureException } from "@sentry/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { SlackLogo } from "../../../components/SlackLogo";
 import { useWatchEffect } from "../../../hooks/useWatchEffect";
 import {

@@ -2,8 +2,8 @@
 // money a consequential switch's review leads with (ConsequentialSwitch), and
 // its subscription sessions' list price beside it.
 import { useMemo } from "react";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import type { RunCost } from "@codecast/client-models/consequential/line-start-ledger";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import type { RunCost } from "@swarm/client-models/consequential/line-start-ledger";
 
 /** What a run costs, from the priced runs in the store: this project's when it has three or more, else every
  *  line's in the workspace; null when there are too few to call a price. A run whose card recorded no cost

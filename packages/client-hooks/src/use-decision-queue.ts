@@ -1,9 +1,9 @@
 import { createContext, useMemo } from "react";
-import { useTrackedStore } from "@codecast/client-store/inbox-store";
-import { sessionsWakeSig } from "@codecast/client-store/inbox/state/wake-signatures";
-import { filterInboxScope } from "@codecast/client-store/inbox/view/inbox-membership";
-import { agentStatusAt } from "@codecast/inbox/session-liveness";
-import { makeCollectionSig } from "@codecast/client-store/wake-sig";
+import { useTrackedStore } from "@swarm/client-store/inbox-store";
+import { sessionsWakeSig } from "@swarm/client-store/inbox/state/wake-signatures";
+import { filterInboxScope } from "@swarm/client-store/inbox/view/inbox-membership";
+import { agentStatusAt } from "@swarm/inbox/session-liveness";
+import { makeCollectionSig } from "@swarm/client-store/wake-sig";
 import {
   askedOfViewer,
   decisionQueueItems,
@@ -11,11 +11,11 @@ import {
   sessionHasOpenQuestion,
   sortQueue,
   type QueueItem,
-} from "@codecast/client-store/decision-queue";
+} from "@swarm/client-store/decision-queue";
 import {
   SYNTHETIC_POLL_OPTION,
   type PollQuestion,
-} from "@codecast/messages/poll-payload";
+} from "@swarm/messages/poll-payload";
 
 // Structural signature for the decision collection: everything the queue
 // branches on, nothing that churns. Rows only change on ask/answer, so this

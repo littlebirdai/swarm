@@ -13,8 +13,8 @@ import {
   ROLE_ICON_TILE,
   roleIconStroke,
   roleIconSvg,
-} from "@codecast/org/roleIcon";
-import type { RoleTile } from "@codecast/client-models/session-identity";
+} from "@swarm/org/roleIcon";
+import type { RoleTile } from "@swarm/client-models/session-identity";
 import { Text as RNText } from "@/components/Themed";
 import { mixHex, useActiveScheme, useTheme } from "@/constants/Theme";
 import { Mono } from "@/constants/fonts";

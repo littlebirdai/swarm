@@ -7,7 +7,7 @@ import { inboxVisibilityFields } from "./inboxProjection";
 import {
   computeConversationTaskStats,
   isTodoStatTool,
-} from "@codecast/sessions/taskStats";
+} from "@swarm/sessions/taskStats";
 import { checkConversationAccess } from "./privacy";
 import { effectiveMembershipVisibility } from "./teamVisibility";
 import { formatSlugAsTitle } from "./lib/conversationBasics";

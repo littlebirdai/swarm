@@ -1,6 +1,6 @@
-import { computeWorkspaceKey } from "@codecast/convex/convex/lib/accessKeys";
-import type { Doc, Id } from "@codecast/convex/convex/_generated/dataModel";
-import type { SimClient } from "@codecast/convex/convex/simBackend.testing";
+import { computeWorkspaceKey } from "@swarm/convex/convex/lib/accessKeys";
+import type { Doc, Id } from "@swarm/convex/convex/_generated/dataModel";
+import type { SimClient } from "@swarm/convex/convex/simBackend.testing";
 import type { Activity, BackgroundActivity, population } from "./model";
 
 export function fixtureId<

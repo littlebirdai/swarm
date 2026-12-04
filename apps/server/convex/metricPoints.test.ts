@@ -7,11 +7,8 @@ import { describe, expect, test } from "bun:test";
 import { getFunctionName } from "convex/server";
 import schema from "./schema";
 import { makeFakeDb, schemaIndexes } from "./testDb";
-import { GROUP_RULES } from "@codecast/ingest/ingest";
-import {
-  monitorProblem,
-  nextMonitorState,
-} from "@codecast/ingest/metricMonitor";
+import { GROUP_RULES } from "@swarm/ingest/ingest";
+import { monitorProblem, nextMonitorState } from "@swarm/ingest/metricMonitor";
 import { createSource } from "./ingest";
 import {
   createWatch,

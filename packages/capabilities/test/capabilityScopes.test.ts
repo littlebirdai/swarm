@@ -5,11 +5,11 @@ import {
   normalizeGitOrigin,
   parseScopeString,
   scopeKeyValidForTeam,
-} from "@codecast/capabilities/capabilityScopes";
+} from "@swarm/capabilities/capabilityScopes";
 import {
   compareScopeNarrowness,
   SCOPE_KINDS,
-} from "@codecast/capabilities/capabilities";
+} from "@swarm/capabilities/capabilities";
 
 describe("scope strings", () => {
   it("round-trips every kind, qualified and bare", () => {

@@ -3,7 +3,7 @@
 // edge that closes a loop is refused with its path (TG4), and every graph and
 // label change writes task_history through one helper (TG11).
 import { describe, expect, test } from "bun:test";
-import { isUnblocked } from "@codecast/tasks/graph";
+import { isUnblocked } from "@swarm/tasks/graph";
 import type { FunctionArgs } from "convex/server";
 import {
   scheduledJobs,

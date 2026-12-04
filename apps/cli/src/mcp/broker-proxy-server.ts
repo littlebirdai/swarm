@@ -1,7 +1,7 @@
 import {
   brokerProxyToolName,
   splitBrokerProxyToolName,
-} from "@codecast/connectors/mcp-broker-upstream";
+} from "@swarm/connectors/mcp-broker-upstream";
 import type {
   BrokerCallStatus,
   BrokerClient,

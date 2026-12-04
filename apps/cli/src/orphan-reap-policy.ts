@@ -4,7 +4,7 @@ import * as path from "path";
 import { execFileAsync as _execFileAsync } from "./proc.js";
 import { HIBERNATE_RESUME_GRACE_MS } from "./hibernation.js";
 import { type ConversationLifecycle } from "./syncService.js";
-import type { AgentStatus } from "@codecast/sessions/agentStatus";
+import type { AgentStatus } from "@swarm/sessions/agentStatus";
 import { defaultConfigDir } from "./config/configDir.js";
 import { log } from "./daemon-log.js";
 import { findSessionFile } from "./session-file-index.js";

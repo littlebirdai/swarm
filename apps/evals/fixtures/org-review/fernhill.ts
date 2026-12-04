@@ -18,7 +18,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { headOfPeopleOpening } from "@codecast/org/headOfPeoplePrompt";
+import { headOfPeopleOpening } from "@swarm/org/headOfPeoplePrompt";
 
 import { looseLines } from "../../../../apps/cli/src/orgLooseRun";
 import { homePaths } from "../../src/paths";

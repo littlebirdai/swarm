@@ -22,7 +22,7 @@ import {
   sourceHasGrants,
   type AppManifest,
   type GrantableAction,
-} from "@codecast/connectors/appConnector";
+} from "@swarm/connectors/appConnector";
 import { useCoarseNow } from "../../hooks/useCoarseNow";
 import {
   useOpsApp,

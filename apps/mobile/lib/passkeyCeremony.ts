@@ -6,7 +6,7 @@ import {
   type PasskeyErrorText,
   type PasskeysUnconfigured,
 } from "@platform/auth/native";
-import type { PresenceAction, PresenceGrant } from "@codecast/secrets/secrets";
+import type { PresenceAction, PresenceGrant } from "@swarm/secrets/secrets";
 
 export type Begun = PasskeyBegun<PresenceGrant>;
 export type NativePasskeyDeps = PasskeyAdapter<PresenceAction, PresenceGrant>;

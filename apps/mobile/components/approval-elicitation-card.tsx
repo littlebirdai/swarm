@@ -7,13 +7,13 @@ import {
   approvalFormFields,
   validApprovalFormContent,
   type ApprovalFormValue,
-} from "@codecast/policy/approval-form";
+} from "@swarm/policy/approval-form";
 import {
   promptAnswererLabel,
   submitApprovalAnswer,
   type ApprovalCard,
-} from "@codecast/client-store/approval-card-actions";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+} from "@swarm/client-store/approval-card-actions";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 
 export function ApprovalElicitationCard({ card }: { card: ApprovalCard }) {
   const [values, setValues] = useState<Record<string, ApprovalFormValue>>({});

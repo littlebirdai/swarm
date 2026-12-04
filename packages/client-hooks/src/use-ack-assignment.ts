@@ -14,9 +14,9 @@
 
 import { useCallback } from "react";
 import { useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { isConvexId } from "@codecast/entities";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { isConvexId } from "@swarm/entities";
 
 export function useAckAssignment() {
   const ackAssignment = useMutation(api.sessionOwnership.ackSessionAssignment);

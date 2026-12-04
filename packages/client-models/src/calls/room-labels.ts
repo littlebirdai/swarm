@@ -2,15 +2,15 @@
 // the dock pill, the stage, the ring toast's "about:" line and every start
 // button, so the same room never reads differently on two surfaces.
 //
-// A room is a key (@codecast/calls/callRoomKeys); its people, its
+// A room is a key (@swarm/calls/callRoomKeys); its people, its
 // channel or its session live in the store, so this stays a pure function of
 // (key, state) and re-derives at render (lib/liveEntities' rule — a renamed
 // teammate renames the huddle everywhere at once).
-import { callDisplayTitle, parseRoomKey } from "@codecast/calls/callRoomKeys";
-import { isGuestParticipant } from "@codecast/calls/callGuests";
+import { callDisplayTitle, parseRoomKey } from "@swarm/calls/callRoomKeys";
+import { isGuestParticipant } from "@swarm/calls/callGuests";
 import { meetingTitle } from "./room-guests";
 import { channelDisplayName } from "../chat-views";
-import { teamMembersOf } from "@codecast/team/active-team";
+import { teamMembersOf } from "@swarm/team/active-team";
 
 type Store = {
   teamMembers: any[];

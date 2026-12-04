@@ -23,7 +23,7 @@ import {
   causeHistoryForTask,
   stationBrief,
 } from "./lineWorkspace";
-import { NO_CAUSE_HISTORY, historyBrief } from "@codecast/line/causeHistory";
+import { NO_CAUSE_HISTORY, historyBrief } from "@swarm/line/causeHistory";
 import {
   fileLineCauseCore,
   startLineCauseCore,

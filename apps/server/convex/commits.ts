@@ -15,8 +15,8 @@ import { markCommitDirty } from "./lib/changesDirty";
 import {
   extractRepoFromRemoteUrl,
   normalizeRepository,
-} from "@codecast/pull-requests/prRefs";
-import { commitCarriesDiffs } from "@codecast/pull-requests/commitDiffs";
+} from "@swarm/pull-requests/prRefs";
+import { commitCarriesDiffs } from "@swarm/pull-requests/commitDiffs";
 
 export const addCommit = mutation({
   args: {

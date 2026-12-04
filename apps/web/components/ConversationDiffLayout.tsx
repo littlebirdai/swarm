@@ -44,7 +44,7 @@ import {
   selectRangeFoldInputs,
   selectReviewFoldInputs,
   type DiffBase,
-} from "@codecast/diff";
+} from "@swarm/diff";
 import { SegmentedToggle } from "./SegmentedToggle";
 import {
   hasReviewBase,
@@ -52,8 +52,8 @@ import {
   reviewBaseId,
   toggleSeenFile,
 } from "../lib/diffSeenMarks";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { getRelativePath } from "@codecast/render/format";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { getRelativePath } from "@swarm/render/format";
 import { shareTokenArg } from "../lib/shareTokenScope";
 import { devRenderCount } from "../lib/devRenderCount";
 import { requestFilePathMenu } from "../lib/filePathMenu";

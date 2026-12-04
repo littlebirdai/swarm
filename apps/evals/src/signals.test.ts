@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import type { BisectState, CommitRef } from "@codecast/evals-api/evalsApi";
+import type { BisectState, CommitRef } from "@swarm/evals-api/evalsApi";
 
 import {
   bisectSignal,

@@ -2,11 +2,11 @@ import type {
   RelayClientFrame,
   RelayGrantClaims,
   RelayHub,
-} from "@codecast/relay-contract";
+} from "@swarm/relay-contract";
 import {
   parseRelayServerFrame,
   type RelayServerFrame,
-} from "@codecast/relay-contract";
+} from "@swarm/relay-contract";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import {

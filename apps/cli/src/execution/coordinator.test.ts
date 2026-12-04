@@ -4,8 +4,8 @@ import {
   parseStartedDeliveryPermit,
   type ReadyBinding,
   type RuntimeTransport,
-} from "@codecast/agent-clients/executionBinding";
-import { type AgentClientId } from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/executionBinding";
+import { type AgentClientId } from "@swarm/agent-clients/agentClients";
 import {
   DormantExecutionControlPlane,
   type ClaimStartRequest,

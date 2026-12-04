@@ -9,12 +9,12 @@
 import { useState } from "react";
 import { useMutation } from "convex/react";
 import { toast } from "sonner";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   isAutoContinueEnabled,
   recoveryModeOf,
   type RecoveryMode,
-} from "@codecast/convex/convex/ccAccountsShared";
+} from "@swarm/convex/convex/ccAccountsShared";
 
 export type RecoveryToggle = {
   on: boolean;

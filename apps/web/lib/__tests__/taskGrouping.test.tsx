@@ -10,8 +10,8 @@ import {
   taskGroupDropUpdates,
   TASK_AXES,
 } from "../taskGrouping";
-import { DEFAULT_TASK_STATUSES } from "@codecast/tasks/statuses";
-import { isOnHumanBoard } from "@codecast/tasks";
+import { DEFAULT_TASK_STATUSES } from "@swarm/tasks/statuses";
+import { isOnHumanBoard } from "@swarm/tasks";
 import { orderedStatuses, statusFill } from "../taskStatuses";
 import { IdentityPrefsOverride } from "../../hooks/useIdentityPrefs";
 import { DEFAULT_IDENTITY_PREFS } from "../sessionIdentity";

@@ -73,7 +73,7 @@ Rules the world keeps:
 - Values must be ones the app accepts (a charter priority is `p0`..`p3`, not
   `high`): read the validator or the component before inventing a field.
 - Mobile's Metro reaches `packages/fixtures-acme`, so imports inside it stay
-  relative and it never imports `@codecast/web`.
+  relative and it never imports `@swarm/web`.
 - First-run surfaces (tours, nudges, feature announcements) are dismissed in
   `lib/docsShots/seed.ts` the way a settled account has them. If a new one
   covers a shot, dismiss it there through its real flag.

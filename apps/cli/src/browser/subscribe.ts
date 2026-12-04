@@ -32,12 +32,9 @@ import {
   type Subscription,
   type SubscriptionSource,
 } from "@platform/cli-kit/subscribe";
-import { CHEAP_MODEL } from "@codecast/agent-clients/modelOptions";
-import type {
-  ModelCallResult,
-  ModelCallSpec,
-} from "@codecast/judges/modelCall";
-import { globMatch } from "@codecast/deploys/deployTargets";
+import { CHEAP_MODEL } from "@swarm/agent-clients/modelOptions";
+import type { ModelCallResult, ModelCallSpec } from "@swarm/judges/modelCall";
+import { globMatch } from "@swarm/deploys/deployTargets";
 import { codecastDir } from "../codecastDir.js";
 import { resolveCastInvocation } from "../castInvocation.js";
 import { signInHost } from "./siteGuard.js";

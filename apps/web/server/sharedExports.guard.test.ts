@@ -26,7 +26,7 @@ function unresolvedImports(file: string, source: string): string[] {
     if (
       specifier &&
       ts.isStringLiteralLike(specifier) &&
-      specifier.text.startsWith("@codecast/")
+      specifier.text.startsWith("@swarm/")
     ) {
       try {
         Bun.resolveSync(specifier.text, file);
@@ -42,13 +42,13 @@ function unresolvedImports(file: string, source: string): string[] {
 
 test("the checker catches an unexported workspace subpath", () => {
   const source = [
-    'import type { Route } from "@codecast/browser/browserExtension";',
-    'type Missing = import("@codecast/line/src/lineWords").Type;',
-    'const alsoMissing = import("@codecast/inbox/src/inboxProjection");',
+    'import type { Route } from "@swarm/browser/browserExtension";',
+    'type Missing = import("@swarm/line/src/lineWords").Type;',
+    'const alsoMissing = import("@swarm/inbox/src/inboxProjection");',
   ].join("\n");
   expect(unresolvedImports(import.meta.path, source)).toEqual([
-    "@codecast/inbox/src/inboxProjection",
-    "@codecast/line/src/lineWords",
+    "@swarm/inbox/src/inboxProjection",
+    "@swarm/line/src/lineWords",
   ]);
 });
 

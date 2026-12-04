@@ -6,7 +6,7 @@
 // composer's status line both read it, so they never disagree about whether
 // the session is parked or already on its way back.
 
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useCoarseNow } from "./useCoarseNow";
 import { useQueryNoThrow } from "./useQueryNoThrow";
 import { useInboxStore } from "../store/inboxStore";

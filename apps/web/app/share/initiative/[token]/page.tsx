@@ -2,8 +2,8 @@
 // /share/initiative/<token>: a goal, how it is going, the projects that carry
 // it and the updates its owner wrote.
 import type { FunctionReturnType } from "convex/server";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { formatDateFull, formatDateSmart } from "@codecast/time";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { formatDateFull, formatDateSmart } from "@swarm/time";
 import {
   fmtDay,
   Pill,

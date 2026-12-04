@@ -5,8 +5,8 @@ import { ConvexError, v } from "convex/values";
 import { verifyApiToken } from "./apiTokens";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import type { Doc, Id } from "./_generated/dataModel";
-import { LINE_SLUG_RE } from "@codecast/flows/lineSlug";
-import { publishableFlowSource } from "@codecast/flows/flowPool";
+import { LINE_SLUG_RE } from "@swarm/flows/lineSlug";
+import { publishableFlowSource } from "@swarm/flows/flowPool";
 import { createDataContext } from "./data";
 import { computeWorkspaceKey, isTeamMember } from "./lib/access";
 import {
@@ -15,7 +15,7 @@ import {
 } from "./lib/workflowGraphValidators";
 import { libraryOfFlow, recordWorkflowVersion } from "./flowVersions";
 import { flowRouteFor, type FlowRoute } from "./lib/flowRoute";
-import { isJudgeProblem } from "@codecast/judges/judgeReview";
+import { isJudgeProblem } from "@swarm/judges/judgeReview";
 import { LIBRARY_LINE, newestOfLine, nextSeq } from "./lib/runGraph";
 
 const nodeV = workflowNodeValidator;

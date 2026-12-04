@@ -26,8 +26,8 @@ import {
   Wand2,
   X,
 } from "lucide-react";
-import type { GroupKind } from "@codecast/ingest/ingest";
-import { isRecordNotIssue } from "@codecast/signals/signalFingerprint";
+import type { GroupKind } from "@swarm/ingest/ingest";
+import { isRecordNotIssue } from "@swarm/signals/signalFingerprint";
 import { useCoarseNow } from "../../hooks/useCoarseNow";
 import {
   OPS_OPEN_GROUPS_LIMIT,

@@ -5,7 +5,7 @@
 // decision page and the workspace's model. Pure: no store, no React.
 import type { LineCauseTask } from "../line-flow";
 import type { MapDecision, MapRun, MapSignal } from "./line-map";
-import { plainWords } from "@codecast/line/causeHistory";
+import { plainWords } from "@swarm/line/causeHistory";
 
 export { plainWords };
 

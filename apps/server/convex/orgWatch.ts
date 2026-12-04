@@ -22,8 +22,8 @@ import {
   areaChangeLine,
   type AreaChange,
   type AreaStatus,
-} from "@codecast/org/orgAreas";
-import { isHeadOfPeopleRole } from "@codecast/org/orgLead";
+} from "@swarm/org/orgAreas";
+import { isHeadOfPeopleRole } from "@swarm/org/orgLead";
 import {
   computeOrgHealth,
   HEALTH_CAPS,

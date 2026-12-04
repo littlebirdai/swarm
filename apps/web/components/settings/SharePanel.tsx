@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { ChevronDown, Eye, EyeOff, Lock } from "lucide-react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { Button } from "../ui/button";
 import { TeamIcon } from "../TeamIcon";
 import { ShareImpactBand } from "../team/ShareImpactBand";

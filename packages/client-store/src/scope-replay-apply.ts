@@ -1,7 +1,7 @@
 import {
   crawlScopesClearedBy,
   crawlWatermarkScope,
-} from "@codecast/inbox/sync-meta-keys";
+} from "@swarm/inbox/sync-meta-keys";
 import {
   openScopeRows,
   markRemoved,

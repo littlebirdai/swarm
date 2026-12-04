@@ -16,7 +16,7 @@ import { checkConversationAccess } from "./privacy";
 import {
   SESSION_MESSAGE_RE,
   stripInjectionNoise,
-} from "@codecast/messages/machineMessages";
+} from "@swarm/messages/machineMessages";
 
 // Pulls the sender short_id and the human body out of the wire wrapper,
 // tolerating the injection noise the daemon can prepend (the shared

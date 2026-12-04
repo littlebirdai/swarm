@@ -13,7 +13,7 @@ import schema from "./schema";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { allModules } from "./testModules.testkit";
-import { dashboard } from "@codecast/artifacts";
+import { dashboard } from "@swarm/artifacts";
 
 setDefaultTimeout(120_000);
 

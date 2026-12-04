@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/view-nav";
+export * from "@swarm/client-store/view-nav";

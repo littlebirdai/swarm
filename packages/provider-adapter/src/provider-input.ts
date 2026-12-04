@@ -1,7 +1,7 @@
 import { constants } from "node:fs";
 import { open } from "node:fs/promises";
 import { extname } from "node:path";
-import type { SteerRequest } from "@codecast/provider-contract";
+import type { SteerRequest } from "@swarm/provider-contract";
 
 const maxImageBytes = 16 * 1024 * 1024;
 const imageTypes: Readonly<Record<string, string>> = {

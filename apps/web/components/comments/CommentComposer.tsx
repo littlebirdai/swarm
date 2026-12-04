@@ -1,8 +1,8 @@
 import { X } from "lucide-react";
 import { useConvex } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useInboxStore } from "../../store/inboxStore";
-import { withoutSecrets } from "@codecast/secrets/secretShapes";
+import { withoutSecrets } from "@swarm/secrets/secretShapes";
 import { useDocPresence } from "../../hooks/useDocPresence";
 import { MessageInput } from "../message-input";
 import "../chat/chat.css";

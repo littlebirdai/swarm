@@ -3,7 +3,7 @@ import { makeChangeTrackedDb } from "./changeLog";
 import { collectInboxSessionsByIds } from "./inboxShelves";
 import { computeInboxSessions } from "./lib/inboxCompute";
 import { makeSyncAckCollector, userScopeKey } from "./lib/sync-log.state";
-import { INBOX_FACT_FIELDS } from "@codecast/inbox/inboxFields";
+import { INBOX_FACT_FIELDS } from "@swarm/inbox/inboxFields";
 import { withSyncStore } from "../test-helpers/syncLog.testkit";
 import type { Id } from "./_generated/dataModel";
 

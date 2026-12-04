@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-thread-prefetch";
+export * from "@swarm/client-hooks/use-thread-prefetch";

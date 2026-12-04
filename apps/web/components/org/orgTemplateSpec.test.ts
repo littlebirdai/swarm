@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { orgChangeError, orgAsksErrors } from "@codecast/org/orgProposal";
+import { orgChangeError, orgAsksErrors } from "@swarm/org/orgProposal";
 import {
   buildHireSpec,
   grantsToAsk,

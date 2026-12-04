@@ -9,13 +9,13 @@ import {
   AGENT_MODEL_CONFIG,
   parseExecutionAgentClientId,
   type AgentClientId,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import {
   renderChainStepPrompt,
   resolveAgentLaunch,
   type AgentChainSpec,
   type AgentDefinitionSpec,
-} from "@codecast/agents/agentDefinitions";
+} from "@swarm/agents/agentDefinitions";
 import { readSharedConfig } from "./config/sharedConfig.js";
 import { expandStdinArgs, readStdinBody } from "./sendBody.js";
 import {

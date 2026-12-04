@@ -239,7 +239,7 @@ describe("command groups stay off the boot graph", () => {
       // hookIdentity.ts (node and atomicWrite only), and session-move.ts copies
       // worktree files through workspace/copyFiles.ts.
       // 263 after sync exclusions: syncScope.ts reads its folder lists through
-      // @codecast/team/syncPlan (no imports), the rule the settings page
+      // @swarm/team/syncPlan (no imports), the rule the settings page
       // and `cast sharing` read too.
       // 262 after the 2026-09-30 cloud agents landing, which had pushed it to 280.
       // Its new leaves stay: the `cast sync` verb registrar cloud/syncCli.ts
@@ -474,7 +474,7 @@ describe("command groups stay off the boot graph", () => {
       // 4635 after rebasing both passes onto main's 4525. The second pass of that work: index.ts grew by 30 KB
       // more (help, examples and refusals across the trigger, task, workflow,
       // session and read declarations), commandSuggestion.ts (+2), formatter.ts
-      // (+6, the read and search footers), usageCommand.ts (+3), @codecast/time
+      // (+6, the read and search footers), usageCommand.ts (+3), @swarm/time
       // (+3), castApi.ts (+2, isOlderBackendRefusal) and under 2 KB each across
       // workState, sessionAsk, resolveWorkspace and the send and parking modules.
       // 4637 on 2026-11-10: packages/inbox/src/inboxProjection.ts (+0.4, commandsSession,

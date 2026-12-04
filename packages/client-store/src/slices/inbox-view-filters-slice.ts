@@ -15,7 +15,7 @@ import type { InboxViewMode } from "../client-prefs-types";
 import {
   sameInboxView,
   type InboxViewSnapshot,
-} from "@codecast/inbox/inbox-view-snapshot";
+} from "@swarm/inbox/inbox-view-snapshot";
 import {
   recordVisitInDraft,
   commitCurrentSession,
@@ -24,11 +24,11 @@ import {
 import {
   sessionFocusKind,
   type SessionFocusKind,
-} from "@codecast/inbox/inbox-routing";
+} from "@swarm/inbox/inbox-routing";
 import { computeVisualOrder } from "../inbox/view/inbox-visual-order";
 import { declareViewNav } from "../view-nav";
 import { syncActiveInboxTabPath, type AppTab } from "./tabs-slice";
-import type { DeviceNameSource } from "@codecast/machines/deviceName";
+import type { DeviceNameSource } from "@swarm/machines/deviceName";
 import { projectAxisLabel } from "../work-projects";
 
 export type InboxViewFiltersDraft = Pick<

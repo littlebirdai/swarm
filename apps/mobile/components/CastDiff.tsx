@@ -19,9 +19,9 @@ import {
 import {
   parseCastDiff,
   type DiffFileSection,
-} from "@codecast/client-models/cast-diff";
-import { parseApplyPatchSections } from "@codecast/convex/convex/fileChanges/applyPatchParser";
-import type { PatchHunk } from "@codecast/convex/convex/fileChanges/patchParser";
+} from "@swarm/client-models/cast-diff";
+import { parseApplyPatchSections } from "@swarm/convex/convex/fileChanges/applyPatchParser";
+import type { PatchHunk } from "@swarm/convex/convex/fileChanges/patchParser";
 import { diffRows, diffStats, editHunk, type DiffRow } from "@/lib/diffRows";
 import { HighlightedCodeText } from "./CodeText";
 import { codeFont } from "@/constants/fonts";

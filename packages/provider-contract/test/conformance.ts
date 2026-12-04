@@ -3,7 +3,7 @@ import {
   parseCanonicalEvent,
   parseMessageDelta,
   type CanonicalEvent,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import type {
   AnswerRequest,
   CloseOutcome,

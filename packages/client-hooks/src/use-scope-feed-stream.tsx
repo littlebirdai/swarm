@@ -7,7 +7,7 @@ import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useWatchEffect } from "./use-watch-effect";
 import { useScopeFeedPage, type ScopeRef } from "./use-scope-queries";
 import { queryProblem } from "./scope-page";
-import type { FeedKind, FeedRow } from "@codecast/org/scope-types";
+import type { FeedKind, FeedRow } from "@swarm/org/scope-types";
 
 const PAGE = 40;
 

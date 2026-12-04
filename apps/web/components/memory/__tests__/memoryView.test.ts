@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { buildMemoryAtlas } from "@codecast/memory";
+import { buildMemoryAtlas } from "@swarm/memory";
 import {
   healthAlarm,
   memoryHealth,

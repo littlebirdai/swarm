@@ -3,7 +3,7 @@
 // workspaces can be fed at once: the line's For you lists every one), and each
 // trial's spend, one row per project.
 import { useMemo } from "react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useSyncCollection } from "./useSyncCollection";
 import { useFeederWorkspace } from "./useWorkspaceArgs";
 import {
@@ -13,13 +13,13 @@ import {
 import type { WorkspaceKey } from "../lib/workspaceScope";
 import { useInboxStore, useTrackedStore } from "../store/inboxStore";
 import { trialHref } from "../lib/trialHref";
-import { currentOnly } from "@codecast/line/superseded";
+import { currentOnly } from "@swarm/line/superseded";
 import type {
   TrialCardRow,
   TrialRunRow,
   TrialProjectRow,
   TrialSpendRow,
-} from "@codecast/client-models/line/trial-types";
+} from "@swarm/client-models/line/trial-types";
 
 const api = _api as any;
 
@@ -34,7 +34,7 @@ export type {
   TrialProjectRow,
   TrialQuotaRow,
   TrialSpendRow,
-} from "@codecast/client-models/line/trial-types";
+} from "@swarm/client-models/line/trial-types";
 
 function useTeamArgs(workspace?: string | null) {
   const { args } = useFeederWorkspace(workspace);

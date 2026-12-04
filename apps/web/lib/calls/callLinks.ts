@@ -3,8 +3,8 @@ import {
   callFrameHref,
   callMomentHref,
   type CallAnchor,
-} from "@codecast/calls/callLinks";
-import { type CallRecordingKind } from "@codecast/calls/callRecordings";
+} from "@swarm/calls/callLinks";
+import { type CallRecordingKind } from "@swarm/calls/callRecordings";
 import { copyText } from "../copyText";
 import { sharePageUrl } from "../utils";
 

@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/cast-command";
+export * from "@swarm/client-models/cast-command";

@@ -1,6 +1,6 @@
 import { encode, type SqliteDriver } from "@platform/engine/sqlite";
-import { messageStorage } from "@codecast/persistence/sqlite/messages";
-import { PENDING_JOURNAL_PREFIX } from "@codecast/persistence/pending-message-journal";
+import { messageStorage } from "@swarm/persistence/sqlite/messages";
+import { PENDING_JOURNAL_PREFIX } from "@swarm/persistence/pending-message-journal";
 import { toDispatchEntry } from "./dispatch-outbox";
 import { prepareMobileCache } from "./sqlite-cache";
 import {

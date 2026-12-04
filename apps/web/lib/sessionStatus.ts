@@ -31,9 +31,9 @@ import {
   DEAD_AGENT_STATUSES,
   deriveLiveAt,
   isExitAfterDone,
-} from "@codecast/inbox/inboxProjection";
-import { type WorkState } from "@codecast/sessions/workState";
-import type { PlanState } from "@codecast/tasks/planState";
+} from "@swarm/inbox/inboxProjection";
+import { type WorkState } from "@swarm/sessions/workState";
+import type { PlanState } from "@swarm/tasks/planState";
 import { agentStatusAt, liveFactsOf } from "./liveness";
 import { apiErrorBadge } from "./apiErrorBadge";
 import { sessionStartupState } from "./sessionLifecycle";

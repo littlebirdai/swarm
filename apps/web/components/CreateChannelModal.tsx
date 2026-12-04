@@ -1,5 +1,5 @@
 import { useQueryNoThrow } from "../hooks/useQueryNoThrow";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { SlackLogo } from "./SlackLogo";
 import { SlackChannelBrowser } from "./chat/SlackChannelBrowser";
 import { useMemo, useState } from "react";
@@ -17,7 +17,7 @@ import {
 import { useInboxStore } from "../store/inboxStore";
 import { useWorkspaceArgs } from "../hooks/useWorkspaceArgs";
 import { inActiveWorkspace } from "../lib/workspaceScope";
-import { normalizeChannelName } from "@codecast/convex/convex/chatText";
+import { normalizeChannelName } from "@swarm/convex/convex/chatText";
 
 // New channel.
 //

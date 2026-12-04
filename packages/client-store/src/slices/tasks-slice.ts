@@ -3,8 +3,8 @@ import {
   resolveRowTargets,
   type TargetRows,
 } from "../removed-rows";
-import type { GraphRefStatus, TaskWait } from "@codecast/tasks/graph";
-import type { TaskCommentsRow } from "@codecast/inbox/detail-rows";
+import type { GraphRefStatus, TaskWait } from "@swarm/tasks/graph";
+import type { TaskCommentsRow } from "@swarm/inbox/detail-rows";
 import { action, asyncAction, sync } from "../mutative-middleware";
 import type { PendingEntry } from "../sync-protocol";
 import {

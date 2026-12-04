@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/sync-delivery-receipts";
+export * from "@swarm/client-models/sync-delivery-receipts";

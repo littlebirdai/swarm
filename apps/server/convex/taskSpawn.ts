@@ -4,8 +4,8 @@ import { v } from "convex/values";
 import {
   fromConvexAgentType,
   toConvexAgentType,
-} from "@codecast/agent-clients/agentClients";
-import { buildTaskSpawnPrompt } from "@codecast/tasks/foreignText";
+} from "@swarm/agent-clients/agentClients";
+import { buildTaskSpawnPrompt } from "@swarm/tasks/foreignText";
 import type { Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { internalMutation, mutation } from "./functions";

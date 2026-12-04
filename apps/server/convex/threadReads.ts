@@ -14,9 +14,9 @@ import { isConversationComment } from "./lib/conversationCommentRows";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
-import { isSilentAgentRow } from "@codecast/chat";
-import { commentThreadRootKey } from "@codecast/comments";
-import { isHumanOrigin } from "@codecast/tasks";
+import { isSilentAgentRow } from "@swarm/chat";
+import { commentThreadRootKey } from "@swarm/comments";
+import { isHumanOrigin } from "@swarm/tasks";
 
 export type ThreadKind =
   | "chat"

@@ -1,7 +1,7 @@
 import { admitLiveOnDevice } from "./lib/session-admission.state";
 import { commandClaimOf } from "./lib/daemon-claims.state";
 import { fencedMoveRefusal } from "./lib/fenced-device-move.rules";
-import { isClosedSession } from "@codecast/inbox/closedSession";
+import { isClosedSession } from "@swarm/inbox/closedSession";
 /**
  * Parking a session on the cloud host: the leaf every creator goes through.
  *
@@ -20,7 +20,7 @@ import { isClosedSession } from "@codecast/inbox/closedSession";
  * devices.ts / conversations.ts / dispatch.ts can all import it.
  */
 import { v } from "convex/values";
-import { DAEMON_COMMAND_TTL_MS } from "@codecast/daemon/daemonCommands";
+import { DAEMON_COMMAND_TTL_MS } from "@swarm/daemon/daemonCommands";
 import { Id } from "./_generated/dataModel";
 import { DEVICE_ONLINE_MS, pathUnderRoot } from "./deviceRouting";
 import { releasePreviousOwner } from "./sessionRelease";
@@ -28,11 +28,11 @@ import {
   policyWorkspaceOf,
   requireTeamPolicyAllows,
 } from "./lib/teamPolicyGuard";
-import { deviceDisplayName } from "@codecast/machines/deviceName";
+import { deviceDisplayName } from "@swarm/machines/deviceName";
 import {
   CLOUD_START_RUN_MS,
   deviceWakesOnUse,
-} from "@codecast/cloud-hosts/cloudPlacement";
+} from "@swarm/cloud-hosts/cloudPlacement";
 import {
   normalizeCloudStartFrom,
   normalizeCloudWorkspace,
@@ -41,7 +41,7 @@ import {
   type CheckoutOccupantRow,
   type CloudStartFrom,
   type CloudWorkspaceMode,
-} from "@codecast/cloud-hosts/cloudWorkspace";
+} from "@swarm/cloud-hosts/cloudWorkspace";
 
 /** The daemon poll's command TTL (users.daemonHeartbeat expires older ones). */
 export const COMMAND_TTL_MS = DAEMON_COMMAND_TTL_MS;
@@ -55,13 +55,13 @@ export const CLOUD_SPAWN_RUN_MS = CLOUD_START_RUN_MS;
 
 type Ctx = { db: any };
 
-/** The wire form of CloudWorkspaceMode (@codecast/cloud-hosts/cloudWorkspace). Absent = isolated. */
+/** The wire form of CloudWorkspaceMode (@swarm/cloud-hosts/cloudWorkspace). Absent = isolated. */
 export const cloudWorkspaceValidator = v.union(
   v.literal("isolated"),
   v.literal("shared"),
 );
 
-/** The wire form of CloudStartFrom (@codecast/cloud-hosts/cloudWorkspace). Absent = checkout. */
+/** The wire form of CloudStartFrom (@swarm/cloud-hosts/cloudWorkspace). Absent = checkout. */
 export const cloudStartFromArg = v.union(
   v.literal("checkout"),
   v.literal("origin_main"),

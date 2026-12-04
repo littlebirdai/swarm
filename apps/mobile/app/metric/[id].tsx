@@ -20,8 +20,8 @@ import {
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { MONITOR_LIMITS } from "@codecast/ingest/metricMonitor";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { MONITOR_LIMITS } from "@swarm/ingest/metricMonitor";
 import { Text as RNText } from "@/components/Themed";
 import {
   CHROME_FONT_CAP,
@@ -44,9 +44,9 @@ import {
 } from "@/components/objects/ObjectParts";
 import { Vital, ago, opsStyles } from "@/components/ops/OpsRows";
 import { MetricChart } from "@/components/ops/MetricChart";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
-import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { useCoarseNow } from "@swarm/client-hooks/use-coarse-now";
+import { useQueryNoThrow } from "@swarm/client-hooks/use-query-no-throw";
 import {
   useOpsGroup,
   useOpsSources,
@@ -55,8 +55,8 @@ import {
   useSyncOpsGroupTransitions,
   useSyncOpsSources,
   useSyncOpsWatches,
-} from "@codecast/client-hooks/use-sync-ops";
-import { useWatchSeriesLive } from "@codecast/client-hooks/use-sync-ops-metrics";
+} from "@swarm/client-hooks/use-sync-ops";
+import { useWatchSeriesLive } from "@swarm/client-hooks/use-sync-ops-metrics";
 import {
   HEALTH_LOOK,
   KIND_LABEL,
@@ -74,7 +74,7 @@ import {
   windowName,
   type Health,
   type MetricRange,
-} from "@codecast/ingest/metric-model";
+} from "@swarm/ingest/metric-model";
 import {
   CARD_BUCKETS,
   DETAIL_BUCKETS,
@@ -84,14 +84,14 @@ import {
   chartPoints,
   rangeChange,
   type SeriesSpec,
-} from "@codecast/ingest/metric-series";
-import { stats } from "@codecast/ingest/metric-stats";
+} from "@swarm/ingest/metric-series";
+import { stats } from "@swarm/ingest/metric-stats";
 import {
   episodeSummary,
   transitionRows,
   watchErrorText,
   type TransitionRow,
-} from "@codecast/ingest/metric-events";
+} from "@swarm/ingest/metric-events";
 import {
   EVAL_READS,
   INTERVALS,
@@ -99,25 +99,25 @@ import {
   allWindow,
   intervalLabel,
   parseThreshold,
-} from "@codecast/ingest/metric-editing";
-import { useWatchEpisodes } from "@codecast/client-hooks/use-watch-episodes";
-import { useIssueFix } from "@codecast/client-hooks/use-issue-fix";
-import { useReadNow } from "@codecast/client-hooks/use-read-now";
+} from "@swarm/ingest/metric-editing";
+import { useWatchEpisodes } from "@swarm/client-hooks/use-watch-episodes";
+import { useIssueFix } from "@swarm/client-hooks/use-issue-fix";
+import { useReadNow } from "@swarm/client-hooks/use-read-now";
 import {
   fixActionLabel,
   fixClose,
   fixStage,
   regressedAt,
   taskMatchesIssue,
-} from "@codecast/ingest/issues-model";
-import { knownRelease } from "@codecast/ingest/issue-query";
+} from "@swarm/ingest/issues-model";
+import { knownRelease } from "@swarm/ingest/issue-query";
 import {
   fixFolderChoices,
   startOpsFixSession,
-} from "@codecast/client-models/ops/start-fix";
-import { folderName } from "@codecast/client-models/ops/issue-fix";
-import { opsHref } from "@codecast/ingest/ops-paths";
-import type { OpsGroup, OpsSource, OpsWatch } from "@codecast/ingest/ops-types";
+} from "@swarm/client-models/ops/start-fix";
+import { folderName } from "@swarm/client-models/ops/issue-fix";
+import { opsHref } from "@swarm/ingest/ops-paths";
+import type { OpsGroup, OpsSource, OpsWatch } from "@swarm/ingest/ops-types";
 
 const MUTES = [
   { label: "1 hour", ms: 3600_000 },

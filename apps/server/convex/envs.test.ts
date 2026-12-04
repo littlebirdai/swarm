@@ -11,7 +11,7 @@ import {
   standings,
   workspaceStandings,
 } from "./envs";
-import { ENV_CASE_PAGE, compactCasePages } from "@codecast/goals/envs";
+import { ENV_CASE_PAGE, compactCasePages } from "@swarm/goals/envs";
 
 // Environment attempts and links (packages/goals/src/envs.ts, pl-1049 ct-96178).
 // Pinned: the server re-reads the runner's JSON (held content refused), one

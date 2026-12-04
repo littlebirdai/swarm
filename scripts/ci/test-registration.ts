@@ -37,7 +37,7 @@ export function registersTest(file: string, text: string): boolean {
             runners.add(spec.name.text);
           if (REGISTRATION_HELPERS.has(name)) helpers.add(spec.name.text);
           if (
-            module === "@codecast/effect-kit/effect/testing" &&
+            module === "@swarm/effect-kit/effect/testing" &&
             name === "it" &&
             !clause?.isTypeOnly &&
             !spec.isTypeOnly

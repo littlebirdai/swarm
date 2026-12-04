@@ -6,9 +6,9 @@ import {
   CLAUDE_BACKEND_LABELS,
   hasDirectBackend,
   type ClaudeBackend,
-} from "@codecast/agent-clients/claudeBackend";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
-import { MID_TURN_AGENT_STATUSES } from "@codecast/sessions/agentStatus";
+} from "@swarm/agent-clients/claudeBackend";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
+import { MID_TURN_AGENT_STATUSES } from "@swarm/sessions/agentStatus";
 
 export type BackendSwitching =
   | { moving: ClaudeBackend }

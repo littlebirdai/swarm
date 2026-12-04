@@ -9,13 +9,13 @@
  *
  * The whole list saves wholesale through teams.updateTaskStatuses — it is
  * tiny, edited rarely, and the shared normalizer
- * (@codecast/tasks normalizeTeamTaskStatuses) is the one validation
+ * (@swarm/tasks normalizeTeamTaskStatuses) is the one validation
  * authority for both this form and the mutation. Renaming a default keeps
  * its id (= the category name), so every existing task re-labels instantly
  * with zero task writes.
  */
 import { useMemo, useState } from "react";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { toast } from "sonner";
 import { ArrowDown, ArrowUp, ListChecks, Plus, Trash2 } from "lucide-react";
 import { Button } from "../ui/button";
@@ -27,8 +27,8 @@ import {
   teamTaskStatuses,
   type TaskStatusCategory,
   type TeamTaskStatus,
-} from "@codecast/tasks/statuses";
-import { isActiveTask } from "@codecast/tasks";
+} from "@swarm/tasks/statuses";
+import { isActiveTask } from "@swarm/tasks";
 import {
   STATUS_COLOR_CLASSES,
   statusVisual,

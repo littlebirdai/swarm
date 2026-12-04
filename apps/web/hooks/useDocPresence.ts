@@ -1,5 +1,5 @@
 import { useContext, useRef } from "react";
-import type { PresenceAnchor, PresenceRow } from "@codecast/docs/presence-row";
+import type { PresenceAnchor, PresenceRow } from "@swarm/docs/presence-row";
 
 import { useWatchEffect } from "./useWatchEffect";
 import { teamMembersOf } from "../lib/activeTeam";
@@ -29,7 +29,7 @@ import {
   useSubscribeRelayDoc,
 } from "./use-sync-relay-doc-presence";
 
-export type { PresenceAnchor, PresenceRow } from "@codecast/docs/presence-row";
+export type { PresenceAnchor, PresenceRow } from "@swarm/docs/presence-row";
 
 const NO_ROWS: PresenceRow[] = [];
 const RELAY_SIGNAL_TTL_MS = 15_000;

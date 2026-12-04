@@ -1,4 +1,4 @@
-import { withoutSecrets } from "@codecast/secrets/secretShapes";
+import { withoutSecrets } from "@swarm/secrets/secretShapes";
 import { useMemo } from "react";
 import { useDocPresence, type PresenceRow } from "./useDocPresence";
 import { useSharedDraftStatus } from "./useSharedDraft";

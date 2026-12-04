@@ -42,7 +42,7 @@ import { RecentlyViewedMenu } from "./RecentlyViewedMenu";
 import { useConvex, useMutation } from "convex/react";
 import { startWarmLoop } from "../hooks/inbox-warm";
 import { useAuthGate } from "@platform/auth/web";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { Panel, Group, Separator, usePanelRef } from "react-resizable-panels";
 import { Sidebar } from "./Sidebar";
 import { MobileDrawer } from "./MobileDrawer";
@@ -687,7 +687,7 @@ function HostFeeders() {
   // The workspace's metric series: the live numbers goals and projects read
   // wherever they are drawn (hooks/useMetricSeries), one subscription for all.
   useSyncMetricSeries();
-  // And the 30 days a goal read over a window needs (@codecast/goals/metricStanding).
+  // And the 30 days a goal read over a window needs (@swarm/goals/metricStanding).
   useSyncMetricWindows();
   // The workspace's Ops sources (a handful of rows): the host computes the
   // sidebar's Ops count from their health and replicates the number.

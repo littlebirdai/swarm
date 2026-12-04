@@ -18,7 +18,7 @@ import {
   type SsoSignInEventType,
   type SsoSignInState,
   type SsoSignInStatus,
-} from "@codecast/policy/sso-sign-in";
+} from "@swarm/policy/sso-sign-in";
 
 const NOW = 5_000_000;
 const TTL = 600_000;

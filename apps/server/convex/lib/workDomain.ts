@@ -2,7 +2,7 @@
 // hold theirs. A leaf on purpose: teams.ts (create) and teamDiscovery.ts
 // (find, request) both read it, and teamDiscovery imports from teams.ts.
 import type { Doc } from "../_generated/dataModel";
-import { isFreeMailDomain } from "@codecast/policy/free-mail";
+import { isFreeMailDomain } from "@swarm/policy/free-mail";
 
 // Providers that only hand us an email they have verified.
 const VERIFYING_PROVIDERS = new Set([

@@ -44,7 +44,7 @@ const {
   BROWSER_PANE_CHANNEL: CHANNEL,
   BROWSER_PANE_CAPABILITIES_CHANNEL: CAPABILITIES_CHANNEL,
   appChannel,
-} = require("@codecast/desktop-contract/channels");
+} = require("@swarm/desktop-contract/channels");
 
 // The keys a page inside the view never gets to keep: they belong to the app
 // around it. Everything else — Cmd+C, Cmd+F, Cmd+Z, the page's own chords —

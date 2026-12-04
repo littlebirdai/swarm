@@ -81,7 +81,7 @@ const { ProposalSubjectCard, LedgerClosingRow, StateWord } =
   await import("./ProposalSubjectCard");
 const { StagedBand } = await import("./StagedBand");
 const { OrgHoverContext } = await import("./proposalContexts");
-const { passageDiff } = await import("@codecast/org/orgChangeWords");
+const { passageDiff } = await import("@swarm/org/orgChangeWords");
 type OrgProposalChange = import("./orgStaffingTypes").OrgProposalChange;
 type SubjectLive = import("./proposalSubjects").SubjectLive;
 type SubjectCard = import("./proposalSubjects").SubjectCard;

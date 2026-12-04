@@ -10,7 +10,7 @@
 import Link from "next/link";
 import { OrgObjectLink } from "./company/OrgObjectLink";
 import { ArrowUpRight } from "lucide-react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useTrackedStore } from "../../store/inboxStore";
 import { useOpenLinkedSession } from "../../hooks/useOpenLinkedSession";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";

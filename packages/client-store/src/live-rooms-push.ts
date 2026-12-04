@@ -1,5 +1,5 @@
 import { useInboxStore } from "./inbox-store";
-import { roomRecordingFields } from "@codecast/calls/room-recording-fields";
+import { roomRecordingFields } from "@swarm/calls/room-recording-fields";
 
 /** One calls.getLiveRooms answer into its two homes: the room flags a person
  *  flips go to `callRooms` (localFirst, so an in-flight toggle survives a

@@ -44,11 +44,11 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { dmKeyFor } from "@codecast/chat";
+import { dmKeyFor } from "@swarm/chat";
 import { isChatRailLive, subscribeChatRailLive } from "../../lib/chatLive";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useMutation } from "convex/react";
-import { api as _chatApi } from "@codecast/convex/convex/_generated/api";
+import { api as _chatApi } from "@swarm/convex/convex/_generated/api";
 const api = _chatApi as any;
 import {
   Headphones,
@@ -66,7 +66,7 @@ import {
   ChannelMembersButton,
   DmHeadline,
 } from "../../components/chat/ChannelPeople";
-import { linkSendsOutbound } from "@codecast/convex/convex/lib/slackMirror";
+import { linkSendsOutbound } from "@swarm/convex/convex/lib/slackMirror";
 import { SlackMirrorPill } from "../../components/chat/SlackMirrorPill";
 import { useChannelSlackLink } from "../../hooks/useChannelSlackLink";
 import { WalkiePttButton } from "../../components/calls/WalkiePtt";
@@ -75,7 +75,7 @@ import {
   OccupancyChip,
 } from "../../components/calls/OccupancyChip";
 import { chatViewRoomKey } from "../../lib/chatViews";
-import { channelHuddleMemberIds } from "@codecast/calls/callRoomKeys";
+import { channelHuddleMemberIds } from "@swarm/calls/callRoomKeys";
 import { NewMessageModal } from "../../components/chat/NewMessageModal";
 import { ChatSearch } from "../../components/chat/ChatSearch";
 import { useShortcutAction } from "../../shortcuts";

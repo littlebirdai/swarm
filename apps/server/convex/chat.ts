@@ -87,10 +87,10 @@ import {
   mentionUserIds,
   tallyUnread,
   withThreadMuted,
-} from "@codecast/chat";
-import { HUDDLE_DIGEST_CLIENT_ID_PREFIX } from "@codecast/calls/huddleDigest";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
-import { parseRoomKey } from "@codecast/calls/callRoomKeys";
+} from "@swarm/chat";
+import { HUDDLE_DIGEST_CLIENT_ID_PREFIX } from "@swarm/calls/huddleDigest";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
+import { parseRoomKey } from "@swarm/calls/callRoomKeys";
 import { RateLimitError, checkRateLimit } from "./rateLimit";
 import {
   matchHandle,
@@ -151,8 +151,8 @@ import {
   memberHandle,
   sessionLineTitle,
 } from "./chatText";
-import { peopleOf } from "@codecast/team/memberKind";
-import { parseQueryTerms } from "@codecast/search/terms";
+import { peopleOf } from "@swarm/team/memberKind";
+import { parseQueryTerms } from "@swarm/search/terms";
 import {
   chatMentionClientId,
   chatRelayClientId,
@@ -831,7 +831,7 @@ async function railFor(
           )
           .take(UNREAD_CAP * 2 + 1)
       : [];
-    // The shared unread rule (@codecast/chat tallyUnread): every
+    // The shared unread rule (@swarm/chat tallyUnread): every
     // client tallies the rows it holds with the same function, so the badge
     // this rail raises is the one opening the channel clears.
     const tally = userId

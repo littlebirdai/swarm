@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { TERMINAL_MAX_SCREEN_BYTES } from "@codecast/relay-contract";
+import { TERMINAL_MAX_SCREEN_BYTES } from "@swarm/relay-contract";
 import { setKnownValuesForTest } from "../known-value-redaction.js";
 import {
   runPaneStream,
@@ -16,7 +16,7 @@ import {
   bytesToHex,
   hexToBytes,
   isValidPaneTarget,
-} from "@codecast/daemon/terminalStream";
+} from "@swarm/daemon/terminalStream";
 
 function snap(frame: string): PaneSnapshot {
   return { frame, cols: 80, rows: 24, cursorX: 3, cursorY: 5 };

@@ -12,20 +12,20 @@ import * as Updates from "expo-updates";
 import { useRouter } from "expo-router";
 import { useMutation } from "convex/react";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import {
   resolveImageThumbs,
   resolveShowCharacters,
-} from "@codecast/inbox/ui-pref-defaults";
-import { useSettingsData } from "@codecast/client-hooks/use-sync-settings";
-import { LANE_COPY } from "@codecast/client-models/simple/lane";
+} from "@swarm/inbox/ui-pref-defaults";
+import { useSettingsData } from "@swarm/client-hooks/use-sync-settings";
+import { LANE_COPY } from "@swarm/client-models/simple/lane";
 import { PlanPage } from "@/components/hosted/PlanPage";
 import { MailPage } from "@/components/hosted/MailPage";
 import { VaultPage } from "./VaultPage";
-import { useTeamRosterIdentity } from "@codecast/client-hooks/use-team-roster";
-import { peopleOf } from "@codecast/team/memberKind";
+import { useTeamRosterIdentity } from "@swarm/client-hooks/use-team-roster";
+import { peopleOf } from "@swarm/team/memberKind";
 import { Text as RNText, TextInput } from "@/components/Themed";
 import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import { copyToClipboard } from "@/lib/clipboard";

@@ -14,7 +14,7 @@ import {
   FOREIGN_TEXT_CAPS,
   fenceForeignText,
   inlineForeignText,
-} from "@codecast/fence/fence";
+} from "@swarm/fence/fence";
 
 export type ReviewNoteLike = {
   file_path: string;

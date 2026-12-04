@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import type { SessionMachine } from "../components/tmuxAttach";
 import { mountWeb } from "../test-helpers/mountWeb";
 import { useInboxStore } from "../store/inboxStore";

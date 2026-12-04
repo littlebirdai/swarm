@@ -50,15 +50,15 @@ import {
   nextPressuredReset,
   USAGE_WARN_PERCENT,
   worstUsagePercent,
-} from "@codecast/usage/usageLimits";
+} from "@swarm/usage/usageLimits";
 import {
   BASE_CHECK,
   CARD_GATE_NODE_ID,
   validateChangeCard,
   verdictOfOption,
   type ChangeCard,
-} from "@codecast/line/changeCard";
-import { findingConversation } from "@codecast/judges/judges";
+} from "@swarm/line/changeCard";
+import { findingConversation } from "@swarm/judges/judges";
 import {
   proposalOptions,
   sameCode,
@@ -66,16 +66,13 @@ import {
   validateProposalCard,
   whereParts,
   type ProposalCard,
-} from "@codecast/line/proposalCard";
+} from "@swarm/line/proposalCard";
 export { sameCode };
 import {
   validateJudgeFixCard,
   type JudgeFixCard,
-} from "@codecast/judges/judgeFix";
-import {
-  isJudgeProblem,
-  JUDGE_CASE_SOURCE,
-} from "@codecast/judges/judgeReview";
+} from "@swarm/judges/judgeFix";
+import { isJudgeProblem, JUDGE_CASE_SOURCE } from "@swarm/judges/judgeReview";
 import {
   cancelCore,
   createRunCore,
@@ -114,8 +111,8 @@ import {
   problemEvidence,
   type FindingFate,
 } from "./lib/problemEvidence";
-import { isTerminalTaskStatus } from "@codecast/tasks/statuses";
-import { failedAtStation } from "@codecast/line/causeHistory";
+import { isTerminalTaskStatus } from "@swarm/tasks/statuses";
+import { failedAtStation } from "@swarm/line/causeHistory";
 import { insertTaskComment } from "./lib/taskComments";
 import { moveTaskStatus } from "./lib/taskTransitions";
 import {
@@ -124,7 +121,7 @@ import {
   runSuperseded,
   type LineMemo,
 } from "./lib/superseded";
-import { supersededCard, type Superseded } from "@codecast/line/superseded";
+import { supersededCard, type Superseded } from "@swarm/line/superseded";
 import { graphOfVersion, ownLineAfter, pinnedRowOf } from "./lib/runGraph";
 
 type Ctx = { db: any };

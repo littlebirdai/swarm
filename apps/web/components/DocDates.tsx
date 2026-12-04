@@ -5,7 +5,7 @@ import {
   formatDateFull,
   formatDateSmart,
   wasEdited,
-} from "@codecast/time";
+} from "@swarm/time";
 import { useCoarseNow } from "../hooks/useCoarseNow";
 
 // The one way a doc's created/updated dates render. Every doc surface — the

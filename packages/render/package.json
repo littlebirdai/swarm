@@ -1,5 +1,5 @@
 {
-  "name": "@codecast/render",
+  "name": "@swarm/render",
   "version": "0.0.1",
   "private": true,
   "license": "MIT",
@@ -41,11 +41,11 @@
     "@types/css-tree": "^2.3.11"
   },
   "dependencies": {
-    "@codecast/agent-clients": "workspace:*",
-    "@codecast/calls": "workspace:*",
-    "@codecast/machines": "workspace:*",
-    "@codecast/messages": "workspace:*",
-    "@codecast/secrets": "workspace:*",
+    "@swarm/agent-clients": "workspace:*",
+    "@swarm/calls": "workspace:*",
+    "@swarm/machines": "workspace:*",
+    "@swarm/messages": "workspace:*",
+    "@swarm/secrets": "workspace:*",
     "css-tree": "3.2.1"
   }
 }

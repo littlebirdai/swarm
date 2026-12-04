@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/live-rooms-push";
+export * from "@swarm/client-store/live-rooms-push";

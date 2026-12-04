@@ -2,7 +2,7 @@ import { getBuiltinCommands } from "./builtin-commands";
 import {
   extractSkillsFromMessages,
   type SkillItem,
-} from "@codecast/render/conversation-processor";
+} from "@swarm/render/conversation-processor";
 
 /**
  * Resolve the slash-command list for a session's compose box: the user's

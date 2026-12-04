@@ -53,7 +53,7 @@
 
 import * as fs from "fs";
 import * as path from "path";
-import { AGENT_CLIENTS } from "@codecast/agent-clients/agentClients";
+import { AGENT_CLIENTS } from "@swarm/agent-clients/agentClients";
 import { execFile } from "../proc.js";
 import { hasBin } from "../doctorClients.js";
 import {

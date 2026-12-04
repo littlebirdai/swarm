@@ -3,7 +3,7 @@
 // from Stripe through `seatOffer`, so the figures say what Stripe will charge;
 // until they arrive, or when they cannot be read, the confirm is held. The
 // Billed pick shows only where a yearly price is on sale.
-import type { SeatOffer, SeatPrice } from "@codecast/convex/convex/teamBilling";
+import type { SeatOffer, SeatPrice } from "@swarm/convex/convex/teamBilling";
 import type { SwitchLedger } from "./ConsequentialSwitch";
 
 function money(cents: number, currency: string): string {

@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/slices/session-seed-slice";
+export * from "@swarm/client-store/slices/session-seed-slice";

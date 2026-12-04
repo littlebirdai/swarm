@@ -1,13 +1,13 @@
 import { useCallback } from "react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import { useInboxStore, isConvexId } from "@codecast/client-store/inbox-store";
-import type { DecisionCommentRow } from "@codecast/client-store/decision-thread-types";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
+import { useInboxStore, isConvexId } from "@swarm/client-store/inbox-store";
+import type { DecisionCommentRow } from "@swarm/client-store/decision-thread-types";
 import { useCollectionRows } from "./use-collection-rows";
 import { useConvexSync } from "./use-convex-sync";
 import { useQueryNoThrow } from "./use-query-no-throw";
 import { useServerAuthSettled } from "./use-server-auth-settled";
 import { useFeederError } from "./use-sync-collection";
-import { decisionThreadRowId } from "@codecast/client-models/decision-thread";
+import { decisionThreadRowId } from "@swarm/client-models/decision-thread";
 
 const api = _api as any;
 

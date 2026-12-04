@@ -1,33 +1,33 @@
 import type {
   CloudHostAction,
   CloudHostSize,
-} from "@codecast/cloud-hosts/cloudHostReport";
-import { cleanReservationPurpose } from "@codecast/cloud-hosts/cloudPlacement";
+} from "@swarm/cloud-hosts/cloudHostReport";
+import { cleanReservationPurpose } from "@swarm/cloud-hosts/cloudPlacement";
 import type {
   LocalMirrorMode,
   MirrorResolve,
-} from "@codecast/cloud-hosts/localMirror";
+} from "@swarm/cloud-hosts/localMirror";
 import {
   settingsAfterSnippet,
   type DeviceSnippetChange,
-} from "@codecast/agent-clients/harnessHooks";
-import type { ResourceOffloadIntent } from "@codecast/machines/resourceOffloadIntent";
+} from "@swarm/agent-clients/harnessHooks";
+import type { ResourceOffloadIntent } from "@swarm/machines/resourceOffloadIntent";
 import {
   managedIdsAfter,
   type ProviderKeyCommand,
-} from "@codecast/provider-keys/providerKeyCrypto";
+} from "@swarm/provider-keys/providerKeyCrypto";
 import { isDraft, original } from "mutative";
-import type { MachineCandidate } from "@codecast/machines/machine-picker";
+import type { MachineCandidate } from "@swarm/machines/machine-picker";
 import type {
   MigrationBatch,
   MigrationCandidate,
-} from "@codecast/machines/migration-plan";
-import type { RehearsalRow } from "@codecast/machines/moveRehearsal";
-import { settingsDataKey } from "@codecast/inbox/settings-data";
+} from "@swarm/machines/migration-plan";
+import type { RehearsalRow } from "@swarm/machines/moveRehearsal";
+import { settingsDataKey } from "@swarm/inbox/settings-data";
 import {
   pendingJoinRow,
   type TeamMachine,
-} from "@codecast/machines/team-machines";
+} from "@swarm/machines/team-machines";
 import { action, asyncAction, sync } from "../mutative-middleware";
 import {
   cancelResourceBatch,

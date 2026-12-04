@@ -1,5 +1,5 @@
 {
-  "name": "@codecast/signals",
+  "name": "@swarm/signals",
   "version": "0.0.1",
   "private": true,
   "license": "MIT",
@@ -13,7 +13,7 @@
     "./signalFingerprint": "./src/signalFingerprint.ts"
   },
   "dependencies": {
-    "@codecast/hash": "workspace:*"
+    "@swarm/hash": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "^1.3.3"

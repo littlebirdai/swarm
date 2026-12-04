@@ -1,6 +1,6 @@
 import { COPY_GROUP_LEADER_ENV } from "../castInvocation.js";
-import { isCloudAgentActionName } from "@codecast/agent-clients/cloudAgents";
-import { CLOUD_START_RUN_MS } from "@codecast/cloud-hosts/cloudPlacement";
+import { isCloudAgentActionName } from "@swarm/agent-clients/cloudAgents";
+import { CLOUD_START_RUN_MS } from "@swarm/cloud-hosts/cloudPlacement";
 import { childErrorDetail } from "../proc.js";
 import { isRemoteDevice, deviceId } from "../remote/device.js";
 import {

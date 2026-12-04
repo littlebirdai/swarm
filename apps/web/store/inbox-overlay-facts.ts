@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/inbox-overlay-facts";
+export * from "@swarm/client-store/inbox-overlay-facts";

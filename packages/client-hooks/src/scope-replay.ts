@@ -1,10 +1,10 @@
 import {
   ScopeCommitFailure,
   type ScopeCommitResult,
-} from "@codecast/client-store/scope-commit";
-import { api } from "@codecast/convex/convex/_generated/api";
+} from "@swarm/client-store/scope-commit";
+import { api } from "@swarm/convex/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
-import type { createScopeLogFreshness } from "@codecast/client-store/scope-log-freshness";
+import type { createScopeLogFreshness } from "@swarm/client-store/scope-log-freshness";
 import {
   readSnapshotPage,
   scopeRowKey,
@@ -12,25 +12,25 @@ import {
   type ScopeRowChange,
   type ScopeSeen,
   type ScopeSeenAction,
-} from "@codecast/client-store/scope-replay-rows";
+} from "@swarm/client-store/scope-replay-rows";
 import type {
   ScopeEntry,
   ScopeEvent,
   ScopeRequest,
-} from "@codecast/client-store/scope-sync-state";
+} from "@swarm/client-store/scope-sync-state";
 import {
   inboxSnapshotCoverage,
   withInboxReplayLane,
   retireInboxSnapshot,
   withReplayTimeout,
-} from "@codecast/client-models/inbox-replay-lane";
+} from "@swarm/client-models/inbox-replay-lane";
 import {
   resolveScopeComposition,
   ScopeConflicted,
   ScopeUnauthenticated,
 } from "./scope-replay-composition";
 import { queryReplay } from "./sync-feed-rows";
-import type { InlineScopeRange } from "@codecast/client-models/sync-heads";
+import type { InlineScopeRange } from "@swarm/client-models/sync-heads";
 
 type SnapshotReply = FunctionReturnType<typeof api.syncLog.scopeSnapshot>;
 type SettleReply = FunctionReturnType<typeof api.syncLog.scopeSettle>;

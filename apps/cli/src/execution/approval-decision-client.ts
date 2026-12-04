@@ -3,12 +3,12 @@ import {
   waitForUnfencedAnswer,
 } from "./approval-answer-wait";
 import { redactSecrets } from "../redact.js";
-import type { AppServerPromptDetails } from "@codecast/provider-adapter";
-import type { EdgeJson } from "@codecast/edge-contract";
+import type { AppServerPromptDetails } from "@swarm/provider-adapter";
+import type { EdgeJson } from "@swarm/edge-contract";
 import {
   approvalElicitationUrl,
   approvalFormFields,
-} from "@codecast/policy/approval-form";
+} from "@swarm/policy/approval-form";
 import {
   makeFunctionReference,
   type FunctionArgs,

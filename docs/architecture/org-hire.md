@@ -899,7 +899,7 @@ proposal) and, once accepted, the button that runs it on the machine. Manual:
 - **The run**: `docs/prompts/template-learning.md`, armed as a daily `--spawn`
   trigger with `cast org template learn due` as its precheck (the commands in
   H12). Not armed in prod; nothing deployed; no template published.
-- **Tests**: `@codecast/org-templates/orgTemplateLearning.test.ts`,
+- **Tests**: `@swarm/org-templates/orgTemplateLearning.test.ts`,
   `convex/orgTemplateLearning.test.ts` (the opt-in gate at the plan, the
   digest and the filing; the digest's contents; refusal by kind; what each side
   reads; status, due, the canary verdict over time; rollout and the bind that
@@ -957,6 +957,6 @@ text}]` (newest first), `update_rollback`, `update_names` (routine id to
   release, the instance's own for removed items) beside `update_available`
   and `update_digest`; instance status adds `release: {version, status, class,
 yanked}`.
-- **Tests**: `@codecast/org-templates/orgTemplateRelease.test.ts`, the release block
+- **Tests**: `@swarm/org-templates/orgTemplateRelease.test.ts`, the release block
   of `convex/orgTemplates.test.ts`, and publish/yank/retire in
   `cli/src/orgTemplate.test.ts`.

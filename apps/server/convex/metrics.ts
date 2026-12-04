@@ -2,7 +2,7 @@
 // one number a source can answer (a PostHog HogQL query or saved insight, or
 // an app connector's metric reader), a line and a direction, and how often to
 // look. A watch with no line is a plain series: a goal's live number
-// (@codecast/goals/initiative InitiativeMetric.series) that keeps its points and
+// (@swarm/goals/initiative InitiativeMetric.series) that keeps its points and
 // never opens a group. The poll keeps the last
 // GROUP_RULES.metric_points values on the watch and hands each one to the
 // group upsert as a `metric` occurrence, so crossing the line is a
@@ -50,7 +50,7 @@ import {
   READER_LIVE_SLACK_MS,
   WATCH_KINDS_BY_PROVIDER,
   watchProblem,
-} from "@codecast/ingest/ingest";
+} from "@swarm/ingest/ingest";
 import {
   watchDirectionValidator as directionValidator,
   watchKindValidator,
@@ -70,7 +70,7 @@ import {
   definitionOf,
   notRemoved,
   ofVersion,
-} from "@codecast/goals/metricStanding";
+} from "@swarm/goals/metricStanding";
 import {
   MONITOR_LIMITS,
   isMuted,
@@ -80,14 +80,14 @@ import {
   notifyProblem,
   promoteFor,
   renotifyDue,
-} from "@codecast/ingest/metricMonitor";
+} from "@swarm/ingest/metricMonitor";
 import { deliverWatchAlert } from "./metricAlerts";
 import {
   parseVolumeQuery,
   volumeHistory,
   volumeValue,
   type VolumeInput,
-} from "@codecast/ingest/volumeWatch";
+} from "@swarm/ingest/volumeWatch";
 
 // The watch check is the contract's, shared with the web form.
 export { WATCH_KINDS_BY_PROVIDER, watchProblem };

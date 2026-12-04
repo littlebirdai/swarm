@@ -18,7 +18,7 @@ import { sessionProcessCache } from "./transcript-pass-state.js";
 import { findSessionFile } from "./session-file-index.js";
 import { execFileAsync as _execFileAsync } from "./proc.js";
 import { inheritedConversationOfHeadless } from "./headlessRuns.js";
-import type { AgentClientId } from "@codecast/agent-clients/agentClients";
+import type { AgentClientId } from "@swarm/agent-clients/agentClients";
 import { TmuxSpawnRegistry } from "./tmuxSpawns.js";
 import { declaredSpawnParent } from "./spawnParents.js";
 import { defaultConfigDir } from "./config/configDir.js";

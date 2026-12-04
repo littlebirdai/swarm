@@ -1,1 +1,1 @@
-export * from "@codecast/fixtures-acme/pull-requests";
+export * from "@swarm/fixtures-acme/pull-requests";

@@ -39,8 +39,8 @@ import {
   rulingsShown,
   type ExpectationsBrief,
   type JudgeSpec,
-} from "@codecast/judges/judges";
-import type { ModelCallSpec } from "@codecast/judges/modelCall";
+} from "@swarm/judges/judges";
+import type { ModelCallSpec } from "@swarm/judges/modelCall";
 
 const argv = process.argv.slice(2);
 const opt = (name: string) => {

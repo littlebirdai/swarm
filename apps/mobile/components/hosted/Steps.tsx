@@ -20,25 +20,25 @@ import {
   stepText,
   type ToolCallLike,
   type ToolResultLike,
-} from "@codecast/client-models/simple/lane";
+} from "@swarm/client-models/simple/lane";
 import {
   useConversationApprovals,
   useConversationWorking,
-} from "@codecast/client-hooks/use-lane";
-import { createdRefs, siteOf } from "@codecast/hosted-assistant/hosted-receipt";
+} from "@swarm/client-hooks/use-lane";
+import { createdRefs, siteOf } from "@swarm/hosted-assistant/hosted-receipt";
 import type { Source } from "@platform/assistant/sources";
 import { openWebPage } from "@/lib/links";
 import {
   madeLineParts,
   notePreview,
   routineState,
-} from "@codecast/hosted-assistant/made-line";
-import { hostedApprovalState } from "@codecast/client-models/hosted-approval";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { useTriggers } from "@codecast/client-hooks/use-sync-triggers";
-import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import { entityTypeFromId } from "@codecast/entities";
+} from "@swarm/hosted-assistant/made-line";
+import { hostedApprovalState } from "@swarm/client-models/hosted-approval";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { useTriggers } from "@swarm/client-hooks/use-sync-triggers";
+import { useQueryNoThrow } from "@swarm/client-hooks/use-query-no-throw";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
+import { entityTypeFromId } from "@swarm/entities";
 import { mobileEntityRoute } from "@/lib/linkRoutes";
 import { useHostedTheme } from "./hostedTheme";
 

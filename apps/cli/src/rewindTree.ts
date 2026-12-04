@@ -45,7 +45,7 @@ import {
   gitTry,
   parseSnapshotTrailer,
 } from "./wipSnapshot.js";
-import { REWIND_ROWS_CAP } from "@codecast/daemon/rewindFiles";
+import { REWIND_ROWS_CAP } from "@swarm/daemon/rewindFiles";
 
 export type RewindRow = Pick<
   TurnSnapshotRow,

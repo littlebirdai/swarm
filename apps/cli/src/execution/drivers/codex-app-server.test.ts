@@ -3,7 +3,7 @@ import {
   FENCED_RUNTIME_CAPABILITIES,
   parseStartedDeliveryPermit,
   type ReadyBinding,
-} from "@codecast/agent-clients/executionBinding";
+} from "@swarm/agent-clients/executionBinding";
 import { CodexRequestRefused } from "../../codex-app-server.js";
 import type { RuntimeStartRequest } from "../types.js";
 import {

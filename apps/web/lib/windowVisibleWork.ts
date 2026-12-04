@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/window-visible-work";
+export * from "@swarm/client-models/window-visible-work";

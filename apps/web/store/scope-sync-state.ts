@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/scope-sync-state";
+export * from "@swarm/client-store/scope-sync-state";

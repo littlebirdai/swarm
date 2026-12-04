@@ -15,15 +15,15 @@ import {
   useTheme,
 } from "@/constants/Theme";
 import { openLink } from "@/lib/links";
-import { useSessionPages } from "@codecast/client-hooks/use-session-pages";
-import { pageShareUrl } from "@codecast/entities";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useSessionPages } from "@swarm/client-hooks/use-session-pages";
+import { pageShareUrl } from "@swarm/entities";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import {
   usePageEmbedQuery,
   type PageInfo,
-} from "@codecast/client-hooks/page-embed-query";
+} from "@swarm/client-hooks/page-embed-query";
 import { useConvexAuth } from "convex/react";
-import { mobileRelativeTime } from "@codecast/render/mobileSessionStyle";
+import { mobileRelativeTime } from "@swarm/render/mobileSessionStyle";
 
 export function SessionPagesChip({
   conversationId,

@@ -2,14 +2,14 @@
 // so the gallery's honesty rules are tested without a DOM: whether a card may
 // offer the hire, a routine's title before any answer exists, and its cadence
 // in words.
-import type { OrgTemplate } from "@codecast/org-templates/orgTemplateManifest";
+import type { OrgTemplate } from "@swarm/org-templates/orgTemplateManifest";
 import {
   EXECUTIVE_ASSISTANT_HANDLE,
   EXECUTIVE_ASSISTANT_NAME,
   HEAD_OF_PEOPLE_HANDLE,
   HEAD_OF_PEOPLE_NAME,
   isHeadOfPeopleRole,
-} from "@codecast/org/orgLead";
+} from "@swarm/org/orgLead";
 
 /** A role codecast itself offers at the top of the gallery (org-staffing.md
  *  S6, S30): hired through its own path, never a template, and offered only

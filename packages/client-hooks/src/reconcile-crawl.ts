@@ -1,9 +1,6 @@
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { mapSlots } from "./sim-slot";
-import {
-  crawlWatermarkScope,
-  syncMetaKey,
-} from "@codecast/inbox/sync-meta-keys";
+import { crawlWatermarkScope, syncMetaKey } from "@swarm/inbox/sync-meta-keys";
 
 // Shared full-reconcile crawl, used by useSyncTasks and useSyncDocs.
 //

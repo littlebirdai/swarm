@@ -4,7 +4,7 @@
 // `cast org feed` prints for every kind, run rows included. Everything here
 // is a pure formatter over the rows the server returns; index.ts fetches and
 // prints.
-import { flowName } from "@codecast/flows/flowPool";
+import { flowName } from "@swarm/flows/flowPool";
 import { c } from "./colors.js";
 import {
   decisionHandle,
@@ -12,7 +12,7 @@ import {
   formatAge,
   type DecisionRow,
 } from "./decideCommand.js";
-import { graphChange, graphChangeText } from "@codecast/tasks/graphHistory";
+import { graphChange, graphChangeText } from "@swarm/tasks/graphHistory";
 
 // One row of workflow_runs.listRuns (L8): the run plus the joins it ships.
 export interface RunRow {

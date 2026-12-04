@@ -6,12 +6,12 @@ import { KeyRound, ExternalLink, Trash2, Loader2, Check } from "lucide-react";
 import {
   CLOUD_AGENT_PROVIDERS,
   type CloudAgentProviderSpec,
-} from "@codecast/agent-clients/cloudAgents";
+} from "@swarm/agent-clients/cloudAgents";
 import {
   PROVIDER_KEYS,
   getProviderKeySpec,
   type ProviderKeySpec,
-} from "@codecast/provider-keys/providerKeys";
+} from "@swarm/provider-keys/providerKeys";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
 import {

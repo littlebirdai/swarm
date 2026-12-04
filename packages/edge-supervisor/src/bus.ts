@@ -9,7 +9,7 @@ import {
   parseTakeoverAckRequest,
   parseTakeoverAckResponse,
   type EdgeParseResult,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
@@ -472,7 +472,7 @@ export class SupervisorBus extends Context.Service<
       timeoutMs?: number,
     ): Effect.Effect<BusMessageOf<R>, BusRequestError>;
   }
->()("@codecast/edge-supervisor/SupervisorBus") {
+>()("@swarm/edge-supervisor/SupervisorBus") {
   static readonly layer = Layer.effect(
     SupervisorBus,
     Effect.gen(function* () {

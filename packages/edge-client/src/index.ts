@@ -1,5 +1,5 @@
 import * as Cause from "effect/Cause";
-import { makeFacade } from "@codecast/effect-kit/effect";
+import { makeFacade } from "@swarm/effect-kit/effect";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import { EdgeClient as EdgeClientService } from "./effect";

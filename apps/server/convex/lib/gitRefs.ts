@@ -11,10 +11,10 @@ import { conversationTeamTier } from "./conversation-access.rules";
 // this git activity mean" is here, so the processors stay thin.
 
 import { Doc, Id } from "../_generated/dataModel";
-import { inferEntityTypeFromShortId, shortIdSource } from "@codecast/entities";
-import { extractSessionTrailer } from "@codecast/blame";
+import { inferEntityTypeFromShortId, shortIdSource } from "@swarm/entities";
+import { extractSessionTrailer } from "@swarm/blame";
 import { hasOwnerStanding } from "./participant-access.rules";
-import { normalizeRepository } from "@codecast/pull-requests/prRefs";
+import { normalizeRepository } from "@swarm/pull-requests/prRefs";
 // accessKeys, not ./access: access.ts pulls in function modules, and this file
 // loads inside webhook modules (an import cycle there breaks module init).
 import {
@@ -321,14 +321,14 @@ export function foldChecksState(
 export {
   normalizeRepository,
   repositoryOwner,
-} from "@codecast/pull-requests/prRefs";
+} from "@swarm/pull-requests/prRefs";
 
 // The shepherd fold is pure and the web reads it too (the Changes page's In
 // review chips), so it lives beside the reference parser.
 export {
   foldShepherdState,
   type ShepherdPrState,
-} from "@codecast/pull-requests/prRefs";
+} from "@swarm/pull-requests/prRefs";
 
 export function prUrl(repository: string, number: number): string {
   return `https://github.com/${repository}/pull/${number}`;

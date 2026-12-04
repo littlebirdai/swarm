@@ -10,8 +10,8 @@ import {
   segmentTopOf,
   type FlowEdgeIn,
   type FlowNodeIn,
-} from "@codecast/flows/flowPool";
-import { globMatch } from "@codecast/deploys/deployTargets";
+} from "@swarm/flows/flowPool";
+import { globMatch } from "@swarm/deploys/deployTargets";
 import type { PipelineFlow, PipelineStation } from "./pipeline-types";
 
 /** What a new station does: runs a command, is an agent with a prompt, or asks a person. */

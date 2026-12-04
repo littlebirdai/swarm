@@ -20,13 +20,13 @@
 // launchd, in a shell that never sees CODECAST_DIR, so a TypeScript resolver
 // cannot reach them and an allowlist entry for them could never be retired.
 
-import { walkSources } from "@codecast/test-helpers/walkSources";
+import { walkSources } from "@swarm/test-helpers/walkSources";
 import { describe, expect, test, afterEach } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import { codeLines } from "@codecast/test-helpers/codeLines";
+import { codeLines } from "@swarm/test-helpers/codeLines";
 import { defaultConfigDir, readAuthConfig } from "./readAuthConfig.js";
 import { readSharedConfig } from "./sharedConfig.js";
 import { autoShotsEnabled, setAutoShots } from "../browser/autoShot.js";

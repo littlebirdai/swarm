@@ -2,16 +2,16 @@ import { useRef } from "react";
 import { useSyncDeliveryReceipts } from "./use-sync-delivery-receipts";
 import { usePendingMessageCoverage } from "./use-pending-message-coverage";
 import { useAction, useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { useWatchEffect } from "./use-watch-effect";
-import { installBrowserDispatchSelfHeal } from "@codecast/client-models/dispatch-recovery";
+import { installBrowserDispatchSelfHeal } from "@swarm/client-models/dispatch-recovery";
 import {
   applyDispatchFailure,
   makeDispatchBinding,
   newDispatchAckState,
 } from "./dispatch-binding";
-import { withHostedKick } from "@codecast/client-models/hosted-kick";
+import { withHostedKick } from "@swarm/client-models/hosted-kick";
 import { useServerAuthenticated } from "./use-server-auth-settled";
 
 // Sync-log ack opt-in latch, shared by every mount for the page session: it

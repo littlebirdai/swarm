@@ -1,22 +1,22 @@
 import type { ComposerControlFlag } from "./composer-control-model";
-import type { GoalFrame } from "@codecast/messages/sessionGoal";
-import type { ThreadStateFields } from "@codecast/sessions/threadState";
-import type { DecisionAnswerMessage } from "@codecast/decisions/decisionAnswers";
-import type { VaultReadyMessage } from "@codecast/secrets/vaultMessages";
-import type { SessionEscalationMessage } from "@codecast/messages/sessionEscalation";
-import type { SessionMessageIntent } from "@codecast/messages/machineMessages";
-import { Id } from "@codecast/convex/convex/_generated/dataModel";
-import type { SentFileData } from "@codecast/files";
+import type { GoalFrame } from "@swarm/messages/sessionGoal";
+import type { ThreadStateFields } from "@swarm/sessions/threadState";
+import type { DecisionAnswerMessage } from "@swarm/decisions/decisionAnswers";
+import type { VaultReadyMessage } from "@swarm/secrets/vaultMessages";
+import type { SessionEscalationMessage } from "@swarm/messages/sessionEscalation";
+import type { SessionMessageIntent } from "@swarm/messages/machineMessages";
+import { Id } from "@swarm/convex/convex/_generated/dataModel";
+import type { SentFileData } from "@swarm/files";
 import type {
   ChatWakePrompt,
   HuddleSummaryTag,
-} from "@codecast/render/session-message";
-import type { ParsedScreenRecording } from "@codecast/calls/screenRecording";
+} from "@swarm/render/session-message";
+import type { ParsedScreenRecording } from "@swarm/calls/screenRecording";
 import type { ExternalEventRecord } from "../external-event-record";
 import type {
   ContextRecoveryPrompt,
   SessionHandoffPrompt,
-} from "@codecast/messages/session-handoff";
+} from "@swarm/messages/session-handoff";
 
 // View density for the conversation. The first three render the message feed
 // with progressively less chrome; "story" and "summary" replace the feed with
@@ -357,7 +357,7 @@ export type PickerHandle = {
   commitAndClose?: () => void;
 };
 
-export type { RecentProject } from "@codecast/machines/recent-project-paths";
+export type { RecentProject } from "@swarm/machines/recent-project-paths";
 
 export interface NewSessionAgentControls {
   showWorkflow: boolean;

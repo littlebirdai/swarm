@@ -1,8 +1,8 @@
 import type {
   ProviderEffect,
   ProviderFixture,
-} from "@codecast/provider-contract/test";
-import type { SteerRequest } from "@codecast/provider-contract";
+} from "@swarm/provider-contract/test";
+import type { SteerRequest } from "@swarm/provider-contract";
 import { createProviderAdapter, type TranscriptDecoder } from "../src";
 import {
   entry,

@@ -1,5 +1,5 @@
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { ConvexHttpClient } from "convex/browser";
 import type { DetailAuthorityReader } from "../store/doc-detail-authority";
 import { authPrincipal } from "./authPrincipal";

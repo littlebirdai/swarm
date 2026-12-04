@@ -11,7 +11,7 @@ import {
   sameRecordEntry,
   type InitiativeRecordList,
   type InitiativeRecordOp,
-} from "@codecast/goals/initiative";
+} from "@swarm/goals/initiative";
 
 export type { InitiativeRecordOp };
 

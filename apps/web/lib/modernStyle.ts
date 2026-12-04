@@ -1,4 +1,4 @@
-import { prefersModern } from "@codecast/inbox/modern-style";
+import { prefersModern } from "@swarm/inbox/modern-style";
 
 export { prefersModern };
 

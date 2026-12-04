@@ -4,7 +4,7 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useQueryNoThrow } from "./useQueryNoThrow";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useInboxStore } from "../store/inboxStore";
 import { useConvexSync } from "./useConvexSync";
 import { useWorkspaceArgs, type WorkspaceArgs } from "./useWorkspaceArgs";

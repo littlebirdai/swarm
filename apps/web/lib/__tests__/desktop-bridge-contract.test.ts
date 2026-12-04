@@ -77,7 +77,7 @@ describe("desktop bridge contract", () => {
     expect(WEB_BRIDGE).toContain(
       "__CODECAST_ELECTRON__?: CodecastDesktopBridge;",
     );
-    expect(WEB_BRIDGE).toContain('from "@codecast/desktop-contract/bridge"');
+    expect(WEB_BRIDGE).toContain('from "@swarm/desktop-contract/bridge"');
   });
 
   test("the web declares only members the desktop preload exposes", () => {

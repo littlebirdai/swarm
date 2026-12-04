@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, jest, spyOn, test } from "bun:test";
-import { sessionMachine, type SessionFact } from "@codecast/session-contract";
+import { sessionMachine, type SessionFact } from "@swarm/session-contract";
 import { api, internal } from "./_generated/api";
 import {
   asUser,

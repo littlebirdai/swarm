@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/ops/issue-fix";
+export * from "@swarm/client-models/ops/issue-fix";

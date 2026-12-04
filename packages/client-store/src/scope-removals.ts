@@ -1,4 +1,4 @@
-import { isConvexId } from "@codecast/entities";
+import { isConvexId } from "@swarm/entities";
 import { holdsUnsentComment } from "./store-eviction";
 import {
   rowScopes,

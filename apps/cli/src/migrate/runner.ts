@@ -22,9 +22,9 @@
  *  - Sessions sharing one working tree push the tree once per host.
  */
 
-import { mapLimit } from "@codecast/async";
-import { MID_TURN_AGENT_STATUSES } from "@codecast/sessions/agentStatus";
-import type { MoveRehearsal } from "@codecast/machines/moveRehearsal";
+import { mapLimit } from "@swarm/async";
+import { MID_TURN_AGENT_STATUSES } from "@swarm/sessions/agentStatus";
+import type { MoveRehearsal } from "@swarm/machines/moveRehearsal";
 
 export type RowDirection = "to_cloud" | "to_local";
 

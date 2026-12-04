@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useQueryNoThrow } from "./useQueryNoThrow";
-import { api as _typedApi } from "@codecast/convex/convex/_generated/api";
+import { api as _typedApi } from "@swarm/convex/convex/_generated/api";
 import { isConvexId } from "../store/inboxStore";
 import type { Message, TaskRecord } from "../components/conversation/types";
 import type { ConversationData } from "../components/conversation/types";

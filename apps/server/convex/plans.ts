@@ -41,12 +41,12 @@ import {
   workspacesMatch,
 } from "./lib/access";
 import { notFound } from "./lib/auth";
-import { docSourceForPlanSource } from "@codecast/docs";
+import { docSourceForPlanSource } from "@swarm/docs";
 import {
   renderFencedPlanRecord,
   renderFencedPlanTasks,
-} from "@codecast/tasks/planForeignText";
-import { inlineForeignText } from "@codecast/fence/fence";
+} from "@swarm/tasks/planForeignText";
+import { inlineForeignText } from "@swarm/fence/fence";
 import {
   listLiveManagedSessions,
   liveConversationIdSet,

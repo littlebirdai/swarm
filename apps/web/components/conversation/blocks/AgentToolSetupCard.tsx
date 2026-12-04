@@ -8,12 +8,12 @@
 
 import { useRef, useState } from "react";
 import { Check, ExternalLink, Loader2, RotateCw } from "lucide-react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   AGENT_SETUP_CONTINUE_MESSAGE,
   type AgentSetupTool,
-} from "@codecast/capabilities/agentToolSetup";
-import { deviceDisplayName } from "@codecast/machines/deviceName";
+} from "@swarm/capabilities/agentToolSetup";
+import { deviceDisplayName } from "@swarm/machines/deviceName";
 import {
   agentSetupSteps,
   type AgentSetupStep,

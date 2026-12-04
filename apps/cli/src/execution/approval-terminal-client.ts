@@ -1,4 +1,4 @@
-import type { LocalAgentClientId } from "@codecast/agent-clients/agentClients";
+import type { LocalAgentClientId } from "@swarm/agent-clients/agentClients";
 import { defaultConfigDir } from "../config/configDir";
 import { readIdentity } from "../loopbackIdentity";
 

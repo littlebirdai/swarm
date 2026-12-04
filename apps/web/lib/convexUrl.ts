@@ -1,4 +1,4 @@
-import { resolveConvexUrl } from "@codecast/network/convex-url";
+import { resolveConvexUrl } from "@swarm/network/convex-url";
 
 // The one definition of the Convex deployment URL for the web build:
 // localAuth (auth namespacing, Convex clients) and trustedImageOrigins (image trust set) both derive from it, and the latter

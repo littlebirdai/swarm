@@ -3,8 +3,8 @@
 // person's words still on their way (local echoes), each once. Pure. A
 // decision's thread reads its own rows (lib/decisionThread.ts) and shares the
 // owner words and the echo settling below.
-import type { DecisionThreadItem } from "@codecast/client-store/decision-thread-types";
-import { isRefusedDispatchError } from "@codecast/client-store/mutative-middleware";
+import type { DecisionThreadItem } from "@swarm/client-store/decision-thread-types";
+import { isRefusedDispatchError } from "@swarm/client-store/mutative-middleware";
 
 export type DiscussionEntryState =
   | "sending"

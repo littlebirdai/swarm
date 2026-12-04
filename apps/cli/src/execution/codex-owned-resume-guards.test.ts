@@ -1,6 +1,6 @@
 import { expect, spyOn, test } from "bun:test";
 import { until } from "../../../../tests/codex-driver-parity/peers.js";
-import { OWNED_RUNTIMES } from "@codecast/agent-clients/executionBinding";
+import { OWNED_RUNTIMES } from "@swarm/agent-clients/executionBinding";
 import { fixture, item } from "./codex-owned-pilot-fixture.js";
 
 const retryAfterMs = 1_337;

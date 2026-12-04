@@ -11,7 +11,7 @@ import {
 } from "./errorCause";
 import { showErrorToast } from "./errorToast";
 import { dropStylePreloads } from "./stylePreloads";
-import { scrubSecretPaths } from "@codecast/analytics/scrub-secret-paths";
+import { scrubSecretPaths } from "@swarm/analytics/scrub-secret-paths";
 import { setAnalyticsSink } from "@platform/analytics/sink";
 import { watchLongFrames } from "./freezeAttribution";
 import { hasStoredAuthToken } from "./localAuth";
@@ -24,11 +24,11 @@ import {
   POSTHOG_REPLAY_SAMPLE_RATE,
   type CodecastEventName,
   type CodecastEventProps,
-} from "@codecast/analytics";
+} from "@swarm/analytics";
 import { CHUNK_LOAD_ERROR_PATTERNS } from "./chunkReloadGuard";
-import { DOC_REWRITTEN_ERROR } from "@codecast/docs";
+import { DOC_REWRITTEN_ERROR } from "@swarm/docs";
 import codecastJson from "../codecast.json";
-import { parseCodecastConfig } from "@codecast/connectors/codecastConfig";
+import { parseCodecastConfig } from "@swarm/connectors/codecastConfig";
 
 type AnalyticsRuntime = typeof import("@platform/analytics/web-runtime");
 

@@ -12,7 +12,7 @@ import {
 } from "./conversationSafety";
 import { onFreshApiErrorPark } from "./accountSwitch";
 import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
-import { isClosedSession } from "@codecast/inbox/closedSession";
+import { isClosedSession } from "@swarm/inbox/closedSession";
 import { getAuthenticatedUserId } from "./lib/conversationHelpers";
 
 /**

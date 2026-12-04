@@ -29,8 +29,8 @@ import {
   writeMemoryField,
   type MemoryAtlas,
   type MemoryFields,
-} from "@codecast/memory";
-import { formatRelative } from "@codecast/time";
+} from "@swarm/memory";
+import { formatRelative } from "@swarm/time";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
 import { MarkdownRenderer } from "../tools/MarkdownRenderer";
 import { KeyCap } from "../KeyboardShortcutsHelp";

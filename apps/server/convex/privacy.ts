@@ -1,8 +1,8 @@
 import { conversationAccessReader } from "./lib/conversation-access.rules";
-import { matchDirectoryMapping } from "@codecast/team/directoryRules";
-import { isRunLog, type RunLogIdentity } from "@codecast/inbox/inboxMembership";
-import { teamVisibleConvTeam as sharedTeamVisibleConvTeam } from "@codecast/policy/managedPolicy";
-import { repositoryKeyOfRemote } from "@codecast/capabilities/capabilityScopes";
+import { matchDirectoryMapping } from "@swarm/team/directoryRules";
+import { isRunLog, type RunLogIdentity } from "@swarm/inbox/inboxMembership";
+import { teamVisibleConvTeam as sharedTeamVisibleConvTeam } from "@swarm/policy/managedPolicy";
+import { repositoryKeyOfRemote } from "@swarm/capabilities/capabilityScopes";
 import { Doc, Id } from "./_generated/dataModel";
 import { isSessionOwner } from "./sessionOwners";
 import {

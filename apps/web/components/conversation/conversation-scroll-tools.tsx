@@ -1,5 +1,5 @@
 import { type RefObject } from "react";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { ReadingMarks } from "./ReadingMarks";
 
 export interface ConversationScrollToolsProps {

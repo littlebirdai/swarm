@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/evals/evals-paths";
+export * from "@swarm/client-models/evals/evals-paths";

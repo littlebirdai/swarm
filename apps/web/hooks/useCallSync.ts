@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { useConvex } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useInboxStore, useTrackedStore } from "../store/inboxStore";
 import { useQueryNoThrow } from "./useQueryNoThrow";
 import { useConvexSync } from "./useConvexSync";
@@ -28,7 +28,7 @@ import {
   subscribeScribe,
 } from "../lib/calls/transcription";
 import { decideAutoScribe } from "../lib/calls/autoScribe";
-import { channelRoomKey, sessionRoomKey } from "@codecast/calls/callRoomKeys";
+import { channelRoomKey, sessionRoomKey } from "@swarm/calls/callRoomKeys";
 import { channelRowRoomKey } from "../lib/chatViews";
 import { soundRoomKnock } from "../lib/sounds";
 import { isNotificationLeader, notifyNative } from "../lib/desktop";

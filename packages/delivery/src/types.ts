@@ -11,7 +11,7 @@ import type {
   TakeoverAckRequest,
   TakeoverAckResponse,
   TakeoverFence,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import type {
   BusMessage,
   BusMessageOf,
@@ -21,7 +21,7 @@ import type {
   EdgeBusResult,
   ProviderDeliverOutcome,
   ProviderRecoverOutcome,
-} from "@codecast/edge-supervisor";
+} from "@swarm/edge-supervisor";
 
 export type { DeliveryReceipt };
 

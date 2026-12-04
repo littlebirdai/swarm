@@ -17,7 +17,7 @@ import {
   remainingWindowTokens,
   restartShareOfRemaining,
   weightedTokens,
-} from "@codecast/usage/usageLimits";
+} from "@swarm/usage/usageLimits";
 
 const NOW = 1_800_000_000_000;
 

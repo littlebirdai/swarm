@@ -8,7 +8,7 @@ test("the supervisor is absent from the CLI startup graph and loads once after t
   const opener = await Bun.file(
     new URL("./supervisor-bus.ts", import.meta.url),
   ).text();
-  const load = 'import("@codecast/edge-supervisor").then(';
+  const load = 'import("@swarm/edge-supervisor").then(';
   expect(daemon.split(load)).toHaveLength(1);
   expect(opener.split(load)).toHaveLength(2);
   const heartbeat = await Bun.file(
@@ -34,7 +34,7 @@ test("the supervisor is absent from the CLI startup graph and loads once after t
   );
   expect(
     staticImportSpecifiers(daemon).filter((specifier) =>
-      /@codecast\/edge-(?:client|contract|supervisor)/.test(specifier),
+      /@swarm\/edge-(?:client|contract|supervisor)/.test(specifier),
     ),
   ).toEqual([]);
   const graph = buildBootGraph(

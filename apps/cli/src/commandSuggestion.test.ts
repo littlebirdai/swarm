@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { levenshtein } from "@codecast/search/levenshtein";
+import { levenshtein } from "@swarm/search/levenshtein";
 import {
   commandTree,
   suggestCommands,

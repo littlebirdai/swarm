@@ -13,7 +13,7 @@ import {
   MIRROR_STATE_LABEL,
   mirrorState as linkState,
   type SlackMirrorState,
-} from "@codecast/convex/convex/lib/slackMirror";
+} from "@swarm/convex/convex/lib/slackMirror";
 import { SlackLogo } from "../SlackLogo";
 import { SlackSyncDialog } from "./SlackSyncDialog";
 import type { ChatSlackLinkRow } from "../../store/chatSlice";

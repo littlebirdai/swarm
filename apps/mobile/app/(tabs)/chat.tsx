@@ -19,8 +19,8 @@ import { goToTab } from "@/lib/tabNavigation";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import { teamFeatureEnabled } from "@codecast/policy/teamFeatures";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { teamFeatureEnabled } from "@swarm/policy/teamFeatures";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import { ChatHomeList } from "@/components/chat/ChannelList";
 import { TeamActivityList } from "@/components/team/TeamActivityList";
@@ -28,7 +28,7 @@ import { useCallsOn, useLiveRooms } from "@/components/calls/LiveRooms";
 import { useActiveTeam, useSwitchActiveTeam } from "@/hooks/useWorkspaceArgs";
 import { getCallSnapshot, subscribeCall } from "@/lib/calls/callManager";
 import { showActionSheet } from "@/lib/popups";
-import { teamMembersOf } from "@codecast/team/active-team";
+import { teamMembersOf } from "@swarm/team/active-team";
 
 const TEAM_ICON_EMOJI: Record<string, string> = {
   rocket: "🚀",

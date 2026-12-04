@@ -1,10 +1,10 @@
-import { orgLogEntryLine, type OrgLogEntry } from "@codecast/org/orgChange";
+import { orgLogEntryLine, type OrgLogEntry } from "@swarm/org/orgChange";
 import {
   groupOrgLogByDay,
   orgLogClock,
   orgLogDoorWords,
-} from "@codecast/org/orgLog";
-import { orgEveryToMs } from "@codecast/org/orgProposal";
+} from "@swarm/org/orgLog";
+import { orgEveryToMs } from "@swarm/org/orgProposal";
 import type { OrgInitDeps } from "./orgInit.js";
 
 type OrgLogArgs = {

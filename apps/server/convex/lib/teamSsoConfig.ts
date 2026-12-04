@@ -2,7 +2,7 @@ import {
   effectiveSsoPhase,
   type SsoPhase,
   type TeamSsoState,
-} from "@codecast/policy/sso-state";
+} from "@swarm/policy/sso-state";
 import type { Doc, Id } from "../_generated/dataModel";
 import { workspaceKey } from "./accessKeys";
 

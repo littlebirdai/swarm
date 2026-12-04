@@ -10,7 +10,7 @@ import type {
   FlowMapGroup,
   FlowMapSource,
   FlowMapState,
-} from "@codecast/line/flowMap";
+} from "@swarm/line/flowMap";
 import {
   lineViewHome,
   type LineSelection,

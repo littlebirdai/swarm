@@ -1,4 +1,4 @@
-import type { ReadyBinding } from "@codecast/agent-clients/executionBinding";
+import type { ReadyBinding } from "@swarm/agent-clients/executionBinding";
 import {
   CRASH_LOOP_DEFAULTS,
   recordQuickFailure,
@@ -6,7 +6,7 @@ import {
   startHoldText,
   type CrashLoopLimits,
   type StartHold,
-} from "@codecast/sessions/crash-loop-hold";
+} from "@swarm/sessions/crash-loop-hold";
 import {
   ExecutionCoordinator,
   type ExecutionCoordinatorOptions,

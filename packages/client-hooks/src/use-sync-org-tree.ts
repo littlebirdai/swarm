@@ -4,12 +4,12 @@
 // (clientState.ui.active_team_id; absent = the personal workspace), or by the
 // org scope while a surface with a workspace of its own is open (useOrgScope).
 
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useWatchEffect } from "./use-watch-effect";
-import { useInboxStore, isConvexId } from "@codecast/client-store/inbox-store";
+import { useInboxStore, isConvexId } from "@swarm/client-store/inbox-store";
 import { useSyncCollection } from "./use-sync-collection";
-import type { OrgTree } from "@codecast/org/org-types";
-import { windowOrgTree } from "@codecast/client-store/org-slice";
+import type { OrgTree } from "@swarm/org/org-types";
+import { windowOrgTree } from "@swarm/client-store/org-slice";
 
 const api = _api as any;
 

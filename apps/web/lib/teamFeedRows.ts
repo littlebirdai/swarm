@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/team-feed-rows";
+export * from "@swarm/client-models/team-feed-rows";

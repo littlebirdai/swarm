@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import {
   claimState,
   publishClaim,

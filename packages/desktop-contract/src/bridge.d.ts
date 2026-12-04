@@ -2,8 +2,8 @@ import type {
   CallSize,
   CallWindowSizeRequest,
   VoiceWindowShape,
-} from "@codecast/desktop-contract/call-window-policy";
-import type { MeetingDetectMode } from "@codecast/desktop-contract/meeting-detector";
+} from "@swarm/desktop-contract/call-window-policy";
+import type { MeetingDetectMode } from "@swarm/desktop-contract/meeting-detector";
 
 export type NotifyNativeData = {
   conversationId?: string;

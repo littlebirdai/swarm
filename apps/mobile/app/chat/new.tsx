@@ -13,14 +13,14 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, Stack, useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { Ionicons } from "@expo/vector-icons";
-import { dmRoomKey } from "@codecast/calls/callRoomKeys";
+import { dmRoomKey } from "@swarm/calls/callRoomKeys";
 import { startHuddle } from "@/lib/calls/callManager";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import { ChatAvatar } from "@/components/chat/MessageRow";
-import { isPerson } from "@codecast/team/memberKind";
-import { teamMembersOf } from "@codecast/team/active-team";
+import { isPerson } from "@swarm/team/memberKind";
+import { teamMembersOf } from "@swarm/team/active-team";
 
 // New message: pick one teammate and land in the 1:1, or several and land in
 // the group. openDmChannel is idempotent on the member set and local-first:

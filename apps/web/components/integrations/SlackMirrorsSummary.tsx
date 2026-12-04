@@ -7,12 +7,12 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ChevronRight, Hash, Loader2, Lock, Plus } from "lucide-react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 import { useChatMembers, useChatRail } from "../../hooks/useChatSync";
 import { channelDisplayName } from "../../lib/chatViews";
 import { SlackReconnect } from "../chat/ChannelPeople";
-import { DIRECTION_ARROW } from "@codecast/convex/convex/lib/slackMirror";
+import { DIRECTION_ARROW } from "@swarm/convex/convex/lib/slackMirror";
 import { useTrackedStore } from "../../store/inboxStore";
 import { SlackChannelBrowser } from "../chat/SlackChannelBrowser";
 import { SlackPeopleDialog } from "../chat/SlackPeopleDialog";

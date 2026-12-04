@@ -1,7 +1,7 @@
 // Lanes: what in an open issue list needs a person now (regressed,
 // escalating, new, firing, flapping). No React, no store.
 import { bucketSeries, GROUP_RULES } from "./ingest";
-import { isRecordNotIssue } from "@codecast/signals/signalFingerprint";
+import { isRecordNotIssue } from "@swarm/signals/signalFingerprint";
 import type { OpsEvent, OpsGroup } from "./ops-types";
 import { DAY, HOUR, issueState, regressedAt } from "./issue-state";
 

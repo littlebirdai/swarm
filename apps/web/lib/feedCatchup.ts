@@ -1,1 +1,1 @@
-export * from "@codecast/inbox/feed-catchup";
+export * from "@swarm/inbox/feed-catchup";

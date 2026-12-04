@@ -1,1 +1,1 @@
-export * from "@codecast/calls/room-recording-fields";
+export * from "@swarm/calls/room-recording-fields";

@@ -1,4 +1,4 @@
-import { makeFacade } from "@codecast/effect-kit/effect";
+import { makeFacade } from "@swarm/effect-kit/effect";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { EdgeClient, PromptCommandPump } from "./effect";

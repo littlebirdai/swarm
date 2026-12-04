@@ -1,10 +1,10 @@
 // A hosted conversation's composer at rest, said from where its last exchange
 // stands: the web's MessageInput and the phone's session screen read this one
 // rule, so the two say the same thing after the same turn.
-import { replyAsksPerson } from "@codecast/hosted-assistant/assistant";
-import type { SessionDecisionItem } from "@codecast/client-store/slices/decisions-slice";
-import { hostedDeclinedSince } from "@codecast/client-store/decision-queue";
-import { hostedNoticeKind } from "@codecast/hosted-assistant/hosted-notice";
+import { replyAsksPerson } from "@swarm/hosted-assistant/assistant";
+import type { SessionDecisionItem } from "@swarm/client-store/slices/decisions-slice";
+import { hostedDeclinedSince } from "@swarm/client-store/decision-queue";
+import { hostedNoticeKind } from "@swarm/hosted-assistant/hosted-notice";
 
 /** The last exchange: the assistant asked the person something, answered,
  *  stopped on a notice; or the person's message is the last word, after

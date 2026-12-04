@@ -1,1 +1,1 @@
-export * from "@codecast/persistence/sqlite/messages";
+export * from "@swarm/persistence/sqlite/messages";

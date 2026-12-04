@@ -7,7 +7,7 @@ import {
   COMPANY_REVIEW_TITLE,
   orgReviewFocusOf,
   type OrgReviewFocusKey,
-} from "@codecast/org/orgReview";
+} from "@swarm/org/orgReview";
 
 export type RoleOfferTrigger = {
   id: string;

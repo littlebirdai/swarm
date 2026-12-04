@@ -6,7 +6,7 @@
 import {
   fileQueryPathFor,
   sessionSearchHref,
-} from "@codecast/search/sessionQuery";
+} from "@swarm/search/sessionQuery";
 
 export type SessionsLink = { href: string; label: string };
 

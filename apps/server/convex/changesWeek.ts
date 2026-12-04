@@ -24,8 +24,8 @@ import {
 } from "./functions";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { fitProse, statsHeadline } from "@codecast/changes/headline";
-import { hash64 } from "@codecast/changes/keys";
+import { fitProse, statsHeadline } from "@swarm/changes/headline";
+import { hash64 } from "@swarm/changes/keys";
 import {
   isoWeekOf,
   ledgerLabel,
@@ -38,7 +38,7 @@ import {
   type AreaTotal,
   type WeekRelease,
   type WeekStats,
-} from "@codecast/changes/week";
+} from "@swarm/changes/week";
 import {
   STRONG_MODEL,
   callModel,

@@ -5,8 +5,8 @@ import { useTheme } from "@/constants/Theme";
 import {
   useMachineResourceRows,
   useSyncMachineResource,
-} from "@codecast/client-hooks/use-resource-monitor";
-import { fmtBytes } from "@codecast/machines/resource-model";
+} from "@swarm/client-hooks/use-resource-monitor";
+import { fmtBytes } from "@swarm/machines/resource-model";
 
 export default function MachineProcesses() {
   const { id } = useLocalSearchParams<{ id: string }>();

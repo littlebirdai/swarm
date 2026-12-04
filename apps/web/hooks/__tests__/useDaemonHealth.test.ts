@@ -1,4 +1,4 @@
-import { workerHealthFields } from "@codecast/machines/worker-health";
+import { workerHealthFields } from "@swarm/machines/worker-health";
 import { describe, expect, it } from "bun:test";
 import {
   computeDaemonHealth,

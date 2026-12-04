@@ -1,4 +1,4 @@
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { afterEach, expect, spyOn, test } from "bun:test";
 import { act, type ComponentProps, type ReactNode } from "react";
 import { readFileSync } from "node:fs";

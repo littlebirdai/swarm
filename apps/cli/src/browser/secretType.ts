@@ -38,7 +38,7 @@ import {
   type LoginPayload,
   type SecretKind,
   type SecretMeta,
-} from "@codecast/secrets/secrets";
+} from "@swarm/secrets/secrets";
 import { freshTotp, type ReadSecret } from "../secrets/inject.js";
 import {
   checkUrl,

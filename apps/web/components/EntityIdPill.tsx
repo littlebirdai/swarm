@@ -153,8 +153,8 @@ import {
 } from "./ops/parts";
 import { replayFacts, replayTitle } from "./ops/opsModel";
 import { ModPaneEmbed } from "./mods/ModPaneEmbed";
-import { OBJECT_REF_PREFIX } from "@codecast/mods/mods";
-import { actionsRunKey } from "@codecast/line/deploys";
+import { OBJECT_REF_PREFIX } from "@swarm/mods/mods";
+import { actionsRunKey } from "@swarm/line/deploys";
 import { DeployPillSuffix } from "./deploys/deployRefLook";
 import {
   DeployHoverContent,

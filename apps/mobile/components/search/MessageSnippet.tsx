@@ -4,7 +4,7 @@
 // the rendered text. A long stretch clips with a fade into the row behind it.
 import { memo, useMemo, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, View as RNView } from "react-native";
-import { stripWrapperTags } from "@codecast/search/terms";
+import { stripWrapperTags } from "@swarm/search/terms";
 import { Text as RNText } from "@/components/Themed";
 import { MarkdownContent } from "@/components/MarkdownRenderer";
 import { FadeGradient } from "@/components/CollapsibleBody";
@@ -12,7 +12,7 @@ import { AgentLogoSvg } from "@/components/AgentLogo";
 import { ChatAvatar } from "@/components/chat/MessageRow";
 import { formatRelativeTime } from "@/components/session-item";
 import { MobileAgentSpeaker } from "@/components/identity";
-import type { IdentityRow } from "@codecast/client-models/session-identity";
+import type { IdentityRow } from "@swarm/client-models/session-identity";
 import { CHROME_FONT_CAP, themedStyles, useTheme } from "@/constants/Theme";
 import { SearchHighlightContext } from "./highlight";
 

@@ -1,4 +1,4 @@
-import type { RoleIcon } from "@codecast/org/roleIcon";
+import type { RoleIcon } from "@swarm/org/roleIcon";
 import type { SessionRoleSnapshot } from "./inbox-store";
 
 export type IdentityRow = {

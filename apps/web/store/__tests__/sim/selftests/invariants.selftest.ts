@@ -10,24 +10,24 @@
 // violation is a direct write to one side, the server db or a window's store.
 
 import { afterEach, describe, expect, test } from "bun:test";
-import { inboxEpoch } from "@codecast/inbox/inboxProjection";
-import { convexIdFor } from "@codecast/inbox/__fixtures__/inboxProjectionGen";
+import { inboxEpoch } from "@swarm/inbox/inboxProjection";
+import { convexIdFor } from "@swarm/inbox/__fixtures__/inboxProjectionGen";
 import {
   genTeamWorld,
   membershipIdFor,
   teamIdFor,
   userIdFor,
-} from "@codecast/inbox/__fixtures__/teamWorldGen";
-import { hourBucket } from "@codecast/convex/convex/lib/chatQuota";
+} from "@swarm/inbox/__fixtures__/teamWorldGen";
+import { hourBucket } from "@swarm/convex/convex/lib/chatQuota";
 import {
   MENTION_WAKES_PER_SENDER_HOUR,
   MENTION_WAKES_PER_TARGET_HOUR,
-} from "@codecast/convex/convex/chat";
-import { chatRelayClientId } from "@codecast/convex/convex/lib/chatWakeIds";
+} from "@swarm/convex/convex/chat";
+import { chatRelayClientId } from "@swarm/convex/convex/lib/chatWakeIds";
 import {
   makeSimBackend,
   type SimBackend,
-} from "@codecast/convex/convex/simBackend.testing";
+} from "@swarm/convex/convex/simBackend.testing";
 import { snapshotEntries } from "@platform/engine";
 import { useInboxStore } from "../../../inboxStore";
 import { HIDDEN_OVERRIDE_SETTLE_MS } from "../../../inboxOverlays";
@@ -78,7 +78,7 @@ import {
 } from "../invariantReads";
 import { coverageGaps, NOT_COMPARED } from "../invariantCoverage";
 import { formatFailure } from "../report";
-import { isConvexId } from "@codecast/entities";
+import { isConvexId } from "@swarm/entities";
 
 // ── Fixture ─────────────────────────────────────────────────────────────────
 

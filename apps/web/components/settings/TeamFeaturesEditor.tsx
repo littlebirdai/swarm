@@ -6,21 +6,18 @@
  * (DEFAULT_TEAM_FEATURES). Off means NO UI anywhere for that feature; on shows
  * it for every member of this team and installs the matching agent snippets on
  * their machines (the daemon reconciles on its next heartbeat). Catalog:
- * @codecast/policy/teamFeatures — the same list the server guards on.
+ * @swarm/policy/teamFeatures — the same list the server guards on.
  *
  * Local-first: the flip lands in the store's teams list synchronously (the
  * sidebar row appears or vanishes as you click) through the store's
  * setTeamFeature action; a refusal puts it back and toasts like any dispatch.
  */
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { ToggleLeft } from "lucide-react";
 import { Switch } from "../ui/switch";
 import { SettingsRow, SettingsSection } from "./ui";
-import { featureVendorBlock } from "@codecast/policy/vendorCoverage";
-import {
-  TEAM_FEATURES,
-  teamFeatureEnabled,
-} from "@codecast/policy/teamFeatures";
+import { featureVendorBlock } from "@swarm/policy/vendorCoverage";
+import { TEAM_FEATURES, teamFeatureEnabled } from "@swarm/policy/teamFeatures";
 import { useInboxStore } from "../../store/inboxStore";
 import { GUIDE_FOR } from "../../tours/guides";
 import { startTour } from "../../tours/engine";

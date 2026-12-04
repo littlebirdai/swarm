@@ -14,7 +14,7 @@ import { action } from "./mutative-middleware";
 import { writeAsServerShape } from "./server-shape";
 import { pushRoleFieldsIntent, type OrgSliceData } from "./org-slice";
 import { settleRecordOp, type InitiativeRecordOp } from "./initiative-record";
-import { leadScopeChange } from "@codecast/org/orgLead";
+import { leadScopeChange } from "@swarm/org/orgLead";
 import {
   carryMetricScores,
   initiativeSignature,
@@ -25,8 +25,8 @@ import {
   type InitiativeStatus,
   type InitiativeUpdateHealth,
   type InitiativeUpdateRow,
-} from "@codecast/goals/initiative";
-import { teamMembersOf } from "@codecast/team/active-team";
+} from "@swarm/goals/initiative";
+import { teamMembersOf } from "@swarm/team/active-team";
 
 /** Null clears a field, as the mutation reads it. */
 export type InitiativeFields = {

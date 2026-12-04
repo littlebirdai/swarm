@@ -1,5 +1,5 @@
-import { fnv1a32 } from "@codecast/hash/fnv1a32";
-import { makeRng } from "@codecast/inbox/__fixtures__/inboxProjectionGen";
+import { fnv1a32 } from "@swarm/hash/fnv1a32";
+import { makeRng } from "@swarm/inbox/__fixtures__/inboxProjectionGen";
 
 export const DURATION_MS = 60_000;
 export const PEAK_START_MS = 48_000;

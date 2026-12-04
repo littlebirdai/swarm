@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/inbox/utils/session-classify";
+export * from "@swarm/client-store/inbox/utils/session-classify";

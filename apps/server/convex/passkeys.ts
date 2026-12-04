@@ -58,7 +58,7 @@ import {
   type PasskeyMeta,
   type PresenceAction,
   type PresenceChallengeState,
-} from "@codecast/secrets/secrets";
+} from "@swarm/secrets/secrets";
 
 const actionValidator = v.union(...PRESENCE_ACTIONS.map((a) => v.literal(a)));
 

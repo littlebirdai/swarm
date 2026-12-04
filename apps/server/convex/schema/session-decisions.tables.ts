@@ -54,7 +54,7 @@ export const pendingPermissionTables = {
     intent: v.optional(v.string()),
     removals: v.optional(v.array(permissionRemovalValidator)),
     // What the call asks for in codecast's own rule terms
-    // (@codecast/policy/permissionRules): the permission, the patterns it touches, and the
+    // (@swarm/policy/permissionRules): the permission, the patterns it touches, and the
     // rules "always" would keep. An answer re-checks the session's other
     // pending rows against the rules it saved.
     rule_request: v.optional(ruleRequestValidator),

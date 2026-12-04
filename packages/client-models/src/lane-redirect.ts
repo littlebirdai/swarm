@@ -9,7 +9,7 @@
 // same way, so an address guessed from the rail never lands on a profile 404.
 import { LANE_CONVERSATION_ROUTE, LANE_PATHS } from "./simple/lane-paths";
 import { LANE_ROOT, isUnderRoot } from "./simple/lane-boot";
-import { settingsPathFor } from "@codecast/inbox/settings-sections";
+import { settingsPathFor } from "@swarm/inbox/settings-sections";
 import {
   RENAMED_PAGES,
   RENAMED_PAGE_ROOTS,

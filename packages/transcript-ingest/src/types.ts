@@ -1,11 +1,11 @@
 import type {
   TranscriptAppendResult,
   TranscriptAppendWrite,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import type {
   HandlerLimits,
   IngestTranscriptSource,
-} from "@codecast/edge-supervisor";
+} from "@swarm/edge-supervisor";
 
 export type TranscriptSubmission =
   | TranscriptAppendResult

@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/pending-message-coverage";
+export * from "@swarm/client-hooks/pending-message-coverage";

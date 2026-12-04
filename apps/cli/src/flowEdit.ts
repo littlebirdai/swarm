@@ -10,14 +10,14 @@
 // command judge the same plan.
 import fs from "node:fs";
 import path from "node:path";
-import { SEGMENT_SEP, foldFlow, flowPathWords } from "@codecast/flows/flowPool";
+import { SEGMENT_SEP, foldFlow, flowPathWords } from "@swarm/flows/flowPool";
 import {
   flowEditWords,
   whenPaths,
   type FlowEdit,
   type FlowEditChange,
-} from "@codecast/flows/flowEdit";
-import { generateUnifiedPatch } from "@codecast/diff";
+} from "@swarm/flows/flowEdit";
+import { generateUnifiedPatch } from "@swarm/diff";
 import {
   graphExtends,
   graphHash,

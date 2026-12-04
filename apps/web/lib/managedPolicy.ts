@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/managed-policy";
+export * from "@swarm/client-models/managed-policy";

@@ -6,7 +6,7 @@ import { expect, test } from "bun:test";
 import {
   FENCED_EXECUTION_PROTOCOL_VERSION,
   FENCED_RUNTIME_CAPABILITIES,
-} from "@codecast/agent-clients/executionBinding";
+} from "@swarm/agent-clients/executionBinding";
 import { api } from "./_generated/api";
 import {
   edgePromptFixture,

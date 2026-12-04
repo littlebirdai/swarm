@@ -2,10 +2,10 @@ import {
   ASSIGNEE_MEANS,
   isRoleAssignee,
   type AssigneeInfo,
-} from "@codecast/org/orgAssignee";
-import type { ChangeGuide } from "@codecast/ship/changeGuide";
-import { STALE_TASK_WORDS } from "@codecast/tasks/frontier";
-import { TASK_EFFORTS } from "@codecast/tasks/statuses";
+} from "@swarm/org/orgAssignee";
+import type { ChangeGuide } from "@swarm/ship/changeGuide";
+import { STALE_TASK_WORDS } from "@swarm/tasks/frontier";
+import { TASK_EFFORTS } from "@swarm/tasks/statuses";
 
 // `cast task start` claims a task. Who the claim belongs to depends on who ran
 // it. A person at a terminal is the assignee. An agent inside a session runs

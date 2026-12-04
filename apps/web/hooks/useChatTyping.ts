@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-chat-typing";
+export * from "@swarm/client-hooks/use-chat-typing";

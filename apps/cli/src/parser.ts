@@ -1,4 +1,4 @@
-import type { AgentClientId } from "@codecast/agent-clients/agentClients";
+import type { AgentClientId } from "@swarm/agent-clients/agentClients";
 import { extractInlineImages } from "./inlineImage.js";
 import {
   parseMirrorTranscript,
@@ -11,15 +11,15 @@ import { parseMuseSessionFile } from "./museTranscript.js";
 export { parseMuseSessionFile, extractMuseCwd } from "./museTranscript.js";
 import { parseAntigravityTranscript } from "./antigravityTranscript.js";
 export { parseAntigravityTranscript } from "./antigravityTranscript.js";
-import type { CodexTurnError } from "@codecast/agent-clients/apiErrorBanner";
+import type { CodexTurnError } from "@swarm/agent-clients/apiErrorBanner";
 import {
   CLIENT_ERROR_BANNER_PREFIX,
   claudeAutoContinueBanner,
   isModelSwitchLimitBanner,
   isTransientRateLimit429,
   throttleBannerContent,
-} from "@codecast/agent-clients/apiErrorBanner";
-import { isAgentContextMessage } from "@codecast/messages/machineMessages";
+} from "@swarm/agent-clients/apiErrorBanner";
+import { isAgentContextMessage } from "@swarm/messages/machineMessages";
 
 type ContentBlock =
   | { type: "text"; text: string }

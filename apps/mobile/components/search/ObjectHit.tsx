@@ -5,14 +5,10 @@
 import { memo } from "react";
 import { Pressable, StyleSheet, View as RNView } from "react-native";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
-import type { ObjectHit as Hit } from "@codecast/client-hooks/use-object-search";
-import { memberAvatarUrl } from "@codecast/client-models/live-entities";
-import { describeTaskCadence } from "@codecast/triggers/trigger-cadence";
-import {
-  parseQueryTerms,
-  snippetAround,
-  termSpans,
-} from "@codecast/search/terms";
+import type { ObjectHit as Hit } from "@swarm/client-hooks/use-object-search";
+import { memberAvatarUrl } from "@swarm/client-models/live-entities";
+import { describeTaskCadence } from "@swarm/triggers/trigger-cadence";
+import { parseQueryTerms, snippetAround, termSpans } from "@swarm/search/terms";
 import { Text as RNText } from "@/components/Themed";
 import { STATUS_CONFIG, PRIORITY_CONFIG } from "@/components/TaskItem";
 import { PLAN_STATUS_CONFIG } from "@/components/PlanItem";

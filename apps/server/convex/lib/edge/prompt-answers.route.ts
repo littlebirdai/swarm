@@ -5,8 +5,8 @@ import {
   parseCommandsNextResponse,
   type CommandsNextResponse,
   type CommandsResultResponse,
-} from "@codecast/edge-contract";
-import { TURN_STARTER_PROJECTION_VERSION } from "@codecast/session-contract/turn-projection";
+} from "@swarm/edge-contract";
+import { TURN_STARTER_PROJECTION_VERSION } from "@swarm/session-contract/turn-projection";
 import { verifyDeviceApiToken } from "@platform/auth/convex";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../../_generated/server";

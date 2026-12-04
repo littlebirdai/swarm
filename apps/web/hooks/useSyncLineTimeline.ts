@@ -7,7 +7,7 @@
 // view uses to keep what it shows gap free.
 import { useCallback, useRef, useState } from "react";
 import { useConvex } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useInboxStore } from "../store/inboxStore";
 import { useFeederWorkspace } from "./useWorkspaceArgs";
 import { useServerAuthSettled } from "./useServerAuthSettled";

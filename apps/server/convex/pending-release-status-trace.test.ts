@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, jest, spyOn, test } from "bun:test";
-import { sessionMachine } from "@codecast/session-contract";
-import { parseJointMessage } from "@codecast/messages/jointMessage";
+import { sessionMachine } from "@swarm/session-contract";
+import { parseJointMessage } from "@swarm/messages/jointMessage";
 import { api } from "./_generated/api";
 import {
   requireFixture,

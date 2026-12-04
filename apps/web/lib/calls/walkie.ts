@@ -33,8 +33,8 @@
 // fact, and `walkieHoldsRoom` is the whole question a surface asks. A burst or
 // a listen draws the strip; a call draws the ordinary dock, and the stage when
 // the person expanded it.
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
+import { humanizeConvexError } from "@swarm/convex-errors/convexErrors";
 import { useInboxStore } from "../../store/inboxStore";
 import { roomRecordingOn } from "./roomRecordingFields";
 import { focusExistingHuddle, huddleInOtherWindow } from "./huddleWindow";

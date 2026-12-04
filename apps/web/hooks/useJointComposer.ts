@@ -4,7 +4,7 @@ import { useInboxStore } from "../store/inboxStore";
 import { useWatchEffect } from "./useWatchEffect";
 import type { PresenceRow } from "./useDocPresence";
 import { useRelayDraftClaims } from "./use-relay-draft-claims";
-import { formatJointMessage } from "@codecast/messages/jointMessage";
+import { formatJointMessage } from "@swarm/messages/jointMessage";
 import {
   draftAfterClaim,
   jointCandidatesOf,

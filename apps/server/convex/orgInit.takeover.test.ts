@@ -17,7 +17,7 @@ import {
   performUpdateRole,
 } from "./orgRoles";
 import { lineCandidates } from "./orgLine";
-import { projectLeadOf } from "@codecast/org/orgLead";
+import { projectLeadOf } from "@swarm/org/orgLead";
 import {
   candidates as takeoverCandidatesQuery,
   move as takeoverMove,

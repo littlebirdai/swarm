@@ -1,6 +1,6 @@
 // Page state: collections a published page reads and writes, live. A page
 // declares them under "state" in cast-data.json (the shared contract in
-// @codecast/pages/pageData); a publish stores the declaration on
+// @swarm/pages/pageData); a publish stores the declaration on
 // page_state_config (pageData.applySet), and the rows live in page_state.
 //
 // The page's runtime (lib/castData.ts) subscribes to `list` and `get` over
@@ -31,7 +31,7 @@ import {
   PAGE_STATE_LIMITS,
   encodeStateValue,
   type PageStateCollection,
-} from "@codecast/pages/pageData";
+} from "@swarm/pages/pageData";
 import {
   accountAdmission,
   artifactUrl,

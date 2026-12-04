@@ -1,4 +1,4 @@
-import { InboxSession, isConvexId } from "@codecast/client-store/inbox-store";
+import { InboxSession, isConvexId } from "@swarm/client-store/inbox-store";
 
 // STUB SWEEP policy — the sessions cache is never-prune, and an optimistic
 // create that never landed server-side (a stub id) exists in this client's

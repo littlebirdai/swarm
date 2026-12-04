@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import * as edge from "@codecast/edge-contract";
+import * as edge from "@swarm/edge-contract";
 import claim from "./fixtures/claim.json";
 import renew from "./fixtures/renew.json";
 import release from "./fixtures/release.json";

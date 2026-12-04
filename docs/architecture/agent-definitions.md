@@ -40,7 +40,7 @@ the sync log; the web feeds from a snapshot query per table.
 ## D2. Resolution
 
 `resolveAgentLaunch(def, overrides, fallbackAgent)` in
-`@codecast/agents/agentDefinitions` is the one rule every surface
+`@swarm/agents/agentDefinitions` is the one rule every surface
 uses: an explicit flag wins over the definition, the definition wins over the
 surface default. A model the forced client cannot run is dropped and named in
 `dropped`; so is an effort the client has no flag for. The result is the
@@ -88,7 +88,7 @@ import` accepts either as is: `disallowedTools`, `isolation: worktree`,
 `model: id:effort` and `tools: a, b` all map. `cast agent show` and `export`
 print the same form. A chain file is a frontmatter with name and description
 and one `## <definition>` section per step. Parsers live in
-`@codecast/agents`; the YAML subset and the frontmatter splitter are
+`@swarm/agents`; the YAML subset and the frontmatter splitter are
 the vault's.
 
 ## D5. Chains vs workflows

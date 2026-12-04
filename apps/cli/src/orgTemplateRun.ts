@@ -8,13 +8,13 @@ import {
   orgProposalBlock,
   ORG_PROPOSAL_OPTIONS,
   type OrgRoleProposal,
-} from "@codecast/org/orgProposal";
+} from "@swarm/org/orgProposal";
 import {
   autonomyOn,
   autonomySentence,
   defaultTrustFor,
-} from "@codecast/org/roleAutonomy";
-import { keepsReportsInside } from "@codecast/org/orgLead";
+} from "@swarm/org/roleAutonomy";
+import { keepsReportsInside } from "@swarm/org/orgLead";
 import type { OrgInitDeps } from "./orgInit.js";
 import { acquireFileLock } from "./lockFile.js";
 import { sessionIdFromEnv } from "./sessionIdentity.js";

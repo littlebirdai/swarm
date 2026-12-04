@@ -5,8 +5,8 @@ import { act } from "react";
 import { JSDOM } from "jsdom";
 import { replaceGlobals } from "../../test-helpers/globals";
 import { closeDomWindow } from "../../test-helpers/domGlobals";
-import { formatScheduledTask } from "@codecast/messages/machineMessages";
-import { STASHED_RUN_NOTE } from "@codecast/triggers/triggerLifecycle";
+import { formatScheduledTask } from "@swarm/messages/machineMessages";
+import { STASHED_RUN_NOTE } from "@swarm/triggers/triggerLifecycle";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   url: "https://local.codecast.sh",

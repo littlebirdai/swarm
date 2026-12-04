@@ -6,7 +6,7 @@ import {
   sectionForRoute,
   DESKTOP_APPS,
   isDesktopApp,
-} from "@codecast/desktop-contract/app-windows";
+} from "@swarm/desktop-contract/app-windows";
 
 test("appForRoute names the app by route prefix and ignores the query", () => {
   assert.equal(appForRoute("/chat"), "chat");

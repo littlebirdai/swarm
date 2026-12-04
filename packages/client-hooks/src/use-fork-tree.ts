@@ -1,14 +1,14 @@
 import { useMemo } from "react";
 import { useQueryNoThrow } from "./use-query-no-throw";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   useInboxStore,
   isConvexId,
   type InboxSession,
-} from "@codecast/client-store/inbox-store";
-import { isSessionEffectivelyIdle } from "@codecast/client-store/inbox/utils/session-classify";
-import type { Message } from "@codecast/client-store/slices/messages-slice";
-import { isCloudAgentBranch } from "@codecast/agent-clients/cloudAgents";
+} from "@swarm/client-store/inbox-store";
+import { isSessionEffectivelyIdle } from "@swarm/client-store/inbox/utils/session-classify";
+import type { Message } from "@swarm/client-store/slices/messages-slice";
+import { isCloudAgentBranch } from "@swarm/agent-clients/cloudAgents";
 
 // The fork family of a conversation, built LOCAL-FIRST: the inbox store already
 // carries forked_from links for every cached session, and the conversation

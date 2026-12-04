@@ -18,11 +18,11 @@ import { managedExcludedPaths } from "./config/managedPolicy.js";
 import {
   folderCovers,
   folderCoversOnAnyMachine,
-} from "@codecast/team/folderLists";
+} from "@swarm/team/folderLists";
 import {
   TEST_SCRATCH_DIRNAME,
   isTestArtifactPath,
-} from "@codecast/agent-clients/testArtifacts";
+} from "@swarm/agent-clients/testArtifacts";
 
 export { TEST_SCRATCH_DIRNAME, isTestArtifactPath };
 

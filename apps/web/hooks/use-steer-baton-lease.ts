@@ -1,5 +1,5 @@
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { useConvex } from "convex/react";
 import { msUntilInputQuiet } from "../lib/inputQuiet";
 import { useInboxStore } from "../store/inboxStore";

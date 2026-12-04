@@ -14,7 +14,7 @@ import {
   permanentDeleteLedger,
   regulatedTeam,
 } from "../consequential/deletionLedgers";
-import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
+import { humanizeConvexError } from "@swarm/convex-errors/convexErrors";
 
 export function DeleteCallButton({
   call,

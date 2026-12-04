@@ -64,7 +64,7 @@ import {
 } from "@platform/engine";
 import { useInboxStore, hasSyncRegistryEntry } from "./inbox-store";
 import { SESSIONS_PRESERVE_FIELDS } from "./inbox/state/held-overlay-facts";
-import { INBOX_FACT_FIELDS } from "@codecast/inbox/inboxFields";
+import { INBOX_FACT_FIELDS } from "@swarm/inbox/inboxFields";
 import {
   replicationChannelName,
   replicationLock,

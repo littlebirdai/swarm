@@ -1,6 +1,6 @@
 // Timeline lanes (commits, pull requests) — store-fed delta overlays.
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import { normalizeRepository } from "@codecast/pull-requests/prRefs";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
+import { normalizeRepository } from "@swarm/pull-requests/prRefs";
 import { useCallback, useMemo, useState } from "react";
 import {
   applyCollectionFeed,
@@ -8,7 +8,7 @@ import {
   entityIdArgs,
 } from "./use-sync-collection";
 import { useCollectionRows } from "./use-collection-rows";
-import { useInboxStore, isConvexId } from "@codecast/client-store/inbox-store";
+import { useInboxStore, isConvexId } from "@swarm/client-store/inbox-store";
 import { useCoarseNow } from "./use-coarse-now";
 import { useWatchEffect } from "./use-watch-effect";
 import { activeWorkspaceKeyOf } from "./workspace-scope";
@@ -17,17 +17,17 @@ import {
   cardBuckets,
   rankCardSessions,
   stableCardIds,
-} from "@codecast/client-models/session-pull-requests";
+} from "@swarm/client-models/session-pull-requests";
 import {
   isFullPullRequest,
   overlayCardPullRequests,
-} from "@codecast/client-store/card-pull-request-rows";
+} from "@swarm/client-store/card-pull-request-rows";
 import {
   joinPullRequestDetail,
   pinDetailRows,
   pullRequestDetailRow,
   type PullRequestDetailRow,
-} from "@codecast/inbox/detail-rows";
+} from "@swarm/inbox/detail-rows";
 
 const api = _api as any;
 

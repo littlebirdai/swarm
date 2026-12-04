@@ -1,4 +1,4 @@
-import type { ResumeSpec, StartSpec } from "@codecast/provider-contract";
+import type { ResumeSpec, StartSpec } from "@swarm/provider-contract";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { AdapterError, processError } from "./provider-process";

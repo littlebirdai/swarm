@@ -1,6 +1,6 @@
 // The vendor guard (HIPAA, plan pl-990): a regulated team's content reaches a
 // third-party vendor only when Codecast holds a BAA with that vendor
-// (BAA_COVERED_VENDORS in @codecast/policy/vendorCoverage). Every
+// (BAA_COVERED_VENDORS in @swarm/policy/vendorCoverage). Every
 // vendor's chokepoint asks here: lib/anthropic.ts for model calls, lib/openai.ts
 // for OpenAI, the call token and recording paths for LiveKit, callFace for
 // Tavus. A leaf beside teamPolicyGuard: it imports nothing from
@@ -20,8 +20,8 @@ import {
   vendorCovered,
   vendorUncoveredMessage,
   type ContentVendor,
-} from "@codecast/policy/vendorCoverage";
-import type { TeamFeatureKey } from "@codecast/policy/teamFeatures";
+} from "@swarm/policy/vendorCoverage";
+import type { TeamFeatureKey } from "@swarm/policy/teamFeatures";
 import type { Id } from "../_generated/dataModel";
 import {
   policyWorkspaceOf,

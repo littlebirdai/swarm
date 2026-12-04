@@ -19,7 +19,7 @@ import {
   EDIT_GUIDE,
   EDIT_SKIP,
   PIPELINE_TEXT,
-} from "@codecast/client-models/render-gallery-pipeline.generated";
+} from "@swarm/client-models/render-gallery-pipeline.generated";
 import type { DiagramStep } from "../flowDiagram";
 
 const allSteps = (steps: DiagramStep[]): DiagramStep[] =>

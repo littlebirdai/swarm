@@ -1,18 +1,15 @@
 import { describe, expect } from "bun:test";
-import { it } from "@codecast/effect-kit/effect/testing";
+import { it } from "@swarm/effect-kit/effect/testing";
 import * as Effect from "effect/Effect";
-import {
-  parseCanonicalEvent,
-  type CanonicalEvent,
-} from "@codecast/edge-contract";
-import type { ProviderEventIterator } from "@codecast/provider-contract";
+import { parseCanonicalEvent, type CanonicalEvent } from "@swarm/edge-contract";
+import type { ProviderEventIterator } from "@swarm/provider-contract";
 import * as acp from "./acp-fixture";
 import * as appServer from "./app-server-fixture";
 import claude from "./fixtures/claude-tool-allow.json";
 import {
   projectTurn,
   type TurnProjection,
-} from "@codecast/session-contract/turn-projection";
+} from "@swarm/session-contract/turn-projection";
 
 function initial(scope: {
   session: string;

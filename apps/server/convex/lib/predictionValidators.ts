@@ -2,7 +2,7 @@
 // (packages/goals/src/predictedEffect.ts). `due_at` is the sweep's queue key
 // (predictions.ts): when to look next, cleared once the read is written.
 import { v } from "convex/values";
-import { PREDICTION_VERDICTS } from "@codecast/goals/predictedEffect";
+import { PREDICTION_VERDICTS } from "@swarm/goals/predictedEffect";
 
 export const predictedValidator = v.object({
   goal_ref: v.string(),

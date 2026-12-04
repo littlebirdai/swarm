@@ -123,7 +123,7 @@ export class ExtRunner extends Context.Service<
     live(): Effect.Effect<number>;
     stats(): Effect.Effect<RunnerPoolStats>;
   }
->()("@codecast/ext-runner/ExtRunner") {
+>()("@swarm/ext-runner/ExtRunner") {
   static layer(options: ExtRunnerOptions = {}) {
     return Layer.effect(
       ExtRunner,

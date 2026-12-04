@@ -11,7 +11,7 @@ import {
   entityRoute,
   entityTypeFromId,
   normalizeEntityType,
-} from "@codecast/entities";
+} from "@swarm/entities";
 import {
   appPathOf,
   normalizeUrl,

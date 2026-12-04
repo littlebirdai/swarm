@@ -1,4 +1,4 @@
-import { RELAY_MAX_DRAFT_TEXT_BYTES } from "@codecast/relay-contract";
+import { RELAY_MAX_DRAFT_TEXT_BYTES } from "@swarm/relay-contract";
 
 const MAX_PREVIEW_CHARS = 2000;
 const encoder = new TextEncoder();

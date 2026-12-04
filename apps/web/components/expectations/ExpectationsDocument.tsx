@@ -26,7 +26,7 @@ import {
   type ExpectationCitation,
   type ExpectationOp,
   type PersonEdit,
-} from "@codecast/line/expectations";
+} from "@swarm/line/expectations";
 import { EntityIdPill } from "../EntityIdPill";
 import {
   useDecisionDetail,

@@ -1,5 +1,5 @@
 // Parsers for the machine-delivered user-message wire formats. The detection
-// predicates live in @codecast/messages/machineMessages so the
+// predicates live in @swarm/messages/machineMessages so the
 // convex send classifier shares them; this module re-exports them and adds the
 // client-side parsers/preview cleaning on top.
 //
@@ -12,13 +12,13 @@
 //   </session-message>
 //
 // A person typing into a session that is not their own arrives as
-// <user-message from="Name"> (formatUserMessage in @codecast/messages/machineMessages):
+// <user-message from="Name"> (formatUserMessage in @swarm/messages/machineMessages):
 // human-typed, not machine-delivered — it renders as that person's own bubble.
 
 // Greedy body is intentional: message text is exact user/agent content and may
 // itself mention `</session-message>`. The formatter's final close tag is the
 // framing boundary.
-import { parseHuddleSummaryTag } from "@codecast/calls/huddleDigest";
+import { parseHuddleSummaryTag } from "@swarm/calls/huddleDigest";
 import {
   stripInjectionNoise,
   stripPastedContent,
@@ -39,15 +39,15 @@ import {
   sessionMessageIntentOf,
   SESSION_MESSAGE_RE,
   type SessionMessageIntent,
-} from "@codecast/messages/machineMessages";
-import { parseVaultReady } from "@codecast/secrets/vaultMessages";
+} from "@swarm/messages/machineMessages";
+import { parseVaultReady } from "@swarm/secrets/vaultMessages";
 import { LRUCache } from "./lru-cache";
-export type { HuddleSummaryTag } from "@codecast/calls/huddleDigest";
+export type { HuddleSummaryTag } from "@swarm/calls/huddleDigest";
 
 export {
   isHuddleSummaryTag,
   parseHuddleSummaryTag,
-} from "@codecast/calls/huddleDigest";
+} from "@swarm/calls/huddleDigest";
 export {
   stripInjectionNoise,
   stripPastedContent,
@@ -68,7 +68,7 @@ export {
   parseUnwrappedSessionReport,
   isUnwrappedSessionReport,
   isToolResultCarrier,
-} from "@codecast/messages/machineMessages";
+} from "@swarm/messages/machineMessages";
 
 const SESSION_MESSAGE_NAME_RE =
   /<session-message\s+from="[^"]*"\s+name="([^"]*)"/;
@@ -128,7 +128,7 @@ export function parseInboundSessionMessage(
 }
 
 // The one writer, re-exported for clients and round-trip tests.
-export { formatSessionMessage } from "@codecast/messages/machineMessages";
+export { formatSessionMessage } from "@swarm/messages/machineMessages";
 
 // The two envelopes an agent's words arrive in: `cast send` between sessions
 // (<session-message>) and a subagent reporting to its parent (<agent-message>).

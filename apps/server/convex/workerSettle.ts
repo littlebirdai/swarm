@@ -1,4 +1,4 @@
-import { isClosedSession } from "@codecast/inbox/closedSession";
+import { isClosedSession } from "@swarm/inbox/closedSession";
 import { internalMutation } from "./functions";
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
@@ -7,12 +7,12 @@ import {
   formatScheduledTask,
   isToolResultCarrier,
   parseUserMessage,
-} from "@codecast/messages/machineMessages";
+} from "@swarm/messages/machineMessages";
 import {
   threadStateFreshness,
   threadStateHeadline,
-} from "@codecast/sessions/threadState";
-import { ACTIVE_AGENT_STATUSES } from "@codecast/sessions/agentStatus";
+} from "@swarm/sessions/threadState";
+import { ACTIVE_AGENT_STATUSES } from "@swarm/sessions/agentStatus";
 import { isUserMessageNoise, stripMessageTags } from "./lib/userSend";
 import { enqueueServerMessage } from "./pendingMessages";
 import { drainFleet } from "./subagentFleet";

@@ -9,7 +9,7 @@
 import type {
   ChatMessageRow,
   ChatThreadSummaryRow,
-} from "@codecast/client-store/chat-slice";
+} from "@swarm/client-store/chat-slice";
 
 /** Roots among `rootIds` whose replies the store does not fully hold, in the
  *  order given (callers pass the newest first). */

@@ -10,8 +10,8 @@
 // fences never produce links here either.
 //
 // PURE isomorphic data — no Node or DOM APIs.
-import { parseNote } from "@codecast/vault/parseNote";
-import { splitFrontmatter as splitVaultFrontmatter } from "@codecast/vault/frontmatter";
+import { parseNote } from "@swarm/vault/parseNote";
+import { splitFrontmatter as splitVaultFrontmatter } from "@swarm/vault/frontmatter";
 
 export const MEMORY_INDEX_FILE = "MEMORY.md";
 /** Claude Code loads MEMORY.md whole lines at a time until the running total

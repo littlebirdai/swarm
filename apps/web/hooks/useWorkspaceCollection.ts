@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-workspace-collection";
+export * from "@swarm/client-hooks/use-workspace-collection";

@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/cache-retention";
+export * from "@swarm/client-store/cache-retention";

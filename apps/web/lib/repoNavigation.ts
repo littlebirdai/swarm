@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/repo-navigation";
+export * from "@swarm/client-models/repo-navigation";

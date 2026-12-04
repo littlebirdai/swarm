@@ -8,10 +8,10 @@
 // Line counts are estimates from character counts (the app's mono face is
 // 0.6em wide; the serif titles a little narrower), rounded toward more lines:
 // a card may keep a sliver of air, it never overlaps the next.
-import type { OrgRole, OrgSession } from "@codecast/org/org-types";
-import { roleWords } from "@codecast/org/org-staffing-types";
+import type { OrgRole, OrgSession } from "@swarm/org/org-types";
+import { roleWords } from "@swarm/org/org-staffing-types";
 import { standingLineOf } from "./org-meta";
-import { seatSentence, type OrgRoleSeat } from "@codecast/org/orgProposal";
+import { seatSentence, type OrgRoleSeat } from "@swarm/org/orgProposal";
 
 export const CARD = {
   role: { w: 360, far: 84 },

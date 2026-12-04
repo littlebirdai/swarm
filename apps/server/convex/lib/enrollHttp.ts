@@ -7,7 +7,7 @@ import { internal } from "../_generated/api";
 import type {
   EnrollRequest,
   EnrollResponse,
-} from "@codecast/policy/managedPolicy";
+} from "@swarm/policy/managedPolicy";
 
 export const ENROLL_PATH = "/cli/enroll";
 

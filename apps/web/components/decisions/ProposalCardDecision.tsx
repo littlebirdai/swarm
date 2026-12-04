@@ -15,8 +15,8 @@ import type {
   ProposalAudience,
   ProposalCard,
   ProposalVerdict,
-} from "@codecast/line/proposalCard";
-import { riskLabel } from "@codecast/line/changeCard";
+} from "@swarm/line/proposalCard";
+import { riskLabel } from "@swarm/line/changeCard";
 import { OverturnsLine, SeenQuote, type SeenCase } from "./ChangeCardDecision";
 import { CardFacts, type CardFactsProps } from "./CardFacts";
 import "./changeCard.css";

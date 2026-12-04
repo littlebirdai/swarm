@@ -17,7 +17,7 @@ export const RETIRED_META_KEYS = [
   "conversations",
 ];
 
-import { CACHE_SCHEMA_VERSION } from "@codecast/client-store/cache-schema-version";
+import { CACHE_SCHEMA_VERSION } from "@swarm/client-store/cache-schema-version";
 
 export { CACHE_SCHEMA_VERSION };
 export const SQLITE_CACHE_SCHEMA_VERSION = CACHE_SCHEMA_VERSION + 1;

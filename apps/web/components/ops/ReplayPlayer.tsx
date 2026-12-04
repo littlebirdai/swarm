@@ -15,8 +15,8 @@ import { useInboxStore } from "../../store/inboxStore";
 import {
   type ReplayPlayerMessage,
   replayWindowHolds,
-} from "@codecast/replay/replayPlayer";
-import type { ReplayEvent } from "@codecast/replay/replay";
+} from "@swarm/replay/replayPlayer";
+import type { ReplayEvent } from "@swarm/replay/replay";
 import {
   ExternalLink,
   FastForward,
@@ -34,9 +34,9 @@ import {
   formatReplayTime,
   isFailure,
   primaryFailure,
-} from "@codecast/replay/events";
-import { idleRanges, rageBursts } from "@codecast/replay/list";
-import { routeOf } from "@codecast/replay/issues";
+} from "@swarm/replay/events";
+import { idleRanges, rageBursts } from "@swarm/replay/list";
+import { routeOf } from "@swarm/replay/issues";
 import { useCoarseNow } from "../../hooks/useCoarseNow";
 import { hasOpenModal, isEditableTarget } from "../../shortcuts";
 import { KeyCap } from "../KeyboardShortcutsHelp";

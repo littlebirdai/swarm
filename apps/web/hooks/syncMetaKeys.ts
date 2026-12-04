@@ -1,1 +1,1 @@
-export * from "@codecast/inbox/sync-meta-keys";
+export * from "@swarm/inbox/sync-meta-keys";

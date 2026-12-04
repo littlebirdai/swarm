@@ -112,13 +112,13 @@ import * as deferredCache from "./deferred-cache-policy";
 import { createSteerComposerSlice } from "./steer-composer-state";
 import { resetDetailInvalidations } from "./doc-detail-cache";
 import { resetRelayTokenDeltas } from "./relay-token-deltas-store";
-import type { CloudPlacementProgress } from "@codecast/cloud-hosts/cloudPlacementProgress";
-import type { RewindStagedMark } from "@codecast/daemon/rewindFiles";
-import type { RoleIcon } from "@codecast/org/roleIcon";
-import { crawlWatermarkScope } from "@codecast/inbox/sync-meta-keys";
-import type { SharedObjectKind } from "@codecast/entities";
+import type { CloudPlacementProgress } from "@swarm/cloud-hosts/cloudPlacementProgress";
+import type { RewindStagedMark } from "@swarm/daemon/rewindFiles";
+import type { RoleIcon } from "@swarm/org/roleIcon";
+import { crawlWatermarkScope } from "@swarm/inbox/sync-meta-keys";
+import type { SharedObjectKind } from "@swarm/entities";
 
-import { carryNodeSessions } from "@codecast/flows/workflow-run";
+import { carryNodeSessions } from "@swarm/flows/workflow-run";
 import {
   bindInboxBootLifecycle,
   bootInboxPersistence,
@@ -133,7 +133,7 @@ export {
   isSessionDismissed,
   isSessionKilled,
   isSessionStashed,
-} from "@codecast/sessions/session-retirement";
+} from "@swarm/sessions/session-retirement";
 import { create } from "zustand";
 import { useSyncExternalStore, useRef } from "react";
 import {
@@ -153,8 +153,8 @@ import {
   collectionInitialState,
   type RegisteredCollectionSlots,
 } from "./client-sync-registry";
-import { type UserRest } from "@codecast/inbox/inboxProjection";
-import { type AgentStatus } from "@codecast/sessions/agentStatus";
+import { type UserRest } from "@swarm/inbox/inboxProjection";
+import { type AgentStatus } from "@swarm/sessions/agentStatus";
 
 // The declared overlays — the ONLY sanctioned local deviations from the shared
 // projection (sync-convergence C5). Bounds live with the enumeration.
@@ -183,19 +183,19 @@ export {
 export { monotonicNow } from "./sync-activity";
 import { type ChildPromptInfo } from "./child-prompt";
 
-import type { SessionActivity } from "@codecast/inbox/inboxProjection";
+import type { SessionActivity } from "@swarm/inbox/inboxProjection";
 import type {
   MergeBackStatus,
   SubagentCaps,
   SubagentSlot,
-} from "@codecast/agent-clients/subagentFleet";
-import type { LocalMirror } from "@codecast/cloud-hosts/localMirror";
-import type { OpenTaskReport } from "@codecast/sessions/openTasks";
-import type { BrowserPaneOffer } from "@codecast/browser/browserPaneOffer";
+} from "@swarm/agent-clients/subagentFleet";
+import type { LocalMirror } from "@swarm/cloud-hosts/localMirror";
+import type { OpenTaskReport } from "@swarm/sessions/openTasks";
+import type { BrowserPaneOffer } from "@swarm/browser/browserPaneOffer";
 
 export type { PendingEntry } from "./sync-protocol";
 
-// Convex-id check lives in @codecast/entities (the entity-routing source of truth).
+// Convex-id check lives in @swarm/entities (the entity-routing source of truth).
 // What the sidebar-hosted create modal is showing. One name, three spellings
 // collapsed (the field, the opener's parameter, and the action).
 export type CreateModalKind = "task" | "plan" | "doc" | "chat" | "huddle";
@@ -212,7 +212,7 @@ export type TriggerEdit = {
   schedule_type?: "once" | "recurring" | "event";
   interval_ms?: number;
   run_at?: number;
-  event_filter?: import("@codecast/triggers/triggerEvents").TriggerScopeFilter;
+  event_filter?: import("@swarm/triggers/triggerEvents").TriggerScopeFilter;
 };
 export type TriggerStripRequest = {
   convId: string;
@@ -223,10 +223,10 @@ export type TriggerStripRequest = {
 
 // Imported for internal use AND re-exported so the many call sites that import
 // `isConvexId` from the store keep working.
-import { isConvexId } from "@codecast/entities";
+import { isConvexId } from "@swarm/entities";
 import { bridgeUserId, myUserId } from "./inbox/utils/viewer-id";
 
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 
 /** The stub key of the project a stub's first send starts (the composer's new
  *  project switch), read before or after createSession files the stub into
@@ -419,7 +419,7 @@ import type { ThreadsCursor } from "./thread-types";
 import {
   resetDetailPins,
   type PullRequestDetailRow,
-} from "@codecast/inbox/detail-rows";
+} from "@swarm/inbox/detail-rows";
 
 import { rejectCreateStubInDraft } from "./create-stub-rejection";
 import {
@@ -1405,7 +1405,7 @@ export interface InboxStoreState
   // Crosstalk graph snapshot (sessionThreads.listSessionThreads).
   sessionThreads: { links: any[]; nodes: any[] } | null;
   // The hosted assistant's wallet (wallet.mine); null until it first syncs.
-  wallet: import("@codecast/convex/convex/lib/wallet").WalletSummary | null;
+  wallet: import("@swarm/convex/convex/lib/wallet").WalletSummary | null;
   // Aggregate fleet CPU/memory samples over the last 2h.
   sessionMetricsAggregate: Array<{
     collected_at: number;

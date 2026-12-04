@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { PageAgentChip } from "@codecast/pages/pageAgent";
+import type { PageAgentChip } from "@swarm/pages/pageAgent";
 import { useWatchEffect } from "./useWatchEffect";
 import { whileWindowVisible } from "../lib/windowVisibleWork";
 import { pageMetaUrl } from "../lib/publishedPageUrls";

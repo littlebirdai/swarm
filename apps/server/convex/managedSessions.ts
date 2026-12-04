@@ -27,12 +27,12 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { verifyApiToken } from "./apiTokens";
 import { Doc, Id } from "./_generated/dataModel";
 import { findConversationBySessionReference } from "./conversationSessionLookup";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import { renewLiveConversationTaskClaim } from "./lib/taskClaimHeartbeat";
 import {
   AGENT_STATUSES,
   ACTIVE_AGENT_STATUSES,
-} from "@codecast/sessions/agentStatus";
+} from "@swarm/sessions/agentStatus";
 import { openTaskValidator } from "./lib/openTasksValidator";
 import { internal } from "./_generated/api";
 import {
@@ -499,7 +499,7 @@ export const checkInboxLivenessLease = internalMutation({
     checkInboxLease(ctx, id, end, generation),
 });
 
-// Derived from the single source of truth in @codecast/sessions/agentStatus so the
+// Derived from the single source of truth in @swarm/sessions/agentStatus so the
 // CLI daemon, the browser store, and this validator can never drift. Accepts
 // exactly AGENT_STATUSES — same set as before, just no longer hand-maintained.
 const agentStatusValidator = v.union(

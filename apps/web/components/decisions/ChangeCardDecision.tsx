@@ -18,7 +18,7 @@ import {
   riskLabel,
   type CardOverturns,
   type ChangeCard,
-} from "@codecast/line/changeCard";
+} from "@swarm/line/changeCard";
 import {
   CheckRow,
   EarlierFixes,

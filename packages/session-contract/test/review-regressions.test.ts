@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { sessionMachine, type SessionFact } from "@codecast/session-contract";
+import { sessionMachine, type SessionFact } from "@swarm/session-contract";
 import {
   ambiguous,
   applyFacts,

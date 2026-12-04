@@ -19,8 +19,8 @@ import {
   type ReactNode,
 } from "react";
 import ReactMarkdownBase from "react-markdown";
-import type { SideAnswerRow } from "@codecast/sessions/sessionAsk";
-import { formatDateFull, relTimeShort } from "@codecast/time";
+import type { SideAnswerRow } from "@swarm/sessions/sessionAsk";
+import { formatDateFull, relTimeShort } from "@swarm/time";
 import { Loader2, MessageCircleQuestion, X } from "lucide-react";
 import { entityRemarkPlugins } from "../../lib/remarkEntityIds";
 import { MESSAGE_MD_COMPONENTS } from "../messageMarkdown";

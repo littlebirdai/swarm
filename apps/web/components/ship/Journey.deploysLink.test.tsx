@@ -11,7 +11,7 @@ mock.module("next/link", () => ({
   ),
 }));
 const targetsHook = { ...(await import("../../hooks/useSyncDeployTargets")) };
-mock.module("@codecast/client-hooks/use-sync-deploy-targets", () => ({
+mock.module("@swarm/client-hooks/use-sync-deploy-targets", () => ({
   ...targetsHook,
   useDeployTargets: () => ({ targets: [], deploys: [], ready: true }),
 }));

@@ -18,8 +18,8 @@
 
 import * as fsp from "fs/promises";
 import * as nodePath from "path";
-import type { VaultFileEntry, VaultInfo } from "@codecast/vault/vaultProtocol";
-import { isVaultMarkdownPath } from "@codecast/vault/vaultProtocol";
+import type { VaultFileEntry, VaultInfo } from "@swarm/vault/vaultProtocol";
+import { isVaultMarkdownPath } from "@swarm/vault/vaultProtocol";
 import {
   VaultIndex,
   applySpanEdits,
@@ -29,7 +29,7 @@ import {
   type Backlink,
   type ResolvedLink,
   type VaultQuery,
-} from "@codecast/vault";
+} from "@swarm/vault";
 import { listVaults } from "./vaultRegistry.js";
 import { moveToTrash, writeVaultFile } from "./vaultFs.js";
 import {

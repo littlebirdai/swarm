@@ -1,1 +1,1 @@
-export * from "@codecast/analytics/error-cause";
+export * from "@swarm/analytics/error-cause";

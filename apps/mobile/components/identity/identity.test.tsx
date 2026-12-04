@@ -9,9 +9,9 @@ import { beforeAll, beforeEach, expect, mock, test } from "bun:test";
 import fs from "node:fs";
 import path from "node:path";
 import React from "react";
-import { AVATAR_KEYS } from "@codecast/org/orgAvatars";
-import { roleIdentity } from "@codecast/org/orgIdentity";
-import { ROLE_ICON_EXAMPLES } from "@codecast/org/roleIconExamples";
+import { AVATAR_KEYS } from "@swarm/org/orgAvatars";
+import { roleIdentity } from "@swarm/org/orgIdentity";
+import { ROLE_ICON_EXAMPLES } from "@swarm/org/roleIconExamples";
 
 // Host components only: a face is a View, an Image, or a role's tile drawn
 // through SvgXml.
@@ -34,7 +34,7 @@ mock.module("react-native", () => ({
 
 let TestRenderer: typeof import("react-test-renderer");
 let identity: typeof import("./index");
-let useInboxStore: typeof import("@codecast/client-store/inbox-store").useInboxStore;
+let useInboxStore: typeof import("@swarm/client-store/inbox-store").useInboxStore;
 
 beforeAll(async () => {
   (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
@@ -46,7 +46,7 @@ beforeAll(async () => {
   };
   TestRenderer = await import("react-test-renderer");
   identity = await import("./index");
-  ({ useInboxStore } = await import("@codecast/client-store/inbox-store"));
+  ({ useInboxStore } = await import("@swarm/client-store/inbox-store"));
   // The store import is the slow part on a loaded machine.
 }, 120_000);
 
@@ -436,7 +436,7 @@ test("a stale role snapshot still draws the role's icon from the role rows", () 
 // the app root), the app's own modules and the shared packages, and nothing else.
 test("identity components bring no native library of their own", () => {
   const allowed =
-    /^(react|react-native|react-native-svg|@\/.+|@codecast\/(org|shared|client-store|client-hooks|client-models)\/.+|\.\/.+)$/;
+    /^(react|react-native|react-native-svg|@\/.+|@swarm\/(org|shared|client-store|client-hooks|client-models)\/.+|\.\/.+)$/;
   const offenders: string[] = [];
   for (const file of fs.readdirSync(import.meta.dir)) {
     if (!/\.tsx?$/.test(file) || /\.test\./.test(file)) continue;

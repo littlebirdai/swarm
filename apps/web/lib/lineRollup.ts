@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/line-rollup";
+export * from "@swarm/client-models/line-rollup";

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { FALLBACK_CONVEX_URL } from "@codecast/network/convex-url";
+import { FALLBACK_CONVEX_URL } from "@swarm/network/convex-url";
 import { DEFAULT_CONVEX_URL } from "./convexPreconnect";
 
 describe("Convex preconnect", () => {

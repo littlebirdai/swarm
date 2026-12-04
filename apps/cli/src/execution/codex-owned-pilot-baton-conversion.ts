@@ -1,4 +1,4 @@
-import { BATON_CONVERTED_START_REASON } from "@codecast/edge-contract";
+import { BATON_CONVERTED_START_REASON } from "@swarm/edge-contract";
 
 type QueuedPermit = { attempt_id: string; state: string };
 

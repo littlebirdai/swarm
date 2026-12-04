@@ -3,7 +3,7 @@ import { once } from "node:events";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createProviderAdapter } from "@codecast/provider-adapter";
+import { createProviderAdapter } from "@swarm/provider-adapter";
 import { fake, until } from "../../../../tests/codex-driver-parity/peers.js";
 import {
   input,

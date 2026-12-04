@@ -10,7 +10,7 @@ import {
   handleCursorTranscriptEvent,
   heartbeatTick,
   registerTranscriptDirWatcher,
-} from "@codecast/transcript-ingest";
+} from "@swarm/transcript-ingest";
 import { pollUntil } from "../../test-helpers/pollUntil.js";
 const until = (check: () => boolean) =>
   pollUntil(check, "scheduled production condition");

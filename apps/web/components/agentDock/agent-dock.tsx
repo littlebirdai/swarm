@@ -35,7 +35,7 @@ import {
   Settings2,
   X,
 } from "lucide-react";
-import { NOT_CONFIRMED } from "@codecast/secrets/secrets";
+import { NOT_CONFIRMED } from "@swarm/secrets/secrets";
 import { useInboxStore, type InboxSession } from "../../store/inboxStore";
 import { getProjectName } from "../../store/inbox/utils/project-paths";
 import { useMinePlacement } from "../../hooks/useNeedsInputCount";

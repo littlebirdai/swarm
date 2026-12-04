@@ -52,12 +52,12 @@ import {
   readKeptBody,
 } from "./lib/momentBody";
 import { putChunk } from "./lib/replayChunks";
-import type { ModelCallResult } from "@codecast/judges/modelCall";
+import type { ModelCallResult } from "@swarm/judges/modelCall";
 import {
   linesSince,
   renderExpectations,
   type ExpectationsVersion,
-} from "@codecast/line/expectations";
+} from "@swarm/line/expectations";
 import {
   DEFAULT_QUIET_MS,
   MOMENT_LIMITS,
@@ -68,13 +68,13 @@ import {
   type MomentEventItem,
   type MomentRecord,
   type MomentWindow,
-} from "@codecast/ingest/moments";
+} from "@swarm/ingest/moments";
 import { readRulings, type Ruling } from "./judgeRetire";
 import {
   narrowBrief,
   type ExpectationsBrief,
   type JudgeHandoff,
-} from "@codecast/judges/judges";
+} from "@swarm/judges/judges";
 import {
   judgeMoment,
   prepareJudge,

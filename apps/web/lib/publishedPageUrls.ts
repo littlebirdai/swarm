@@ -1,4 +1,4 @@
-import { pageEmbedUrl, pageServingOrigin } from "@codecast/pages/pageEdge";
+import { pageEmbedUrl, pageServingOrigin } from "@swarm/pages/pageEdge";
 import { CONVEX_URL } from "./convexUrl";
 import { DOCS_SHOTS, DOCS_SHOTS_PAGES_ORIGIN } from "./docsShots/flag";
 
@@ -34,7 +34,7 @@ export function pageMetaUrl(slug: string): string {
 }
 
 // The public share page: what "open in full" and "copy link" hand out.
-export { pageShareUrl } from "@codecast/entities";
+export { pageShareUrl } from "@swarm/entities";
 
 // The capture `cast publish` took, keyed by version so a republish busts
 // the browser cache. The endpoint refuses gated pages.

@@ -1,16 +1,16 @@
 // Workflows and workflow runs — store-fed. Three server windows overlay one
 // runs collection (registry: workflowRuns isDelta).
 import { useMemo } from "react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { activeTeamIdOf } from "@codecast/team/active-team";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { activeTeamIdOf } from "@swarm/team/active-team";
 import { entityIdArgs, useSyncCollection } from "./use-sync-collection";
 import { useCollectionRows } from "./use-collection-rows";
-import { stableRefId } from "@codecast/client-store/wake-sig";
-import { isViewersWorkflow } from "@codecast/client-store/line-workflow-slice";
+import { stableRefId } from "@swarm/client-store/wake-sig";
+import { isViewersWorkflow } from "@swarm/client-store/line-workflow-slice";
 import { useFeederWorkspace } from "./use-workspace-args";
 import { useWatchEffect } from "./use-watch-effect";
-import { cachedAt, pinDetailRows } from "@codecast/inbox/detail-rows";
+import { cachedAt, pinDetailRows } from "@swarm/inbox/detail-rows";
 import { useWorkspaceCollection } from "./use-workspace-collection";
 
 const api = _api as any;

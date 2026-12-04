@@ -2,7 +2,7 @@
 
 The product screenshots in the README, the docs page and the guides come from the real app running in docs shots mode: a dev-only build that renders every route over a fixture "Acme" workspace (Alex Rivera, Maya Ortiz and Sarah Chen working on webhook retries) with no server, its own origin, and no outbox. Nothing from a real workspace can reach an image, which matters because this repository is public. Never capture the live app for a public image: a real inbox shows other teams, private sessions and people's faces.
 
-The fixture world lives in `packages/fixtures-acme/` (`@codecast/fixtures-acme`), shared with the phone's store shots mode. Change it there and recapture to change what a shot shows.
+The fixture world lives in `packages/fixtures-acme/` (`@swarm/fixtures-acme`), shared with the phone's store shots mode. Change it there and recapture to change what a shot shows.
 
 ## How shots are made
 

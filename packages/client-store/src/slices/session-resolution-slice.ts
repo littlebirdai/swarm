@@ -9,8 +9,8 @@ import {
   rekeyId,
   pendingLaunchReconfigure,
 } from "../inbox/state/session-rekey";
-import { isConvexId } from "@codecast/entities";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { isConvexId } from "@swarm/entities";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import { captureErrorViaSink } from "@platform/analytics/sink";
 import type { Message } from "./messages-slice";
 

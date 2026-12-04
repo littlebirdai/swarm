@@ -9,10 +9,10 @@ import {
   type DeployTargetPolicy,
   type QueueGroup,
   type TargetDevPush,
-} from "@codecast/deploys/deployTargets";
-import { prNumberOf } from "@codecast/changes/cluster";
-import type { DeployPushSummary, DeployView } from "@codecast/line/deploys";
-import type { TargetState } from "@codecast/ship/journey";
+} from "@swarm/deploys/deployTargets";
+import { prNumberOf } from "@swarm/changes/cluster";
+import type { DeployPushSummary, DeployView } from "@swarm/line/deploys";
+import type { TargetState } from "@swarm/ship/journey";
 
 export type DeployTargetRow = {
   _id: string;

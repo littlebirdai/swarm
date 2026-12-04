@@ -29,4 +29,4 @@ export function cliJustConnected(
   }
 }
 
-export * from "@codecast/sessions/cli-connected";
+export * from "@swarm/sessions/cli-connected";

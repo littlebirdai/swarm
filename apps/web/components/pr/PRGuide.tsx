@@ -8,7 +8,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Loader2, Route } from "lucide-react";
-import type { ChangeGuide, ChangeGuideStep } from "@codecast/ship/changeGuide";
+import type { ChangeGuide, ChangeGuideStep } from "@swarm/ship/changeGuide";
 import { ChangeGuideWalkthrough } from "../tasks/ChangeGuideWalkthrough";
 import { SwitchReview } from "../consequential/ConsequentialSwitch";
 import { usd } from "../consequential/lineStartLedger";
@@ -28,7 +28,7 @@ import {
   type PrGuideRow,
 } from "../../hooks/useSyncPrGuide";
 import { useCoarseNow } from "../../hooks/useCoarseNow";
-import { prettifyModelId } from "@codecast/agent-clients/modelOptions";
+import { prettifyModelId } from "@swarm/agent-clients/modelOptions";
 import { formatRelativeTime } from "../../lib/conversationFormat";
 import { formatDiffHash } from "../../lib/prView";
 

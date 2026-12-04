@@ -1,6 +1,6 @@
 import { useCallback } from "react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { useInboxStore, isConvexId } from "@codecast/client-store/inbox-store";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { useInboxStore, isConvexId } from "@swarm/client-store/inbox-store";
 import { useConvexSync } from "./use-convex-sync";
 import { useQueryNoThrow } from "./use-query-no-throw";
 import { useSwitchWorkspace } from "./use-switch-workspace";

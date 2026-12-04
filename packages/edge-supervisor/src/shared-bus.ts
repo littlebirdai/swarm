@@ -1,4 +1,4 @@
-import { makeFacade } from "@codecast/effect-kit/effect";
+import { makeFacade } from "@swarm/effect-kit/effect";
 import * as Layer from "effect/Layer";
 import { SupervisorBus } from "./bus";
 

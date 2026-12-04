@@ -17,14 +17,14 @@ import {
   type LineProfileEdit,
   type LineValueSource,
   type PublishedLineProfile,
-} from "@codecast/line/lineProfile";
+} from "@swarm/line/lineProfile";
 
 export { editKey };
-import { deviceDisplayName } from "@codecast/machines/deviceName";
-import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
-import { DAEMON_COMMAND_TTL_MS } from "@codecast/daemon/daemonCommands";
+import { deviceDisplayName } from "@swarm/machines/deviceName";
+import { humanizeConvexError } from "@swarm/convex-errors/convexErrors";
+import { DAEMON_COMMAND_TTL_MS } from "@swarm/daemon/daemonCommands";
 import { lineProjectParam, paintStationEdits } from "./line/lineStations";
-import { SHIPPED_LINE } from "@codecast/client-models/line/shipped-line.generated";
+import { SHIPPED_LINE } from "@swarm/client-models/line/shipped-line.generated";
 import type { SenseSource } from "./lineFlow";
 import { DISPATCH_REFUSED } from "./session-commands";
 

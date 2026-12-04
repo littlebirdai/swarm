@@ -5,7 +5,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { defaultCharacterFor } from "@codecast/org/sessionCharacter";
+import { defaultCharacterFor } from "@swarm/org/sessionCharacter";
 import {
   NO_CHARACTER_PREFS,
   PERSONIFY_ALL_PREFS,
@@ -22,8 +22,8 @@ import {
   withLiveRole,
   type RoleRows,
 } from "../sessionIdentity";
-import { characterNameFor } from "@codecast/org/sessionCharacter";
-import { ROLE_ICON_EXAMPLES } from "@codecast/org/roleIconExamples";
+import { characterNameFor } from "@swarm/org/sessionCharacter";
+import { ROLE_ICON_EXAMPLES } from "@swarm/org/roleIconExamples";
 
 const ID = "k97xcyp74gaa0q43my0mpnvnsd8ekyj4";
 const ROLE = {
@@ -50,7 +50,7 @@ describe("sessionIdentity", () => {
       "utf8",
     );
     expect(src).not.toMatch(
-      /^(?!import type\b)import\s[^;]*from ["']@codecast\/client-store\/inbox-store["']/m,
+      /^(?!import type\b)import\s[^;]*from ["']@swarm\/client-store\/inbox-store["']/m,
     );
     expect(src).toMatch(/export function sessionIdentity\b/);
   });

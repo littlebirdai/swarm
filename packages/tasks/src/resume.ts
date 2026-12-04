@@ -11,8 +11,8 @@ import {
   fenceNonce,
   inlineForeignText,
   FOREIGN_TEXT_TRUNCATION_MARKER,
-} from "@codecast/fence/fence";
-import { formatRelative } from "@codecast/time";
+} from "@swarm/fence/fence";
+import { formatRelative } from "@swarm/time";
 import {
   blockerLabel,
   blockerWaitingLabel,

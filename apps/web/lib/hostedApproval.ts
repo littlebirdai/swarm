@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/hosted-approval";
+export * from "@swarm/client-models/hosted-approval";

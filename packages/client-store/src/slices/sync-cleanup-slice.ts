@@ -12,7 +12,7 @@ import { resetScopeCrawl } from "../scope-replay-apply";
 import { applySyncPatch } from "../sync-protocol";
 import { SYNC_ACTIVITY_FIELDS } from "../inbox/state/held-overlay-facts";
 import { noteSyncApply } from "../sync-activity";
-import { feedCoverMetaKey } from "@codecast/inbox/feed-catchup";
+import { feedCoverMetaKey } from "@swarm/inbox/feed-catchup";
 
 export type SyncCleanupDraft = InboxStoreState;
 

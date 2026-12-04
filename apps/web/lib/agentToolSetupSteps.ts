@@ -5,11 +5,11 @@
  * same steps; each surface only decides how they look.
  */
 
-import { BROWSER_EXTENSION_STORE_URL } from "@codecast/browser/browserExtension";
+import { BROWSER_EXTENSION_STORE_URL } from "@swarm/browser/browserExtension";
 import {
   type AgentSetupTool,
   type AgentToolSetupStatus,
-} from "@codecast/capabilities/agentToolSetup";
+} from "@swarm/capabilities/agentToolSetup";
 
 export interface AgentSetupStep {
   label: string;

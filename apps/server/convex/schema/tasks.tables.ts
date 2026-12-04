@@ -1,9 +1,9 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
 import { changeGuideValidator } from "../lib/changeGuideValidator";
-import { TASK_EFFORTS, TASK_PRIORITIES } from "@codecast/tasks/statuses";
+import { TASK_EFFORTS, TASK_PRIORITIES } from "@swarm/tasks/statuses";
 import { taskWaitValidator } from "../lib/taskWaitValidator";
-import { LINE_CATEGORIES } from "@codecast/goals/goalsBrief";
+import { LINE_CATEGORIES } from "@swarm/goals/goalsBrief";
 import { signalPlacedValidator } from "../lib/signalPlacedValidator";
 import {
   predictedValidator,

@@ -18,7 +18,7 @@ import { chatDraftKey } from "../../lib/chatDraftKey";
 import { sentChatMessageId } from "../../store/chatSlice";
 import { isConvexId } from "../../lib/entityLinks";
 import { HandToAgentReview } from "./HandToAgent";
-import { MAX_CHAT_CONTENT } from "@codecast/convex/convex/chatText";
+import { MAX_CHAT_CONTENT } from "@swarm/convex/convex/chatText";
 import "./chat.css";
 
 // The chat composer.

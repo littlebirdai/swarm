@@ -1,10 +1,10 @@
 "use client";
 
-import { gateDoc } from "@codecast/line/changeCard";
+import { gateDoc } from "@swarm/line/changeCard";
 import { useTaskHref } from "../../lib/taskHrefContext";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { isHumanOnlyCategory } from "@codecast/convex/convex/lib/decisionCategory";
+import { isHumanOnlyCategory } from "@swarm/convex/convex/lib/decisionCategory";
 import { Layers, ShieldCheck, User } from "lucide-react";
 import type {
   SessionDecisionItem,

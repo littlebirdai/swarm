@@ -41,12 +41,12 @@ import {
 } from "./TaskCommentStream";
 import type { TaskLinkedSession } from "./task-session-list";
 import { EntityIdPill } from "../EntityIdPill";
-import { findStoredWaitTime, formatWaitTime } from "@codecast/tasks/graph";
+import { findStoredWaitTime, formatWaitTime } from "@swarm/tasks/graph";
 import {
   graphChange,
   type GraphChange,
   type GraphTone,
-} from "@codecast/tasks/graphHistory";
+} from "@swarm/tasks/graphHistory";
 
 type Person = { name: string; image?: string; github_username?: string };
 

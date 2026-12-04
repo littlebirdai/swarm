@@ -10,7 +10,7 @@ import type {
   DeployReach,
   ReachState,
   TargetReach,
-} from "@codecast/deploys/deployReach";
+} from "@swarm/deploys/deployReach";
 import { deployElapsed } from "./deploy-pill";
 
 export const CHANGE_STAGES = [

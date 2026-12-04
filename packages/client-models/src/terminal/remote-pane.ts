@@ -1,21 +1,21 @@
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   PANE_RENEW_MS,
   PANE_STREAMER_STALE_MS,
   bytesToHex,
-} from "@codecast/daemon/terminalStream";
+} from "@swarm/daemon/terminalStream";
 import {
   createRelayClient,
   TERMINAL_CAPABILITIES,
   type RelayClientOptions,
-} from "@codecast/relay-client";
+} from "@swarm/relay-client";
 import {
   nextTerminalStream,
   TERMINAL_MAX_INPUT_BYTES,
   terminalAcceptsInput,
   type TerminalStreamEvent,
   type TerminalStreamState,
-} from "@codecast/relay-contract";
+} from "@swarm/relay-contract";
 
 type Mutation = (reference: any, args: any) => Promise<any>;
 

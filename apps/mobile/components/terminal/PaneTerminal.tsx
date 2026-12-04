@@ -23,14 +23,14 @@ import { useConvex } from "convex/react";
 import * as Haptics from "expo-haptics";
 import Feather from "@expo/vector-icons/Feather";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { useQueryNoThrow } from "@swarm/client-hooks/use-query-no-throw";
 import {
   connectRemotePane,
   frameToBytes,
   type RemotePaneConnection,
   type RemotePaneFrame,
-} from "@codecast/client-models/terminal/remote-pane";
+} from "@swarm/client-models/terminal/remote-pane";
 import { Text as RNText, TextInput } from "@/components/Themed";
 import { themedStyles, useTheme } from "@/constants/Theme";
 import { Mono } from "@/constants/fonts";

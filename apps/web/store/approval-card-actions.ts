@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/approval-card-actions";
+export * from "@swarm/client-store/approval-card-actions";

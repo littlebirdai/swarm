@@ -12,8 +12,8 @@
 // through here now, and lib/__tests__/activeTeamPointer.guard.test.ts fails if
 // a new one writes `active_team_id` through updateClientUI directly.
 import { useCallback } from "react";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 
 /** The workspace_seen_at key: a team id, or "personal". */
 export function workspaceSeenKey(teamId: string | null | undefined): string {

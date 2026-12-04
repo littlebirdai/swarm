@@ -10,8 +10,8 @@ import {
   RUN_LIMIT_WARN_MINUTES,
   runEndsAt,
   runMinutesLeft,
-} from "@codecast/cloud-hosts/cloudHostReport";
-import { formatDuration } from "@codecast/time";
+} from "@swarm/cloud-hosts/cloudHostReport";
+import { formatDuration } from "@swarm/time";
 import {
   checkIdleMinutes,
   provisionArgv,

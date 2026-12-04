@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import type {
   Expectation,
   ExpectationCitation,
-} from "@codecast/line/expectations";
+} from "@swarm/line/expectations";
 import { act, type ReactElement } from "react";
 import type { ExpectationsOverviewRow } from "../../../hooks/useSyncExpectationsOverview";
 import type { ProjectExpectationsRow } from "../../../hooks/useSyncProjectExpectations";

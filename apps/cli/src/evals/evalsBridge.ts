@@ -22,7 +22,7 @@ import type {
   EvalsBridgeResponse,
   EvalsErrorBody,
   EvalsUnavailableReason,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 import { agentSpawnPath } from "../agentSpawnPath.js";
 import {
   execFileAsync,

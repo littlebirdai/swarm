@@ -8,8 +8,8 @@ import {
   type MessageRow,
   type Tool,
 } from "@platform/agent";
-import { formatDecisionAnswer } from "@codecast/decisions/decisionAnswers";
-import { triggerRunFrame } from "@codecast/triggers/triggerLifecycle";
+import { formatDecisionAnswer } from "@swarm/decisions/decisionAnswers";
+import { triggerRunFrame } from "@swarm/triggers/triggerLifecycle";
 import { CHEAP_MODEL, modelCost } from "../../lib/anthropic";
 import {
   fetchPageTool,

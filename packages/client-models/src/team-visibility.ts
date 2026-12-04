@@ -1,26 +1,26 @@
 // Team visibility for the web: the words for each level come from
-// @codecast/team (so `cast sharing` says the same thing), and the rules
+// @swarm/team (so `cast sharing` says the same thing), and the rules
 // (rank, the time split, the transition) from the convex module, so the
 // server and the store apply the same ones.
-import { teamVisibilityOption } from "@codecast/team/visibility";
+import { teamVisibilityOption } from "@swarm/team/visibility";
 import {
   TEAM_VISIBILITY_RANK,
   currentMembershipVisibility,
   hasPinnedPast,
   type MembershipVisibilityFacts,
   type TeamVisibilityLevel,
-} from "@codecast/convex/convex/teamVisibility";
+} from "@swarm/convex/convex/teamVisibility";
 
 export type {
   MembershipVisibilityFacts,
   TeamVisibilityLevel,
   VisibilityChangeMode,
-} from "@codecast/convex/convex/teamVisibility";
+} from "@swarm/convex/convex/teamVisibility";
 export {
   TEAM_VISIBILITY_OPTIONS,
   teamVisibilityOption,
   type TeamVisibilityOption,
-} from "@codecast/team/visibility";
+} from "@swarm/team/visibility";
 export {
   TEAM_VISIBILITY_RANK,
   currentMembershipVisibility,
@@ -28,7 +28,7 @@ export {
   hasPinnedPast,
   isVisibilityShareable,
   nextMembershipVisibility,
-} from "@codecast/convex/convex/teamVisibility";
+} from "@swarm/convex/convex/teamVisibility";
 
 /** A team row as getUserTeams returns it, with the two counts sharing needs. */
 export type TeamSharingFacts = MembershipVisibilityFacts & {

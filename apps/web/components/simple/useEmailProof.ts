@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-email-proof";
+export * from "@swarm/client-hooks/use-email-proof";

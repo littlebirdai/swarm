@@ -33,7 +33,7 @@ import {
 } from "../../hooks/useSyncOps";
 import { useSettingsData } from "../../hooks/useSyncSettings";
 import type { CreateOpsSourceInput } from "../../store/opsSlice";
-import type { AppConnectionsResult } from "@codecast/connectors/appDescriptors";
+import type { AppConnectionsResult } from "@swarm/connectors/appDescriptors";
 import { CONVEX_URL } from "../../lib/convexUrl";
 import { copyText } from "../../lib/copyText";
 import { relTimeShort } from "../../lib/utils";
@@ -44,7 +44,7 @@ import {
   eventNameRows,
   KEYED_SOURCE_PROVIDERS,
   sourceConfigProblem,
-} from "@codecast/ingest/ingest";
+} from "@swarm/ingest/ingest";
 import { ConnectSheet, type SheetKind } from "./ConnectSheet";
 import { openIssueCount } from "./issuesModel";
 import { eventsLast24h, settingsAnchor } from "./sourceViewModel";

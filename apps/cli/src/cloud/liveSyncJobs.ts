@@ -43,7 +43,7 @@ import type {
   LocalMirrorStatus,
   MirrorResolve,
   SyncSkipped,
-} from "@codecast/cloud-hosts/localMirror";
+} from "@swarm/cloud-hosts/localMirror";
 import { daemonGitArgs } from "../daemon-git.js";
 
 const execFileAsync = promisify(execFile);

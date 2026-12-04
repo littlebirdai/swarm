@@ -7,10 +7,7 @@ import { afterEach, beforeEach } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import {
-  REFERENCES_SNIPPET,
-  SNIPPET_CATALOG,
-} from "@codecast/snippets/snippets";
+import { REFERENCES_SNIPPET, SNIPPET_CATALOG } from "@swarm/snippets/snippets";
 import { findOwnedSections } from "@platform/snippets";
 import { applyMirrorBundle, readStamp } from "./apply";
 import {

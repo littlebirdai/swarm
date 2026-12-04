@@ -18,7 +18,7 @@ import {
 } from "../hooks/useAppOffline";
 import { HostWakeNote } from "./HostWakeStatus";
 import { useQueryNoThrow } from "../hooks/useQueryNoThrow";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import type { HostWake } from "../hooks/useHostWake";
 
 /** A Cast session waiting on the person's cloud machine to come up for the

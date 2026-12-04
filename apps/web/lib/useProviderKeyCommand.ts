@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-provider-key-command";
+export * from "@swarm/client-hooks/use-provider-key-command";

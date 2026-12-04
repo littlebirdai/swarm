@@ -1,12 +1,12 @@
 import { useCallback, useMemo } from "react";
-import { api as _typedApi } from "@codecast/convex/convex/_generated/api";
-import { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api as _typedApi } from "@swarm/convex/convex/_generated/api";
+import { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { useQueryNoThrow } from "./use-query-no-throw";
 import { useConvexSync } from "./use-convex-sync";
 import { applyCollectionFeed, useFeederError } from "./use-sync-collection";
-import { shareTokenArg } from "@codecast/sessions/share-token-scope";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import type { GalleryPage } from "@codecast/client-models/gallery-items";
+import { shareTokenArg } from "@swarm/sessions/share-token-scope";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import type { GalleryPage } from "@swarm/client-models/gallery-items";
 
 const api = _typedApi as any;
 

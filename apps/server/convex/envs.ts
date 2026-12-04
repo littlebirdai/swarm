@@ -5,7 +5,7 @@
 //
 // The result is parsed again here, from the runner's own JSON, so a CLI that
 // skipped the check (or an older one) cannot file a held result that carries
-// case content: held ids must arrive hashed (@codecast/goals/envs heldCaseId).
+// case content: held ids must arrive hashed (@swarm/goals/envs heldCaseId).
 // Label, sha and repo are the client's word: the registry records them and
 // trusts them, it does not prove them. An env key belongs to one repo inside a workspace: a second
 // repo declaring the same key is refused rather than mixed into its history.
@@ -30,7 +30,7 @@ import {
   type EnvLink,
   type EnvStanding,
   type GoalEnv,
-} from "@codecast/goals/envs";
+} from "@swarm/goals/envs";
 
 /** The most the stored cases may weigh; a Convex document holds 1 MB. */
 const CASES_MAX_CHARS = 700_000;

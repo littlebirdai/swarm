@@ -16,9 +16,9 @@ import {
   readsNoLines,
   rulingsShown,
 } from "../src/judges";
-import { momentWindow, renderMoment } from "@codecast/ingest/moments";
-import { CHEAP_MODEL } from "@codecast/agent-clients/modelOptions";
-import type { MomentRecord } from "@codecast/ingest/moments";
+import { momentWindow, renderMoment } from "@swarm/ingest/moments";
+import { CHEAP_MODEL } from "@swarm/agent-clients/modelOptions";
+import type { MomentRecord } from "@swarm/ingest/moments";
 
 const T = Date.parse("2026-10-09T14:00:00Z");
 

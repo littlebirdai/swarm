@@ -4,7 +4,7 @@ import {
 } from "./fenced-conversation.testkit";
 import { nestingKeysFor } from "../convex/lib/nesting-keys.state";
 import { insertDevice } from "./device.testkit";
-import { testFaker } from "@codecast/test-helpers/faker";
+import { testFaker } from "@swarm/test-helpers/faker";
 import type { Doc, Id, TableNames } from "../convex/_generated/dataModel";
 import type { DatabaseWriter } from "../convex/_generated/server";
 import { hashToken } from "../convex/apiTokens";

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, setSystemTime } from "bun:test";
 import {
   parseCommandsNextResponse,
   type CanonicalEvent,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import type { FunctionArgs } from "convex/server";
 import { api, internal } from "../convex/_generated/api";
 import { asUser } from "./database.testkit";

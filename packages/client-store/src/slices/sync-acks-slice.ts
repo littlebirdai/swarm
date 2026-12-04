@@ -10,7 +10,7 @@ import { bridgeUserId } from "../inbox/utils/viewer-id";
 import { original } from "mutative";
 import { HIDDEN_OVERRIDE_SETTLE_MS } from "../inbox-overlays";
 import { noteAuthorizedDeletes } from "../persistence/collection-diff";
-import { CONVERSATION_FIELD_TWINS } from "@codecast/sessions/conversationFields";
+import { CONVERSATION_FIELD_TWINS } from "@swarm/sessions/conversationFields";
 
 export type SyncAcksDraft = InboxStoreState;
 

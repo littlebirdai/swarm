@@ -1,5 +1,5 @@
 // Per-team opt-in features (chat, calls) on mobile. Same contract as web:
-// @codecast/policy/teamFeatures — a feature is off unless the team
+// @swarm/policy/teamFeatures — a feature is off unless the team
 // turned it on, and an off feature has no UI. Screens reached by deep link
 // (a channel, a thread) ask here before subscribing, because the server
 // refuses chat queries for an off team and a thrown query takes the screen
@@ -10,12 +10,12 @@
 // the first frame. The resolver, the catalog and the "still unknown =
 // undefined" rule are the same ones the web and the Convex guard use.
 import { useMemo } from "react";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import {
   TEAM_FEATURES,
   workspaceFeatureEnabled,
   type TeamFeatureKey,
-} from "@codecast/policy/teamFeatures";
+} from "@swarm/policy/teamFeatures";
 import {
   createFeatureHooks,
   defineFeatures,

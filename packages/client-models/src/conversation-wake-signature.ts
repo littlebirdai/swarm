@@ -1,4 +1,4 @@
-import { rowSigExcluding } from "@codecast/client-store/wake-sig";
+import { rowSigExcluding } from "@swarm/client-store/wake-sig";
 
 // Conversation fields that the daemon bumps on every ~1s heartbeat but that don't
 // change what the conversation view renders (idle duration is cosmetic and recomputed

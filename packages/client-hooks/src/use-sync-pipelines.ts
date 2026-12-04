@@ -3,8 +3,8 @@
 // id, carrying the change and release flows as packages/deploys/src/pipeline Pipeline.
 // The surface mounts the feeder once; the readers only read the store.
 import { useCallback, useMemo } from "react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import type { PipelineRow } from "@codecast/client-models/line/pipeline-types";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
+import type { PipelineRow } from "@swarm/client-models/line/pipeline-types";
 import { useSyncCollection } from "./use-sync-collection";
 import { useWorkspaceCollection } from "./use-workspace-collection";
 

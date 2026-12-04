@@ -5,13 +5,13 @@
 // of it, which entry a person means by a number or a few words, and the op
 // each record command sends. The network calls and the exits live in index.ts.
 
-import type { GoalPredictionRow } from "@codecast/goals/predictedEffect";
-import { targetDayOf, targetDayStamp, targetDayPassed } from "@codecast/time";
+import type { GoalPredictionRow } from "@swarm/goals/predictedEffect";
+import { targetDayOf, targetDayStamp, targetDayPassed } from "@swarm/time";
 import {
   STANDING_WORD,
   doneWhenPredicate,
   periodsWords,
-} from "@codecast/goals/metricStanding";
+} from "@swarm/goals/metricStanding";
 import {
   INITIATIVE_HEALTH_LABEL,
   INITIATIVE_RECORD_LISTS,
@@ -47,7 +47,7 @@ import {
   type MetricSeries,
   type MetricStanding,
   type MetricTrend,
-} from "@codecast/goals/initiative";
+} from "@swarm/goals/initiative";
 
 type Palette = Record<
   "green" | "yellow" | "red" | "cyan" | "dim" | "bold" | "reset",
@@ -89,7 +89,7 @@ const healthColor = (c: Palette, health: InitiativeHealth) =>
         : c.dim;
 
 // A moment (an update's `at`) prints as the person's own day. A target day
-// prints through the shared pair that stored it (@codecast/time targetDayOf).
+// prints through the shared pair that stored it (@swarm/time targetDayOf).
 export function dayText(ms?: number): string | undefined {
   if (!ms) return undefined;
   const d = new Date(ms);

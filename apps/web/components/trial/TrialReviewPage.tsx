@@ -13,13 +13,10 @@
 // Our tooling also holds the trial's open expectation proposals: one a run's
 // station asked is its trial decision's card, and one no station asked is
 // drawn with the Expectations page's own Proposal.
-import { findingConversation } from "@codecast/judges/judges";
+import { findingConversation } from "@swarm/judges/judges";
 import { Fragment, useMemo, useState } from "react";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
-import {
-  formatCountdown,
-  USAGE_WARN_PERCENT,
-} from "@codecast/usage/usageLimits";
+import { formatCountdown, USAGE_WARN_PERCENT } from "@swarm/usage/usageLimits";
 import Link from "next/link";
 import { ArrowLeft, ExternalLink, RotateCcw } from "lucide-react";
 import { PageHeader } from "../ui/page-header";
@@ -68,7 +65,7 @@ import {
   evalsOwed,
   verdictLabel,
   verdictOfOption,
-} from "@codecast/line/changeCard";
+} from "@swarm/line/changeCard";
 import {
   cardAsRead,
   cardsByProblem,

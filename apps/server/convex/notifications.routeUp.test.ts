@@ -8,8 +8,8 @@ import {
   ensureRoleNeedsInputTrigger,
   settleRunConversation,
 } from "./agentTasks";
-import { parseScheduledTask } from "@codecast/messages/machineMessages";
-import { runResultThreadOf } from "@codecast/triggers/triggerLifecycle";
+import { parseScheduledTask } from "@swarm/messages/machineMessages";
+import { runResultThreadOf } from "@swarm/triggers/triggerLifecycle";
 import { performSetIdleSummary } from "./idleSummary";
 import { performPushFlush } from "./pushRouter";
 

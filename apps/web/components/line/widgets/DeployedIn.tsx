@@ -3,7 +3,7 @@
 // shipped fix leads to the deploy that put it live and what happened after.
 import Link from "next/link";
 import { Rocket } from "lucide-react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useQueryNoThrow } from "../../../hooks/useQueryNoThrow";
 import { entityRoute } from "../../../lib/entityLinks";
 

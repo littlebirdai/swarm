@@ -1,5 +1,5 @@
-import type { MemoryBrakeSample } from "@codecast/machines/memory-brake";
-import type { ResourcePoint } from "@codecast/machines/systemResources";
+import type { MemoryBrakeSample } from "@swarm/machines/memory-brake";
+import type { ResourcePoint } from "@swarm/machines/systemResources";
 
 export function brakeSampleOf(point: ResourcePoint): MemoryBrakeSample {
   return {

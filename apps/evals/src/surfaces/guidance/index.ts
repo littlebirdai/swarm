@@ -9,7 +9,7 @@ import { UsageError } from "@platform/evals/cli";
 import {
   renderGuidanceFile,
   type GuidanceMode,
-} from "@codecast/snippets/snippets";
+} from "@swarm/snippets/snippets";
 import { loadCorrection } from "../../corrections/store";
 import { DRY_RUN_SCRIPT } from "../../paths";
 import { gate, type AgentResult, type SurfaceImpl } from "../../surface";

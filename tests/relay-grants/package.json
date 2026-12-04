@@ -1,5 +1,5 @@
 {
-  "name": "@codecast/test-relay-grants",
+  "name": "@swarm/test-relay-grants",
   "private": true,
   "scripts": {
     "test": "bun test ./kernel-grant.test.ts"

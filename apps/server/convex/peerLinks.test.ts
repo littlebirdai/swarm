@@ -1,4 +1,4 @@
-import { workerHealthFields } from "@codecast/machines/worker-health";
+import { workerHealthFields } from "@swarm/machines/worker-health";
 import { insertDevice } from "../test-helpers/device.testkit";
 // Peer transport plumbing (docs/architecture/peer-transport.md): the beat's
 // tailnet report on the device row, the owner-only roster projection, the

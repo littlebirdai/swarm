@@ -1,7 +1,7 @@
-import { parseDecisionAnswer } from "@codecast/decisions/decisionAnswers";
-import { parseJointMessage } from "@codecast/messages/jointMessage";
+import { parseDecisionAnswer } from "@swarm/decisions/decisionAnswers";
+import { parseJointMessage } from "@swarm/messages/jointMessage";
 import { current, isDraft } from "mutative";
-import { ECHO_SKEW_MS } from "@codecast/messages/pending-banner";
+import { ECHO_SKEW_MS } from "@swarm/messages/pending-banner";
 import { getStorePersistence } from "../store-persistence";
 import { isInterruptControlMessage } from "../inbox-overlays";
 import { action, sync } from "../mutative-middleware";

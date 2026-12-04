@@ -6,10 +6,7 @@
 // row shows is the one a person writes back with ("leave out #3").
 import React, { useRef, useState } from "react";
 import { ChevronRight } from "lucide-react";
-import type {
-  OrgChangeStatus,
-  OrgReplyVerdict,
-} from "@codecast/org/orgProposal";
+import type { OrgChangeStatus, OrgReplyVerdict } from "@swarm/org/orgProposal";
 import { cn } from "../../lib/utils";
 import { useOrgHover } from "./proposalContexts";
 import type { RecordGroupCard, RecordRow } from "./proposalSubjects";
