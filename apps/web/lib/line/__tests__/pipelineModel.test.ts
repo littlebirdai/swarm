@@ -428,6 +428,22 @@ describe("what is on the pipeline now", () => {
       deploy: "dp-9",
       outside: true,
     });
+
+    const swarmDeploy = deploy({
+      _id: "s",
+      short_id: "dp-10",
+      status: "running",
+      live_at: null,
+      created_at: 21,
+      source: "swarm",
+    });
+    const swarmModel = pipelineModel(
+      example,
+      [],
+      [targetRow({})],
+      [swarmDeploy],
+    );
+    expect(swarmModel.release.outside).toBe("outside this flow");
   });
 });
 
