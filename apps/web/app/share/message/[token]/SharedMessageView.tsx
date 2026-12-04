@@ -17,10 +17,10 @@ import {
 import {
   extractNestedActions,
   toolSummary as sharedToolSummary,
-} from "@codecast/render/toolCall";
-import { formatToolName } from "@codecast/render/toolNames";
-import { isEditTool, isWriteTool } from "@codecast/render/toolKinds";
-import { toolVisual, type ToolColorToken } from "@codecast/render/toolVisual";
+} from "@swarm/render/toolCall";
+import { formatToolName } from "@swarm/render/toolNames";
+import { isEditTool, isWriteTool } from "@swarm/render/toolKinds";
+import { toolVisual, type ToolColorToken } from "@swarm/render/toolVisual";
 
 /**
  * The shared-message page as a pure view. Rendered in three places with the

@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/store-listener-census";
+export * from "@swarm/client-store/store-listener-census";

@@ -11,7 +11,7 @@
 import {
   AGENT_CLIENTS,
   fromConvexAgentType,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 
 export interface HandoffSourceRef {
   short_id: string;

@@ -28,32 +28,32 @@ import { enqueueStartSession } from "./devices";
 import { launchPromptId } from "./lib/fenced-session-launch.state";
 import { enqueuePendingMessage } from "./pendingMessages";
 import { releasePreviousOwner } from "./sessionRelease";
-import { fromConvexAgentType } from "@codecast/agent-clients/agentClients";
-import { parseOwnerRepo } from "@codecast/pull-requests/prRefs";
+import { fromConvexAgentType } from "@swarm/agent-clients/agentClients";
+import { parseOwnerRepo } from "@swarm/pull-requests/prRefs";
 import {
   checkoutInUseMessage,
   isHttpOrigin,
   type CloudWorkspaceMode,
-} from "@codecast/cloud-hosts/cloudWorkspace";
+} from "@swarm/cloud-hosts/cloudWorkspace";
 import {
   CLOUD_AUTOSCALE_MAX_EXTRA_CHOICES,
   CLOUD_HOST_ACTIONS,
   isCloudHostSize,
   type CloudHostAction,
-} from "@codecast/cloud-hosts/cloudHostReport";
-import { CLOUD_LEAVE_OUT_MAX } from "@codecast/cloud-hosts/cloudPlacement";
+} from "@swarm/cloud-hosts/cloudHostReport";
+import { CLOUD_LEAVE_OUT_MAX } from "@swarm/cloud-hosts/cloudPlacement";
 import {
   CLOUD_PLACEMENT_LINE_CHARS,
   CLOUD_PLACEMENT_LINES_MAX,
   CLOUD_PLACEMENT_STEPS,
-} from "@codecast/cloud-hosts/cloudPlacementProgress";
+} from "@swarm/cloud-hosts/cloudPlacementProgress";
 import {
   LOCAL_MIRROR_MODES,
   LOCAL_MIRROR_STATUSES,
   mirrorLaptops,
   type LocalMirrorMode,
   type MirrorResolve,
-} from "@codecast/cloud-hosts/localMirror";
+} from "@swarm/cloud-hosts/localMirror";
 import { resolveConversationRefRanked } from "./conversationSessionLookup";
 import {
   cloudHostReportValidator,

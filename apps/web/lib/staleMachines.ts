@@ -5,10 +5,10 @@
  * final word on each removal (devices.performRemoveDevices refuses an online
  * machine); this only decides what the page offers.
  */
-import { machineOutOfService } from "@codecast/cloud-hosts/cloudPlacement";
-import { type CloudHostReport } from "@codecast/cloud-hosts/cloudHostReport";
+import { machineOutOfService } from "@swarm/cloud-hosts/cloudPlacement";
+import { type CloudHostReport } from "@swarm/cloud-hosts/cloudHostReport";
 
-export { STALE_MACHINE_MS } from "@codecast/cloud-hosts/cloudPlacement";
+export { STALE_MACHINE_MS } from "@swarm/cloud-hosts/cloudPlacement";
 
 export type RemovableMachine = {
   device_id: string;

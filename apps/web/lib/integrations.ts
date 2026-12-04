@@ -12,7 +12,7 @@
 
 import type { ComponentType, CSSProperties } from "react";
 import { useAction, useMutation } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import {
   Bug,
   ChartLine,
@@ -29,7 +29,7 @@ import {
   type AppConnectionStatus,
   type AppDescriptor,
   type AppId,
-} from "@codecast/connectors/appDescriptors";
+} from "@swarm/connectors/appDescriptors";
 import { formatRelative } from "./utils";
 import { useInboxStore } from "../store/inboxStore";
 import {
@@ -39,7 +39,7 @@ import {
 import type {
   GoogleGrant,
   GoogleReturnPath,
-} from "@codecast/convex/convex/googleOAuth";
+} from "@swarm/convex/convex/googleOAuth";
 
 const api = _api as any;
 
@@ -103,8 +103,8 @@ export type AppConnectionActions = {
 
 export { openConnectUrl } from "./open-connect-url";
 
-export { useConnectGesture } from "@codecast/client-hooks/use-connect-gesture";
-import { useConnectGesture } from "@codecast/client-hooks/use-connect-gesture";
+export { useConnectGesture } from "@swarm/client-hooks/use-connect-gesture";
+import { useConnectGesture } from "@swarm/client-hooks/use-connect-gesture";
 
 /**
  * The connect and disconnect gestures for one app at one scope. Every branch

@@ -5,7 +5,7 @@
 // to the store; readers paint from it, so a stage reopened paints at once.
 import { useMemo } from "react";
 import type { FunctionReturnType } from "convex/server";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useSyncCollection } from "./useSyncCollection";
 import { useTrackedStore } from "../store/inboxStore";
 

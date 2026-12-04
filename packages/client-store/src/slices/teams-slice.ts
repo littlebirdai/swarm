@@ -2,12 +2,12 @@ import {
   nextMembershipVisibility,
   type TeamVisibilityLevel,
   type VisibilityChangeMode,
-} from "@codecast/convex/convex/teamVisibility";
-import { isHeadOfPeopleRole } from "@codecast/org/orgLead";
-import { DEFAULT_TEAM_FEATURES } from "@codecast/policy/teamFeatures";
-import { teamMembersOf } from "@codecast/team/active-team";
-import { isConvexId } from "@codecast/entities";
-import { settingsDataKey } from "@codecast/inbox/settings-data";
+} from "@swarm/convex/convex/teamVisibility";
+import { isHeadOfPeopleRole } from "@swarm/org/orgLead";
+import { DEFAULT_TEAM_FEATURES } from "@swarm/policy/teamFeatures";
+import { teamMembersOf } from "@swarm/team/active-team";
+import { isConvexId } from "@swarm/entities";
+import { settingsDataKey } from "@swarm/inbox/settings-data";
 import { REGISTRY_SYNC_OPTS } from "../client-sync-registry";
 import {
   action,

@@ -7,18 +7,18 @@ import {
   launchRailOptions,
   liveRailOptions,
   modelAgentKey,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import {
   cloudAgentLaunch,
   cloudAgentLaunchWords,
-} from "@codecast/agent-clients/cloudAgents";
+} from "@swarm/agent-clients/cloudAgents";
 import {
   canControlModel,
   commitModelChange,
   modelOptionKey,
   modelFitsAgent,
   effortGlyph,
-} from "@codecast/client-models/model-switch";
+} from "@swarm/client-models/model-switch";
 import { ModelEffortSheet } from "@/components/ModelEffortSheet";
 import {
   Theme,

@@ -2,7 +2,7 @@ import { commandClaimOf } from "./lib/daemon-claims.state";
 import { fencedMoveRefusal } from "./lib/fenced-device-move.rules";
 import { ownerMove } from "./lib/edge/device-move-entry.state";
 import { WATCH_ONLY_ADOPT_FIRST } from "./lib/watch-adopt.state";
-import type { ResourceOffloadIntent } from "@codecast/machines/resourceOffloadIntent";
+import type { ResourceOffloadIntent } from "@swarm/machines/resourceOffloadIntent";
 /**
  * Bulk session migration: move MANY sessions between a local machine and a
  * cloud host in one gesture, in either direction, while they may be mid-turn.
@@ -66,9 +66,9 @@ import {
   isDaemonManagedRow,
   listLiveManagedSessions,
 } from "./lib/liveSessions";
-import { isClosedSession } from "@codecast/inbox/closedSession";
-import { DAEMON_COMMAND_TTL_MS } from "@codecast/daemon/daemonCommands";
-import { invalidBringPaths } from "@codecast/machines/moveRehearsal";
+import { isClosedSession } from "@swarm/inbox/closedSession";
+import { DAEMON_COMMAND_TTL_MS } from "@swarm/daemon/daemonCommands";
+import { invalidBringPaths } from "@swarm/machines/moveRehearsal";
 import {
   type MigrationDirection,
   type MigrationStatus,

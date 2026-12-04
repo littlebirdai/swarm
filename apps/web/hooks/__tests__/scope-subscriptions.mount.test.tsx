@@ -1,7 +1,7 @@
 import { setScopeCursor } from "../../test-helpers/scope-replay-fixtures";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { expect, test } from "bun:test";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import type { ReplicationChannel, ReplicationMessage } from "@platform/engine";
 import { getFunctionName } from "convex/server";
 import { act } from "react";

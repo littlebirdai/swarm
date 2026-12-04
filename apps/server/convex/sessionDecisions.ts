@@ -33,9 +33,9 @@ import {
   pickAnsweredDecision,
   formatDecisionAnswer,
   decisionAnswerClientId,
-} from "@codecast/decisions/decisionAnswers";
-import { advisoryAnswerOpen } from "@codecast/inbox/inboxMembership";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+} from "@swarm/decisions/decisionAnswers";
+import { advisoryAnswerOpen } from "@swarm/inbox/inboxMembership";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import type { Doc, Id } from "./_generated/dataModel";
 import { emitNotification } from "./notificationRouter";
 import { nextShortId } from "./counters";
@@ -106,9 +106,9 @@ import {
   RUN_OPTIONS,
   parseRunCommand,
   type CommandRun,
-} from "@codecast/decisions/commandRun";
-import { proposalAnswersError } from "@codecast/line/expectations";
-import { invalidImpact } from "@codecast/decisions/decisionImpact";
+} from "@swarm/decisions/commandRun";
+import { proposalAnswersError } from "@swarm/line/expectations";
+import { invalidImpact } from "@swarm/decisions/decisionImpact";
 import { reopenTaskWaits, scheduleDecisionSettle } from "./taskWaits";
 import {
   currentDecisions,
@@ -120,7 +120,7 @@ import {
   CARD_GATE_NODE_ID,
   validateChangeCard,
   type ChangeCard,
-} from "@codecast/line/changeCard";
+} from "@swarm/line/changeCard";
 
 export const optionValidator = v.object({
   label: v.string(),

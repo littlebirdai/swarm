@@ -1,4 +1,4 @@
-import { internalHostRefusal } from "@codecast/network/internalHost";
+import { internalHostRefusal } from "@swarm/network/internalHost";
 
 export type ServerCapability =
   | { readonly kind: "read"; readonly collection: string }

@@ -3,7 +3,7 @@ import {
   OWNED_AGENTS,
   type OwnedAgentStatus,
   type OwnedAgent,
-} from "@codecast/agent-clients/executionBinding";
+} from "@swarm/agent-clients/executionBinding";
 import type { ConvexExecutionControlPlane } from "./convexControlPlane.js";
 import type { OwnedProfileSet } from "./driver.js";
 import type { ExecutionOperationJournal } from "./local-journal.js";

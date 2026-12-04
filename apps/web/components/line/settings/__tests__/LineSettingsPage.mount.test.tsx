@@ -1,7 +1,7 @@
 import { afterAll, expect, mock, test } from "bun:test";
 import { act } from "react";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
-import { api } from "@codecast/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useInboxStore } from "../../../../store/inboxStore";
 import { webBuilders } from "../../../../test-helpers/builders";
 import {

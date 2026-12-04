@@ -17,13 +17,10 @@ import {
   type FlowEdgeIn,
   type FlowNodeIn,
   type PoolFlowSummary,
-} from "@codecast/flows/flowPool";
-import type { RepoFlow } from "@codecast/flows/repoFlows";
+} from "@swarm/flows/flowPool";
+import type { RepoFlow } from "@swarm/flows/repoFlows";
 import { SHIPPED_FLOWS } from "./shipped-flows.generated";
-import {
-  DEFAULT_LINE_SLUG,
-  DEFAULT_STEPS_LABEL,
-} from "@codecast/flows/lineSlug";
+import { DEFAULT_LINE_SLUG, DEFAULT_STEPS_LABEL } from "@swarm/flows/lineSlug";
 import {
   stationsOfNodes,
   type FlowStations,

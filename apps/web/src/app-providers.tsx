@@ -1,6 +1,6 @@
 import { ConvexReactClient } from "convex/react";
-import { ClientRuntimeProvider } from "@codecast/client-hooks/runtime";
-import { recoveringWebSocket } from "@codecast/network";
+import { ClientRuntimeProvider } from "@swarm/client-hooks/runtime";
+import { recoveringWebSocket } from "@swarm/network";
 import { CodecastAuthRoot } from "@/lib/authRoot";
 import { CONVEX_URL } from "@/lib/localAuth";
 import { DOCS_SHOTS, docsShotsConvex } from "@/lib/docsShots/flag";

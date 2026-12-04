@@ -4,13 +4,13 @@
 
 import { useState } from "react";
 import { useAction } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { DynamicIcon } from "./ModIcon";
 import { Switch } from "../ui/switch";
 import { ModLogList } from "./ModLogList";
 import { MarkdownRenderer } from "../tools/MarkdownRenderer";
 import { modHost, modNavigate, type ModRow } from "../../lib/mods/host";
-import { permissionsSig } from "@codecast/mods/mods";
+import { permissionsSig } from "@swarm/mods/mods";
 import { useModHostVersion, useModRows } from "../../lib/mods/useMods";
 import { useInboxStore } from "../../store/inboxStore";
 import { formatRelativeTime } from "../../lib/conversationFormat";

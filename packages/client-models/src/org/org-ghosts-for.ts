@@ -7,12 +7,12 @@ import type {
   OrgSession,
   OrgTree,
   OrgParentRef,
-} from "@codecast/org/org-types";
+} from "@swarm/org/org-types";
 import type {
   OrgChange,
   OrgProposalChange,
-} from "@codecast/org/org-staffing-types";
-import { editedOrgChange, isOrgQuietChange } from "@codecast/org/orgProposal";
+} from "@swarm/org/org-staffing-types";
+import { editedOrgChange, isOrgQuietChange } from "@swarm/org/orgProposal";
 import { changeLine, chipLine } from "./org-meta";
 import {
   personNodeId,

@@ -1,25 +1,25 @@
-import { track } from "@codecast/analytics/track";
+import { track } from "@swarm/analytics/track";
 import { useRemovedScopeProbes } from "./use-removed-scope-probes";
-import { openScopeRows } from "@codecast/client-store/removed-rows";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { openScopeRows } from "@swarm/client-store/removed-rows";
+import { api } from "@swarm/convex/convex/_generated/api";
 import type { PlatformStoreInternals } from "@platform/engine";
-import { admitUnheldSessions } from "@codecast/client-store/cache-retention";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { getStorePersistence } from "@codecast/client-store/store-persistence";
-import { createScopeReplicaRuntime } from "@codecast/client-store/scope-replica-runtime";
-import { scopeProtectedKeys } from "@codecast/client-store/scope-removals";
-import type { HeldScopeRows } from "@codecast/client-store/scope-replay-rows";
+import { admitUnheldSessions } from "@swarm/client-store/cache-retention";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { getStorePersistence } from "@swarm/client-store/store-persistence";
+import { createScopeReplicaRuntime } from "@swarm/client-store/scope-replica-runtime";
+import { scopeProtectedKeys } from "@swarm/client-store/scope-removals";
+import type { HeldScopeRows } from "@swarm/client-store/scope-replay-rows";
 import {
   scopeWriterStatus,
   scopeReplicationHost,
-} from "@codecast/client-store/sync-replication";
-import { beginSyncInflight } from "@codecast/client-store/sync-activity";
+} from "@swarm/client-store/sync-replication";
+import { beginSyncInflight } from "@swarm/client-store/sync-activity";
 import {
   checkReplaySignal,
   inboxReplaySignal,
   resetInboxReplayLanes,
   withReplayTimeout,
-} from "@codecast/client-models/inbox-replay-lane";
+} from "@swarm/client-models/inbox-replay-lane";
 import {
   buildCatchUpRunner,
   scopedCatchUpScopes,
@@ -33,7 +33,7 @@ import {
   type InlineScopeRange,
   type ScopeHead,
   type ScopeHeadsWake,
-} from "@codecast/client-models/sync-heads";
+} from "@swarm/client-models/sync-heads";
 import { createScopeReplay } from "./scope-replay";
 
 export { batchGet, chunkIds, BYIDS_CHUNK } from "./sync-feed-rows";

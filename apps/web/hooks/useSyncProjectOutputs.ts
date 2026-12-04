@@ -4,14 +4,14 @@
 // `<id>:items`. The items query is asked by the member ids, so a session's
 // heartbeat re-runs only the members part. The view reads the two joined.
 import { useMemo } from "react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import {
   joinProjectOutputs,
   outputItemArgs,
   type ProjectOutputItems,
   type ProjectOutputMembers,
   type ProjectOutputs,
-} from "@codecast/projects/projectOutputs";
+} from "@swarm/projects/projectOutputs";
 import { useInboxStore } from "../store/inboxStore";
 import { useSyncCollection } from "./useSyncCollection";
 
@@ -25,7 +25,7 @@ export type {
   OutputSession,
   OutputTask,
   PrGroup,
-} from "@codecast/projects/projectOutputs";
+} from "@swarm/projects/projectOutputs";
 export type ProjectOutputsRow = ProjectOutputs & { _id: string };
 
 const itemsKey = (projectId: string) => `${projectId}:items`;

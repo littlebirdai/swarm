@@ -21,7 +21,7 @@ import {
   flowOfRun,
   pushedFlow,
   type AppFlow,
-} from "@codecast/client-models/line/flow-pool";
+} from "@swarm/client-models/line/flow-pool";
 
 /** Where a flow stands with the library: savable (its session-flow row), saved under a slug, or the library's own. */
 export type FlowLibraryState =

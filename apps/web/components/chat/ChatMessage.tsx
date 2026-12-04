@@ -16,14 +16,14 @@ import {
   Bot,
 } from "lucide-react";
 import { SlackLogo } from "../SlackLogo";
-import { parseHuddleDigestContent } from "@codecast/calls/huddleDigest";
+import { parseHuddleDigestContent } from "@swarm/calls/huddleDigest";
 import {
   mentionRoles,
   mentionSessions,
   mentionSlack,
   type ChatRoleMention,
   type ChatSlackMention,
-} from "@codecast/chat";
+} from "@swarm/chat";
 import { openForwardToChat } from "../../lib/forwardToChat";
 import { remarkSanitizeInvisibleUnicode } from "../../lib/markdownPlugins";
 import { remarkEmojiShortcodes } from "../../lib/remarkEmojiShortcodes";

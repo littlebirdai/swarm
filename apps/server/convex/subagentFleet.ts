@@ -26,8 +26,8 @@ import {
 } from "./lib/fenced-session-launch.state";
 import { enqueueServerMessage, formatSessionMessage } from "./pendingMessages";
 import { NEEDS_INPUT_IDLE_CHECK_DELAY_MS } from "./inboxFilters";
-import { type AgentClientId } from "@codecast/agent-clients/agentClients";
-import { type AgentDefinitionSpec } from "@codecast/agents/agentDefinitions";
+import { type AgentClientId } from "@swarm/agent-clients/agentClients";
+import { type AgentDefinitionSpec } from "@swarm/agents/agentDefinitions";
 import {
   drainQueue,
   mergeBackNote,
@@ -36,20 +36,20 @@ import {
   type SlotRow,
   type SubagentCaps,
   type SubagentOutcome,
-} from "@codecast/agent-clients/subagentFleet";
-import { ACTIVE_AGENT_STATUSES } from "@codecast/sessions/agentStatus";
+} from "@swarm/agent-clients/subagentFleet";
+import { ACTIVE_AGENT_STATUSES } from "@swarm/sessions/agentStatus";
 import {
   decideStart,
   type MemoryBrakeSample,
   type StartDecision,
-} from "@codecast/machines/memory-brake";
+} from "@swarm/machines/memory-brake";
 import { isCounted } from "./lib/session-nesting.rules";
 import {
   admitLiveOnDevice,
   isAdmissionRefusal,
   type AdmissionGrant,
 } from "./lib/session-admission.state";
-import { startGate } from "@codecast/sessions/crash-loop-hold";
+import { startGate } from "@swarm/sessions/crash-loop-hold";
 import { recordStartFailure } from "./lib/crash-loop-hold.state";
 import {
   detachSharedBlocker,

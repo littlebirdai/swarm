@@ -10,8 +10,8 @@ import {
   startPlanned,
   sweepCore,
 } from "./orgLine";
-import { HEAD_OF_PEOPLE_HANDLE } from "@codecast/org/orgLead";
-import { normalizeGitOrigin } from "@codecast/capabilities/capabilityScopes";
+import { HEAD_OF_PEOPLE_HANDLE } from "@swarm/org/orgLead";
+import { normalizeGitOrigin } from "@swarm/capabilities/capabilityScopes";
 import {
   HOST,
   MATE,

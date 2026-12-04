@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, beforeEach } from "bun:test";
-import type { api } from "@codecast/convex/convex/_generated/api";
+import type { api } from "@swarm/convex/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import { useContext, useState } from "react";
 import { useWatchEffect } from "../hooks/useWatchEffect";
@@ -90,7 +90,7 @@ export function relayMountFixture() {
   let env: (string | undefined)[];
 
   beforeAll(async () => {
-    await import("@codecast/relay-client");
+    await import("@swarm/relay-client");
   });
 
   beforeEach(() => {

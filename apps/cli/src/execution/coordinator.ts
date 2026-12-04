@@ -8,11 +8,11 @@ import {
   type ReadyBinding,
   type StartedDeliveryPermit,
   type StructuredFailure,
-} from "@codecast/agent-clients/executionBinding";
+} from "@swarm/agent-clients/executionBinding";
 import {
   agentSupportsExecutionTransport,
   parseExecutionAgentClientId,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import type { ExecutionControlPlane } from "./controlPlane.js";
 import type { RuntimeDriver } from "./driver.js";
 import { RuntimeDriverRegistry } from "./driver.js";

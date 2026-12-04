@@ -1,1 +1,1 @@
-export * from "@codecast/persistence/sync-meta";
+export * from "@swarm/persistence/sync-meta";

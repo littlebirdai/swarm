@@ -23,8 +23,8 @@ import { taskClaimError } from "./lib/taskClaims";
 import { readinessLookups } from "./lib/taskGraph";
 import { assigneeNamesFor, roleOf } from "./lib/taskAssignees";
 import { heldError, holdingDecisionFor } from "./lib/taskTransitions";
-import { isStaleTask, STALE_TASK_WORDS } from "@codecast/tasks/frontier";
-import { notReadyLabel, readinessOf } from "@codecast/tasks/graph";
+import { isStaleTask, STALE_TASK_WORDS } from "@swarm/tasks/frontier";
+import { notReadyLabel, readinessOf } from "@swarm/tasks/graph";
 
 /** How many candidates one claim may try before it gives up. A candidate is
  *  passed over only when it changed since the frontier was read, or its start

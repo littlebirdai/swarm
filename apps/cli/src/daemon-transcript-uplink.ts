@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { join } from "node:path";
-import { createTranscriptUplink } from "@codecast/edge-client";
+import { createTranscriptUplink } from "@swarm/edge-client";
 import { defaultConfigDir } from "./config/configDir.js";
 import { readSharedConfig } from "./config/sharedConfig.js";
 import { resolveSiteUrl } from "./config/types.js";

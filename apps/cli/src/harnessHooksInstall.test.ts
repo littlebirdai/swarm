@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { HARNESS_HOOKS } from "@codecast/agent-clients/harnessHooks";
+import { HARNESS_HOOKS } from "@swarm/agent-clients/harnessHooks";
 import {
   CODECAST_HOOK_SCRIPTS,
   STATUSLINE_HOOK_SCRIPT,

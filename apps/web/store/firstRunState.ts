@@ -3,9 +3,9 @@
 // own machine (EmptyState's onboarding variant). Pure and free of the store,
 // so the store's create path reads it (createSessionFromStub) as well as the
 // surfaces (lib/firstRun.ts).
-import { cliNeverConnected } from "@codecast/sessions/cli-connected";
-import { isConvexId } from "@codecast/entities";
-import { inboxFloorStamped } from "@codecast/inbox/sync-meta-keys";
+import { cliNeverConnected } from "@swarm/sessions/cli-connected";
+import { isConvexId } from "@swarm/entities";
+import { inboxFloorStamped } from "@swarm/inbox/sync-meta-keys";
 
 export type FirstRun = "unknown" | "yes" | "no";
 

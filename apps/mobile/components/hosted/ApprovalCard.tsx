@@ -16,14 +16,14 @@ import * as Notifications from "expo-notifications";
 import { Text } from "@/components/Themed";
 import { MarkdownContent } from "@/components/MarkdownRenderer";
 import { CollapsibleBody } from "@/components/CollapsibleBody";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import type { SessionDecisionItem } from "@codecast/client-store/slices/decisions-slice";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import type { SessionDecisionItem } from "@swarm/client-store/slices/decisions-slice";
 import {
   LANE_COPY,
   answerNotes,
   answerTone,
   answersInline,
-} from "@codecast/client-models/simple/lane";
+} from "@swarm/client-models/simple/lane";
 import {
   ROUTINE_NOTIFY_OFF,
   approvalSettledWords,
@@ -31,15 +31,15 @@ import {
   isRoutineYes,
   planForCard,
   yesWords,
-} from "@codecast/client-models/hosted-approval";
+} from "@swarm/client-models/hosted-approval";
 import {
   APPROVAL_REFUSED,
   useOneAnswer,
-} from "@codecast/client-hooks/use-one-answer";
+} from "@swarm/client-hooks/use-one-answer";
 import {
   APPROVAL_ANSWERS,
   approvalButtonLabel,
-} from "@codecast/hosted-assistant/assistant";
+} from "@swarm/hosted-assistant/assistant";
 import {
   AnswerControls,
   type AnswerLook,

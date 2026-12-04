@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/slices/triggers-and-mods-slice";
+export * from "@swarm/client-store/slices/triggers-and-mods-slice";

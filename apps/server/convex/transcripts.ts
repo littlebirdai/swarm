@@ -53,44 +53,44 @@ import {
   liveFeedChunkHeader,
   needsFullBrief,
   ownRoomChunkHeader,
-} from "@codecast/calls/transcriptChunk";
+} from "@swarm/calls/transcriptChunk";
 import {
   formatHuddleDigest,
   formatHuddleSummaryTag,
-} from "@codecast/calls/huddleDigest";
+} from "@swarm/calls/huddleDigest";
 import {
   FALLBACK_TRANSCRIBE_MODEL,
   LIVE_TRANSCRIBE_MODEL,
   asrTranscriptionSession,
   unionTranscribeLanguages,
-} from "@codecast/calls/transcribeLanguage";
-import { REC_LEASE_STALE_MS } from "@codecast/calls/recordingAudio";
-import { RECORDING_SUMMARY_PUSH_TYPE } from "@codecast/calls/callPush";
+} from "@swarm/calls/transcribeLanguage";
+import { REC_LEASE_STALE_MS } from "@swarm/calls/recordingAudio";
+import { RECORDING_SUMMARY_PUSH_TYPE } from "@swarm/calls/callPush";
 import {
   callParticipantKind,
   callSpeakerName,
   guestIdFromIdentity,
-} from "@codecast/calls/callGuests";
+} from "@swarm/calls/callGuests";
 import {
   coveredSpans,
   isRecordingActive,
   lineSaidAt,
   videoStretches,
   shareIncludesVideo,
-} from "@codecast/calls/callRecordings";
+} from "@swarm/calls/callRecordings";
 import {
   isMeetRoomKey,
   isRecRoomKey,
   isRoomlessKey,
   parseRoomKey,
   sessionRoomConversationId,
-} from "@codecast/calls/callRoomKeys";
+} from "@swarm/calls/callRoomKeys";
 import {
   HEARTBEAT_ALIVE_MS,
   MID_TURN_AGENT_STATUSES,
   trustedAgentStatus,
-} from "@codecast/sessions/agentStatus";
-import { characterOf } from "@codecast/org/sessionCharacter";
+} from "@swarm/sessions/agentStatus";
+import { characterOf } from "@swarm/org/sessionCharacter";
 import {
   canAccessConversation,
   canAccessDoc,
@@ -3056,7 +3056,7 @@ export const authForAsr = internalQuery({
 // ── Route delivery ────────────────────────────────────────────────────────
 
 // Chunk formatting is shared with the web's "send to agent" actions:
-// @codecast/calls/transcriptChunk formatTranscriptChunk.
+// @swarm/calls/transcriptChunk formatTranscriptChunk.
 export { formatChunk };
 
 export const readUnsent = internalQuery({

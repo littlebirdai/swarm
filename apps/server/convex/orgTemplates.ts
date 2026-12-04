@@ -33,7 +33,7 @@ import {
   validateTemplate,
   withTemplateLoader,
   type OrgTemplate,
-} from "@codecast/org-templates/orgTemplateManifest";
+} from "@swarm/org-templates/orgTemplateManifest";
 import {
   type ReleaseChanges,
   type ReleaseClass,
@@ -47,7 +47,7 @@ import {
   releaseNote,
   updateOffer,
   withClasses,
-} from "@codecast/org-templates/orgTemplateRelease";
+} from "@swarm/org-templates/orgTemplateRelease";
 import {
   markSetup,
   nextHumanAsk,
@@ -57,13 +57,13 @@ import {
   setupRows,
   type InstanceState,
   type SetupText,
-} from "@codecast/org-templates/orgTemplateState";
+} from "@swarm/org-templates/orgTemplateState";
 import {
   routineState,
   type RoutineReadiness,
-} from "@codecast/org-templates/orgTemplateReadiness";
+} from "@swarm/org-templates/orgTemplateReadiness";
 import { bindNote, type RoutineRow } from "./lib/orgTemplateBindNote";
-import type { LessonKind } from "@codecast/org-templates/orgTemplateLearning";
+import type { LessonKind } from "@swarm/org-templates/orgTemplateLearning";
 import { applyActivate, getArmableTask } from "./agentTasks";
 import { performUpdateRole, standingConversationOf } from "./orgRoles";
 import { DEVICE_ONLINE_MS, pickOwnerDevice } from "./deviceRouting";
@@ -73,8 +73,8 @@ import type {
   OrgTemplateBindArgs,
   OrgTemplateBindResult,
   OrgTemplateBindSecret,
-} from "@codecast/org-templates/orgTemplateBind";
-import { truncateStr } from "@codecast/render/format";
+} from "@swarm/org-templates/orgTemplateBind";
+import { truncateStr } from "@swarm/render/format";
 import { roleCharterOf } from "./lib/roleCharter";
 
 /** The one value beside a workspace key that grants visibility: a template every workspace may hire. */

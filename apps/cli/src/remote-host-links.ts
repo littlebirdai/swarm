@@ -123,7 +123,7 @@ export async function hostReports(): Promise<
 export const HOST_REPORT_INTERVAL_MS = 15 * 60_000;
 let hostReadinessReporter: import("./cloud/hostReadiness.js").HostReadinessReporter;
 export async function hostReadinessNext(): Promise<
-  import("@codecast/cloud-hosts/cloudHostReport").HostReadiness | undefined
+  import("@swarm/cloud-hosts/cloudHostReport").HostReadiness | undefined
 > {
   try {
     if (!hostReadinessReporter)

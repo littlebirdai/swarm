@@ -29,12 +29,12 @@ import {
   type ResolvedCapability,
   type ScopeKind,
   parseAnyCapabilitySlug,
-} from "@codecast/capabilities/capabilities";
+} from "@swarm/capabilities/capabilities";
 import {
   AGENT_CLIENTS,
   capabilitySupport,
   type AgentClientId,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 
 /**
  * Where you are standing. Every field is the identity of a scope instance, and

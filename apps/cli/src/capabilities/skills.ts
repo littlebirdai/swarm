@@ -155,8 +155,8 @@ function ensureLink(
  * Frontmatter emission (ct-42864)
  * ========================================================================== */
 
-import { sanitizeForeignText } from "@codecast/ingest/sanitizeText";
-import { type AgentClientId } from "@codecast/agent-clients/agentClients";
+import { sanitizeForeignText } from "@swarm/ingest/sanitizeText";
+import { type AgentClientId } from "@swarm/agent-clients/agentClients";
 import {
   PORTABLE_SKILL_FIELDS,
   CLAUDE_ONLY_SKILL_FIELDS,

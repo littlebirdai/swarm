@@ -3,13 +3,13 @@
 // the query editor), and what deleting a watch does.
 import { useRef, useState } from "react";
 import { useAction } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import {
   readMetricAnswer,
   parseReaderQuery,
   WATCH_KINDS_BY_PROVIDER,
   type WatchKind,
-} from "@codecast/ingest/ingest";
+} from "@swarm/ingest/ingest";
 import { useOpsGroups } from "../../hooks/useSyncOps";
 import type { SwitchLedger } from "../consequential/ConsequentialSwitch";
 import { spanLabel, type Pt } from "./metricModel";

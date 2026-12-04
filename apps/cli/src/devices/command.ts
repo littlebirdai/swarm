@@ -8,23 +8,23 @@ import type { Command } from "commander";
 import {
   CLOUD_AGENT_PROVIDERS,
   cloudAgentSetupSentence,
-} from "@codecast/agent-clients/cloudAgents";
-import { snippetBySlug } from "@codecast/snippets/snippets";
+} from "@swarm/agent-clients/cloudAgents";
+import { snippetBySlug } from "@swarm/snippets/snippets";
 import {
   deviceDisplayName,
   distinctDeviceNames,
-} from "@codecast/machines/deviceName";
-import { isMachineSetting } from "@codecast/agent-clients/harnessHooks";
+} from "@swarm/machines/deviceName";
+import { isMachineSetting } from "@swarm/agent-clients/harnessHooks";
 import {
   STALE_MACHINE_MS,
   machineOutOfService,
-} from "@codecast/cloud-hosts/cloudPlacement";
-import type { AgentToolSetupStatus } from "@codecast/capabilities/agentToolSetup";
-import { cliErrorMessage } from "@codecast/convex-errors/convexErrors";
+} from "@swarm/cloud-hosts/cloudPlacement";
+import type { AgentToolSetupStatus } from "@swarm/capabilities/agentToolSetup";
+import { cliErrorMessage } from "@swarm/convex-errors/convexErrors";
 import {
   PROVIDER_KEYS,
   getProviderKeySpec,
-} from "@codecast/provider-keys/providerKeys";
+} from "@swarm/provider-keys/providerKeys";
 import { commandGroup } from "../commandGroups.js";
 import { fmt, icons } from "../colors.js";
 import { formatAgeShort } from "../publishCommand.js";

@@ -1,9 +1,9 @@
-import { isConvexId } from "@codecast/entities";
+import { isConvexId } from "@swarm/entities";
 import type { InboxSession } from "../../inbox-store";
 import {
   isSessionUnread,
   type SessionActivityFacts,
-} from "@codecast/sessions/sessionRead";
+} from "@swarm/sessions/sessionRead";
 
 export type SessionReadItem = {
   _id: string;

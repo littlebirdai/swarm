@@ -3,8 +3,8 @@ import {
   INBOX_PROJECTION_VERSION,
   inboxEpoch,
   type InboxBucket,
-} from "@codecast/inbox/inboxProjection";
-import { STATUS_TRUST_TTL_MS } from "@codecast/sessions/agentStatus";
+} from "@swarm/inbox/inboxProjection";
+import { STATUS_TRUST_TTL_MS } from "@swarm/sessions/agentStatus";
 import {
   INBOX_COMPARE_QUIESCENT_MS,
   INBOX_COMPARE_SKIPS,

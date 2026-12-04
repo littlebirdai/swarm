@@ -5,11 +5,11 @@
 // useWorkspaceCollection because both collections are workspace scoped.
 
 import { useMemo } from "react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import type {
   AgentChainSpec,
   AgentDefinitionSpec,
-} from "@codecast/agents/agentDefinitions";
+} from "@swarm/agents/agentDefinitions";
 import { useSyncCollection } from "./useSyncCollection";
 import { useWorkspaceCollection } from "./useWorkspaceCollection";
 

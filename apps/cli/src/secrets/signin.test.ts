@@ -7,7 +7,7 @@ import {
   signinSite,
   type SecretMeta,
   type SigninCookie,
-} from "@codecast/secrets/secrets";
+} from "@swarm/secrets/secrets";
 import {
   SIGNIN_REFRESH_EVERY_MS,
   accountHint,

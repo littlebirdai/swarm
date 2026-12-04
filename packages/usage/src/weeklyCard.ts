@@ -4,8 +4,8 @@
 // the owner previews it in the app and may publish it at /share/card/<token>,
 // whose page and social image draw the same stats. Pure, so the week math is
 // tested without a database.
-import { wallClock, wallTimeIn } from "@codecast/time";
-import { agentDisplayName } from "@codecast/agent-clients/agentClients";
+import { wallClock, wallTimeIn } from "@swarm/time";
+import { agentDisplayName } from "@swarm/agent-clients/agentClients";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;

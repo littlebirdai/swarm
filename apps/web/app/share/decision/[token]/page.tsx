@@ -2,8 +2,8 @@
 // /share/decision/<token>: one question someone had to decide, its options,
 // and what they chose.
 import type { FunctionReturnType } from "convex/server";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { formatDateFull, formatDateSmart } from "@codecast/time";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { formatDateFull, formatDateSmart } from "@swarm/time";
 import {
   Pill,
   ShareHead,

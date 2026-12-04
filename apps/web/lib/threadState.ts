@@ -1,1 +1,1 @@
-export * from "@codecast/sessions/thread-state-view";
+export * from "@swarm/sessions/thread-state-view";

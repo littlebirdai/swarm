@@ -1,25 +1,25 @@
 import { approvalToolFence } from "../launchCommand.js";
-import { foreignTaskSource } from "@codecast/tasks/foreignText";
-import { CONTINUE_BANNER_KINDS } from "@codecast/agent-clients/apiErrorBanner";
+import { foreignTaskSource } from "@swarm/tasks/foreignText";
+import { CONTINUE_BANNER_KINDS } from "@swarm/agent-clients/apiErrorBanner";
 import {
   resolveAgentLaunch,
   type AgentDefinitionSpec,
-} from "@codecast/agents/agentDefinitions";
+} from "@swarm/agents/agentDefinitions";
 import {
   fromConvexAgentType,
   toConvexAgentType,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import {
   FOREIGN_TEXT_CAPS,
   capForeignText,
   escapeForeignControlChars,
   inlineForeignText,
-} from "@codecast/fence/fence";
+} from "@swarm/fence/fence";
 import { splitReviewNote } from "./reviewNote";
 import { definitionLaunchFlags } from "../agentLaunch.js";
-import { CHEAP_MODEL } from "@codecast/agent-clients/modelOptions";
-import { NO_CAUSE_HISTORY } from "@codecast/line/causeHistory";
-import { gateDoc } from "@codecast/line/changeCard";
+import { CHEAP_MODEL } from "@swarm/agent-clients/modelOptions";
+import { NO_CAUSE_HISTORY } from "@swarm/line/causeHistory";
+import { gateDoc } from "@swarm/line/changeCard";
 import { ParkedClock, taskWaiting } from "./parkedClock.js";
 import { HandWatch, handTimeouts, steadyTail } from "./handWatch.js";
 import { diskFullFailReason, requeueAfterDiskFull } from "../diskFull.js";

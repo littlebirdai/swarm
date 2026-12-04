@@ -8,7 +8,7 @@
 // task (INV-workspace-rows), no acme cursor left (INV-cursors), no surviving
 // lock or outbox entry, and the anchor list (INV-roles).
 
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { scenario } from "../dsl";
 
 scenario({ name: "memberRemovedMidTurn" }, async (w) => {

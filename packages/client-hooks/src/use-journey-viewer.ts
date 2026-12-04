@@ -4,14 +4,14 @@
 // anyone else who can read the run, mounted whenever a gate is open so the
 // first paint never guesses. The journey says "You" only when the viewer may answer.
 import { useMemo } from "react";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { useSyncDecisionDetail } from "./use-sync-decision-detail";
 import {
   gateOpen,
   type GateDecision,
   type JourneyRun,
   type JourneyViewer,
-} from "@codecast/ship/journey";
+} from "@swarm/ship/journey";
 
 /** The fields of a decision row that say who may answer it, as one string, so the subscription wakes only when they change. */
 const answerSig = (d: GateDecision | undefined) =>

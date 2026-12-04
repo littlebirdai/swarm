@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-inbox-recovery";
+export * from "@swarm/client-hooks/use-inbox-recovery";

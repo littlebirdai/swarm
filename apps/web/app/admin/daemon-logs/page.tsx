@@ -2,8 +2,8 @@ export const dynamic = "force-dynamic";
 
 import { useState, useMemo, useCallback, useRef } from "react";
 import { useQuery, useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { Id } from "@swarm/convex/convex/_generated/dataModel";
 import type { FunctionReturnType } from "convex/server";
 import { AuthGuard } from "../../../components/AuthGuard";
 import { toast } from "sonner";

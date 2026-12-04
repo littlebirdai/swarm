@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-sync-timeline";
+export * from "@swarm/client-hooks/use-sync-timeline";

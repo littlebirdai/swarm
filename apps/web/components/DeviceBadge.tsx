@@ -7,17 +7,17 @@
  * lands on the most-recently-active local laptop/desktop (see convex/deviceRouting).
  */
 
-import { workerHealthFields } from "@codecast/machines/worker-health";
+import { workerHealthFields } from "@swarm/machines/worker-health";
 import { useMemo } from "react";
 import { Loader2 } from "lucide-react";
 import { useQueryNoThrow } from "../hooks/useQueryNoThrow";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import {
   deviceDisplayName,
   deviceKindLabel,
   distinctDeviceNames,
-} from "@codecast/machines/deviceName";
+} from "@swarm/machines/deviceName";
 import { useInboxStore } from "../store/inboxStore";
 import { localDeviceIdOf } from "../hooks/useLocalDeviceId";
 import { wakesOnUse } from "../lib/machinePicker";

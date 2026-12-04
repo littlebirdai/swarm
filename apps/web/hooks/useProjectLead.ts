@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { projectLeadOf, type ProjectLead } from "@codecast/org/orgLead";
+import { projectLeadOf, type ProjectLead } from "@swarm/org/orgLead";
 import { useInboxStore } from "../store/inboxStore";
 import { type ProjectItem } from "../store/slices/plans-projects-slice";
 import { useOrgRoles } from "./useOrgRoles";

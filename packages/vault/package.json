@@ -1,5 +1,5 @@
 {
-  "name": "@codecast/vault",
+  "name": "@swarm/vault",
   "version": "0.0.1",
   "private": true,
   "license": "MIT",
@@ -15,8 +15,8 @@
     "./vaultProtocol": "./src/vaultProtocol.ts"
   },
   "dependencies": {
-    "@codecast/entities": "workspace:*",
-    "@codecast/search": "workspace:*"
+    "@swarm/entities": "workspace:*",
+    "@swarm/search": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "^1.3.3"

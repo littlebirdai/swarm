@@ -1,7 +1,7 @@
 import {
   configureStorePersistence,
   lazyStorePersistence,
-} from "@codecast/client-store/store-persistence";
+} from "@swarm/client-store/store-persistence";
 
 configureStorePersistence(
   lazyStorePersistence(

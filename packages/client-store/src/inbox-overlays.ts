@@ -11,9 +11,9 @@
 //
 // This module is a LEAF: it must not import from inboxStore (the store
 // imports it), only types and pure helpers.
-import { TRIAGE_CONVERSATION_FIELDS } from "@codecast/sessions/conversationFields";
-import { isConvexId } from "@codecast/entities";
-import { isInterruptControlMessage } from "@codecast/persistence/interrupt-control";
+import { TRIAGE_CONVERSATION_FIELDS } from "@swarm/sessions/conversationFields";
+import { isConvexId } from "@swarm/entities";
+import { isInterruptControlMessage } from "@swarm/persistence/interrupt-control";
 
 // The exact overlay alphabet, per the pinned contract:
 //

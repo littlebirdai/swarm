@@ -3,9 +3,9 @@
 // phone through the code-paste page it reports (cc_login_flow.url), sending
 // the code that page shows back to the waiting CLI.
 import { useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { useSettingsData } from "@codecast/client-hooks/use-sync-settings";
-import { LOGIN_FLOW_STALE_MS } from "@codecast/convex/convex/ccAccountsShared";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { useSettingsData } from "@swarm/client-hooks/use-sync-settings";
+import { LOGIN_FLOW_STALE_MS } from "@swarm/convex/convex/ccAccountsShared";
 
 export type AccountDevice = NonNullable<
   ReturnType<typeof useSettingsData<"accountProfiles">>["data"]

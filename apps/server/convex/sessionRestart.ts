@@ -15,7 +15,7 @@ import {
   stopAndSendForUser,
   insertEscapeCommand,
 } from "./daemonCommandUtils";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import {
   RESTART_GHOST_ARGS,
   enqueueKillAndResume,

@@ -1,4 +1,4 @@
-import { isClosedAgentPlaceholder, isSilentAgentRow } from "@codecast/chat";
+import { isClosedAgentPlaceholder, isSilentAgentRow } from "@swarm/chat";
 import type { Doc } from "../_generated/dataModel";
 
 export const CHANNEL_ENTITIES: ReadonlySet<string> = new Set([

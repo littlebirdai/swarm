@@ -22,7 +22,7 @@
 //   The ground contrasts with the figure. Eleven grounds rotate through the
 //     set and also tell two similar silhouettes apart in a list.
 
-import { defaultAvatarFor, isAvatarKey } from "@codecast/org/orgAvatars";
+import { defaultAvatarFor, isAvatarKey } from "@swarm/org/orgAvatars";
 import {
   AVATAR_URLS,
   AVATAR_LABELS,

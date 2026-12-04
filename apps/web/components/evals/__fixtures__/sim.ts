@@ -18,7 +18,7 @@ import type {
   SimSession,
   SimShrinkProgress,
   SimWorld,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 import {
   bisectCommand,
   formatOrder,

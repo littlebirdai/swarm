@@ -1,1 +1,1 @@
-export * from "@codecast/ingest/metric-editing";
+export * from "@swarm/ingest/metric-editing";

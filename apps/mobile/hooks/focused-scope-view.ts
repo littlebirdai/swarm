@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { isReadableViewChannel } from "@codecast/client-store/scope-subscription-candidates";
-import { newScopeViewOwner } from "@codecast/client-store/scope-view-targets";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { isReadableViewChannel } from "@swarm/client-store/scope-subscription-candidates";
+import { newScopeViewOwner } from "@swarm/client-store/scope-view-targets";
 import type {
   ScopeViewTarget,
   ScopeViewTargetKind,
-} from "@codecast/client-store/scope-subscriptions";
+} from "@swarm/client-store/scope-subscriptions";
 
 type FocusEffect = (effect: () => void | (() => void)) => void;
 

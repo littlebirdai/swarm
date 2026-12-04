@@ -10,7 +10,7 @@ import {
   todaySerial,
   type PaletteColor,
   type ValidationOption,
-} from "@codecast/artifacts/sheets";
+} from "@swarm/artifacts/sheets";
 import { chipStyle } from "./cellPaint";
 import "./formulaAssist.css";
 

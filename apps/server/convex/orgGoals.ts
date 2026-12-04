@@ -4,7 +4,7 @@
 // most when a high priority goal stalls.
 //
 // Nothing derived is stored. The goals are text in the brief (shared
-// @codecast/org/roleGoals parses them); the sessions, tasks and plans the role
+// @swarm/org/roleGoals parses them); the sessions, tasks and plans the role
 // matched to a goal are short ids on its line, read live here to say what
 // moved and what stalled. One computation serves the wake frame and the
 // brief query (org.computeBriefFacts), the health query (a stalled goal is an
@@ -15,9 +15,9 @@ import {
   goalSectionMatchesPerson,
   parseGoalSections,
   type GoalPriority,
-} from "@codecast/org/roleGoals";
-import { capacity } from "@codecast/org/orgCapacity";
-import { threadStateHeadline } from "@codecast/sessions/threadState";
+} from "@swarm/org/roleGoals";
+import { capacity } from "@swarm/org/orgCapacity";
+import { threadStateHeadline } from "@swarm/sessions/threadState";
 import {
   canAccessConversation,
   canAccessPlan,

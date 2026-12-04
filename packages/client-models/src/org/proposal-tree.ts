@@ -13,10 +13,10 @@ import {
   type OrgChange,
   type OrgChangeKind,
   type OrgChangeStatus,
-} from "@codecast/org/orgProposal";
-import type { InitiativeRow } from "@codecast/goals/initiative";
-import type { OrgParentRef, OrgTree } from "@codecast/org/org-types";
-import type { OrgProposalChange } from "@codecast/org/org-staffing-types";
+} from "@swarm/org/orgProposal";
+import type { InitiativeRow } from "@swarm/goals/initiative";
+import type { OrgParentRef, OrgTree } from "@swarm/org/org-types";
+import type { OrgProposalChange } from "@swarm/org/org-staffing-types";
 import { roleNodeId, type OrgGhostPlan, type OrgGhostStub } from "./org-layout";
 import { ghostsFor, refResolves, type OrgGhostOptions } from "./org-ghosts-for";
 import { CHANGE_KIND_WORD } from "./org-meta";

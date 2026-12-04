@@ -2,10 +2,10 @@ import {
   HEADLESS_STORE_PERSISTENCE,
   configureStorePersistence,
   type StorePersistenceAdapter,
-} from "@codecast/client-store/store-persistence";
-import { CACHE_SCHEMA_VERSION } from "@codecast/client-store/cache-schema-version";
-import { followerPersistencePatches } from "@codecast/client-store/follower-persistence";
-import type { CacheStorage } from "@codecast/client-store/persistence/cache-storage";
+} from "@swarm/client-store/store-persistence";
+import { CACHE_SCHEMA_VERSION } from "@swarm/client-store/cache-schema-version";
+import { followerPersistencePatches } from "@swarm/client-store/follower-persistence";
+import type { CacheStorage } from "@swarm/client-store/persistence/cache-storage";
 import type { SqliteDriver } from "@platform/engine/sqlite";
 import { mobileCacheDriver } from "./sqlite-cache";
 import {

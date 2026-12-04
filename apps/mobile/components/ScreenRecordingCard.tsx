@@ -11,11 +11,11 @@ import { Text as RNText } from "@/components/Themed";
 import { themedStyles, useTheme } from "@/constants/Theme";
 import { canPlayInApp, VideoPlayerModal } from "@/components/InlineVideo";
 import { openLink } from "@/lib/links";
-import { formatCallTime } from "@codecast/calls/callRecordings";
-import { type ParsedScreenRecording } from "@codecast/calls/screenRecording";
-import { useCallDetail } from "@codecast/client-hooks/use-sync-calls";
-import { useCallRecordings } from "@codecast/client-hooks/calls/call-recordings-feed";
-import { playableFiles } from "@codecast/calls/call-video";
+import { formatCallTime } from "@swarm/calls/callRecordings";
+import { type ParsedScreenRecording } from "@swarm/calls/screenRecording";
+import { useCallDetail } from "@swarm/client-hooks/use-sync-calls";
+import { useCallRecordings } from "@swarm/client-hooks/calls/call-recordings-feed";
+import { playableFiles } from "@swarm/calls/call-video";
 
 export function ScreenRecordingCard({
   recording,

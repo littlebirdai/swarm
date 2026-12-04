@@ -1,5 +1,5 @@
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { OrgLogEntry, OrgUndoPreview } from "@codecast/org/orgChange";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { OrgLogEntry, OrgUndoPreview } from "@swarm/org/orgChange";
 import type { FunctionArgs, FunctionReference } from "convex/server";
 import assert from "node:assert/strict";
 import { afterEach, describe, it, spyOn } from "bun:test";

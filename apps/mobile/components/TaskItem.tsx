@@ -4,7 +4,7 @@ import { Text as RNText } from "@/components/Themed";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import { codeFont } from "@/constants/fonts";
-import type { TaskItem as TaskItemType } from "@codecast/client-store/slices/tasks-slice";
+import type { TaskItem as TaskItemType } from "@swarm/client-store/slices/tasks-slice";
 import { formatRelativeTime } from "./session-item";
 import { showActionSheet } from "@/lib/popups";
 

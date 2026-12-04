@@ -24,7 +24,7 @@ import type {
   EvalRepsFreeze,
   EvalRepsSide,
   EvalRepsSurface,
-} from "@codecast/line/evalResult";
+} from "@swarm/line/evalResult";
 import { buildEvalResult, evalResultLines } from "@platform/evals/analysis";
 
 import { describeFreeze, hasSnapshot } from "../adapters/resolver";
@@ -112,7 +112,7 @@ const tsFile = (p: string): string | undefined =>
  * exports every value it takes from it, and otherwise reads this checkout's
  * copy, so a helper the tool gained since the base cannot crash the base run
  * (today's `label` command reads orgReview's grade module, which older
- * commits lack parts of; today's index reads `@codecast/evals-api/evalsApi`, which they lack whole). A package import is followed the way bun
+ * commits lack parts of; today's index reads `@swarm/evals-api/evalsApi`, which they lack whole). A package import is followed the way bun
  * resolves it in the tree, so it needs the tree's node_modules in place
  * (borrowNodeModules): an installed package is this checkout's install either
  * way and stays, a workspace package is the commit's copy and is held to the
@@ -263,10 +263,10 @@ export function prepareTreeAt(
  * Give a worktree this checkout's installed packages without reading this
  * checkout's own code. Each package's node_modules (the root's, apps/*,
  * packages/*, platform/packages/*) becomes a real folder of links to this checkout's
- * entries, except a workspace link (`@codecast/convex`, `@platform/evals`: an
+ * entries, except a workspace link (`@swarm/convex`, `@platform/evals`: an
  * entry that resolves inside this checkout but outside any node_modules),
  * which points at the same package inside the worktree when the commit has
- * it. Linking the whole folder would hand every import of `@codecast/*` the
+ * it. Linking the whole folder would hand every import of `@swarm/*` the
  * checkout's working copy, so a tree at an old commit would run today's
  * convex and shared code, other sessions' unsaved edits included.
  */

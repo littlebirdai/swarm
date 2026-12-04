@@ -6,7 +6,7 @@ import {
   type MergeBackStatus,
   type SlotRow,
   type SubagentSlot,
-} from "@codecast/agent-clients/subagentFleet";
+} from "@swarm/agent-clients/subagentFleet";
 import { useInboxStore } from "../store/inboxStore";
 
 type FleetRow = {

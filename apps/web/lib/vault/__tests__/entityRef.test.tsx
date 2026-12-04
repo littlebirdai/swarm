@@ -31,7 +31,7 @@ import {
   sanitizeLinkText,
   scanEntityRefs,
   VaultIndex,
-} from "@codecast/vault";
+} from "@swarm/vault";
 import {
   entityCompletions,
   entityLinkEdit,

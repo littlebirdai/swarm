@@ -18,11 +18,11 @@ import {
   useSettingsUser,
   themeLabelOf,
 } from "@/components/settings/SettingsPages";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { LANE_COPY, meterWords } from "@codecast/client-models/simple/lane";
-import { usePlanMeter } from "@codecast/client-hooks/use-plan-figures";
-import { useLaneMailAbilities } from "@codecast/client-hooks/use-lane-mail";
-import { useSecrets } from "@codecast/client-hooks/use-sync-secrets";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { LANE_COPY, meterWords } from "@swarm/client-models/simple/lane";
+import { usePlanMeter } from "@swarm/client-hooks/use-plan-figures";
+import { useLaneMailAbilities } from "@swarm/client-hooks/use-lane-mail";
+import { useSecrets } from "@swarm/client-hooks/use-sync-secrets";
 import { appAlert } from "@/lib/popups";
 
 // The settings home is a short list of rows; each opens its own screen

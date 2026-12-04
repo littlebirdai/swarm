@@ -1,7 +1,7 @@
 import { registerFixtureBoot } from "../test-helpers/execution-boot.testkit";
 import { expect, test } from "bun:test";
-import { OWNED_RUNTIMES } from "@codecast/agent-clients/executionBinding";
-import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
+import { OWNED_RUNTIMES } from "@swarm/agent-clients/executionBinding";
+import { STEER_BATON_CAPABILITY } from "@swarm/edge-contract";
 import { asUser, requireFixture } from "../test-helpers/database.testkit";
 import { recordDocuments } from "../test-helpers/document-reads.testkit";
 import {

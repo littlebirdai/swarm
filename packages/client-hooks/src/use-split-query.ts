@@ -13,7 +13,7 @@ import {
   heldHash,
   rebuildRows,
   type SplitCache,
-} from "@codecast/inbox/inboxSplit";
+} from "@swarm/inbox/inboxSplit";
 import { useQueryNoThrow } from "./use-query-no-throw";
 import { useWatchEffect } from "./use-watch-effect";
 

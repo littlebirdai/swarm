@@ -7,8 +7,8 @@ import {
   templateRoleFields,
   type OrgTemplate,
   type TemplateInput,
-} from "@codecast/org-templates/orgTemplateManifest";
-import type { OrgAuthorityGrant, OrgChange } from "@codecast/org/orgProposal";
+} from "@swarm/org-templates/orgTemplateManifest";
+import type { OrgAuthorityGrant, OrgChange } from "@swarm/org/orgProposal";
 import { updateCard, type UpdateSource } from "./templateUpdate";
 
 export type HireDraft = {

@@ -7,7 +7,7 @@
 // rows and every card falls back to this device's local "last opened" record
 // (isSessionUnread's localViewedAt) instead of throwing into an ErrorBoundary.
 // Unread ENRICHES the inbox; it is never what the inbox is for.
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useSyncCollection } from "./use-sync-collection";
 
 const api = _api as any;

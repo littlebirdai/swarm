@@ -5,16 +5,16 @@
 //
 // Pure — no server/_generated imports — so schema.ts and the mutations can both
 // import it. The slug keys themselves are defined once in
-// @codecast/snippets/snippets (SNIPPET_CATALOG); this validator is intentionally
+// @swarm/snippets/snippets (SNIPPET_CATALOG); this validator is intentionally
 // permissive about keys (v.record) so a new snippet doesn't require a schema
 // migration to start reporting.
 
 import { v } from "convex/values";
-import { CLOUD_AGENT_SETUP_KINDS } from "@codecast/agent-clients/cloudAgents";
+import { CLOUD_AGENT_SETUP_KINDS } from "@swarm/agent-clients/cloudAgents";
 import {
   CLOUD_SESSION_SOURCES,
   type CloudSessionSyncField,
-} from "@codecast/agent-clients/cloudSessionSync";
+} from "@swarm/agent-clients/cloudSessionSync";
 
 const optionalBoolean = v.optional(v.boolean());
 

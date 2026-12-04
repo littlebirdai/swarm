@@ -159,8 +159,8 @@ import {
   type GuestJoinRefusal,
   type GuestLinkRefusal,
   type GuestNotice,
-} from "@codecast/calls/callGuests";
-import { CALL_MEMBER_STALE_MS } from "@codecast/calls/callRoomKeys";
+} from "@swarm/calls/callGuests";
+import { CALL_MEMBER_STALE_MS } from "@swarm/calls/callRoomKeys";
 
 // The link token is the whole secret of a link, and the guest secret the
 // whole proof of a guest; both are far past guessing (~143 and ~190 bits).

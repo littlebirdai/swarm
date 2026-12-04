@@ -3,7 +3,7 @@ import { action, internalMutation, internalQuery, query } from "./functions";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { MOD_SECRET_NAME_RE, type ModManifest } from "@codecast/mods/mods";
+import { MOD_SECRET_NAME_RE, type ModManifest } from "@swarm/mods/mods";
 import { decryptRefreshToken, encryptRefreshToken } from "./googleOAuth";
 import { connectionKey } from "./tokenConnectors";
 import { tokenUser } from "./modLocal";

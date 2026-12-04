@@ -10,7 +10,7 @@ import {
   Split,
 } from "lucide-react";
 import { toast } from "sonner";
-import { sessionRoomKey } from "@codecast/calls/callRoomKeys";
+import { sessionRoomKey } from "@swarm/calls/callRoomKeys";
 import { openFiles } from "../../lib/filesPane";
 import { openForwardToChat } from "../../lib/forwardToChat";
 import { DENSITY_OPTIONS } from "../../lib/conversationDensity";

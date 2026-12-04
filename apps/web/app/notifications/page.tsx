@@ -1,10 +1,10 @@
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 import { AuthGuard } from "../../components/AuthGuard";
 import { DashboardLayout } from "../../components/DashboardLayout";
 import { useRouter } from "next/navigation";
 import { useState, useCallback } from "react";
-import { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { useInboxStore } from "../../store/inboxStore";
 import { inAppPath } from "../../lib/openIntent";
 import { useConvexSync } from "../../hooks/useConvexSync";

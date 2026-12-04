@@ -30,7 +30,7 @@ import { useAction, useMutation } from "convex/react";
 // generator needs no crypto, which the phone's Hermes runtime lacks.
 import { nanoid } from "nanoid/non-secure";
 import { toast } from "sonner";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   applyOp,
   artifactSpec,
@@ -42,7 +42,7 @@ import {
   type ArtifactOp,
   type ArtifactPosition,
   type ElementState,
-} from "@codecast/artifacts";
+} from "@swarm/artifacts";
 import { useInboxStore } from "../../store/inboxStore";
 import { loadOutbox } from "../../store/idb-cache";
 import { isStubDoc } from "./liveStub";

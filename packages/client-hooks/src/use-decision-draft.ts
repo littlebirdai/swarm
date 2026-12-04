@@ -1,12 +1,12 @@
 import { useCallback, useState } from "react";
 import { useWatchEffect } from "./use-watch-effect";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { decisionDraftKey } from "@codecast/client-store/decision-queue";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { decisionDraftKey } from "@swarm/client-store/decision-queue";
 import {
   flushDraftWrite,
   hasPendingDraftWrite,
   scheduleDraftWrite,
-} from "@codecast/client-models/pending-draft-writes";
+} from "@swarm/client-models/pending-draft-writes";
 
 // A decision's answer in progress, kept in the store's persisted `drafts`
 // (decisionDraftKey) rather than component state: the card folds, the page

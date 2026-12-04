@@ -3,7 +3,7 @@ import {
   generateSigningKey,
   pathAndQueryOf,
   verifyCodecastRequest,
-} from "@codecast/connectors/codecastSignature";
+} from "@swarm/connectors/codecastSignature";
 import {
   SIGNING_NOT_CONFIGURED,
   publishedKeys,

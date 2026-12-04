@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import type { ConvexReactClient } from "convex/react";
-import { api as typedApi } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api as typedApi } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
 import {
   instancesFromMatches,

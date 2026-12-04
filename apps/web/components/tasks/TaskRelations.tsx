@@ -31,8 +31,8 @@ import {
   waitStateWord,
   waitWordFails,
   type TaskWait,
-} from "@codecast/tasks/graph";
-import { isTerminalTaskStatus } from "@codecast/tasks/statuses";
+} from "@swarm/tasks/graph";
+import { isTerminalTaskStatus } from "@swarm/tasks/statuses";
 import { EntityIdPill } from "../EntityIdPill";
 import { useInboxStore } from "../../store/inboxStore";
 import { type TaskItem } from "../../store/slices/tasks-slice";

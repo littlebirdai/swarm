@@ -22,8 +22,8 @@ import {
   type AppId,
   type AppConnectionStatus,
   type TokenConfigField,
-} from "@codecast/connectors/appDescriptors";
-import { describeConnectorError } from "@codecast/connectors/connectorReasons";
+} from "@swarm/connectors/appDescriptors";
+import { describeConnectorError } from "@swarm/connectors/connectorReasons";
 import { commandGroup } from "./commandGroups.js";
 import { ago, fail, optionKey } from "./externalDataCli.js";
 import { promptHiddenSecret } from "./hiddenSecret.js";

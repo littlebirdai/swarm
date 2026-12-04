@@ -12,7 +12,7 @@ import {
   type FlowNodeIn,
   type FlowStation,
   type FlowStationKind,
-} from "@codecast/flows/flowPool";
+} from "@swarm/flows/flowPool";
 import { edgeWords } from "./line-model";
 
 export type StepState = "idle" | "done" | "current" | "stopped";

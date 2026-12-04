@@ -21,12 +21,12 @@
 
 const { createNotificationRouter } =
   require("@platform/desktop").notificationRouter;
-const { appForRoute } = require("@codecast/desktop-contract/app-windows");
+const { appForRoute } = require("@swarm/desktop-contract/app-windows");
 const {
   BannerGate: SharedBannerGate,
   bannerRank,
   notificationRoute,
-} = require("@codecast/desktop-contract/banner-gate");
+} = require("@swarm/desktop-contract/banner-gate");
 
 const router = createNotificationRouter({
   // The people window answers every ring. Keyed on the banner's KIND, not its

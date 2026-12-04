@@ -21,31 +21,31 @@ import {
   themedStyles,
   useTheme,
 } from "@/constants/Theme";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { type ProjectItem } from "@codecast/client-store/slices/plans-projects-slice";
-import { windowOrgTree } from "@codecast/client-store/org-slice";
-import { teamMembersOf } from "@codecast/team/active-team";
-import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { type ProjectItem } from "@swarm/client-store/slices/plans-projects-slice";
+import { windowOrgTree } from "@swarm/client-store/org-slice";
+import { teamMembersOf } from "@swarm/team/active-team";
+import { useCoarseNow } from "@swarm/client-hooks/use-coarse-now";
 import {
   useInitiatives,
   useInitiativeUpdates,
   useSyncInitiatives,
   useSyncInitiativeUpdates,
-} from "@codecast/client-hooks/use-initiatives";
+} from "@swarm/client-hooks/use-initiatives";
 import {
   useMetricSeries,
   useSyncMetricSeries,
-} from "@codecast/client-hooks/use-metric-series";
+} from "@swarm/client-hooks/use-metric-series";
 import {
   goalScopeProjectIds,
   initiativeEnded,
   initiativeProgress,
   subInitiatives,
-} from "@codecast/inbox/initiatives";
-import { sessionsUnder } from "@codecast/client-models/org/goals-layout";
-import type { OrgTree } from "@codecast/org/org-types";
-import { agoOf } from "@codecast/sessions/thread-state-view";
-import { mdeWords, standingWord } from "@codecast/goals/metricStanding";
+} from "@swarm/inbox/initiatives";
+import { sessionsUnder } from "@swarm/client-models/org/goals-layout";
+import type { OrgTree } from "@swarm/org/org-types";
+import { agoOf } from "@swarm/sessions/thread-state-view";
+import { mdeWords, standingWord } from "@swarm/goals/metricStanding";
 import {
   INITIATIVE_STATUSES,
   INITIATIVE_UPDATE_HEALTHS,
@@ -53,8 +53,8 @@ import {
   metricReadings,
   type InitiativeRow,
   type InitiativeUpdateHealth,
-} from "@codecast/goals/initiative";
-import { isOnProjectBoard, projectTaskCounts } from "@codecast/tasks";
+} from "@swarm/goals/initiative";
+import { isOnProjectBoard, projectTaskCounts } from "@swarm/tasks";
 import { TaskItemRow, showTaskActions } from "@/components/TaskItem";
 import { PlanItemRow } from "@/components/PlanItem";
 import { MarkdownContent } from "@/components/MarkdownRenderer";

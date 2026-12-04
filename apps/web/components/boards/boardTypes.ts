@@ -5,7 +5,7 @@ import type {
   ArtifactElement,
   ArtifactOp,
   ArtifactPosition,
-} from "@codecast/artifacts";
+} from "@swarm/artifacts";
 
 export type BoardEl = ArtifactElement;
 

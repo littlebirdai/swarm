@@ -1,4 +1,4 @@
-# @codecast/desktop-contract
+# @swarm/desktop-contract
 
 This package holds the policies and the bridge contract that the desktop shell
 (`apps/desktop`) and the web renderer (`apps/web`) share. Both sides import the

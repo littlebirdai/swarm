@@ -35,8 +35,8 @@ import type {
   SimResult,
   SimScenario,
   SimShrinkProgress,
-} from "@codecast/evals-api/evalsApi";
-import { levenshtein } from "@codecast/search/levenshtein";
+} from "@swarm/evals-api/evalsApi";
+import { levenshtein } from "@swarm/search/levenshtein";
 import {
   closeSession,
   openSession,

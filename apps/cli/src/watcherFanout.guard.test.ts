@@ -13,12 +13,12 @@
 // build a RecursiveWatcher (path, filter, maxDepth, debounceMs) instead of
 // importing chokidar.
 
-import { walkSources } from "@codecast/test-helpers/walkSources";
+import { walkSources } from "@swarm/test-helpers/walkSources";
 import { describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import { codeLines } from "@codecast/test-helpers/codeLines";
+import { codeLines } from "@swarm/test-helpers/codeLines";
 
 const SRC = path.dirname(fileURLToPath(import.meta.url));
 const SKIP_DIRS = new Set(["node_modules", "__fixtures__", "dist"]);

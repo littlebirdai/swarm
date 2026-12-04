@@ -1,8 +1,8 @@
 import {
   materializeFileTags,
   type AttachedFileRef,
-} from "@codecast/daemon/fileAttachment";
-import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
+} from "@swarm/daemon/fileAttachment";
+import { STEER_BATON_CAPABILITY } from "@swarm/edge-contract";
 import { isOwnedBinding, type RuntimeDriverRegistry } from "./driver.js";
 import type {
   BindingWork as FeedBindingWork,
@@ -13,7 +13,7 @@ import type { CodexOwnedPilot } from "./codex-owned-pilot.js";
 import type {
   Delivery,
   ReadyBinding,
-} from "@codecast/agent-clients/executionBinding";
+} from "@swarm/agent-clients/executionBinding";
 import type { ConvexExecutionControlPlane } from "./convexControlPlane.js";
 import type { ExecutionCoordinator } from "./coordinator.js";
 import type { EnsureBindingRequest } from "./types.js";

@@ -18,7 +18,7 @@ import {
 import {
   HEALTHY_WORKER_HEALTH,
   type WorkerHealth,
-} from "@codecast/machines/worker-health";
+} from "@swarm/machines/worker-health";
 
 const probePolicy = {
   backoff: [30_000],

@@ -1,7 +1,7 @@
 import type {
   ProviderCapability,
   ProviderIdentity,
-} from "@codecast/provider-contract";
+} from "@swarm/provider-contract";
 
 import {
   MIN_PROVIDER_VERSIONS,

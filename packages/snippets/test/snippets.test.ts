@@ -11,7 +11,7 @@ import {
   renderGuidanceFile,
   stubSectionBody,
 } from "../src/snippets";
-import { MESSAGING_POLICIES } from "@codecast/messages/messagingPolicy";
+import { MESSAGING_POLICIES } from "@swarm/messages/messagingPolicy";
 
 describe("snippet catalog", () => {
   it("has unique slugs", () => {

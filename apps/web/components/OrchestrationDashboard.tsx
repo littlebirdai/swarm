@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { ShortId } from "./ShortId";
 import Link from "next/link";
 import { useQuery } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useWorkspaceArgs } from "../hooks/useWorkspaceArgs";
 import { useWorkspaceCollection } from "../hooks/useWorkspaceCollection";
 import { useSyncPlansWithArgs } from "../hooks/useSyncPlans";

@@ -3,9 +3,9 @@
 // review (components/deploys/DeployPress) and the phone's deploy screen both
 // read these, so the two ask with the same facts and send the same request.
 // Pure of DOM: the phone imports it.
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { deployTargetLedger } from "../consequential/ledgers";
-import type { SwitchLedger } from "@codecast/team/switch-ledger";
+import type { SwitchLedger } from "@swarm/team/switch-ledger";
 import {
   rollbackTarget,
   targetNow,

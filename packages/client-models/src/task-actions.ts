@@ -2,17 +2,17 @@
 // quick-add, palette, kanban, plan panels). These compose store actions with
 // the shared guards so callers get local-first behavior plus the same
 // refusals the server enforces — never a draft the echo will undo.
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { type TaskItem } from "@codecast/client-store/slices/tasks-slice";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { type TaskItem } from "@swarm/client-store/slices/tasks-slice";
 import {
   MAX_TASK_DEPTH,
   isCountableSubtask,
   taskDepth,
   wouldCreateTaskCycle,
-} from "@codecast/tasks";
+} from "@swarm/tasks";
 import { undoGroup } from "@platform/engine";
-import { counted, undoAsOne } from "@codecast/client-store/undo/labels";
-import { taskEditLabel } from "@codecast/client-store/undo/policies/work";
+import { counted, undoAsOne } from "@swarm/client-store/undo/labels";
+import { taskEditLabel } from "@swarm/client-store/undo/policies/work";
 
 // This module is shared by web AND mobile (which has no sonner), so it can't
 // import a toast lib. Surfaces that want a toast on a create refusal pass a

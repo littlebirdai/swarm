@@ -1,7 +1,7 @@
 import {
   findQuestionCard,
   type ApprovalCard,
-} from "@codecast/client-store/approval-card-actions";
+} from "@swarm/client-store/approval-card-actions";
 
 export type AskAnswerRoute =
   | { kind: "card"; card: ApprovalCard; answerable: boolean }

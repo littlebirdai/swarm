@@ -9,7 +9,7 @@ import type { LineIssue } from "./line-model";
 import { attemptEndWords, problemState, type ProblemState } from "./timeline";
 import { sourceLabel } from "./loop-steps";
 import { clauseHeading } from "../line-flow";
-import { errorTitle } from "@codecast/ingest/ingest";
+import { errorTitle } from "@swarm/ingest/ingest";
 import type { ProblemSource } from "./step-runs";
 import type { Overlap } from "./overlap";
 import { countIn, stripSig, type OverviewWindow } from "./problems-overview";

@@ -1,8 +1,8 @@
 "use client";
 // /share/task/<token>: one task as a stranger holding its link reads it.
 import type { FunctionReturnType } from "convex/server";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { formatDateFull, formatDateSmart } from "@codecast/time";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { formatDateFull, formatDateSmart } from "@swarm/time";
 import { taskPriorityBadge } from "../../../../lib/taskPriority";
 import {
   Bullets,

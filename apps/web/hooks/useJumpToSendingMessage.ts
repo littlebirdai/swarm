@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { useConvex } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useInboxStore, isConvexId } from "../store/inboxStore";
 
 // A slice of the received body long enough to be unique in the sender's

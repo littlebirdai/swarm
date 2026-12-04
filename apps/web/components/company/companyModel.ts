@@ -26,7 +26,7 @@ import {
   type InitiativeHealth,
   type InitiativeRow,
   type InitiativeStatus,
-} from "@codecast/goals/initiative";
+} from "@swarm/goals/initiative";
 import { GOAL_STATUS_WORD, goalSaysHealth } from "../org/lines/goalWords";
 import {
   changeLine,
@@ -35,8 +35,8 @@ import {
   type OrgChange,
   type OrgChangeKind,
   type OrgChangeStatus,
-} from "@codecast/org/orgProposal";
-import { personRefOf } from "@codecast/entities";
+} from "@swarm/org/orgProposal";
+import { personRefOf } from "@swarm/entities";
 import { byListOrder, type BoardTask } from "../../lib/initiatives";
 import {
   goalsPlan,

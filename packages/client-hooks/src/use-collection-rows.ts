@@ -8,8 +8,8 @@
 // scoped tables (tasks/plans/docs/projects) go through useWorkspaceCollection,
 // which applies the access boundary; this hook is for everything else.
 import { useMemo } from "react";
-import { useTrackedStore } from "@codecast/client-store/inbox-store";
-import { makeCollectionSig } from "@codecast/client-store/wake-sig";
+import { useTrackedStore } from "@swarm/client-store/inbox-store";
+import { makeCollectionSig } from "@swarm/client-store/wake-sig";
 
 export type CollectionRowsOpts<T> = {
   /** Which rows. Default: all. */

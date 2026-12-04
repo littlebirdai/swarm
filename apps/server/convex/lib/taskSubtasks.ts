@@ -1,5 +1,5 @@
 import type { Id } from "../_generated/dataModel";
-import { MAX_TASK_DEPTH, isActiveTask } from "@codecast/tasks";
+import { MAX_TASK_DEPTH, isActiveTask } from "@swarm/tasks";
 import {
   canAccessTask,
   isSameWorkspace,

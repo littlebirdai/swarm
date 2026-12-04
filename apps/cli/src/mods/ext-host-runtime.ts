@@ -3,7 +3,7 @@ import {
   type ExtHostClient,
   type HostCodecastCall,
   type HostGrant,
-} from "@codecast/ext-host";
+} from "@swarm/ext-host";
 import { resolveCastInvocation } from "../castInvocation.js";
 import {
   grantAllows,

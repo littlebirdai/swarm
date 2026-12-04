@@ -2,7 +2,7 @@
 //
 // On the desktop the shell owns this decision — it is the one process that sees
 // every window. A browser tab has no shell, so it applies the same three rules
-// to itself. Both sides run the one policy in @codecast/desktop-contract/
+// to itself. Both sides run the one policy in @swarm/desktop-contract/
 // banner-gate; this tab only says what "already on screen" means for it.
 //
 //   1. Stay silent only when this tab has focus AND already shows what the
@@ -20,7 +20,7 @@ import {
   type BannerGateOptions,
   type BannerRequest,
   type BannerVerdict,
-} from "@codecast/desktop-contract/banner-gate";
+} from "@swarm/desktop-contract/banner-gate";
 
 export { bannerEntity, bannerRank, showsBannerEntity };
 export type { BannerRequest, BannerVerdict };

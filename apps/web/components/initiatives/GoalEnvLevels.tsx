@@ -5,13 +5,13 @@
 // link's age, and what a run cost. Read from the store (hooks/useEnvStandings);
 // drawn only for a goal that names an environment. The CLI writes the list
 // (`cast goal envs`), because the envs are declared in the product's repo.
-import type { InitiativeRow } from "@codecast/goals/initiative";
+import type { InitiativeRow } from "@swarm/goals/initiative";
 import {
   ENV_LEVEL_NAME,
   standingCost,
   type EnvStanding,
   type GoalEnv,
-} from "@codecast/goals/envs";
+} from "@swarm/goals/envs";
 import { useGoalEnvLevels } from "../../hooks/useEnvStandings";
 import { compactAge } from "../../lib/threadState";
 import { RecordSection as Section } from "./InitiativeRecord";

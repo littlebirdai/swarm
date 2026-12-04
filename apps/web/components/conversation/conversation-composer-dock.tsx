@@ -8,7 +8,7 @@ import {
   type RefObject,
 } from "react";
 import { MessageSquare } from "lucide-react";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import { toast } from "sonner";
 import {
   goalCanPause,
@@ -16,7 +16,7 @@ import {
   goalObjectiveProblem,
   parseGoalCommand,
   sessionGoalOf,
-} from "@codecast/messages/sessionGoal";
+} from "@swarm/messages/sessionGoal";
 import type { DecisionStepper } from "../../hooks/useDecisionQueue";
 import type { QueueItem } from "../../lib/decisionQueue";
 import { composerPresenceEnabled } from "../../lib/composerPresence";

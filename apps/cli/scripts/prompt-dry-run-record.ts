@@ -179,8 +179,7 @@ export const readKey = (argv: string[]) =>
  */
 export async function reconcileRecord(): Promise<void> {
   const { harnessDir } = ctx();
-  const { splitShellCommand } =
-    await import("@codecast/policy/permissionRules");
+  const { splitShellCommand } = await import("@swarm/policy/permissionRules");
   for (let turn = 1; turn <= turnNo; turn++) {
     const file = path.join(
       harnessDir,

@@ -14,7 +14,7 @@ import {
   emptyOutcomes,
   type FlowMap,
   type FlowMapSource,
-} from "@codecast/line/flowMap";
+} from "@swarm/line/flowMap";
 
 const src = (key: string, o: Partial<FlowMapSource> = {}): FlowMapSource => ({
   key,

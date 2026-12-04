@@ -32,7 +32,7 @@ import { planSessionTeardown } from "./sessionProcessMatcher.js";
 import { SyncService } from "./syncService.js";
 import { withTmuxSession } from "./tmuxRoute.js";
 import { classifyLivePaneFor } from "./tmuxPaneState.js";
-import type { AgentStatus } from "@codecast/sessions/agentStatus";
+import type { AgentStatus } from "@swarm/sessions/agentStatus";
 import { log } from "./daemon-log.js";
 import {
   readFileTailAsync,

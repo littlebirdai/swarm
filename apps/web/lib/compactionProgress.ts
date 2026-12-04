@@ -1,1 +1,1 @@
-export * from "@codecast/render/compaction-progress";
+export * from "@swarm/render/compaction-progress";

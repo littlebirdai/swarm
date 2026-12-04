@@ -6,7 +6,7 @@ import { useState, Suspense } from "react";
 import { useWatchEffect } from "../../../hooks/useWatchEffect";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { Check, Circle, Github, ListChecks, TriangleAlert } from "lucide-react";
 import { AppLoader } from "../../../components/AppLoader";
 import { useCodecastSignOut } from "../../../hooks/useCodecastSignOut";

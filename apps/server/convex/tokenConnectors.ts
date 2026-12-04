@@ -32,7 +32,7 @@ import {
   isAppConnectionScope,
   type AppConnectionScope,
   type AppId,
-} from "@codecast/connectors/appDescriptors";
+} from "@swarm/connectors/appDescriptors";
 import { encryptRefreshToken, decryptRefreshToken } from "./googleOAuth";
 import {
   connectionForWork,
@@ -41,7 +41,7 @@ import {
 } from "./oauthConnectors";
 import { parseWorkspaceKey, workspaceKey } from "./lib/accessKeys";
 import { resumeSourcesOnConnect } from "./lib/sourceHealth";
-import { POSTHOG_PROJECT_ID, SENTRY_SLUG } from "@codecast/ingest/ingest";
+import { POSTHOG_PROJECT_ID, SENTRY_SLUG } from "@swarm/ingest/ingest";
 import {
   internalHostRefusal,
   jsonOf,

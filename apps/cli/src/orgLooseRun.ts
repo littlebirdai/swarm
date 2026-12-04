@@ -5,8 +5,8 @@
 import {
   FILE_SESSION_EXAMPLE,
   FILE_SESSION_SHAPE,
-} from "@codecast/org/orgSessionFiling";
-import { formatRelative } from "@codecast/time";
+} from "@swarm/org/orgSessionFiling";
+import { formatRelative } from "@swarm/time";
 import { fmt } from "./colors.js";
 import type { OrgInitDeps } from "./orgInit.js";
 

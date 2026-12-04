@@ -66,7 +66,7 @@ import {
   type ImportOutcome,
   type VendorRecording,
 } from "./vendorReplay";
-import type { RrwebEvent } from "@codecast/replay/rrweb";
+import type { RrwebEvent } from "@swarm/replay/rrweb";
 import { HOUR_MS } from "../lib/ingestGroups";
 import { auditOutsideCall, grantUrlFor, type OutsideCall } from "./app";
 import { scopeArgs } from "../ingest";
@@ -74,7 +74,7 @@ import {
   VENDOR_ACTIONS,
   sentryStatusAction,
   writeRefusal,
-} from "@codecast/connectors/appConnector";
+} from "@swarm/connectors/appConnector";
 import {
   FETCH_TIMEOUT_MS,
   type IssueStatus,

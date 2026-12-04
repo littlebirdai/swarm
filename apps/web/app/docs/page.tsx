@@ -13,7 +13,7 @@ import { type DocItem } from "../../store/slices/docs-slice";
 import { type ProjectItem } from "../../store/slices/plans-projects-slice";
 import { AuthGuard } from "../../components/AuthGuard";
 
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import {
   GenericListView,
   ListGroup,
@@ -27,10 +27,10 @@ import {
   DOC_TYPES,
   DOC_TYPE_LABELS,
   docTypeLabel,
-} from "@codecast/docs";
+} from "@swarm/docs";
 import { DEFAULT_LABELS } from "../../lib/labelColors";
 import { docMatchesProjectFilter } from "../../lib/docFilters";
-import { knownCheckoutRoots } from "@codecast/convex/convex/projectPaths";
+import { knownCheckoutRoots } from "@swarm/convex/convex/projectPaths";
 import { useWorkspaceArgs, workspaceStamp } from "../../hooks/useWorkspaceArgs";
 import { useWorkspaceCollection } from "../../hooks/useWorkspaceCollection";
 import { docSearchText } from "../../lib/liveEntities";
@@ -49,7 +49,7 @@ import { DocRow } from "../../components/docs/DocRow";
 import { NewDocMenu } from "../../components/docs/NewDocMenu";
 import { useArtifactContentSearch } from "../../hooks/useArtifactContentSearch";
 import { DocTypeMark } from "../../components/docs/DocTypeMark";
-import { isArtifactDocType } from "@codecast/artifacts";
+import { isArtifactDocType } from "@swarm/artifacts";
 import {
   createLiveArtifact,
   type WorkspaceStamp,
@@ -256,7 +256,7 @@ export function DocListContent() {
   // create) sit behind Agent-internal; docs machinery collected (session
   // extracts, file syncs, imports) behind Mined — the same split the tasks
   // board makes between agent work and triage suggestions. "all" shows
-  // everything. One shared rule (@codecast/docs), so web and mobile
+  // everything. One shared rule (@swarm/docs), so web and mobile
   // can't drift. Legacy "human"/"bot" links map onto the new values.
   const sourceFilteredDocs = useMemo(
     () => filterDocsByShelf(docsList, sourceFilter),

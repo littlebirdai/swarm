@@ -39,7 +39,7 @@ import {
 } from "./lib/cliRoute";
 import { INGEST_PREFIXES, ingestPreflight, ingestServe } from "./ingestHttp";
 import { publishedKeys } from "./lib/codecastSigning";
-import { CODECAST_KEYS_PATH } from "@codecast/connectors/codecastSignature";
+import { CODECAST_KEYS_PATH } from "@swarm/connectors/codecastSignature";
 import { ENROLL_PATH, enrollHttp } from "./lib/enrollHttp";
 import { TEAM_SESSIONS_PATH, teamSessionsHttp } from "./lib/teamReadKeyHttp";
 import {
@@ -6669,7 +6669,7 @@ import {
   register as mcpRegister,
   token as mcpToken,
 } from "./mcpHttp";
-import { MCP_ROUTES } from "@codecast/capabilities/agentAccess";
+import { MCP_ROUTES } from "@swarm/capabilities/agentAccess";
 for (const method of ["POST", "GET", "OPTIONS"] as const)
   http.route({ path: MCP_ROUTES["/mcp"], method, handler: mcpServer });
 http.route({

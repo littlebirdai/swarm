@@ -6,7 +6,7 @@ import {
   parseTeamPolicy,
   policyBlockedMessage,
   policyTeamOf,
-} from "@codecast/policy/managedPolicy";
+} from "@swarm/policy/managedPolicy";
 
 const team = { kind: "team" as const, team_id: "t1", team_name: "Littlebird" };
 

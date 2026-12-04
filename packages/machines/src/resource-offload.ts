@@ -6,7 +6,7 @@ import { evaluateOffloadRequirements } from "./resourceOffloadPolicy";
 import {
   type HostReadiness,
   type CloudHostReport,
-} from "@codecast/cloud-hosts/cloudHostReport";
+} from "@swarm/cloud-hosts/cloudHostReport";
 import { freshness, memoryUsed } from "./resource-model";
 import type {
   OffloadPlan,

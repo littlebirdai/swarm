@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { codeLines } from "@codecast/test-helpers/codeLines";
+import { codeLines } from "@swarm/test-helpers/codeLines";
 import { functionBlock, intervalBlocks } from "./test-helpers/sourceRegion.js";
 
 // The level sweep keeps shared and line checkouts on their upstream. It rode

@@ -7,7 +7,7 @@ import {
   type AgentClientId,
   fromConvexAgentType,
   agentReconstitutes,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 
 // How long to wait for a cold-resumed agent to render its prompt before giving up.
 // A `claude --resume` replays the whole transcript on boot, so the window scales

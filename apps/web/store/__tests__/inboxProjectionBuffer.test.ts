@@ -9,8 +9,8 @@ import { computeInboxMembership } from "../inbox/view/inbox-membership";
 import {
   INBOX_FACT_FIELDS,
   INBOX_PROJECTION_FIELDS,
-} from "@codecast/inbox/inboxFields";
-import { INBOX_PROJECTION_VERSION } from "@codecast/inbox/inboxProjection";
+} from "@swarm/inbox/inboxFields";
+import { INBOX_PROJECTION_VERSION } from "@swarm/inbox/inboxProjection";
 
 // The overlay applier split (sync-convergence C1): one payload carries FACTS
 // (merged onto session rows, single writer) and STAMPS (the server's run of the

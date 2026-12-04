@@ -1,6 +1,6 @@
 import { getProjectName } from "../store/inbox/utils/project-paths";
 import { VISIT_OBJECT_LABEL, type ResolvedVisit } from "./recentVisits";
-import { agentDisplayName } from "@codecast/agent-clients/agentClients";
+import { agentDisplayName } from "@swarm/agent-clients/agentClients";
 import { statusesForTeam, taskStatusOf } from "./taskStatuses";
 import { computePlanProgress } from "./liveEntities";
 import {

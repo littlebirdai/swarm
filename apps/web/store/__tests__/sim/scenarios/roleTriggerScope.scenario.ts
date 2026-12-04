@@ -14,7 +14,7 @@
 // that lifts it to questions on the server; the overlay's child_asking fact
 // carries that to the replica, which never holds the teammate (ct-56051).
 
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { scenario, type ScenarioWorld } from "../dsl";
 
 export async function roleTriggerScope(w: ScenarioWorld): Promise<void> {

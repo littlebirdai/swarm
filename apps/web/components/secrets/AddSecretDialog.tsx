@@ -15,7 +15,7 @@ import {
   totpParams,
   type SecretKind,
   type SecretMeta,
-} from "@codecast/secrets/secrets";
+} from "@swarm/secrets/secrets";
 import type { VaultScope } from "../../hooks/useSyncSecrets";
 import {
   Dialog,

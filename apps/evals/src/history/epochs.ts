@@ -6,7 +6,7 @@ import type {
   Epoch,
   FootingMarker,
   PromptFilePair,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 import {
   epochPromptDiffs as diffsWith,
   epochsOf as epochsWith,

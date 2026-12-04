@@ -3,8 +3,8 @@
 // the page paints from cache on the next visit. Feeder returns readiness
 // only; the section reads the store (useTaskEvidence).
 import { useMemo } from "react";
-import type { ChangeGuide } from "@codecast/ship/changeGuide";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import type { ChangeGuide } from "@swarm/ship/changeGuide";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useInboxStore } from "../store/inboxStore";
 import { useSyncCollection } from "./useSyncCollection";
 

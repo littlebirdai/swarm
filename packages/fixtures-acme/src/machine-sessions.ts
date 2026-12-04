@@ -7,10 +7,10 @@
 // acme-linux, a fresh account). Mobile's Metro reaches this file, so imports
 // stay relative.
 
-import { LIMIT_BANNER_PREFIX } from "@codecast/agent-clients/apiErrorBanner";
-import { agentSetupMarker } from "@codecast/capabilities/agentToolSetup";
-import { inboxCrawlWsKey, syncMetaKey } from "@codecast/inbox/sync-meta-keys";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { LIMIT_BANNER_PREFIX } from "@swarm/agent-clients/apiErrorBanner";
+import { agentSetupMarker } from "@swarm/capabilities/agentToolSetup";
+import { inboxCrawlWsKey, syncMetaKey } from "@swarm/inbox/sync-meta-keys";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { DECISIONS_PART } from "./decisions";
 import type { AcmePart } from "./parts";
 import { LAPTOP_ID, LINUX_ID, MACHINE_ROSTER } from "./machines";

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { randomSsoToken } from "@codecast/policy/sso-sign-in";
+import { randomSsoToken } from "@swarm/policy/sso-sign-in";
 import { createPublicKey, verify as verifySignature } from "node:crypto";
 import { setupTeamSso } from "../test-helpers/team-sso.testkit";
 import {

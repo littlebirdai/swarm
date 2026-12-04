@@ -1,4 +1,4 @@
-import type { EvalFlip, FlipsResult } from "@codecast/evals-api/evalsApi";
+import type { EvalFlip, FlipsResult } from "@swarm/evals-api/evalsApi";
 import { flipOf, flipsBetween as flipsWith } from "@platform/evals/analysis";
 
 import { codecastFreezeStore } from "../adapters/freezes";

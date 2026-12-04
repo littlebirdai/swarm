@@ -2,7 +2,7 @@ import {
   describeWorkerHealth,
   readDegradedWorkers,
   type WorkerHealthFields,
-} from "@codecast/machines/worker-health";
+} from "@swarm/machines/worker-health";
 // The words for each daemon health state, shared by the header chip and the
 // per-message delivery note so both surfaces tell the same story. `label` is
 // the short chip text; `detail` is a full sentence for a tooltip or a bubble

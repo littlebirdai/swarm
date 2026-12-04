@@ -1,1 +1,1 @@
-export * from "@codecast/persistence/outbox-row";
+export * from "@swarm/persistence/outbox-row";

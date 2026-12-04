@@ -1,7 +1,7 @@
 import { disclaimPrefix } from "./disclaim-prefix.js";
 import * as path from "path";
 import * as fs from "fs";
-import type { AgentClientId } from "@codecast/agent-clients/agentClients";
+import type { AgentClientId } from "@swarm/agent-clients/agentClients";
 import {
   resumeTmuxName,
   rewriteSubagentJsonlToUuid,
@@ -81,7 +81,7 @@ import {
   paneContentAfterLaunchEcho,
   extractTmuxLiveRegion,
 } from "./pane-transcript-probes.js";
-import { authorizesTeardown } from "@codecast/sessions/liveness";
+import { authorizesTeardown } from "@swarm/sessions/liveness";
 import { defaultConfigDir } from "./config/configDir.js";
 import { resumeHost } from "./resume-host.js";
 

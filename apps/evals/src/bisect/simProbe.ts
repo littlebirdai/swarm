@@ -19,7 +19,7 @@ import type {
   SimFailureResult,
   SimMode,
   SimResult,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 
 import {
   readRuns,

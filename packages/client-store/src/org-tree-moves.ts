@@ -1,7 +1,7 @@
 // The chart's reporting lines as pure tree edits: whether a move would close
 // a loop, and a person's move under a person (orgPeople.ts on the server).
 // orgSlice records the intents and replays them through these.
-import type { OrgParentRef, OrgTree } from "@codecast/org/org-types";
+import type { OrgParentRef, OrgTree } from "@swarm/org/org-types";
 
 export type MovePersonIntent = {
   kind: "movePerson";

@@ -18,7 +18,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { runRowProblems, type RunRow } from "@codecast/evals-api/evalsApi";
+import { runRowProblems, type RunRow } from "@swarm/evals-api/evalsApi";
 
 import {
   guardCounts,

@@ -3,8 +3,8 @@ import { toast } from "sonner";
 import {
   AGENT_MODEL_CONFIG,
   modelAgentKey,
-} from "@codecast/agent-clients/agentClients";
-import { cloudAgentProviderForLaunch } from "@codecast/agent-clients/cloudAgents";
+} from "@swarm/agent-clients/agentClients";
+import { cloudAgentProviderForLaunch } from "@swarm/agent-clients/cloudAgents";
 import { useInboxStore } from "../store/inboxStore";
 import { withoutUndo } from "../store/undoStack";
 import { liveSessionMetaOf } from "../hooks/useLiveSessionMeta";

@@ -12,7 +12,7 @@ import {
   type WarmRow,
 } from "../inbox-warm";
 import { useInboxStore } from "../../store/inboxStore";
-import { HOSTED_AGENT_TYPE } from "@codecast/hosted-assistant/assistant";
+import { HOSTED_AGENT_TYPE } from "@swarm/hosted-assistant/assistant";
 
 function row(id: string, over: Partial<WarmRow> = {}): WarmRow {
   return {

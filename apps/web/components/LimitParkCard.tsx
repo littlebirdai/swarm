@@ -27,14 +27,14 @@ import {
   exhaustionBannerCopy,
   isExhaustionCurrent,
   type CcUsage,
-} from "@codecast/convex/convex/ccAccountsShared";
+} from "@swarm/convex/convex/ccAccountsShared";
 import {
   accountDisplayName,
   describeDecision,
   pendingProposal,
   formatAgo,
   standingLabel,
-} from "@codecast/usage/usageLimits";
+} from "@swarm/usage/usageLimits";
 import { useLimitRecovery } from "../hooks/useLimitRecovery";
 import { useInboxStore } from "../store/inboxStore";
 import {

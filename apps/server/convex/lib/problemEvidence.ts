@@ -2,8 +2,8 @@
 // card): its live findings, or how each one that left went and where.
 
 import type { Doc, Id } from "../_generated/dataModel";
-import { findingConversation } from "@codecast/judges/judges";
-import { isTerminalTaskStatus } from "@codecast/tasks/statuses";
+import { findingConversation } from "@swarm/judges/judges";
+import { isTerminalTaskStatus } from "@swarm/tasks/statuses";
 import { parseMoveTally } from "./moveTally";
 import { BEFORE_LINE, CLOSED_WITH } from "../findingGroups";
 import { quoteOfDetail } from "../judgeRetire";

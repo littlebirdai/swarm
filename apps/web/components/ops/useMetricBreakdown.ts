@@ -5,7 +5,7 @@
 // from PostHog through the source, kept for a few minutes per watch in this tab.
 import { useState } from "react";
 import { useAction } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
 import { hogqlBreakdown } from "./issuesModel";
 import { scopeOfSource } from "./watchQuery";

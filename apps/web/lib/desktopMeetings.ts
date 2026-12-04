@@ -1,8 +1,8 @@
 import type {
   MeetingDetectConfig,
   MeetingOffer,
-} from "@codecast/desktop-contract/bridge";
-import type { MeetingDetectMode } from "@codecast/desktop-contract/meeting-detector";
+} from "@swarm/desktop-contract/bridge";
+import type { MeetingDetectMode } from "@swarm/desktop-contract/meeting-detector";
 import { bridge, isElectron } from "./desktop";
 
 // ---------------------------------------------------------------------------

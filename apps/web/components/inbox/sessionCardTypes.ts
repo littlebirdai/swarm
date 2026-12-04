@@ -1,8 +1,8 @@
 import type React from "react";
 import type { ChildPromptInfo } from "../../lib/child-prompt";
-import type { ThreadStateStatus } from "@codecast/sessions/threadState";
-import type { NoticeKind } from "@codecast/hosted-assistant/assistant";
-import type { AvatarKey } from "@codecast/org/orgAvatars";
+import type { ThreadStateStatus } from "@swarm/sessions/threadState";
+import type { NoticeKind } from "@swarm/hosted-assistant/assistant";
+import type { AvatarKey } from "@swarm/org/orgAvatars";
 import type { InboxSession, SessionRoleSnapshot } from "../../store/inboxStore";
 import type { Device } from "../DeviceBadge";
 import type { IdentityPrefs, IdentityRow } from "../../lib/sessionIdentity";

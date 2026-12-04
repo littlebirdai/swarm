@@ -30,8 +30,8 @@ import {
   type CallRecordingErrorKind,
   type CallRecordingStatus,
   type CallRecordingStopReason,
-} from "@codecast/calls/callRecordings";
-import { callParticipantKind } from "@codecast/calls/callGuests";
+} from "@swarm/calls/callRecordings";
+import { callParticipantKind } from "@swarm/calls/callGuests";
 import {
   livekitConfigFromEnv,
   recordingFieldsFromEgress,

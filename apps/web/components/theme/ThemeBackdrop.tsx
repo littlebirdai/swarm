@@ -12,8 +12,8 @@ import {
   MOD_PROTOCOL,
   type FrameToHost,
   type HostToFrame,
-} from "@codecast/mods/mods";
-import type { ThemeBackdrop as Backdrop } from "@codecast/mods/theme";
+} from "@swarm/mods/mods";
+import type { ThemeBackdrop as Backdrop } from "@swarm/mods/theme";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
 import { modHost, type ModRow } from "../../lib/mods/host";
 

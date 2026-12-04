@@ -20,8 +20,8 @@ import {
   type ReplayListFilter,
   type ReplayPeopleSort,
   type ReplaySort,
-} from "@codecast/replay/list";
-import { formatReplayTime, urlPath } from "@codecast/replay/events";
+} from "@swarm/replay/list";
+import { formatReplayTime, urlPath } from "@swarm/replay/events";
 import {
   REPLAY_REST,
   REPLAY_REST_NO_MORE,
@@ -30,12 +30,12 @@ import {
   replayCutAt,
   type ReplayEvent,
   type VendorRefreshWhy,
-} from "@codecast/replay/replay";
+} from "@swarm/replay/replay";
 import {
   parseReplayPlayerUrl,
   replayPlayerUrl,
-} from "@codecast/replay/replayPlayer";
-import { formatCallTime } from "@codecast/entities";
+} from "@swarm/replay/replayPlayer";
+import { formatCallTime } from "@swarm/entities";
 import type { OpsReplay, OpsSource } from "./opsTypes";
 import { relTimeShort } from "../../lib/utils";
 import type { SwitchLedger } from "../consequential/ConsequentialSwitch";

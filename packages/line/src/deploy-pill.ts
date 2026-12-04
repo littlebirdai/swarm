@@ -4,8 +4,8 @@
 // carries for how far it has gone toward production. Web and phone draw the
 // same words in the same tones. Pure: no store, no React.
 import { actionsRunKey, type DeployStatus } from "./deploys";
-import type { ReachState } from "@codecast/deploys/deployReach";
-import { LINE_DEPLOY_STEP_LABELS } from "@codecast/deploys/lineDeploy";
+import type { ReachState } from "@swarm/deploys/deployReach";
+import { LINE_DEPLOY_STEP_LABELS } from "@swarm/deploys/lineDeploy";
 
 /** A deploy pill's states: its status, with a live deploy split by whether it still runs on its target. */
 export type DeployPillState =

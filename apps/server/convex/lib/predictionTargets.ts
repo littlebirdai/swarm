@@ -11,20 +11,20 @@ import {
   metricReading,
   type InitiativeMetric,
   type MetricSeries,
-} from "@codecast/goals/initiative";
+} from "@swarm/goals/initiative";
 import {
   metricPeriodMs,
   parseMetricWindow,
   shareScale,
   windowSlotTimes,
-} from "@codecast/goals/metricStanding";
+} from "@swarm/goals/metricStanding";
 import {
   envMde,
   readMde,
   targetKind,
   PREDICTION_READ,
   type PredictionTarget,
-} from "@codecast/goals/predictedEffect";
+} from "@swarm/goals/predictedEffect";
 import { seriesLookup, watchIn } from "./metricSeries";
 
 const DAY = 86_400_000;

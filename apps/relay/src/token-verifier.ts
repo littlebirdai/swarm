@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { RELAY_MAX_FRAME_BYTES } from "@codecast/relay-contract";
-import { TokenVerifier } from "@codecast/relay/effect";
+import { RELAY_MAX_FRAME_BYTES } from "@swarm/relay-contract";
+import { TokenVerifier } from "@swarm/relay/effect";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 

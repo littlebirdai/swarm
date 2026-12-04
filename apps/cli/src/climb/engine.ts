@@ -30,7 +30,7 @@ import type {
   EnvResult,
   EnvSplit,
   EnvStanding,
-} from "@codecast/goals/envs";
+} from "@swarm/goals/envs";
 import {
   CLIMB_AA_RUNS,
   baseMeanCases,
@@ -43,7 +43,7 @@ import {
   type ClimbBudget,
   type ClimbCard,
   type LevelNoise,
-} from "@codecast/goals/climb";
+} from "@swarm/goals/climb";
 import { parseEnvsText } from "../envDeclaration.js";
 import { parseLineProfileText, resolveLineProfile } from "../lineProfile.js";
 import {

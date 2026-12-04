@@ -278,8 +278,8 @@ test("store shots modules resolve empty without EXPO_PUBLIC_STORE_SHOTS", () => 
     });
   }
   for (const name of [
-    "@codecast/fixtures-acme/world",
-    "@codecast/fixtures-acme/seed",
+    "@swarm/fixtures-acme/world",
+    "@swarm/fixtures-acme/seed",
   ]) {
     expect(config.resolver.resolveRequest(app, name, "ios")).toEqual({
       type: "empty",

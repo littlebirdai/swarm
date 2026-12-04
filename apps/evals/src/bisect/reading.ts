@@ -1,4 +1,4 @@
-import type { RunRow } from "@codecast/evals-api/evalsApi";
+import type { RunRow } from "@swarm/evals-api/evalsApi";
 import {
   failedControls as failedControlsWith,
   readProbe as readProbeWith,

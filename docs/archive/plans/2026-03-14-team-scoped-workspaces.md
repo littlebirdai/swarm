@@ -292,7 +292,7 @@ Returns the `team_id` and `workspace` args that all scoped queries need. Returns
 
 ```typescript
 import { useInboxStore } from "../store/inboxStore";
-import { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { Id } from "@swarm/convex/convex/_generated/dataModel";
 
 type WorkspaceArgs =
   | { team_id: Id<"teams">; workspace: "team" }

@@ -9,7 +9,7 @@
     "outDir": "./dist",
     "rootDir": ".",
     "paths": {
-      "@codecast/convex/*": ["../../../apps/server/*"]
+      "@swarm/convex/*": ["../../../apps/server/*"]
     }
   },
   "include": ["./**/*.ts"]

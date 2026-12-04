@@ -3,14 +3,14 @@
 // planner's suggestion per pressured laptop, and resource runs read off the
 // migration batches. Everything renders from the store; this hook only joins.
 import { useMemo } from "react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import {
   type MachineResourceSnapshot,
   type ResourcePoint,
-} from "@codecast/machines/systemResources";
+} from "@swarm/machines/systemResources";
 import { useSyncCollection } from "./use-sync-collection";
 import { useIsSyncHost } from "./use-sync-role";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { useCollectionRows } from "./use-collection-rows";
 import { useCoarseNow } from "./use-coarse-now";
 import { useManagedSessions } from "./use-sync-managed-sessions";
@@ -19,16 +19,16 @@ import {
   useMigrationCandidates,
   useMoveRehearsals,
 } from "./use-sync-migrations";
-import { deviceDisplayName } from "@codecast/machines/deviceName";
-import type { Device } from "@codecast/client-models/device-row";
+import { deviceDisplayName } from "@swarm/machines/deviceName";
+import type { Device } from "@swarm/client-models/device-row";
 import { useSyncDevices } from "./use-sync-devices";
-import { buildOffloadPlan } from "@codecast/machines/resource-offload";
+import { buildOffloadPlan } from "@swarm/machines/resource-offload";
 import {
   batchAwaitingEcho,
   effectiveRowStatus,
   isRowTerminal,
   type MigrationBatch,
-} from "@codecast/machines/migration-plan";
+} from "@swarm/machines/migration-plan";
 import type {
   MachineRole,
   OffloadPlan,
@@ -36,7 +36,7 @@ import type {
   ResourceMachine,
   ResourceSession,
   ResourceSessionState,
-} from "@codecast/machines/resource-types";
+} from "@swarm/machines/resource-types";
 
 const api = _api as any;
 

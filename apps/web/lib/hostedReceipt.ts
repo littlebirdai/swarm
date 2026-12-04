@@ -1,1 +1,1 @@
-export * from "@codecast/hosted-assistant/hosted-receipt";
+export * from "@swarm/hosted-assistant/hosted-receipt";

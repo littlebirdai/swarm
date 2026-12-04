@@ -14,13 +14,10 @@ import {
   type StatusOf,
   type WaitKind,
   type WaitState,
-} from "@codecast/tasks/graph";
-import { isTerminalTaskStatus } from "@codecast/tasks/statuses";
-import {
-  findEntityInStore,
-  lookup,
-} from "@codecast/client-models/live-entities";
-import { storeStatusOf, type BoardTask } from "@codecast/tasks/task-blockers";
+} from "@swarm/tasks/graph";
+import { isTerminalTaskStatus } from "@swarm/tasks/statuses";
+import { findEntityInStore, lookup } from "@swarm/client-models/live-entities";
+import { storeStatusOf, type BoardTask } from "@swarm/tasks/task-blockers";
 
 type TaskRows = Record<string, any> | null | undefined;
 

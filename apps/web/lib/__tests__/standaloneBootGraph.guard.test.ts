@@ -27,9 +27,9 @@ const FORBIDDEN = [
   /^lib\/calls\/callManager\.ts$/,
   /^src\/compat\/next-navigation\.ts$/,
 ];
-const CLIENT_MODELS = "@codecast/client-models/";
+const CLIENT_MODELS = "@swarm/client-models/";
 const CLIENT_MODELS_SRC = resolve(WEB, "../../packages/client-models/src");
-const FORBIDDEN_PACKAGES = [/^@codecast\/client-store(?:\/|$)/];
+const FORBIDDEN_PACKAGES = [/^@swarm\/client-store(?:\/|$)/];
 
 const IMPORT_RE =
   /(?:^|[\s;])(?:import|export)\s+(type\s+)?(?:[^'"]*?\sfrom\s+)?["']([^"']+)["']/g;

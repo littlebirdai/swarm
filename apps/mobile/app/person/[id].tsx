@@ -15,48 +15,48 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { goToTab } from "@/lib/tabNavigation";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Ionicons } from "@expo/vector-icons";
-import { teamFeatureEnabled } from "@codecast/policy/teamFeatures";
-import { personRefOf } from "@codecast/entities";
-import { isActiveTask } from "@codecast/tasks";
+import { teamFeatureEnabled } from "@swarm/policy/teamFeatures";
+import { personRefOf } from "@swarm/entities";
+import { isActiveTask } from "@swarm/tasks";
 import {
   useInboxStore,
   useTrackedStore,
   sessionsWithPendingSend,
-} from "@codecast/client-store/inbox-store";
-import { pendingSendWakeSig } from "@codecast/client-store/inbox/state/wake-signatures";
-import { teamInboxIdsOf } from "@codecast/client-store/inbox/view/inbox-membership";
-import { type TaskItem } from "@codecast/client-store/slices/tasks-slice";
+} from "@swarm/client-store/inbox-store";
+import { pendingSendWakeSig } from "@swarm/client-store/inbox/state/wake-signatures";
+import { teamInboxIdsOf } from "@swarm/client-store/inbox/view/inbox-membership";
+import { type TaskItem } from "@swarm/client-store/slices/tasks-slice";
 import {
   fleetBandFor,
   fleetCountedSessions,
   fleetSessionsWakeSig,
-} from "@codecast/client-models/fleet-bands";
-import { teamMembersOf } from "@codecast/team/active-team";
-import { filterToWorkspace } from "@codecast/team/workspace-scope";
+} from "@swarm/client-models/fleet-bands";
+import { teamMembersOf } from "@swarm/team/active-team";
+import { filterToWorkspace } from "@swarm/team/workspace-scope";
 import {
   memberDisplayName,
   memberAvatarUrl,
-} from "@codecast/client-models/live-entities";
-import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
-import { compactAge } from "@codecast/sessions/thread-state-view";
+} from "@swarm/client-models/live-entities";
+import { useCoarseNow } from "@swarm/client-hooks/use-coarse-now";
+import { compactAge } from "@swarm/sessions/thread-state-view";
 import {
   ORG_STATE_META,
   standingLineOf,
   standingWaits,
-} from "@codecast/client-models/org/org-meta";
+} from "@swarm/client-models/org/org-meta";
 import {
   ORG_STATE_ORDER,
   type OrgPerson,
   type OrgRole,
   type OrgSession,
   type OrgTree,
-} from "@codecast/org/org-types";
+} from "@swarm/org/org-types";
 import {
   localTimeLine,
   memberPresenceVisual,
   presenceLine,
   type PresenceVisual,
-} from "@codecast/client-models/presence/member-presence";
+} from "@swarm/client-models/presence/member-presence";
 import { Text as RNText } from "@/components/Themed";
 import {
   Spacing,

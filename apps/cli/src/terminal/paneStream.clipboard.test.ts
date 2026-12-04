@@ -15,8 +15,8 @@ import {
   PANE_CLIPBOARD_MAINTAIN_MS,
   PANE_CLIPBOARD_POLL_MS,
   PANE_CLIPBOARD_WINDOW_MS,
-} from "@codecast/daemon/terminalStream";
-import { TERMINAL_MAX_CLIPBOARD_BYTES } from "@codecast/relay-contract";
+} from "@swarm/daemon/terminalStream";
+import { TERMINAL_MAX_CLIPBOARD_BYTES } from "@swarm/relay-contract";
 
 function clock() {
   let t = 0;

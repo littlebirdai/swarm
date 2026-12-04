@@ -6,28 +6,28 @@ import {
 import {
   collectionStorage,
   type CollectionRules,
-} from "@codecast/persistence/sqlite/collections";
-import { messageStorage } from "@codecast/persistence/sqlite/messages";
-import { clearCacheTables } from "@codecast/persistence/sqlite/schema";
+} from "@swarm/persistence/sqlite/collections";
+import { messageStorage } from "@swarm/persistence/sqlite/messages";
+import { clearCacheTables } from "@swarm/persistence/sqlite/schema";
 import {
   cacheOwnershipVerdict,
   type CacheTokenState,
-} from "@codecast/persistence/cache-ownership-rule";
-import { isDetailPinned } from "@codecast/inbox/detail-rows";
-import { CACHE_SCHEMA_VERSION } from "@codecast/client-store/cache-schema-version";
+} from "@swarm/persistence/cache-ownership-rule";
+import { isDetailPinned } from "@swarm/inbox/detail-rows";
+import { CACHE_SCHEMA_VERSION } from "@swarm/client-store/cache-schema-version";
 import {
   COLLECTION_RETENTION,
   expireExcludeTombstones,
-} from "@codecast/client-store/cache-retention";
+} from "@swarm/client-store/cache-retention";
 import {
   META_STORE_KEYS,
   WEB_COLLECTION_KEYS,
   collectionRowHydrator,
   collectionRowValidator,
-} from "@codecast/client-store/client-sync-registry";
-import { removedRowsWindowId } from "@codecast/client-store/removed-rows";
-import { setHydrating as setStoreHydrating } from "@codecast/client-store/persistence/hydration";
-import { patchesOutsideScopeRows } from "@codecast/client-store/scope-write-context";
+} from "@swarm/client-store/client-sync-registry";
+import { removedRowsWindowId } from "@swarm/client-store/removed-rows";
+import { setHydrating as setStoreHydrating } from "@swarm/client-store/persistence/hydration";
+import { patchesOutsideScopeRows } from "@swarm/client-store/scope-write-context";
 import {
   decodeScopeRecords,
   ensureScopeFence,
@@ -39,11 +39,11 @@ import {
   type ScopeDeferral,
   type ScopeRecords,
   type ScopeTombstone,
-} from "@codecast/client-store/scope-commit";
+} from "@swarm/client-store/scope-commit";
 import {
   scopeRemovalCollections,
   splitDiskScopeRemovals,
-} from "@codecast/client-store/scope-removals";
+} from "@swarm/client-store/scope-removals";
 import {
   PENDING_JOURNAL_PREFIX,
   applyPendingMessageWrite,
@@ -56,13 +56,13 @@ import {
   type PendingJournalStorage,
   type PendingMessageRecord,
   type PendingMessages,
-} from "@codecast/client-store/pending-message-journal";
+} from "@swarm/client-store/pending-message-journal";
 import type {
   CacheStorage,
   ScopeStorage,
-} from "@codecast/client-store/persistence/cache-storage";
-import type { ScopeReplicaDisk } from "@codecast/client-store/scope-replica-hydrate";
-import type { PersistenceAccount } from "@codecast/client-store/store-persistence";
+} from "@swarm/client-store/persistence/cache-storage";
+import type { ScopeReplicaDisk } from "@swarm/client-store/scope-replica-hydrate";
+import type { PersistenceAccount } from "@swarm/client-store/store-persistence";
 import { DURABLE_META_TABLE_SQL, prepareMobileCache } from "./sqlite-cache";
 import { createSqliteOutbox, type SqliteOutbox } from "./sqlite-outbox";
 import { scheduledEvictions as createScheduledEvictions } from "./scheduled-evictions";

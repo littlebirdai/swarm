@@ -10,7 +10,7 @@ import type {
   ResumeSpec,
   StartSpec,
   SteerRequest,
-} from "@codecast/provider-contract";
+} from "@swarm/provider-contract";
 import { providerOffer, type ProviderAdapterOptions } from "./options";
 import type { TranscriptObserveSpec } from "./transcript-source";
 
@@ -60,7 +60,7 @@ export interface ProviderOwnedSession extends OwnedSession {
   getUnknownPayloadCount(): number;
   checkLiveness?(signal?: AbortSignal): Promise<boolean>;
   processGone?(): boolean;
-  terminate(): import("@codecast/provider-contract").CloseOutcome;
+  terminate(): import("@swarm/provider-contract").CloseOutcome;
   getPendingPrompts?(): readonly { id: string; turn: string }[];
   steer(request: SteerRequest, signal?: AbortSignal): Promise<DeliveryOutcome>;
   interrupt(

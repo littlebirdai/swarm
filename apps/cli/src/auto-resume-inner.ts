@@ -5,7 +5,7 @@ import type { TitleCache } from "./titleCache.js";
 import {
   type AgentClientId,
   localAgentClient,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import type { ResumeOptions } from "./daemon-commands/dependencies.js";
 import { hasTmux } from "./tmux.js";
 import { logDelivery, logConvexFailure, log } from "./daemon-log.js";

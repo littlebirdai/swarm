@@ -3,7 +3,7 @@ import {
   parseClaimResponse,
   parseEventsAppendResponse,
   type CanonicalEvent,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import {
   boot,
   machine,

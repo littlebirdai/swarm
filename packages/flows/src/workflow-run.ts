@@ -3,7 +3,7 @@
 // conversation, the run page, the routines side panel and the inline
 // conversation card. Pure, so the ordering and the counts have one home.
 
-import { stripMarkdown } from "@codecast/notifications/text";
+import { stripMarkdown } from "@swarm/notifications/text";
 
 export type RunNodeStatus = "pending" | "running" | "completed" | "failed";
 

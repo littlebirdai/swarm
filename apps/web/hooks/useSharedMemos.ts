@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-shared-memos";
+export * from "@swarm/client-hooks/use-shared-memos";

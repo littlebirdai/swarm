@@ -5,7 +5,7 @@
  * OFF unless the ACTIVE team turned it on, and an off feature has no UI at
  * all — no nav row, no palette entry, no shortcut, no dock. The server
  * enforces the same flag at each feature's access chokepoint; this hook only
- * decides what to render. Contract: @codecast/policy/teamFeatures.
+ * decides what to render. Contract: @swarm/policy/teamFeatures.
  *
  * The resolver comes from @platform/flags, so the web, mobile, the CLI and the
  * Convex guard all read a stored bag by the same rule. The package's hook
@@ -15,18 +15,18 @@
  * teams-list refresh that changes nothing re-renders nobody.
  */
 import { createContext, useContext } from "react";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { activeTeamIdOf } from "@codecast/team/active-team";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { activeTeamIdOf } from "@swarm/team/active-team";
 import {
   workspaceFeatureEnabled,
   workspaceFeatureState,
   type FeatureState,
   type TeamFeatureKey,
-} from "@codecast/policy/teamFeatures";
+} from "@swarm/policy/teamFeatures";
 import {
   TEAM_FEATURE_CATALOG,
   teamHasFeature,
-} from "@codecast/team/team-feature-rule";
+} from "@swarm/team/team-feature-rule";
 
 export { TEAM_FEATURE_CATALOG, teamHasFeature };
 

@@ -4,12 +4,9 @@
  * only GitHub knows, and every reference form findChange takes.
  */
 import { describe, expect, test } from "bun:test";
-import type {
-  CheckoutRow,
-  CheckoutSession,
-} from "@codecast/machines/checkouts";
-import type { QueueCommit } from "@codecast/deploys/deployTargets";
-import type { DeployReach } from "@codecast/deploys/deployReach";
+import type { CheckoutRow, CheckoutSession } from "@swarm/machines/checkouts";
+import type { QueueCommit } from "@swarm/deploys/deployTargets";
+import type { DeployReach } from "@swarm/deploys/deployReach";
 import {
   assemble,
   findChange,

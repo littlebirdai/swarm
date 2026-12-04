@@ -1,6 +1,6 @@
-import type { SupervisorBusHandle } from "@codecast/edge-supervisor";
+import type { SupervisorBusHandle } from "@swarm/edge-supervisor";
 
-type EdgeSupervisorModule = typeof import("@codecast/edge-supervisor");
+type EdgeSupervisorModule = typeof import("@swarm/edge-supervisor");
 
 export type LoadedSupervisor = {
   readonly edge: EdgeSupervisorModule;
@@ -12,9 +12,10 @@ let closed = false;
 
 export function loadSupervisor(): Promise<LoadedSupervisor> {
   if (closed) return Promise.reject(new Error("The supervisor bus is closed"));
-  return (loading ??= import("@codecast/edge-supervisor").then(
-    async (edge) => ({ edge, bus: await edge.openSupervisorBus() }),
-  ));
+  return (loading ??= import("@swarm/edge-supervisor").then(async (edge) => ({
+    edge,
+    bus: await edge.openSupervisorBus(),
+  })));
 }
 
 export function sharedSupervisorBus(): Promise<SupervisorBusHandle> {

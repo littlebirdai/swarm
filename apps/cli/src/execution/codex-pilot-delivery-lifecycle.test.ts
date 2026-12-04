@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
-import type { ReadyBinding } from "@codecast/agent-clients/executionBinding";
-import type { ClaimGrant } from "@codecast/edge-client";
+import type { ReadyBinding } from "@swarm/agent-clients/executionBinding";
+import type { ClaimGrant } from "@swarm/edge-client";
 import type {
   DeliveryReceiptJournal,
   OwnedSession,
-} from "@codecast/provider-contract";
+} from "@swarm/provider-contract";
 import { until } from "../../../../tests/codex-driver-parity/peers.js";
 import { strictStub } from "../test-helpers/strictStub.js";
 import { bindingFor, fixture } from "./codex-owned-pilot-fixture.js";

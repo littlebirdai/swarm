@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { Command } from "commander";
-import { artifactView, specForCli } from "@codecast/artifacts";
+import { artifactView, specForCli } from "@swarm/artifacts";
 import {
   lifecycleGuide,
   parseDocRef,

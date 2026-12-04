@@ -33,10 +33,10 @@ import {
   lineRunOutcome,
   mergeLeft,
   type ChangeCard,
-} from "@codecast/line/changeCard";
-import { tookPastStart } from "@codecast/flows/runStart";
-import { sourceTakesSessionChange } from "@codecast/flows/flowPool";
-import { isTerminalTaskStatus } from "@codecast/tasks/statuses";
+} from "@swarm/line/changeCard";
+import { tookPastStart } from "@swarm/flows/runStart";
+import { sourceTakesSessionChange } from "@swarm/flows/flowPool";
+import { isTerminalTaskStatus } from "@swarm/tasks/statuses";
 import {
   canAccessConversation,
   canAccessTask,
@@ -68,8 +68,8 @@ import { libraryOfRun, runFlowVersions } from "./flowVersions";
 import { ingestSnapshotArgs } from "./lib/workflowGraphValidators";
 import { admitRoleRun, requeueForSweep } from "./orgLine";
 import { flowAgents, missingAgentOn } from "./lib/linePlacement";
-import { agentDisplayName } from "@codecast/agent-clients/agentClients";
-import { deviceDisplayName } from "@codecast/machines/deviceName";
+import { agentDisplayName } from "@swarm/agent-clients/agentClients";
+import { deviceDisplayName } from "@swarm/machines/deviceName";
 import { placeName, placeRunOnDevice } from "./lib/runDevicePlace";
 import { navPromptField } from "./userMessagesFilter";
 import { retainSessionCreator } from "./sessionLaunch";

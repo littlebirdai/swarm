@@ -23,7 +23,7 @@ import {
   planOf,
   type PlanId,
   type PlanSpec,
-} from "@codecast/hosted-assistant/assistant";
+} from "@swarm/hosted-assistant/assistant";
 import {
   addMonths,
   money,

@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/consequential/ledgers";
+export * from "@swarm/client-models/consequential/ledgers";

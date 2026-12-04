@@ -14,7 +14,7 @@
 
 import { useCallback, useState } from "react";
 import { useAction } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import Link from "next/link";
 import { toast } from "sonner";
 import { ChevronDown, Loader2, Plus, RefreshCw } from "lucide-react";

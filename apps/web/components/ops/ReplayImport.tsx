@@ -16,7 +16,7 @@ import {
   replayBackfillState,
   type ReplayBackfill,
   type ReplayBackfillWindow,
-} from "@codecast/replay/replay";
+} from "@swarm/replay/replay";
 import { formatRelative, relTimeShort } from "../../lib/utils";
 import Link from "next/link";
 import { opsHref } from "./opsPaths";
@@ -29,8 +29,8 @@ import {
   restTrend,
   vendorRecordingUrl,
 } from "./replayModel";
-import { anonHandle } from "@codecast/replay/list";
-import { formatReplayTime } from "@codecast/replay/events";
+import { anonHandle } from "@swarm/replay/list";
+import { formatReplayTime } from "@swarm/replay/events";
 import "./replays.css";
 
 const WINDOW_LABEL: Record<ReplayBackfillWindow, string> = {

@@ -5,8 +5,8 @@ import {
   isReportedLogLevel,
   type CodecastIngestItem,
 } from "@platform/analytics/codecast";
-import * as shared from "@codecast/replay/replay";
-import * as player from "@codecast/replay/replayPlayer";
+import * as shared from "@swarm/replay/replay";
+import * as player from "@swarm/replay/replayPlayer";
 import {
   parseCodecastJson,
   REPLAY_DOM_MODES as PLATFORM_DOM_MODES,
@@ -14,14 +14,14 @@ import {
 import {
   parseCodecastConfig,
   REPLAY_DOM_MODES,
-} from "@codecast/connectors/codecastConfig";
+} from "@swarm/connectors/codecastConfig";
 import codecastJson from "../../codecast.json";
 import {
   INGEST_LIMITS,
   isGroupedLogLevel,
   LOG_LEVELS,
   type IngestItem,
-} from "@codecast/ingest/ingest";
+} from "@swarm/ingest/ingest";
 
 // @platform/analytics may not import codecast, so its recorder and sink spell
 // the replay event types, the ingest item types, the batch caps and the

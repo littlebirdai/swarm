@@ -1,1 +1,1 @@
-export * from "@codecast/render/lru-cache";
+export * from "@swarm/render/lru-cache";

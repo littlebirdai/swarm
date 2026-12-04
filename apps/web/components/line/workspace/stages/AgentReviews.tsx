@@ -5,11 +5,11 @@
 // ran and read it, from the transcript kept beside its moment.
 import { useState } from "react";
 import { useAction } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import type {
   ReviewTranscript,
   TranscriptEntry,
-} from "@codecast/judges/agentJudges";
+} from "@swarm/judges/agentJudges";
 import {
   useLineReviews,
   useSyncLineReviews,

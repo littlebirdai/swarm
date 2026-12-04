@@ -9,7 +9,7 @@
 // here too, and a silent keyed source opens its test-event check in place.
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { entityRoute, formatCallTime } from "@codecast/entities";
+import { entityRoute, formatCallTime } from "@swarm/entities";
 import {
   BellRing,
   ChevronDown,
@@ -34,7 +34,7 @@ import {
   parseAppManifest,
   watchKey,
   type AppManifest,
-} from "@codecast/connectors/appConnector";
+} from "@swarm/connectors/appConnector";
 import {
   appWatchVerdict,
   titleLookup,
@@ -81,7 +81,7 @@ import {
   issueLane,
 } from "./issuesModel";
 import { replayTitle } from "./opsModel";
-import { isAnonymous, personKey, personLabel } from "@codecast/replay/list";
+import { isAnonymous, personKey, personLabel } from "@swarm/replay/list";
 import { PersonMark } from "./replayParts";
 import { opsHref } from "./opsPaths";
 import { KindGlyph, ProviderIcon, SOURCE_PROVIDER_LABEL } from "./parts";

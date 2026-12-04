@@ -1,8 +1,8 @@
 import type {
   ResourceOffloadIntent,
   ResourceOffloadBatchId,
-} from "@codecast/machines/resourceOffloadIntent";
-import type { MigrationBatch } from "@codecast/machines/migration-plan";
+} from "@swarm/machines/resourceOffloadIntent";
+import type { MigrationBatch } from "@swarm/machines/migration-plan";
 
 export function resourceOffloadStubs(
   intent: ResourceOffloadIntent,

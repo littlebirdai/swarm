@@ -17,7 +17,7 @@ import {
 } from "./taskClaim.js";
 import { readTaskPulseFor, recordTaskStart } from "./taskPulse.js";
 import { resolveTaskModelFull } from "./agents/prompts.js";
-import { ASSIGNEE_MEANS } from "@codecast/org/orgAssignee";
+import { ASSIGNEE_MEANS } from "@swarm/org/orgAssignee";
 
 describe("buildTaskStartBody", () => {
   test("a human shell claims by assignee, with no session binding", () => {
@@ -210,7 +210,7 @@ describe("cast task verdict argument parsing", () => {
 });
 
 import { groupTasksByAssignee, startedForRoleLine } from "./taskClaim.js";
-import { snippetSection } from "@codecast/snippets/snippets";
+import { snippetSection } from "@swarm/snippets/snippets";
 
 describe("a role as assignee in the CLI (org-roles-run-work.md R5)", () => {
   test("task start says which role took the task, and says nothing otherwise", () => {

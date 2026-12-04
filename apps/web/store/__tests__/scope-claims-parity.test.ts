@@ -1,9 +1,6 @@
 import { expect, test } from "bun:test";
-import type {
-  ChangeEntity,
-  ChangeScope,
-} from "@codecast/convex/convex/changeLog";
-import { scopesForChange } from "@codecast/convex/convex/lib/sync-log.state";
+import type { ChangeEntity, ChangeScope } from "@swarm/convex/convex/changeLog";
+import { scopesForChange } from "@swarm/convex/convex/lib/sync-log.state";
 import {
   scopesForEntity,
   type ScopeCollection,

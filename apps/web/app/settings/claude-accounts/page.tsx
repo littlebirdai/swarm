@@ -11,7 +11,7 @@ import { copyToClipboard } from "../../../lib/utils";
 
 import { useState } from "react";
 import { useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   exhaustionBannerCopy,
   isExhaustionCurrent,
@@ -19,7 +19,7 @@ import {
   profileHasToken,
   profileNeedsSignIn,
   type CcUsage,
-} from "@codecast/convex/convex/ccAccountsShared";
+} from "@swarm/convex/convex/ccAccountsShared";
 import { AppLoader } from "../../../components/AppLoader";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
@@ -48,7 +48,7 @@ import {
 import {
   isFleetProfile,
   profileHasSetupToken,
-} from "@codecast/convex/convex/ccAccountsShared";
+} from "@swarm/convex/convex/ccAccountsShared";
 import {
   describeLastAction,
   formatAgo,
@@ -56,7 +56,7 @@ import {
   profileLabel,
   rankByHeadroom,
   type RecoveryDecision,
-} from "@codecast/usage/usageLimits";
+} from "@swarm/usage/usageLimits";
 import { useCoarseNow } from "../../../hooks/useCoarseNow";
 import { useAccountRecoveryToggles } from "../../../hooks/useAccountRecoveryToggles";
 import {

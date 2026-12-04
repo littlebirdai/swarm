@@ -106,7 +106,7 @@ export class HostSupervisor extends Context.Service<
     ): HostEffect<HostExtensionSnapshot>;
     shutdown(): Effect.Effect<void>;
   }
->()("@codecast/ext-host/HostSupervisor") {
+>()("@swarm/ext-host/HostSupervisor") {
   static layer(options: HostSupervisorOptions) {
     return Layer.effect(
       HostSupervisor,

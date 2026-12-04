@@ -7,7 +7,7 @@ import type {
   ResourceKind,
   ResourcePoint,
   ResourceProcess,
-} from "@codecast/machines/systemResources";
+} from "@swarm/machines/systemResources";
 import type {
   OffloadPlan,
   OffloadRun,

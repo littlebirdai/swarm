@@ -6,8 +6,8 @@ import {
   HARNESS_HOOKS,
   harnessHookWanted,
   type HarnessHook,
-} from "@codecast/agent-clients/harnessHooks";
-import { snippetBySlug } from "@codecast/snippets/snippets";
+} from "@swarm/agent-clients/harnessHooks";
+import { snippetBySlug } from "@swarm/snippets/snippets";
 import type { Device } from "../components/DeviceBadge";
 
 export function deviceFeatureOn(d: Device, feature: string): boolean {

@@ -2,7 +2,7 @@ import type { WithoutSystemFields } from "convex/server";
 import {
   workerHealthFields,
   type WorkerHealthFields,
-} from "@codecast/machines/worker-health";
+} from "@swarm/machines/worker-health";
 import type { Doc } from "../convex/_generated/dataModel";
 import type { DatabaseWriter } from "../convex/_generated/server";
 

@@ -5,8 +5,8 @@ import { useMemo, useState } from "react";
 import {
   SNIPPET_CATALOG,
   type SnippetDescriptor,
-} from "@codecast/snippets/snippets";
-import { snippetAvailableForTeams } from "@codecast/policy/teamFeatures";
+} from "@swarm/snippets/snippets";
+import { snippetAvailableForTeams } from "@swarm/policy/teamFeatures";
 import { useInboxStore } from "../store/inboxStore";
 import { useDevices } from "../components/DeviceBadge";
 import {

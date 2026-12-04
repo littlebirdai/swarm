@@ -15,20 +15,20 @@
 //      before decommissioning (orgRoles.performRetireRole reads
 //      `handing_over.retire`; the sweep below closes handoffs past deadline).
 //
-// The move itself is read from the one ownership rule (@codecast/org/orgLead
+// The move itself is read from the one ownership rule (@swarm/org/orgLead
 // ownerOf): a snapshot of who owns each area before the write, and who after.
 
 import { internalMutation, mutation } from "./functions";
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
-import { ownerOf, type OwnedWork } from "@codecast/org/orgLead";
+import { ownerOf, type OwnedWork } from "@swarm/org/orgLead";
 import {
   parseStandingSection,
   standingLineFor,
   standingLineFrom,
   withStandingLines,
   type StandingLine,
-} from "@codecast/org/briefStanding";
+} from "@swarm/org/briefStanding";
 import { insertTask, applyRunNow } from "./agentTasks";
 import {
   ROLE_HANDOFF_TITLE_PREFIX,

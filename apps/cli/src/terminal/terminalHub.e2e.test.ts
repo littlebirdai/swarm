@@ -7,7 +7,7 @@
 // an attach handing the agent's pane back its size.
 
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import http from "node:http";
 import type { AddressInfo } from "node:net";

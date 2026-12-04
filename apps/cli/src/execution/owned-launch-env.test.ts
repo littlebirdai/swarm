@@ -6,7 +6,7 @@ import {
   STABLE_ENV_CONVERSATION_ID,
   STABLE_ENV_EXCLUDE,
   STABLE_ENV_MODE,
-} from "@codecast/snippets/stableContext";
+} from "@swarm/snippets/stableContext";
 import {
   invalidateAccountsCache,
   STORE_OUTRANKING_ENV,

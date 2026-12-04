@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useSyncCollection } from "./use-sync-collection";
 import { useCollectionRows } from "./use-collection-rows";
 

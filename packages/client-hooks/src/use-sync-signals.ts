@@ -7,12 +7,12 @@
 // longer sends, except an open problem's.
 import { useMemo } from "react";
 import { useWatchEffect } from "./use-watch-effect";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useSyncCollection } from "./use-sync-collection";
-import { isConvexId, useInboxStore } from "@codecast/client-store/inbox-store";
+import { isConvexId, useInboxStore } from "@swarm/client-store/inbox-store";
 import { useFeederWorkspace } from "./use-workspace-args";
 import { useWorkspaceCollection } from "./use-workspace-collection";
-import type { LineSignal } from "@codecast/client-models/line-flow";
+import type { LineSignal } from "@swarm/client-models/line-flow";
 
 const api = _api as any;
 

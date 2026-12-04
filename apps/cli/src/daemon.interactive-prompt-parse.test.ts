@@ -8,7 +8,7 @@ import {
   jsonlHasPendingAskUserQuestion,
   jsonlTailEndsWithLimitBanner,
 } from "./pane-transcript-probes.js";
-import { classifyApiErrorBanner } from "@codecast/agent-clients/apiErrorBanner";
+import { classifyApiErrorBanner } from "@swarm/agent-clients/apiErrorBanner";
 
 // Regression coverage for dropped Q&A descriptions: Claude Code's AskUserQuestion
 // menu renders each option's description on indented continuation lines BELOW the

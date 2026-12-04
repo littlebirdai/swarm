@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/starter-pool";
+export * from "@swarm/client-hooks/starter-pool";

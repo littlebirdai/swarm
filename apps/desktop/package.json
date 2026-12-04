@@ -1,5 +1,5 @@
 {
-  "name": "@codecast/electron",
+  "name": "@swarm/electron",
   "version": "1.1.131",
   "description": "Codecast Desktop (Electron)",
   "main": "main.js",
@@ -21,7 +21,7 @@
     "install:local": "npm run build:local && { pkill -f Codecast.app 2>/dev/null; sleep 1; } && rm -rf /Applications/Codecast.app && cp -R dist/mac-arm64/Codecast.app /Applications/Codecast.app && xattr -cr /Applications/Codecast.app && echo 'Installed to /Applications'"
   },
   "dependencies": {
-    "@codecast/desktop-contract": "file:../../packages/desktop-contract",
+    "@swarm/desktop-contract": "file:../../packages/desktop-contract",
     "@platform/desktop": "file:../../platform/packages/desktop"
   },
   "devDependencies": {

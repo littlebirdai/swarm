@@ -50,7 +50,7 @@ import {
   DELIVER_RETRY_MS,
   removeAgentFromRoom,
 } from "./transcripts";
-import { lineSaidAt } from "@codecast/calls/callRecordings";
+import { lineSaidAt } from "@swarm/calls/callRecordings";
 import { makeFakeDb } from "./testDb";
 import {
   captureFetch,
@@ -58,10 +58,10 @@ import {
   recordGolden,
   type GoldenCase,
 } from "./__golden__/golden.testkit";
-import { characterOf } from "@codecast/org/sessionCharacter";
+import { characterOf } from "@swarm/org/sessionCharacter";
 import { hashToken } from "./apiTokens";
-import { CALL_MEMBER_STALE_MS } from "@codecast/calls/callRoomKeys";
-import { REC_LEASE_STALE_MS } from "@codecast/calls/recordingAudio";
+import { CALL_MEMBER_STALE_MS } from "@swarm/calls/callRoomKeys";
+import { REC_LEASE_STALE_MS } from "@swarm/calls/recordingAudio";
 
 // A recording is the one live transcript with nobody seated in a room, and the
 // orphan sweep has to tell that apart from a huddle everybody left. Getting it

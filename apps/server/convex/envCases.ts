@@ -24,14 +24,14 @@ import { scopeArgs, scopeOf } from "./lib/ingestScope";
 import { workspaceGrantsAccess } from "./lib/accessKeys";
 import { findInitiative, requireInitiative } from "./lib/initiativeRef";
 import { caseSetSplitValidator } from "./envSchema";
-import { isEnvKey } from "@codecast/goals/envs";
+import { isEnvKey } from "@swarm/goals/envs";
 import {
   CASE_SET_LIMITS,
   CASES_READ_TTL_MAX_S,
   type CaseSetRead,
   type CaseSetSplit,
   type EnvCaseSetStanding,
-} from "@codecast/goals/envCases";
+} from "@swarm/goals/envCases";
 
 const READS_COUNT_MAX = 1000;
 const PAGE_ROWS_MAX = 500;

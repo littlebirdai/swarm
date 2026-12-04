@@ -11,7 +11,7 @@ import {
   structuralSignals,
   workspaceTerms,
 } from "../src/orgTemplateLearning";
-import { parsePlaybook } from "@codecast/org/rolePlaybook";
+import { parsePlaybook } from "@swarm/org/rolePlaybook";
 import type { OrgTemplate } from "../src/orgTemplateManifest";
 
 // The learning loop's rules (org-hire.md H12): what counts as a signal, what a

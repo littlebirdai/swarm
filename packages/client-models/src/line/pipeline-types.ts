@@ -6,8 +6,8 @@ export type {
   PipelineStation,
   PipelineTarget,
   PipelineWho,
-} from "@codecast/deploys/pipeline";
-import type { Pipeline } from "@codecast/deploys/pipeline";
+} from "@swarm/deploys/pipeline";
+import type { Pipeline } from "@swarm/deploys/pipeline";
 
 /** A pipeline as the store holds it: the server's row, keyed by its Convex id, in its team's workspace. */
 export type PipelineRow = Pipeline & { _id: string; workspace: string };

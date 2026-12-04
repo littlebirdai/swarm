@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/line/blocker";
+export * from "@swarm/client-models/line/blocker";

@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/sim-slot";
+export * from "@swarm/client-hooks/sim-slot";

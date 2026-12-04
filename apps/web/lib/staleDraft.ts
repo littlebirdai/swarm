@@ -1,1 +1,1 @@
-export * from "@codecast/sessions/stale-draft";
+export * from "@swarm/sessions/stale-draft";

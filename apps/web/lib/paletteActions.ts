@@ -1,4 +1,4 @@
-import { isArtifactDocType } from "@codecast/artifacts";
+import { isArtifactDocType } from "@swarm/artifacts";
 import type { ComponentType } from "react";
 import {
   DEFAULT_IDENTITY_PREFS,

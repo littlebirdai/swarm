@@ -19,7 +19,7 @@ const { MemoryRouter } = await import("react-router");
 const { replaceGlobals } = await import("../../../test-helpers/globals");
 await import("../../../store/__tests__/fixtures/signedInPrincipal");
 const { useInboxStore } = await import("../../../store/inboxStore");
-const { MOD_ELEMENTS } = await import("@codecast/mods/mods");
+const { MOD_ELEMENTS } = await import("@swarm/mods/mods");
 const { ConvexProvider } = await import("convex/react");
 const { offlineConvexClient } =
   await import("../../../test-helpers/offlineConvex");

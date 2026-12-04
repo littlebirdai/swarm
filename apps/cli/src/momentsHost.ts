@@ -14,12 +14,9 @@ import os from "node:os";
 import path from "node:path";
 import { spawn, findOnPath, TOOL_PATH, execFileAsync } from "./proc.js";
 import { codecastPath } from "./codecastDir.js";
-import { MOMENT_LIMITS, type ExtractorInput } from "@codecast/ingest/moments";
-import type { JudgeHandoff } from "@codecast/judges/judges";
-import type {
-  ModelCallResult,
-  ModelCallSpec,
-} from "@codecast/judges/modelCall";
+import { MOMENT_LIMITS, type ExtractorInput } from "@swarm/ingest/moments";
+import type { JudgeHandoff } from "@swarm/judges/judges";
+import type { ModelCallResult, ModelCallSpec } from "@swarm/judges/modelCall";
 import { subscriptionModelCall } from "./subscriptionCall.js";
 
 export const MOMENTS_DIR = ".codecast/moments";

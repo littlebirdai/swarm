@@ -18,7 +18,7 @@ import { SessionGlyph, SessionIdentityLine } from "./identity";
 import { identityRowOf } from "../lib/sessionIdentity";
 import { cleanTitle } from "../lib/conversationProcessor";
 import { sessionCardTitle } from "../lib/sessionCard";
-import { formatDateSmart } from "@codecast/time";
+import { formatDateSmart } from "@swarm/time";
 import {
   paletteSearchValue,
   paletteSessionValue,
@@ -28,8 +28,8 @@ import { getProjectName } from "../store/inbox/utils/project-paths";
 import { useLabelColor } from "../lib/labelColors";
 import { itemClass } from "./paletteStyles";
 import { ShortId } from "./ShortId";
-import { parseSessionQuery } from "@codecast/search/sessionQuery";
-import { stripMarkdown } from "@codecast/messages/plainText";
+import { parseSessionQuery } from "@swarm/search/sessionQuery";
+import { stripMarkdown } from "@swarm/messages/plainText";
 import { highlightMatch, getSnippet } from "../lib/searchHighlight";
 import { SearchOrigin } from "./search/SearchOrigin";
 import { StampTime } from "./StampTime";

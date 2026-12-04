@@ -8,7 +8,7 @@
  */
 
 import { afterEach, describe, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import { setTimeout as sleep } from "node:timers/promises";
 import * as fs from "node:fs";
 import * as http from "node:http";
@@ -26,7 +26,7 @@ import {
   chromeLaunchArgs,
   chromeLogTail,
 } from "./instance.js";
-import { authorizesTeardown } from "@codecast/sessions/liveness";
+import { authorizesTeardown } from "@swarm/sessions/liveness";
 import { browserHome } from "./profile.js";
 
 const cleanups: Array<() => void> = [];

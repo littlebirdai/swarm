@@ -8,19 +8,19 @@ import { useRouter } from "expo-router";
 import Feather from "@expo/vector-icons/Feather";
 import { Text as RNText } from "@/components/Themed";
 import { useTheme, type Palette } from "@/constants/Theme";
-import { useNowWhen } from "@codecast/client-hooks/use-now-when";
-import { useMentionedChange } from "@codecast/client-hooks/use-mentioned-change";
+import { useNowWhen } from "@swarm/client-hooks/use-now-when";
+import { useMentionedChange } from "@swarm/client-hooks/use-mentioned-change";
 import {
   useChangeReach,
   type RepoChange,
-} from "@codecast/client-hooks/use-repo-changes";
+} from "@swarm/client-hooks/use-repo-changes";
 import {
   nowElapsed,
   vehicleName,
   type ChangeTone,
   type Lifecycle,
   type LifecycleStage,
-} from "@codecast/line/change-lifecycle";
+} from "@swarm/line/change-lifecycle";
 
 const FAILED_TINT = "33";
 

@@ -7,8 +7,8 @@ import {
   type EdgeSteerPermit,
   type EdgeSteerRecovery,
   type EdgeTransport,
-} from "@codecast/edge-client";
-import type { PermitsNextRequest } from "@codecast/edge-contract";
+} from "@swarm/edge-client";
+import type { PermitsNextRequest } from "@swarm/edge-contract";
 import { defaultConfigDir } from "../config/configDir.js";
 import { daemonSteerJournal } from "./daemon-steer-journal.js";
 

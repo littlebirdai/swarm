@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-sync-deploy-targets";
+export * from "@swarm/client-hooks/use-sync-deploy-targets";

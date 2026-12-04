@@ -2,8 +2,8 @@ import { expect, test } from "bun:test";
 import { act, type ReactNode } from "react";
 import { ConvexProviderWithAuth, useConvex } from "convex/react";
 import { ConvexError } from "convex/values";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { webBuilders } from "../../test-helpers/builders";
 import { mountWeb } from "../../test-helpers/mountWeb";
 import {

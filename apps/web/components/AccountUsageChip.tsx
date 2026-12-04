@@ -31,7 +31,7 @@ import {
   profileHasSetupToken,
   worstUsagePercent,
   type CcUsage,
-} from "@codecast/convex/convex/ccAccountsShared";
+} from "@swarm/convex/convex/ccAccountsShared";
 import {
   describeLastAction,
   formatAgo,
@@ -39,7 +39,7 @@ import {
   describeDecision,
   planTypeLabel,
   profileLabel,
-} from "@codecast/usage/usageLimits";
+} from "@swarm/usage/usageLimits";
 import { planAgentType, resolveAccountChip } from "../lib/accountUsageChip";
 import {
   machineSwitchBlock,

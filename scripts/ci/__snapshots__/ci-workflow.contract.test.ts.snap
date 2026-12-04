@@ -29,7 +29,7 @@ exports[`pinned content every job's steps are the reviewed ones 1`] = `
         },
         "if": "matrix.target == 'web'",
         "name": "Build the web app",
-        "run": "BUILD_NODE_VERSION="$(node --version)" bunx turbo run build:check --filter=@codecast/web",
+        "run": "BUILD_NODE_VERSION="$(node --version)" bunx turbo run build:check --filter=@swarm/web",
       },
       {
         "if": "matrix.target == 'other'",
@@ -40,7 +40,7 @@ exports[`pinned content every job's steps are the reviewed ones 1`] = `
       {
         "if": "matrix.target == 'other'",
         "name": "Build everything else",
-        "run": "bun run build --filter='!@codecast/web'",
+        "run": "bun run build --filter='!@swarm/web'",
       },
     ],
   },

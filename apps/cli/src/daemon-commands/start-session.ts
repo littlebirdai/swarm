@@ -5,14 +5,14 @@ import {
   fromConvexAgentType,
   findModelOption,
   modelOptionKey,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import {
   type StableLaunchPrefs,
   STABLE_ENV_MODE,
   STABLE_ENV_EXCLUDE,
   STABLE_ENV_CONVERSATION_ID,
-} from "@codecast/snippets/stableContext";
-import { type AgentDefinitionSpec } from "@codecast/agents/agentDefinitions";
+} from "@swarm/snippets/stableContext";
+import { type AgentDefinitionSpec } from "@swarm/agents/agentDefinitions";
 import * as fs from "fs";
 import * as path from "path";
 import { randomUUID } from "node:crypto";

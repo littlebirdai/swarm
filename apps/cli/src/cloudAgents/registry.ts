@@ -8,7 +8,7 @@
  * header's actions on the agent (act), what keeps this machine from reading
  * a provider (setupBlocks), and boot (startWatchers).
  */
-import { CLIENT_ERROR_BANNER_PREFIX } from "@codecast/agent-clients/apiErrorBanner";
+import { CLIENT_ERROR_BANNER_PREFIX } from "@swarm/agent-clients/apiErrorBanner";
 import {
   CLOUD_AGENT_ACTION_SUBTYPE,
   CLOUD_AGENT_ACTIONS,
@@ -18,11 +18,11 @@ import {
   type CloudAgentActionName,
   type CloudAgentProviderSpec,
   type CloudAgentSetupBlock,
-} from "@codecast/agent-clients/cloudAgents";
+} from "@swarm/agent-clients/cloudAgents";
 import {
   CLOUD_SESSION_SOURCES,
   cloudSessionSyncOn,
-} from "@codecast/agent-clients/cloudSessionSync";
+} from "@swarm/agent-clients/cloudSessionSync";
 import {
   doublingDelay,
   isCloudMirrorPlaceholder,

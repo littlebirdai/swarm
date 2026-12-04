@@ -15,7 +15,7 @@ import { useCallSync } from "../../hooks/useCallSync";
 import { useCallRing } from "../../hooks/useCallRing";
 import { useWalkieSync } from "../../hooks/useWalkieSync";
 import { useUndoUnreachable } from "../../hooks/useUndoUnreachable";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 
 /**
  * /people — the floating buddy list, as a whole window.

@@ -30,8 +30,8 @@ import { schedAccent, type SchedAccent } from "../lib/triggerAccent";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
-import type { WorkState } from "@codecast/sessions/workState";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
+import type { WorkState } from "@swarm/sessions/workState";
 import {
   AlertTriangle,
   ArrowUpRight,

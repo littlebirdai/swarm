@@ -8,12 +8,12 @@ import {
   unlinkSync,
 } from "node:fs";
 import { join } from "node:path";
-import type { SteerJournal } from "@codecast/delivery";
-import type { EdgeSteeringHost } from "@codecast/edge-client";
+import type { SteerJournal } from "@swarm/delivery";
+import type { EdgeSteeringHost } from "@swarm/edge-client";
 import {
   parsePermitsNextResponse,
   type PermitsNextRequest,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import { atomicWriteFile } from "../atomicWrite.js";
 
 function isMissing(error: unknown): boolean {

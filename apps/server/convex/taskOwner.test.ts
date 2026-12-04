@@ -12,7 +12,7 @@ import { TASK_LEASE_MS } from "./lib/claims";
 import {
   formatTaskCommentMessage,
   parseTaskCommentMessage,
-} from "@codecast/messages/machineMessages";
+} from "@swarm/messages/machineMessages";
 
 const TOKEN = "o".repeat(64);
 const HOUR = 3_600_000;

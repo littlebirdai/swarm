@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-journey-viewer";
+export * from "@swarm/client-hooks/use-journey-viewer";

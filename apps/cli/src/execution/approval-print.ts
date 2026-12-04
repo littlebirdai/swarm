@@ -2,8 +2,8 @@ import {
   createProviderAdapter,
   MIN_PROVIDER_VERSIONS,
   type AppServerPromptDetails,
-} from "@codecast/provider-adapter";
-import type { StartSpec } from "@codecast/provider-contract";
+} from "@swarm/provider-adapter";
+import type { StartSpec } from "@swarm/provider-contract";
 import type { ServerResponse } from "node:http";
 import type { SyncService } from "../syncService";
 import { launchBinary } from "../launchCommand";

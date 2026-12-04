@@ -12,7 +12,7 @@ import type {
   TakeoverAckResponse,
   TranscriptAppendResult,
   TranscriptAppendWrite,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 
 export type DeliveryReceipt = {
   readonly delivery_id: string;

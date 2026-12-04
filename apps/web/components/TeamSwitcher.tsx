@@ -29,7 +29,7 @@ import {
   type ButtonHTMLAttributes,
   type ReactNode,
 } from "react";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { TeamCrest } from "./team/TeamCrest";
 import { lazyNamed } from "../lib/lazyNamed";
 

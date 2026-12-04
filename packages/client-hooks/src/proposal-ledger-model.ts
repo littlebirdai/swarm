@@ -5,30 +5,30 @@
 // An answer fires nothing: it waits in the conversation's batch
 // (`reviewComments[key]`) and the send applies it (lib/reviewActions).
 import { useMemo, useState } from "react";
-import { proposalTotals } from "@codecast/org/orgChangeWords";
+import { proposalTotals } from "@swarm/org/orgChangeWords";
 import {
   isOrgChangeApprovable,
   isOrgChangeDecidable,
   orgProposalWork,
   type OrgAskNames,
   type OrgReplyVerdict,
-} from "@codecast/org/orgProposal";
+} from "@swarm/org/orgProposal";
 import type {
   PendingComment,
   PendingProposalAnswer,
-} from "@codecast/comments/quote-format";
+} from "@swarm/comments/quote-format";
 import {
   answerProposalCard,
   pendingAnswerOf,
   type ProposalCardRef,
 } from "./review-actions";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { useWatchEffect } from "./use-watch-effect";
-import { autonomyOn } from "@codecast/org/roleAutonomy";
+import { autonomyOn } from "@swarm/org/roleAutonomy";
 import type {
   OrgProposalChange,
   OrgProposalListRow,
-} from "@codecast/org/org-staffing-types";
+} from "@swarm/org/org-staffing-types";
 import { useSubjectLive } from "./proposal-hooks";
 import {
   proposalSubjects,
@@ -37,8 +37,8 @@ import {
   type SubjectCard,
   type SubjectLive,
   type SubjectOptions,
-} from "@codecast/client-models/org/proposal-subjects";
-import { askNames } from "@codecast/client-models/org/staffing-asks";
+} from "@swarm/client-models/org/proposal-subjects";
+import { askNames } from "@swarm/client-models/org/staffing-asks";
 
 /** A person's answer to one entry, as it waits in the batch. */
 export type SubjectAnswer = {

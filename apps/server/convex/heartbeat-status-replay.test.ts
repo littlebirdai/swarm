@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import type { CanonicalEvent } from "@codecast/edge-contract";
-import { sessionMachine } from "@codecast/session-contract";
+import type { CanonicalEvent } from "@swarm/edge-contract";
+import { sessionMachine } from "@swarm/session-contract";
 import { asUser, serverTest } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import { api } from "./_generated/api";

@@ -1,1 +1,1 @@
-export * from "@codecast/sessions/external-event-outcomes";
+export * from "@swarm/sessions/external-event-outcomes";

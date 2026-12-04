@@ -3,7 +3,7 @@ import { loadRunLeaseClaim, remainingLease } from "./edge/runLease";
 import { isConversationSafetyBlocked } from "../conversationSafety";
 import { hasOwnedDisposalProof, mintExecutionEpoch } from "./owned-epoch.state";
 import { endExecutionRun } from "./edge/runEvents";
-import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
+import { STEER_BATON_CAPABILITY } from "@swarm/edge-contract";
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import {

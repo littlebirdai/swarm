@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
-import { computeInboxSessions } from "@codecast/convex/convex/inboxLists";
-import { computeSessionsLiveness } from "@codecast/convex/convex/inboxLiveness";
-import { collectInboxSessionsByIds } from "@codecast/convex/convex/inboxShelves";
-import { makeFakeDb } from "@codecast/convex/convex/testDb";
+import { computeInboxSessions } from "@swarm/convex/convex/inboxLists";
+import { computeSessionsLiveness } from "@swarm/convex/convex/inboxLiveness";
+import { collectInboxSessionsByIds } from "@swarm/convex/convex/inboxShelves";
+import { makeFakeDb } from "@swarm/convex/convex/testDb";
 import {
   INBOX_PROJECTION_VERSION,
   inboxEpoch,
-} from "@codecast/inbox/inboxProjection";
+} from "@swarm/inbox/inboxProjection";
 import { useInboxStore, type InboxSession } from "../inboxStore";
 import {
   placeInboxRows,

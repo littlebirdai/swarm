@@ -3,7 +3,7 @@
 // collection. webList answers with the project's complete set, so a row of
 // this project missing from it was deleted (a stub not yet created is kept).
 import { useMemo } from "react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import {
   useSyncCollection,
   type SyncCollectionResult,

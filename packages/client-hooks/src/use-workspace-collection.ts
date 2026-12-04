@@ -21,7 +21,7 @@ import { useMemo } from "react";
 import {
   useInboxStore,
   useTrackedStore,
-} from "@codecast/client-store/inbox-store";
+} from "@swarm/client-store/inbox-store";
 import {
   activeWorkspaceKeyOf,
   inWorkspace,
@@ -30,7 +30,7 @@ import {
 import {
   collectionRowListed,
   type WorkspaceScopedStoreKey,
-} from "@codecast/client-store/client-sync-registry";
+} from "@swarm/client-store/client-sync-registry";
 import { useWorkspaceScope } from "./use-workspace-scope";
 
 // Derived from the registry: a collection declares `workspaceScoped: true`

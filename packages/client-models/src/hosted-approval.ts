@@ -8,12 +8,12 @@
 // own words (the plan as it shows it, what Yes does, the settled line), read
 // by the web's HostedApprovalCard and the phone's ApprovalCard alike.
 
-import { parseDecisionAnswer } from "@codecast/decisions/decisionAnswers";
+import { parseDecisionAnswer } from "@swarm/decisions/decisionAnswers";
 import {
   APPROVAL_ANSWERS,
   ROUTINE_SHOWS_UP,
-} from "@codecast/hosted-assistant/assistant";
-import { answeredLabel } from "@codecast/client-store/decision-queue";
+} from "@swarm/hosted-assistant/assistant";
+import { answeredLabel } from "@swarm/client-store/decision-queue";
 
 type Row = {
   role?: string;

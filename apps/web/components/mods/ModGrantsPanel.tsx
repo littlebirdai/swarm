@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useMutation } from "convex/react";
 import { toast } from "sonner";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 import { useActiveWorkspaceKey } from "../../hooks/useWorkspaceCollection";
 import { useModRows } from "../../lib/mods/useMods";

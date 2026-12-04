@@ -9,7 +9,7 @@ import {
   ROLE_ICON_TILE,
   type RoleIconShape,
   type RoleIconSegment,
-} from "@codecast/org/roleIcon";
+} from "@swarm/org/roleIcon";
 import { ROLES, SOL } from "./model";
 import type { IconKey } from "./icons";
 import { accentHex, glow, iconOf } from "./facesData";

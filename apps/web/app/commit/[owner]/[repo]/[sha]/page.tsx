@@ -16,8 +16,8 @@ import {
 } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import { codeThreadRootKey } from "@codecast/comments";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
+import { codeThreadRootKey } from "@swarm/comments";
 import {
   Check,
   ChevronLeft,
@@ -59,7 +59,7 @@ import {
 } from "../../../../../hooks/useLineComments";
 import { useCoarseNow } from "../../../../../hooks/useCoarseNow";
 import { useQueryNoThrow } from "../../../../../hooks/useQueryNoThrow";
-import { commitCarriesDiffs } from "@codecast/pull-requests/commitDiffs";
+import { commitCarriesDiffs } from "@swarm/pull-requests/commitDiffs";
 import { useEnsureCommitFiles } from "../../../../../hooks/useEnsureCommitFiles";
 import { useWatchEffect } from "../../../../../hooks/useWatchEffect";
 import {

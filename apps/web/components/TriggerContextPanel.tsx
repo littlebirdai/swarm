@@ -3,7 +3,7 @@
 import { copyToClipboard } from "../lib/utils";
 import { useMemo, useState, type ReactNode } from "react";
 import { useMutation } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import Link from "next/link";
 import {
   AlertTriangle,

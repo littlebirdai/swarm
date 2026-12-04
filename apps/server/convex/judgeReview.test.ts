@@ -17,7 +17,7 @@ import {
 import {
   JUDGE_REVIEW_ATTEMPTS,
   JUDGE_REVIEW_GRAPH,
-} from "@codecast/judges/judgeReview";
+} from "@swarm/judges/judgeReview";
 import { LINE_RUNS_PER_RUNNER, type LineLoads } from "./orgLine";
 
 const TOKEN = "cast_judge_review_token";

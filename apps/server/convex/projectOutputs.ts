@@ -32,10 +32,7 @@ import {
   sessionProjectCache,
 } from "./sessionProjects";
 import { sessionImages } from "./lib/sessionMedia";
-import {
-  codecastPrPath,
-  foldShepherdState,
-} from "@codecast/pull-requests/prRefs";
+import { codecastPrPath, foldShepherdState } from "@swarm/pull-requests/prRefs";
 import {
   joinProjectOutputs,
   outputItemArgs,
@@ -46,7 +43,7 @@ import {
   type ProjectOutputItems,
   type ProjectOutputMembers,
   type ProjectOutputs,
-} from "@codecast/projects/projectOutputs";
+} from "@swarm/projects/projectOutputs";
 
 export type {
   OutputDoc,
@@ -57,7 +54,7 @@ export type {
   OutputTask,
   PrGroup,
   ProjectOutputs,
-} from "@codecast/projects/projectOutputs";
+} from "@swarm/projects/projectOutputs";
 export { prGroupOf };
 
 type Ctx = { db: any; storage?: any };

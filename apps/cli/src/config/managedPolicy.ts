@@ -28,8 +28,8 @@ import {
   type PolicyLayer,
   type PolicySource,
   type RestrictionKey,
-} from "@codecast/policy/managedPolicy";
-import { folderCovers } from "@codecast/team/folderLists";
+} from "@swarm/policy/managedPolicy";
+import { folderCovers } from "@swarm/team/folderLists";
 import type { Config } from "./types.js";
 import { defaultConfigDir } from "./configDir.js";
 

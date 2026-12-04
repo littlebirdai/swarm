@@ -39,8 +39,8 @@ import { connectionRowFor } from "./oauthConnectors";
 import { sha256Hex } from "./lib/hash";
 import { nextShortId } from "./counters";
 import { resolveWorkspaceProject } from "./lib/projectRef";
-import { withCiRun } from "@codecast/ingest/volumeWatch";
-import { capForeignText, inlineForeignText } from "@codecast/fence/fence";
+import { withCiRun } from "@swarm/ingest/volumeWatch";
+import { capForeignText, inlineForeignText } from "@swarm/fence/fence";
 import { recordExternalEventOnce } from "./externalEvents";
 import { recordDeployMarker } from "./deploys";
 import { appSourceIn, refreshAppManifestSoon } from "./lib/appSource";
@@ -105,14 +105,14 @@ import {
   normalizeSourceName,
   sourceConfigProblem,
   type IngestItem,
-} from "@codecast/ingest/ingest";
+} from "@swarm/ingest/ingest";
 import {
   ciCheckFingerprint,
   groupFingerprint,
   isRecordNotIssue,
-} from "@codecast/signals/signalFingerprint";
+} from "@swarm/signals/signalFingerprint";
 import { clusterPeople, mergeStoredPeople, userKeys } from "./lib/groupPeople";
-import type { ReplayIssue } from "@codecast/replay/issues";
+import type { ReplayIssue } from "@swarm/replay/issues";
 import {
   HOUR_MS,
   countEventNames,

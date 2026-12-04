@@ -11,7 +11,7 @@ const store = new Map<string, string>();
 };
 
 const { teamsHoldRegulatedData: regulatedDataOf } =
-  await import("@codecast/policy/managedPolicy");
+  await import("@swarm/policy/managedPolicy");
 const analytics = await import("../analytics");
 
 describe("regulated health data", () => {

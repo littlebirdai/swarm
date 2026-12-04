@@ -25,10 +25,7 @@
 // cause and records `placed: "ground"`; until then only a settled project
 // scopes the attach judge or is recorded apart.
 import type { Doc, Id } from "../_generated/dataModel";
-import {
-  expectationIdPrefix,
-  isExpectationId,
-} from "@codecast/line/expectations";
+import { expectationIdPrefix, isExpectationId } from "@swarm/line/expectations";
 import { resolveWorkspaceProject } from "./projectRef";
 import type { Placed } from "./signalPlacedValidator";
 

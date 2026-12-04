@@ -16,7 +16,7 @@
     "types": [
       "vite/client",
       // The web tree imports shared logic from the convex package
-      // (@codecast/convex/convex/...), whose source legitimately uses the node
+      // (@swarm/convex/convex/...), whose source legitimately uses the node
       // `process` global; without node types, tsc follows those imports and
       // flags every `process` reference (TS2591). server/index.ts is node too.
       "node"

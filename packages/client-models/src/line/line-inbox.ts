@@ -49,8 +49,8 @@ import {
   mostOf,
   type DecisionChange,
 } from "./decision-facts";
-import { CARD_GATE_NODE_ID } from "@codecast/line/changeCard";
-import { runEnd } from "@codecast/line/causeHistory";
+import { CARD_GATE_NODE_ID } from "@swarm/line/changeCard";
+import { runEnd } from "@swarm/line/causeHistory";
 
 export type InboxKind =
   | "decide"

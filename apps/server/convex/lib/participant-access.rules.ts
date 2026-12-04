@@ -1,5 +1,5 @@
 import { conversationAccessReader } from "./conversation-access.rules";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { DatabaseReader } from "../_generated/server";
 import { checkConversationAccess } from "../privacy";

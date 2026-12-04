@@ -24,13 +24,13 @@ import {
   VideoOff,
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
-import { callShareHref } from "@codecast/calls/callLinks";
+import { callShareHref } from "@swarm/calls/callLinks";
 import {
   describeClockSpans,
   recordingFailureWords,
   recordingLostWords,
   recordingStoppedItselfWords,
-} from "@codecast/calls/callRecordings";
+} from "@swarm/calls/callRecordings";
 import { ChatAttachments } from "../chat/ChatAttachments";
 import {
   MESSAGE_MD_COMPONENTS,
@@ -48,7 +48,7 @@ import { TranscriptTurnList, type ClickedLine } from "./TranscriptTurns";
 import { CallLinkButton } from "./CallLinkButton";
 import { turnsAnchor } from "./transcriptTurnModel";
 import { firstName, speakerColor } from "./speakers";
-import { formatCallTime, parseCallRef } from "@codecast/entities";
+import { formatCallTime, parseCallRef } from "@swarm/entities";
 import { GuestTag, ParticipantTag } from "./GuestTag";
 import {
   HEARS,

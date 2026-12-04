@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/patch-parser";
+export * from "@swarm/client-models/patch-parser";

@@ -1,19 +1,19 @@
 import { useServerAuthenticated } from "./use-server-auth-settled";
 import type { PlatformStoreInternals } from "@platform/engine";
-import { getStorePersistence } from "@codecast/client-store/store-persistence";
+import { getStorePersistence } from "@swarm/client-store/store-persistence";
 import { useCallback, useMemo, useRef } from "react";
 import { useConvex } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { whileWindowVisible } from "@codecast/client-models/window-visible-work";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { whileWindowVisible } from "@swarm/client-models/window-visible-work";
 import {
   activeTabPaths,
   findEntityRow,
   viewTargetPaths,
-} from "@codecast/client-store/scope-subscription-candidates";
-import { SCOPE_HEADS_CHUNK_COUNT } from "@codecast/client-store/scope-subscriptions";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import type { ScopeEntry } from "@codecast/client-store/scope-sync-state";
-import { makeCollectionSig } from "@codecast/client-store/wake-sig";
+} from "@swarm/client-store/scope-subscription-candidates";
+import { SCOPE_HEADS_CHUNK_COUNT } from "@swarm/client-store/scope-subscriptions";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import type { ScopeEntry } from "@swarm/client-store/scope-sync-state";
+import { makeCollectionSig } from "@swarm/client-store/wake-sig";
 import { onSyncWake } from "./sync-wake";
 import { useIsSyncHost } from "./use-sync-role";
 import { useQueryNoThrow } from "./use-query-no-throw";
@@ -23,7 +23,7 @@ import {
   readScopeHeads,
   type HeadsReply,
   type ScopeHeadsWake,
-} from "@codecast/client-models/sync-heads";
+} from "@swarm/client-models/sync-heads";
 
 function fnvMix(hash: number, str: string): number {
   for (let i = 0; i < str.length; i++) {

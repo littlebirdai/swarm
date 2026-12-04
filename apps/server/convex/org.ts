@@ -1,7 +1,7 @@
 import { query } from "./functions";
-import { memberHandle } from "@codecast/chat";
-import { isWholeWorkspaceRole } from "@codecast/org/orgLead";
-import { sessionProjectId } from "@codecast/sessions/sessionProject";
+import { memberHandle } from "@swarm/chat";
+import { isWholeWorkspaceRole } from "@swarm/org/orgLead";
+import { sessionProjectId } from "@swarm/sessions/sessionProject";
 import { v } from "convex/values";
 import { Doc, Id } from "./_generated/dataModel";
 import { getAuthenticatedUserId } from "./pendingMessages";
@@ -17,18 +17,18 @@ import { derivePresenceState } from "./presenceState";
 import {
   WORKING_SET_RECENCY_MS,
   inboxEpoch,
-} from "@codecast/inbox/inboxProjection";
-import { addressesAgent } from "@codecast/calls/transcriptChunk";
+} from "@swarm/inbox/inboxProjection";
+import { addressesAgent } from "@swarm/calls/transcriptChunk";
 import {
   parseThreadStateStatus,
   threadStateHeadline,
   type ThreadStateStatus,
-} from "@codecast/sessions/threadState";
-import { extractRepoFromRemoteUrl } from "@codecast/pull-requests/prRefs";
+} from "@swarm/sessions/threadState";
+import { extractRepoFromRemoteUrl } from "@swarm/pull-requests/prRefs";
 import { accessJudgeFor, canAccessDoc, workspaceKey } from "./lib/access";
 import { userCanAccessRole } from "./lib/orgAccess";
 import { workspaceHasFeature } from "./lib/teamFeatureGuard";
-import { avatarOf } from "@codecast/org/orgAvatars";
+import { avatarOf } from "@swarm/org/orgAvatars";
 import {
   overlapsAmong,
   planProjectsOf,
@@ -40,9 +40,9 @@ import { personReportsToMap } from "./orgPeople";
 import { pendingOnLadder } from "./sessionDecisions";
 import { isScopeless, type Scope } from "./lib/orgScope";
 import { capsFor, countersNow, trustOf } from "./lib/orgCaps";
-import type { RoleDailyCaps } from "@codecast/org/orgCapacity";
+import type { RoleDailyCaps } from "@swarm/org/orgCapacity";
 import { findRoleRoutine } from "./lib/orgRoutine";
-import { roleWakeOf } from "@codecast/org/rolePlaybook";
+import { roleWakeOf } from "@swarm/org/rolePlaybook";
 import { extractPlanTitleForWeb } from "./docs";
 import { computeReportingPeople, type BriefPerson } from "./orgGoals";
 import {
@@ -50,9 +50,9 @@ import {
   roleServedInitiatives,
   servedMetricLines,
 } from "./lib/roleInitiatives";
-import { type IntentSource } from "@codecast/goals/initiative";
-import { parseCallRef } from "@codecast/entities";
-import { isActiveTask } from "@codecast/tasks";
+import { type IntentSource } from "@swarm/goals/initiative";
+import { parseCallRef } from "@swarm/entities";
+import { isActiveTask } from "@swarm/tasks";
 import { findInitiative } from "./lib/initiativeRef";
 import { canReadCall } from "./transcripts";
 import { docLiveState, docRevision } from "./lib/docBody";

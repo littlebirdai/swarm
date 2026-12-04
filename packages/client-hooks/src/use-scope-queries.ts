@@ -2,7 +2,7 @@
 // F2, F3; org-roles-standing.md T2). Per view, not registry feeds: a role's
 // feed page, its board counts and its brief belong to the page that shows them,
 // like org.sessionsUnder. Hooks live here so the page never names a query.
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useQueryNoThrow } from "./use-query-no-throw";
 import { isMissingFunctionError } from "./use-sync-org-tree";
 import type {
@@ -10,7 +10,7 @@ import type {
   FeedPage,
   RoleBrief,
   ScopeSummary,
-} from "@codecast/org/scope-types";
+} from "@swarm/org/scope-types";
 
 const api = _api as any;
 

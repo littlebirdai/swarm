@@ -36,9 +36,9 @@ import {
   GROUP_KINDS,
   GROUP_STATUSES,
   bucketSeries,
-} from "@codecast/ingest/ingest";
-import { fenceProductText } from "@codecast/triggers/triggerLifecycle";
-import { parseDuration } from "@codecast/time";
+} from "@swarm/ingest/ingest";
+import { fenceProductText } from "@swarm/triggers/triggerLifecycle";
+import { parseDuration } from "@swarm/time";
 
 export interface EventRow {
   _id: string;

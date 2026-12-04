@@ -2,7 +2,7 @@ import type {
   DefinitionPolicy,
   OwnedAgent,
   StructuredFailure,
-} from "@codecast/agent-clients/executionBinding";
+} from "@swarm/agent-clients/executionBinding";
 import {
   SAFE_MODE_DENY_RULES,
   SAFE_MODE_DISALLOWED_TOOLS,

@@ -1,5 +1,5 @@
 import { describe, expect, spyOn, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";

@@ -29,8 +29,8 @@ import {
   PAGE_DATA_LIMITS,
   capResult,
   parseRefresh,
-} from "@codecast/pages/pageData";
-import { dashboard, type ArtifactElement } from "@codecast/artifacts";
+} from "@swarm/pages/pageData";
+import { dashboard, type ArtifactElement } from "@swarm/artifacts";
 import { PAGE_READERS, queryText, type ReaderScope } from "./lib/pageReaders";
 import { runReader, normalizeRow, dueAt } from "./pageData";
 import { requireAccessibleDoc } from "./lib/access";

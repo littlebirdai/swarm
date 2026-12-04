@@ -1,5 +1,5 @@
 import { expect } from "bun:test";
-import { it } from "@codecast/effect-kit/effect/testing";
+import { it } from "@swarm/effect-kit/effect/testing";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import { adjust } from "effect/testing/TestClock";

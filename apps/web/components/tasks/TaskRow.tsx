@@ -24,7 +24,7 @@ import {
   useTeamTaskStatusList,
 } from "../../lib/taskStatuses";
 import { getLabelColor } from "../../lib/labelColors";
-import { taskOrigin } from "@codecast/tasks";
+import { taskOrigin } from "@swarm/tasks";
 import {
   Link2,
   X,

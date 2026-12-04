@@ -7,8 +7,8 @@ import {
   shellLead,
   toolResultHint,
   toolSummary,
-} from "@codecast/render/toolCall";
-import { formatToolName } from "@codecast/render/toolNames";
+} from "@swarm/render/toolCall";
+import { formatToolName } from "@swarm/render/toolNames";
 import {
   isEditTool,
   isGlobTool,
@@ -17,7 +17,7 @@ import {
   isShellTool,
   isTodoTool,
   isWriteTool,
-} from "@codecast/render/toolKinds";
+} from "@swarm/render/toolKinds";
 import { splitPath } from "./middleTruncate";
 
 export type RowKind =

@@ -9,7 +9,7 @@
 // INV-followers), and the armed trigger stays consistent with its session
 // (INV-triggers).
 
-import { HEARTBEAT_ALIVE_MS } from "@codecast/sessions/agentStatus";
+import { HEARTBEAT_ALIVE_MS } from "@swarm/sessions/agentStatus";
 import { scenario, type ScenarioWorld } from "../dsl";
 
 // One managed_sessions row per conversation, and one conversation per session uuid.

@@ -4,9 +4,9 @@ import {
   loadShippedStations,
   shippedStations,
   type FlowStations,
-} from "@codecast/client-models/line/flow-stations";
+} from "@swarm/client-models/line/flow-stations";
 
-export * from "@codecast/client-models/line/flow-stations";
+export * from "@swarm/client-models/line/flow-stations";
 
 type FlowLike = {
   slug: string;

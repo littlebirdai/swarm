@@ -22,9 +22,9 @@ import { execFile } from "./proc.js";
 import { promisify } from "node:util";
 import { createHash } from "node:crypto";
 import * as path from "node:path";
-import { extractRepoFromRemoteUrl } from "@codecast/pull-requests/prRefs";
-import { repositoryKeyOfRemote } from "@codecast/capabilities/capabilityScopes";
-import { extractSessionTrailer } from "@codecast/blame";
+import { extractRepoFromRemoteUrl } from "@swarm/pull-requests/prRefs";
+import { repositoryKeyOfRemote } from "@swarm/capabilities/capabilityScopes";
+import { extractSessionTrailer } from "@swarm/blame";
 import { daemonGitArgs, daemonGitArgsAt } from "./daemon-git.js";
 
 const execFileAsync = promisify(execFile);

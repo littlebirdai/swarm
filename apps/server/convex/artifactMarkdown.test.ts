@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { PAGE_THEME_MESSAGE } from "@codecast/render/pageTheme";
+import { PAGE_THEME_MESSAGE } from "@swarm/render/pageTheme";
 import {
   renderMarkdownDocument,
   restyleMarkdownDocument,

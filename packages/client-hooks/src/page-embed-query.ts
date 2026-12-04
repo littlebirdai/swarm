@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { applyCollectionFeed, useFeederError } from "./use-sync-collection";
 import { useQueryNoThrow } from "./use-query-no-throw";
 import { useConvexSync } from "./use-convex-sync";

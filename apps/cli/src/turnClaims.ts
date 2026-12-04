@@ -17,11 +17,11 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { MID_TURN_AGENT_STATUSES } from "@codecast/sessions/agentStatus";
+import { MID_TURN_AGENT_STATUSES } from "@swarm/sessions/agentStatus";
 import {
   authorizesTeardown,
   type LivenessVerdict,
-} from "@codecast/sessions/liveness";
+} from "@swarm/sessions/liveness";
 import type { PendingMessageOutcome } from "./pending-message-outcome.js";
 import {
   REVIVE_BUDGET,

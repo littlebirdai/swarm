@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -12,8 +12,8 @@ import {
 } from "./envCases.js";
 import { execFileSync } from "node:child_process";
 import { LOCAL_CASES_ENV, runEnv, runWithCases } from "./envCommand.js";
-import { heldCaseId, type EnvDeclaration } from "@codecast/goals/envs";
-import { CASES_FILE_ENV } from "@codecast/goals/envCases";
+import { heldCaseId, type EnvDeclaration } from "@swarm/goals/envs";
+import { CASES_FILE_ENV } from "@swarm/goals/envCases";
 
 // The CLI half of held sets (envHeld.ts). Pinned: the fetch writes a private
 // file only the runner sees and removes it whatever happens; a dev run never

@@ -36,13 +36,10 @@ import {
   type ArtifactLsRow,
 } from "./publishCommand.js";
 import { apiPost, apiUpload, type PublishDeps } from "./castApi.js";
-import { CAST_PLAYER_GUIDE, pageUsesPlayer } from "@codecast/pages/castPlayer";
-import {
-  describePageAnchor,
-  parsePageAnchor,
-} from "@codecast/pages/pageAnchor";
-import { pageEmbedUrl } from "@codecast/pages/pageEdge";
-import { pageIsMotion } from "@codecast/pages/castMotion";
+import { CAST_PLAYER_GUIDE, pageUsesPlayer } from "@swarm/pages/castPlayer";
+import { describePageAnchor, parsePageAnchor } from "@swarm/pages/pageAnchor";
+import { pageEmbedUrl } from "@swarm/pages/pageEdge";
+import { pageIsMotion } from "@swarm/pages/castMotion";
 import { commandGroup } from "./commandGroups.js";
 import { addVerbHelp, type VerbHelpSpec } from "./verbHelp.js";
 import { verbTypoNextStep } from "./commandSuggestion.js";
@@ -56,7 +53,7 @@ import {
   runPublishState,
   type StateWrite,
 } from "./publishData.js";
-import { PAGE_DATA_FILE } from "@codecast/pages/pageData";
+import { PAGE_DATA_FILE } from "@swarm/pages/pageData";
 import {
   captureMotionThumb,
   renderMotion,

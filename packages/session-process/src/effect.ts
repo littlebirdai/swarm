@@ -4,7 +4,7 @@ import {
   SupervisorBus,
   type BusMessage,
   type BusRequestError,
-} from "@codecast/edge-supervisor/effect";
+} from "@swarm/edge-supervisor/effect";
 import * as Context from "effect/Context";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
@@ -133,7 +133,7 @@ export class SessionProcess extends Context.Service<
     derivedPaneNamesForConversation(conversationId: string): string[];
     paneFollowsFleet(conversationId: string): boolean | null;
   }
->()("@codecast/session-process/SessionProcess") {
+>()("@swarm/session-process/SessionProcess") {
   static layer(options: SessionProcessOptions = {}) {
     return Layer.effect(
       SessionProcess,
@@ -679,4 +679,4 @@ export class SessionProcess extends Context.Service<
   }
 }
 
-export { SupervisorBus } from "@codecast/edge-supervisor/effect";
+export { SupervisorBus } from "@swarm/edge-supervisor/effect";

@@ -11,7 +11,7 @@ import {
   supersededRun,
   type StationHash,
   type Superseded,
-} from "@codecast/line/superseded";
+} from "@swarm/line/superseded";
 import {
   graphOfVersion,
   newGraphMemo,

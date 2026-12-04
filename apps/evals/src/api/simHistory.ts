@@ -25,7 +25,7 @@ import type {
   SimSessionSummary,
   SimShrinkProgress,
   SimWorld,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 
 import {
   readRuns,

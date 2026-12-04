@@ -16,11 +16,11 @@ import schema from "./schema";
 import { hashToken } from "./apiTokens";
 import { allModules } from "./testModules.testkit";
 import { seedPresence } from "./passkeys.testkit";
-import { RUN_OPTION, SKIP_OPTION } from "@codecast/decisions/commandRun";
+import { RUN_OPTION, SKIP_OPTION } from "@swarm/decisions/commandRun";
 import {
   formatDecisionAnswer,
   parseDecisionAnswer,
-} from "@codecast/decisions/decisionAnswers";
+} from "@swarm/decisions/decisionAnswers";
 import { isHumanOnlyCategory } from "./lib/decisionCategory";
 
 setDefaultTimeout(60_000);

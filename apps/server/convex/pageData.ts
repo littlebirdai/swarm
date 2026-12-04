@@ -21,7 +21,7 @@ import {
   parsePageDataDeclaration,
   type PageDataResult,
   type PageStateCollection,
-} from "@codecast/pages/pageData";
+} from "@swarm/pages/pageData";
 import {
   PAGE_READERS,
   queryText,

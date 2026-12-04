@@ -3,8 +3,8 @@
 // it. The Branches grid, the web pill and the phone pill read a pull request
 // through this, so one pull request says the same thing everywhere. Pure, with
 // relative imports only.
-import { checkLabel, checkOutcome } from "@codecast/pull-requests/prRefs";
-import type { ChangeFacts } from "@codecast/line/change-lifecycle";
+import { checkLabel, checkOutcome } from "@swarm/pull-requests/prRefs";
+import type { ChangeFacts } from "@swarm/line/change-lifecycle";
 
 /** A pull request as the `pullRequests` collection holds it, with its checks when a detail row was laid on. */
 export type ChangePullRequest = {

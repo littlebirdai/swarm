@@ -16,7 +16,7 @@ import { closeSetsAsideOnServer, nestedGroupOf } from "./lib/closeAside";
 import {
   cascadeTakesDownRow,
   isClosedSession,
-} from "@codecast/inbox/closedSession";
+} from "@swarm/inbox/closedSession";
 
 setDefaultTimeout(60_000);
 

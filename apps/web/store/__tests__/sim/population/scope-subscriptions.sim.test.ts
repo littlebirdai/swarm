@@ -1,7 +1,7 @@
 import type { PlatformStoreInternals } from "@platform/engine";
 import { expect, test } from "bun:test";
 import { getFunctionName } from "convex/server";
-import { makeSimBackend } from "@codecast/convex/convex/simBackend.testing";
+import { makeSimBackend } from "@swarm/convex/convex/simBackend.testing";
 import {
   floorScopeKeys,
   floorScopesStamped,
@@ -57,7 +57,7 @@ async function runWithScopeManager(config: {
         ),
       rngFor: (seq) => stream(`scope-sim:server:${seq}`),
       modules: {
-        userSends: () => import("@codecast/convex/convex/userSends"),
+        userSends: () => import("@swarm/convex/convex/userSends"),
       },
       onSchedule: (job) => {
         net.enqueue("sched", {

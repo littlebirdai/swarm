@@ -9,7 +9,7 @@
 import { useState, type FormEvent } from "react";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { ssoErrorCode, ssoErrorMessage } from "../lib/sso-sign-in";
 
 export type EmailAuthFlow = "signIn" | "signUp";

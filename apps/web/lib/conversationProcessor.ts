@@ -1,1 +1,1 @@
-export * from "@codecast/render/conversation-processor";
+export * from "@swarm/render/conversation-processor";

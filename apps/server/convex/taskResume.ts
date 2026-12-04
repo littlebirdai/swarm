@@ -18,13 +18,13 @@ import {
 import { findConversationBySessionReference } from "./conversationSessionLookup";
 import { findClaim } from "./lib/claims";
 import { orderFrontier, readyTasks, taskLookups } from "./lib/taskGraph";
-import { blockersHoldingBack } from "@codecast/tasks/graph";
-import { isActiveTask } from "@codecast/tasks";
-import { isTerminalTaskStatus } from "@codecast/tasks/statuses";
+import { blockersHoldingBack } from "@swarm/tasks/graph";
+import { isActiveTask } from "@swarm/tasks";
+import { isTerminalTaskStatus } from "@swarm/tasks/statuses";
 import {
   RESUME_SUBTASKS_SHOWN,
   type TaskResumeContext,
-} from "@codecast/tasks/resume";
+} from "@swarm/tasks/resume";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
 

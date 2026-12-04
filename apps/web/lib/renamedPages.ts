@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/renamed-pages";
+export * from "@swarm/client-models/renamed-pages";

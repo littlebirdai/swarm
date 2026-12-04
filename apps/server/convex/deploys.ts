@@ -29,8 +29,8 @@ import { nextShortId } from "./counters";
 import { enqueueConfigCommand } from "./users";
 import { normalizeRepository } from "./lib/gitRefs";
 import { resolveWorkspaceProject } from "./lib/projectRef";
-import { deployIsLive } from "@codecast/line/causeHistory";
-import { normalizeRoleHandle } from "@codecast/deploys/lineDeploy";
+import { deployIsLive } from "@swarm/line/causeHistory";
+import { normalizeRoleHandle } from "@swarm/deploys/lineDeploy";
 import {
   deployAllowance,
   deployGrantOf,
@@ -46,7 +46,7 @@ import { devPushedOver } from "./deployTargetsState";
 import {
   DEPLOY_FAILED_EVENT,
   DEPLOY_LIVE_EVENT,
-} from "@codecast/triggers/triggerEvents";
+} from "@swarm/triggers/triggerEvents";
 import {
   carriesForMarker,
   deployRowOf,
@@ -82,7 +82,7 @@ import {
   normalizeDeployTarget,
   waitingMerges,
   type DeployMerge,
-} from "@codecast/line/deploys";
+} from "@swarm/line/deploys";
 
 /** A line deploy older than this, still waiting for its marker, no longer takes one. */
 const OPEN_DEPLOY_MAX_AGE_MS = DAY;

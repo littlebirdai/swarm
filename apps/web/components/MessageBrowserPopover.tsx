@@ -20,8 +20,8 @@ import {
   HoverPreview,
 } from "./MessageNavPreview";
 import { AvatarImg } from "../lib/avatarCache";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { Id } from "@swarm/convex/convex/_generated/dataModel";
 import {
   buildNavigatorRows,
   filterNavigatorRows,

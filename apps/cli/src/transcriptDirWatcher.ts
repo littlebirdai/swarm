@@ -15,7 +15,7 @@ import { CLAUDE_UUID_RE } from "./resumeCommand.js";
 import {
   AGENT_CLIENTS,
   type AgentClientId,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 
 export interface TranscriptDirEvent {
   sessionId: string;

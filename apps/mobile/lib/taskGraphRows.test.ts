@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import type { TaskWait } from "@codecast/tasks/graph";
+import type { TaskWait } from "@swarm/tasks/graph";
 import { taskGraphView } from "./taskGraphRows";
 
 const tasks = Object.fromEntries(

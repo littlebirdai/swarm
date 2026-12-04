@@ -8,8 +8,8 @@ import { requestOwnedResume } from "./lib/fenced-session-resume.state";
 import { admitAgentSend } from "./lib/execution-steer-admission.rules";
 import { writePendingStatus } from "./lib/sessionStatusWriter";
 import { heartbeatsFor } from "./lib/sessionHeartbeat";
-import { isReservedDevice } from "@codecast/cloud-hosts/cloudPlacement";
-import { UNCONFIRMED_DELIVERY_REASON } from "@codecast/sessions/pendingStatus";
+import { isReservedDevice } from "@swarm/cloud-hosts/cloudPlacement";
+import { UNCONFIRMED_DELIVERY_REASON } from "@swarm/sessions/pendingStatus";
 import { noteScreenRecordingSent } from "./lib/screenRecordingSent";
 import { steeringOwnerFor, suggestFromTeammate } from "./teamSuggestions";
 import { isWorkflowRunLog } from "./lib/runLog";
@@ -41,7 +41,7 @@ import {
   HOSTED_IMAGE_REFUSAL,
   HOSTED_INPUT_MAX_CHARS,
   type WakeCause,
-} from "@codecast/hosted-assistant/assistant";
+} from "@swarm/hosted-assistant/assistant";
 import {
   findConversationByAnyRef,
   findConversationByAnyRefWhere,
@@ -77,20 +77,20 @@ import {
   restoreFrameTags,
   SESSION_MESSAGE_OPEN_TAG,
   type SessionMessageIntent,
-} from "@codecast/messages/machineMessages";
-import { isReviveClientId } from "@codecast/agent-clients/apiErrorBanner";
-import { isStashHidden } from "@codecast/inbox/inboxProjection";
-import { sendArrival, type SendArrival } from "@codecast/messages/sendArrival";
+} from "@swarm/messages/machineMessages";
+import { isReviveClientId } from "@swarm/agent-clients/apiErrorBanner";
+import { isStashHidden } from "@swarm/inbox/inboxProjection";
+import { sendArrival, type SendArrival } from "@swarm/messages/sendArrival";
 import {
   answeredThreadStateFields,
   hasThreadState,
-} from "@codecast/sessions/threadState";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+} from "@swarm/sessions/threadState";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import {
   HEARTBEAT_ALIVE_MS,
   SETTLE_VERDICT_STATUSES,
   trustedAgentStatus,
-} from "@codecast/sessions/agentStatus";
+} from "@swarm/sessions/agentStatus";
 import { autoRecoveryEnabled, listOnlineDevices } from "./ccAccountsShared";
 import { resolveOwnerDeviceView } from "./lib/ownerDevice";
 import { messagesCommandCoverageTarget } from "./messageViewContracts";
@@ -128,10 +128,7 @@ import {
   queueAtBefore,
 } from "./lib/sessionQueue";
 export { headOfEachQueue, isControlMessage };
-import {
-  formatJointMessage,
-  jointPartsOf,
-} from "@codecast/messages/jointMessage";
+import { formatJointMessage, jointPartsOf } from "@swarm/messages/jointMessage";
 import { quotesWaiting, stampQuotesSent } from "./quoteDrafts";
 import { pendingMessageMatchesProductIntent } from "./lib/pending-message-intent.rules";
 

@@ -1,5 +1,5 @@
-import type { TokenDelta } from "@codecast/edge-client/relay-liveness";
-import type { MessageDelta } from "@codecast/edge-contract";
+import type { TokenDelta } from "@swarm/edge-client/relay-liveness";
+import type { MessageDelta } from "@swarm/edge-contract";
 
 const MAX_CHUNK_JSON_BYTES = 4096;
 const MAX_TRACKED_MESSAGES = 64;

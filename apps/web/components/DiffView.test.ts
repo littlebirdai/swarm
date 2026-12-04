@@ -1,6 +1,6 @@
 import { describe, test, expect } from "bun:test";
 import { placeRelocatedThreads, placeSidedThreads } from "./DiffView";
-import { captureAnchor } from "@codecast/comments";
+import { captureAnchor } from "@swarm/comments";
 
 describe("placeRelocatedThreads", () => {
   const ctx = (oldNum: number, newNum: number, content = "x") => ({

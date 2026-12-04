@@ -5,7 +5,7 @@
 import { drawFitted, encodeCompact } from "./compressImage";
 import { uploadBlobToStorage } from "./uploadBlob";
 
-import type { ImageMarker } from "@codecast/client-models/image-marker";
+import type { ImageMarker } from "@swarm/client-models/image-marker";
 
 export type { ImageMarker };
 

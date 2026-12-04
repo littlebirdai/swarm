@@ -4,7 +4,7 @@
 import type {
   InitiativeRow,
   InitiativeUpdateRow,
-} from "@codecast/goals/initiative";
+} from "@swarm/goals/initiative";
 import {
   FIXTURE_INITIATIVES,
   FIXTURE_PROJECTS,

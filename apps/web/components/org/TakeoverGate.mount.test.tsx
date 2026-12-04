@@ -1,4 +1,4 @@
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import assert from "node:assert/strict";
 import { describe, it } from "bun:test";

@@ -6,11 +6,11 @@ import type {
   SessionProcessHost,
   SessionProcessLogLevel,
   SessionTeardownLiveResult,
-} from "@codecast/session-process";
+} from "@swarm/session-process";
 import {
   LOCAL_AGENT_CLIENTS,
   type AgentClientId,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import {
   extractCodexCwd,
   extractCodexSessionMetadata,

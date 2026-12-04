@@ -10,9 +10,9 @@ import { recordExternalEventOnce } from "../externalEvents";
 import { enqueueServerMessage } from "../pendingMessages";
 import { createTaskAs } from "../taskCreate";
 import { commitBySha } from "../deployTargetsState";
-import { formatSessionMessage } from "@codecast/messages/machineMessages";
-import { mainRedBrief } from "@codecast/line/mainRed";
-import type { MainRedPayload } from "@codecast/line/mainRed";
+import { formatSessionMessage } from "@swarm/messages/machineMessages";
+import { mainRedBrief } from "@swarm/line/mainRed";
+import type { MainRedPayload } from "@swarm/line/mainRed";
 
 const DAY = 86_400_000;
 

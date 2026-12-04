@@ -1,12 +1,12 @@
 // The share popover for one conversation, wherever its header renders (the
 // inbox page and the global session panel): the team level, who can open its
 // one link, and that link.
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { useTeamShareActions } from "../hooks/useTeamShareActions";
 import { useInboxStore } from "../store/inboxStore";
 import { shareOrigin } from "../lib/utils";
 import { SharePopover } from "./SharePopover";
-import { policyTeamOf } from "@codecast/policy/managedPolicy";
+import { policyTeamOf } from "@swarm/policy/managedPolicy";
 import { usePolicyRefusal } from "../lib/managedPolicy";
 
 export function ConversationSharePopover({

@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-watch-effect";
+export * from "@swarm/client-hooks/use-watch-effect";

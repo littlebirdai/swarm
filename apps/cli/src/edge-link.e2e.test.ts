@@ -1,6 +1,6 @@
 import { expect, spyOn, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
-import { startMachine } from "@codecast/edge-supervisor";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
+import { startMachine } from "@swarm/edge-supervisor";
 import { hashToken } from "../../server/convex/apiTokens";
 import { serverTest } from "../../server/test-helpers/database.testkit";
 import { fixtureRows } from "../../server/test-helpers/rows.testkit";

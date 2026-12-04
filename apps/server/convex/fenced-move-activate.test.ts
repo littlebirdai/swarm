@@ -1,5 +1,5 @@
-import { formatSessionMessage } from "@codecast/messages/machineMessages";
-import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
+import { formatSessionMessage } from "@swarm/messages/machineMessages";
+import { STEER_BATON_CAPABILITY } from "@swarm/edge-contract";
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { asUser } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";

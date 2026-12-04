@@ -9,24 +9,24 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Text as RNText } from "@/components/Themed";
 import { CHROME_FONT_CAP, useTheme } from "@/constants/Theme";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { type ProjectItem } from "@codecast/client-store/slices/plans-projects-slice";
-import { windowOrgTree } from "@codecast/client-store/org-slice";
-import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { type ProjectItem } from "@swarm/client-store/slices/plans-projects-slice";
+import { windowOrgTree } from "@swarm/client-store/org-slice";
+import { useCoarseNow } from "@swarm/client-hooks/use-coarse-now";
 import { useFocusedOpenScopeRow } from "@/hooks/use-focused-open-scope-row";
 import { RemovedScopeRow } from "@/components/objects/removed-scope-row";
 import {
   useInitiatives,
   useSyncInitiatives,
-} from "@codecast/client-hooks/use-initiatives";
+} from "@swarm/client-hooks/use-initiatives";
 import {
   initiativesOfProject,
   initiativeProgress,
-} from "@codecast/inbox/initiatives";
-import { projectDefaultSessionOf } from "@codecast/client-models/project-default-session";
-import { sessionsUnder } from "@codecast/client-models/org/goals-layout";
-import type { OrgTree } from "@codecast/org/org-types";
-import { isOnProjectBoard } from "@codecast/tasks";
+} from "@swarm/inbox/initiatives";
+import { projectDefaultSessionOf } from "@swarm/client-models/project-default-session";
+import { sessionsUnder } from "@swarm/client-models/org/goals-layout";
+import type { OrgTree } from "@swarm/org/org-types";
+import { isOnProjectBoard } from "@swarm/tasks";
 import { useFeedLoading } from "@/hooks/useSyncWorkspaceData";
 import { TaskItemRow, showTaskActions } from "@/components/TaskItem";
 import { PlanItemRow } from "@/components/PlanItem";

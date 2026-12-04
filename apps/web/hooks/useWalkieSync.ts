@@ -14,7 +14,7 @@
 // hook reads it and hands it to the engine, which applies it (lib/calls/walkie).
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { useConvex, useConvexAuth } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useInboxStore, useTrackedStore } from "../store/inboxStore";
 import { useQueryNoThrow } from "./useQueryNoThrow";
 import { useConvexSync } from "./useConvexSync";

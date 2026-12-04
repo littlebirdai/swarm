@@ -14,20 +14,20 @@ import {
   SettingsScroll,
 } from "@/components/settings/SettingsUI";
 import { openWebPage } from "@/lib/links";
-import { CODECAST_BASE_URL } from "@codecast/entities";
-import type { WhiskReturnPath } from "@codecast/convex/convex/whisk";
+import { CODECAST_BASE_URL } from "@swarm/entities";
+import type { WhiskReturnPath } from "@swarm/convex/convex/whisk";
 import {
   LANE_COPY,
   connectionControls,
   plainConnectError,
-} from "@codecast/client-models/simple/lane";
-import { WHISK_HOME, useLaneMail } from "@codecast/client-hooks/use-lane-mail";
+} from "@swarm/client-models/simple/lane";
+import { WHISK_HOME, useLaneMail } from "@swarm/client-hooks/use-lane-mail";
 import {
   calendarAbility,
   disconnectNote,
   emailAbility,
   mailboxLine,
-} from "@codecast/client-models/simple/connection-words";
+} from "@swarm/client-models/simple/connection-words";
 import { Callout, HostedButton, Pill } from "./HostedUI";
 import { HOSTED_RADIUS, useHostedTheme } from "./hostedTheme";
 

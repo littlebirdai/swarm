@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/conversation-message-merge";
+export * from "@swarm/client-hooks/conversation-message-merge";

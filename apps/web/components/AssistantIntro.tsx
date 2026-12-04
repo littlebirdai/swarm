@@ -20,7 +20,7 @@ import {
 } from "./simple/lane";
 import { useStarterPool } from "./simple/starterPool";
 import { AskHeldLine, useHostedAskGate } from "./simple/useHostedAskGate";
-import type { WhiskReturnPath } from "@codecast/convex/convex/whisk";
+import type { WhiskReturnPath } from "@swarm/convex/convex/whisk";
 import { LogoMark } from "./Logo";
 
 /** One starter row, shared by the home and the compose sheet: plain text in

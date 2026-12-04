@@ -49,8 +49,8 @@ import {
 import { withCdpTunnel } from "../browser/remote.js";
 import { signInHost } from "../browser/siteGuard.js";
 import type { RemoteHost } from "../remote/session-move.js";
-import { isHttpOrigin } from "@codecast/cloud-hosts/cloudWorkspace";
-import { RUN_ON_LAPTOP, askToRun } from "@codecast/decisions/commandRun";
+import { isHttpOrigin } from "@swarm/cloud-hosts/cloudWorkspace";
+import { RUN_ON_LAPTOP, askToRun } from "@swarm/decisions/commandRun";
 
 // ---------------------------------------------------------------------------
 // The command's args

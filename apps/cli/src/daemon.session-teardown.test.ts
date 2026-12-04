@@ -2,8 +2,8 @@ import { describe, expect, test } from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { LOCAL_AGENT_CLIENTS } from "@codecast/agent-clients/agentClients";
-import { derivedPaneNamesFromAgentIds } from "@codecast/session-process";
+import { LOCAL_AGENT_CLIENTS } from "@swarm/agent-clients/agentClients";
+import { derivedPaneNamesFromAgentIds } from "@swarm/session-process";
 import {
   clearSessionTrackingForKill,
   conversationForbidsResurrection,

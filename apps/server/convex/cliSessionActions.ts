@@ -4,7 +4,7 @@ import { verifyDeviceApiToken } from "@platform/auth/convex";
 import { currentOwnedBinding } from "./lib/owned-live-turn.rules";
 import { requestOwnedResume } from "./lib/fenced-session-resume.state";
 import { heartbeatsFor } from "./lib/sessionHeartbeat";
-import { isClosedSession } from "@codecast/inbox/closedSession";
+import { isClosedSession } from "@swarm/inbox/closedSession";
 import { lifecycleDescendantsOf } from "./lib/closeAside";
 import { noteWriteCause } from "./lifecycleEvents";
 import { mutation, query, type MutationCtx } from "./functions";

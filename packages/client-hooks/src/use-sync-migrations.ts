@@ -1,8 +1,8 @@
 // Session migrations, store-fed: the candidate list and the batch list each
 // live in one meta key (registry: migrationCandidates, migrationBatches).
 // Settings → Migration and the resource monitor read them from here.
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { useSyncCollection } from "./use-sync-collection";
 
 const api = _api as any;

@@ -16,8 +16,8 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { runModelCall, type CallScope } from "./modelCalls";
 import { mergeProblemInto, unfoldProblem } from "./signals";
 import { vectorScope } from "./findingGroups";
-import { isTerminalTaskStatus } from "@codecast/tasks/statuses";
-import { parseJsonBlock } from "@codecast/judges/modelCall";
+import { isTerminalTaskStatus } from "@swarm/tasks/statuses";
+import { parseJsonBlock } from "@swarm/judges/modelCall";
 
 /** The judge's model. On a labelled sample (2026-10-20) it found the three pairs of one cause the cheap model missed two of, and kept eight different pairs apart as the cheap model did. */
 export const MERGE_MODEL = "claude-sonnet-5-5";

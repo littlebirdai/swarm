@@ -10,29 +10,29 @@ import {
   isLineRun,
   passedUnansweredCard,
   type LineRunEnd,
-} from "@codecast/line/changeCard";
+} from "@swarm/line/changeCard";
 import {
   threadStateHeadline,
   threadStateResult,
-} from "@codecast/sessions/threadState";
+} from "@swarm/sessions/threadState";
 import {
   choiceWords,
   closedAtStep,
   isLiveRun,
   runEnd,
-} from "@codecast/line/causeHistory";
+} from "@swarm/line/causeHistory";
 import {
   LINE_PHASES,
   phaseOfStation,
   type LinePhaseKey,
-} from "@codecast/flows/linePhases";
-import { HAND_KILLED } from "@codecast/line/lineWords";
+} from "@swarm/flows/linePhases";
+import { HAND_KILLED } from "@swarm/line/lineWords";
 import {
   runNodeLine,
   runNodeRows,
   scriptLine,
   type RunNodeRow,
-} from "@codecast/flows/workflow-run";
+} from "@swarm/flows/workflow-run";
 import { SHIPPED_LINE } from "./shipped-line.generated";
 import { lineRefHref } from "./line-workspace-url";
 

@@ -16,7 +16,7 @@ import { IN_SHELL_ROOT_SEGMENTS, isPublicProfilePath } from "./desktopHandoff";
 // The lane's roots and the prefix rule, from an import-free module, so the
 // tab shell and the router agree on them.
 import { LANE_ROOTS, isUnderRoot } from "../components/simple/laneBoot";
-import { WHISK_RETURN_PATH } from "@codecast/convex/convex/lib/whisk";
+import { WHISK_RETURN_PATH } from "@swarm/convex/convex/lib/whisk";
 import {
   RENAMED_PAGES,
   RENAMED_PAGE_ROOTS,

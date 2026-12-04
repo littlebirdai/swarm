@@ -26,14 +26,14 @@ import {
   Users,
   UserRound,
 } from "lucide-react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   BACKFILL_WINDOWS,
   DEFAULT_BACKFILL,
   DIRECTION_LABEL,
   type BackfillWindow,
   type SlackDirection,
-} from "@codecast/convex/convex/lib/slackMirror";
+} from "@swarm/convex/convex/lib/slackMirror";
 import { SlackLogo } from "../SlackLogo";
 import { openExternalUrl } from "../../lib/desktop";
 import { useTrackedStore } from "../../store/inboxStore";

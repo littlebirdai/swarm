@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/sync-wake";
+export * from "@swarm/client-hooks/sync-wake";

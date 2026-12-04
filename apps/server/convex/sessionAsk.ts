@@ -22,10 +22,7 @@
 import { action, internalAction, internalQuery } from "./functions";
 import type { ActionCtx } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
-import {
-  explainAskFailure,
-  type AskResult,
-} from "@codecast/sessions/sessionAsk";
+import { explainAskFailure, type AskResult } from "@swarm/sessions/sessionAsk";
 import { internal } from "./_generated/api";
 import { isNonEmptyMessage } from "./conversationSharing";
 import {

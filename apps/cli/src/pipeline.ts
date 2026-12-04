@@ -6,7 +6,7 @@
 // `cast flow pipeline` prints it; every deploy targets publish sends it.
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { foldFlow, segmentTopOf } from "@codecast/flows/flowPool";
+import { foldFlow, segmentTopOf } from "@swarm/flows/flowPool";
 import {
   deployStepCommand,
   LINE_DEPLOY_GRAPH,
@@ -14,7 +14,7 @@ import {
   LINE_DEPLOY_STEPS,
   type LineDeployProfile,
   type LineDeployStep,
-} from "@codecast/deploys/lineDeploy";
+} from "@swarm/deploys/lineDeploy";
 import {
   EMPTY_RECENT,
   ownWords,
@@ -28,9 +28,9 @@ import {
   type PipelineStation,
   type PipelineTarget,
   type PipelineWho,
-} from "@codecast/deploys/pipeline";
-import type { DeployTarget } from "@codecast/deploys/deployTargets";
-import type { FlowEditChange } from "@codecast/flows/flowEdit";
+} from "@swarm/deploys/pipeline";
+import type { DeployTarget } from "@swarm/deploys/deployTargets";
+import type { FlowEditChange } from "@swarm/flows/flowEdit";
 import { targetDeployProfile } from "./lineDeploy.js";
 import { spawnSync } from "./proc.js";
 import { variantChanges } from "./flowLibrary.js";

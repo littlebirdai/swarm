@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/scope-replica-hydrate";
+export * from "@swarm/client-store/scope-replica-hydrate";

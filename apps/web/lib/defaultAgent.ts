@@ -1,1 +1,1 @@
-export * from "@codecast/hosted-assistant/default-agent";
+export * from "@swarm/hosted-assistant/default-agent";

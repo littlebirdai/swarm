@@ -25,14 +25,14 @@ import fs from "node:fs";
 import type { Command } from "commander";
 import { fmt } from "./colors.js";
 import { apiPost, type PublishDeps } from "./castApi.js";
-import { durationWords } from "@codecast/ingest/moments";
+import { durationWords } from "@swarm/ingest/moments";
 import { execFileAsync } from "./proc.js";
 import {
   currentOnly,
   SUPERSEDED_WORDS,
   type Superseded,
   type SupersededWhy,
-} from "@codecast/line/superseded";
+} from "@swarm/line/superseded";
 
 function fail(message: string, code = 2): never {
   console.error(fmt.error(message));

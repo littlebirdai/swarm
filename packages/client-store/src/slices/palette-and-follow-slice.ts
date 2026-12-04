@@ -9,7 +9,7 @@ import {
   sameViewAnchor,
   type FollowerRow,
   type ViewAnchor,
-} from "@codecast/sessions/follow-view";
+} from "@swarm/sessions/follow-view";
 import { broadcastGesture } from "../gesture-bridge";
 import { bridgeUserId } from "../inbox/utils/viewer-id";
 import { action } from "../mutative-middleware";

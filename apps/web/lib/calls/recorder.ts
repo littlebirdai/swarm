@@ -31,8 +31,8 @@
 // Module singleton beside callManager and walkie, same pattern: one recording
 // at a time on this machine, components read a small status snapshot through
 // subscribe/getSnapshot, and no audio machinery goes anywhere near React.
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import { CALL_HEARTBEAT_MS, recRoomKey } from "@codecast/calls/callRoomKeys";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
+import { CALL_HEARTBEAT_MS, recRoomKey } from "@swarm/calls/callRoomKeys";
 import { useInboxStore } from "../../store/inboxStore";
 import { uploadBlobToStorage } from "../uploadBlob";
 import { mutateOnUnload } from "../keepaliveMutation";

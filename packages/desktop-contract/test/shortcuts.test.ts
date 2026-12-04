@@ -4,7 +4,7 @@ import {
   DEFAULT_SHORTCUTS,
   mergeShortcuts,
   diffOverrides,
-} from "@codecast/desktop-contract/shortcuts";
+} from "@swarm/desktop-contract/shortcuts";
 
 test("no persisted settings → pure defaults", () => {
   assert.deepEqual(mergeShortcuts(undefined), DEFAULT_SHORTCUTS);

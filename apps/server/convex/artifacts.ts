@@ -42,16 +42,13 @@ import { verifyApiToken } from "./apiTokens";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { performSessionSend } from "./pendingMessages";
 import { classifyNamedWorkState } from "./lib/inboxLivenessState";
-import {
-  describePageAnchor,
-  parsePageAnchor,
-} from "@codecast/pages/pageAnchor";
-import { pageAgentChip } from "@codecast/pages/pageAgent";
+import { describePageAnchor, parsePageAnchor } from "@swarm/pages/pageAnchor";
+import { pageAgentChip } from "@swarm/pages/pageAgent";
 import {
   deliveredOutcome,
   failedOutcome,
   type SendWaiting,
-} from "@codecast/comments";
+} from "@swarm/comments";
 import { sessionWaiting } from "./lib/sendOutcome";
 import { findConversationByAnyRef } from "./conversationSessionLookup";
 import { isTeamMember, isVisibilityShareable } from "./privacy";

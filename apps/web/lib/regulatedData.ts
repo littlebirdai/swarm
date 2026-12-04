@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/regulated-data";
+export * from "@swarm/client-models/regulated-data";

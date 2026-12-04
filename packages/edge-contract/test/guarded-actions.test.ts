@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import * as edge from "@codecast/edge-contract";
+import * as edge from "@swarm/edge-contract";
 import commandsNext from "./fixtures/commands.next.json";
 import commandsResult from "./fixtures/commands.result.json";
 import deliverySettle from "./fixtures/delivery.settle.json";

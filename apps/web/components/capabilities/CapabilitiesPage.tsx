@@ -6,7 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Search } from "lucide-react";
 import { AuthGuard } from "../AuthGuard";
 import { useInboxStore } from "../../store/inboxStore";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 import { useCapabilityFleet } from "./useCapabilityFleet";
 import { buildFleetRows, isBroken, type FleetGridRow } from "./fleetRows";

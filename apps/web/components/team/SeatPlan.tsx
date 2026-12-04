@@ -8,8 +8,8 @@
 // enrichment, like the invite code beside it: if it never arrives the invite
 // panel works as before.
 import { useAction } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import type { EnforcedSeatState } from "../../hooks/useSeatState";
 import { Button } from "../ui/button";
 import { useSeatUpgrade } from "../../hooks/useSeatUpgrade";

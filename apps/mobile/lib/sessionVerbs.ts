@@ -1,13 +1,10 @@
-import {
-  closeTooltip,
-  type CloseRow,
-} from "@codecast/client-store/session-close";
+import { closeTooltip, type CloseRow } from "@swarm/client-store/session-close";
 import {
   closeFactsInStore,
   type CloseStore,
-} from "@codecast/client-models/close-facts-in-store";
-import type { TaskRow } from "@codecast/client-models/trigger-tasks";
-import { killReviewOf } from "@codecast/client-models/consequential/kill-review";
+} from "@swarm/client-models/close-facts-in-store";
+import type { TaskRow } from "@swarm/client-models/trigger-tasks";
+import { killReviewOf } from "@swarm/client-models/consequential/kill-review";
 
 // The words of a row's Close and Kill on the phone, from the same decision and
 // review the web card uses. No React Native in here, so bun tests it directly.

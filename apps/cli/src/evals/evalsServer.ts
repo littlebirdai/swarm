@@ -13,7 +13,7 @@ import {
   matchEvalsRoute,
   type EvalsBridgeRequest,
   type EvalsErrorBody,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 import {
   authorizeLocalRequest,
   corsHeaders,

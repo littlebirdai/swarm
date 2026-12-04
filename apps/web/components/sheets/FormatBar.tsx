@@ -39,7 +39,7 @@ import {
   formatValue,
   type CellStyle,
   type PaletteColor,
-} from "@codecast/artifacts/sheets";
+} from "@swarm/artifacts/sheets";
 import {
   DropdownMenu,
   DropdownMenuContent,

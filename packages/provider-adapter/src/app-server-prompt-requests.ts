@@ -1,4 +1,4 @@
-import type { EdgeJson } from "@codecast/edge-contract";
+import type { EdgeJson } from "@swarm/edge-contract";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import type { ProviderAdapterOptions } from "./options";

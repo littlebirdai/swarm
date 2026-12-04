@@ -101,8 +101,8 @@ Implement the `SandboxBackend` interface (in
 `src/workspace/backends/types.ts`) and register it:
 
 ```ts
-import { defaultRegistry } from "@codecast/cli/workspace";
-import type { SandboxBackend } from "@codecast/cli/workspace";
+import { defaultRegistry } from "@swarm/cli/workspace";
+import type { SandboxBackend } from "@swarm/cli/workspace";
 
 const MyBackend: SandboxBackend = {
   name: "my-backend",

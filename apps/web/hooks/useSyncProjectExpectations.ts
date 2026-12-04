@@ -3,8 +3,8 @@
 // so a panel paints from cache on the next visit. The feeder returns
 // readiness only; surfaces read the store (useProjectExpectations).
 import { useMemo } from "react";
-import type { ProjectExpectationsRow } from "@codecast/line/expectation-views";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import type { ProjectExpectationsRow } from "@swarm/line/expectation-views";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useInboxStore } from "../store/inboxStore";
 import { entityIdArgs, useSyncCollection } from "./useSyncCollection";
 
@@ -16,7 +16,7 @@ export type {
   ExpectationLineUsage,
   ExpectationVersionView,
   ProjectExpectationsRow,
-} from "@codecast/line/expectation-views";
+} from "@swarm/line/expectation-views";
 
 const selectRow = (row: any) =>
   row?.project?.id ? [{ _id: row.project.id, ...row }] : [];

@@ -1,6 +1,6 @@
 import { createContext } from "react";
-import type { ChatWakePrompt } from "@codecast/render/session-message";
-import type { BrowserRowState } from "@codecast/client-models/cast-command";
+import type { ChatWakePrompt } from "@swarm/render/session-message";
+import type { BrowserRowState } from "@swarm/client-models/cast-command";
 
 // toolCallId → the page URL and driven tab a `cast browser` row was on,
 // carried forward from earlier rows when the row's own output doesn't restate

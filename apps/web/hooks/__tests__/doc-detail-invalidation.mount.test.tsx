@@ -31,7 +31,7 @@ import {
   replicationTransport,
 } from "../../store/storage-transport";
 import { startSyncReplication } from "../../store/sync-replication";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { mountWeb } from "../../test-helpers/mountWeb";
 import { useInboxStore } from "../../store/inboxStore";
 import { flushSyncPublishes } from "../../store/syncTransaction";

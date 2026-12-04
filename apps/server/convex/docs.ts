@@ -4,20 +4,20 @@ import {
   FOREIGN_TEXT_CAPS,
   fenceForeignText,
   inlineForeignText,
-} from "@codecast/fence/fence";
+} from "@swarm/fence/fence";
 import {
   refuseArtifactBodyWrite,
   requireArtifactEditor,
 } from "./lib/liveArtifactAccess";
-import { ARTIFACT_SPECS, isArtifactDocType } from "@codecast/artifacts";
+import { ARTIFACT_SPECS, isArtifactDocType } from "@swarm/artifacts";
 import { makeFunctionReference } from "convex/server";
 import { ensureLiveSearch } from "./liveSearch";
 import {
   FOREIGN_PLAN_CAPS,
   foreignProse,
   referenceGuidance,
-} from "@codecast/tasks/planForeignText";
-import { foreignTaskSource } from "@codecast/tasks/foreignText";
+} from "@swarm/tasks/planForeignText";
+import { foreignTaskSource } from "@swarm/tasks/foreignText";
 import type { RegisteredQuery } from "convex/server";
 import { resolveActor } from "./lib/actor";
 import { afterRoleDocWrite } from "./orgRoles";
@@ -89,7 +89,7 @@ import {
   renderDocMentionExcerpt,
   setTitleHeading,
   withTitleHeading,
-} from "@codecast/docs";
+} from "@swarm/docs";
 import { identityFieldsOf } from "./lib/sessionIdentityFields";
 import { conversationProjectRoot, knownCheckoutRoots } from "./projectPaths";
 import { refuseRoleCharterWrite } from "./lib/roleCharter";
@@ -407,7 +407,7 @@ async function buildWebDocList(
 }
 
 /**
- * A doc is one text and its title is its leading heading (@codecast/docs).
+ * A doc is one text and its title is its leading heading (@swarm/docs).
  * The (title, content) pair to store for any text write, given the row as it
  * is now:
  * - a title edit rewrites the leading heading of the content;

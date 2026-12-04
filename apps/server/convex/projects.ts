@@ -18,7 +18,7 @@ import { projectCountsFor } from "./lib/projectTaskCounts";
 import {
   PROJECT_INSTRUCTIONS_MAX,
   utf8Bytes,
-} from "@codecast/projects/projectContext";
+} from "@swarm/projects/projectContext";
 import { syncProjectTriggers } from "./lib/agentTaskRows";
 import {
   canAccessProject,

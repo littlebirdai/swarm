@@ -18,11 +18,11 @@ import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import { ChatAvatar } from "@/components/chat/MessageRow";
 import { showNotice } from "@/lib/undoBar";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { useChatRail } from "@codecast/client-hooks/use-chat-sync";
-import { channelDisplayName } from "@codecast/client-models/chat-views";
-import { teamMembersOf } from "@codecast/team/active-team";
-import { isPerson } from "@codecast/team/memberKind";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { useChatRail } from "@swarm/client-hooks/use-chat-sync";
+import { channelDisplayName } from "@swarm/client-models/chat-views";
+import { teamMembersOf } from "@swarm/team/active-team";
+import { isPerson } from "@swarm/team/memberKind";
 
 // Send a link to a channel or a person: the phone's half of web's "Send to
 // chat" (lib/forwardToChat.ts). Pick a room, add a note if you like, Send.

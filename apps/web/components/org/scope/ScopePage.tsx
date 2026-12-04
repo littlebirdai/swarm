@@ -10,7 +10,7 @@
 import { useScopeViewTargets } from "../../../hooks/use-scope-view-target";
 import { cleanChatOf } from "../../../lib/cleanThread";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { threadStateCardLine } from "@codecast/sessions/threadState";
+import { threadStateCardLine } from "@swarm/sessions/threadState";
 import { useTourAutoStart } from "../../../tours/useTourAutoStart";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";

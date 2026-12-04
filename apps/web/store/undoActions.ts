@@ -7,7 +7,7 @@ import { askRetireInstead } from "../lib/seatKill";
 import { soundDormant } from "../lib/sounds";
 import { useInboxStore, type InboxSession } from "./inboxStore";
 import { isFavoriteInStore } from "./inbox/view/inbox-favorites";
-import type { UserRest } from "@codecast/inbox/inboxProjection";
+import type { UserRest } from "@swarm/inbox/inboxProjection";
 import { registerUndoRevert } from "./undo/onRevert";
 import { USER_REST_LABEL } from "./undo/policies/sessions";
 import { counted, undoAsOne } from "./undo/labels";

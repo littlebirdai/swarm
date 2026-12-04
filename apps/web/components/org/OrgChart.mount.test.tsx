@@ -1,5 +1,5 @@
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
-import { api } from "@codecast/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { afterEach, expect, test } from "bun:test";
 import { act } from "react";
 import { mountWeb } from "../../test-helpers/mountWeb";

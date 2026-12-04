@@ -2,15 +2,15 @@ import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import {
   base64urlDecode,
   base64urlEncode,
-} from "@codecast/connectors/codecastSignature";
+} from "@swarm/connectors/codecastSignature";
 import {
   parseRelayGrantResponse,
   RELAY_SESSION_LIVENESS_CAPABILITY,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import {
   parseRelayGrantClaims,
   RELAY_MAX_GRANTS_PER_TOKEN,
-} from "@codecast/relay-contract";
+} from "@swarm/relay-contract";
 import { api, internal } from "./_generated/api";
 import { asUser } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";

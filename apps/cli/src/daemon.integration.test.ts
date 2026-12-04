@@ -4,7 +4,7 @@ import * as path from "path";
 import {
   RetryQueue,
   type RetryOperation,
-} from "@codecast/transcript-ingest/retry-queue";
+} from "@swarm/transcript-ingest/retry-queue";
 
 describe("Daemon retry integration", () => {
   const logs: string[] = [];

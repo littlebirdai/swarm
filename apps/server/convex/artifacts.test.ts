@@ -16,7 +16,7 @@ import { newSlug, newSecret } from "./lib/slug";
 import { lineDiff, accessSummary } from "./lib/artifactRules";
 import { kTokenFor, eTokenFor } from "./lib/artifactGates";
 import { brandArtifactHtml } from "./artifactPages";
-import { pageAgentChip, PAGE_AGENT_PICKUP_MS } from "@codecast/pages/pageAgent";
+import { pageAgentChip, PAGE_AGENT_PICKUP_MS } from "@swarm/pages/pageAgent";
 import { normalizeAssetPath } from "./artifactsHttp";
 
 const SLUG = "abcdefghijkl";

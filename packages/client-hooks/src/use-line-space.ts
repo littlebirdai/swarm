@@ -4,11 +4,11 @@
 // wraps itself in WorkspaceScopeProvider with `key`, so every reader under it
 // reads that workspace whatever the app's active one is.
 import { useCallback, useMemo, useState } from "react";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { heldTask, type HeldTask } from "./use-line-floor";
 import { useSyncTaskDetail } from "./use-sync-tasks";
 import { useSyncWorkflowRun } from "./use-sync-workflows";
-import { decisionTask } from "@codecast/client-models/line/fix-decision";
+import { decisionTask } from "@swarm/client-models/line/fix-decision";
 import {
   lineSpaces,
   pickLineSpace,
@@ -19,7 +19,7 @@ import {
 import {
   resolveLineProject,
   type LineSelection,
-} from "@codecast/client-models/line/line-workspace-url";
+} from "@swarm/client-models/line/line-workspace-url";
 import { activeWorkspaceKeyOf, type WorkspaceKey } from "./workspace-scope";
 
 type Row = {

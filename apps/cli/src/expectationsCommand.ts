@@ -29,7 +29,7 @@ import {
   type Expectation,
   type ExpectationOp,
   type ExpectationsVersion,
-} from "@codecast/line/expectations";
+} from "@swarm/line/expectations";
 // The line template's proposer routine, the one prompt every pass follows,
 // whether its trigger runs it daily or a person asks for one pass.
 import routinePrompt from "../org-templates/line/org/prompts/expectations-daily.md" with { type: "text" };

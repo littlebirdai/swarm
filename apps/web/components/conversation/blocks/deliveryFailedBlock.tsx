@@ -4,8 +4,8 @@
 // sent again as a new message.
 import { useState } from "react";
 import { AlertTriangle, ChevronDown, ChevronRight, Zap } from "lucide-react";
-import { parseScheduledTask } from "@codecast/messages/machineMessages";
-import type { DeliveryFailedNotice } from "@codecast/sessions/deliveryFailed";
+import { parseScheduledTask } from "@swarm/messages/machineMessages";
+import type { DeliveryFailedNotice } from "@swarm/sessions/deliveryFailed";
 import { useInboxStore } from "../../../store/inboxStore";
 import { EntityIdPill } from "../../EntityIdPill";
 import {

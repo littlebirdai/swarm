@@ -1,7 +1,4 @@
-import {
-  jointAuthors,
-  parseJointMessage,
-} from "@codecast/messages/jointMessage";
+import { jointAuthors, parseJointMessage } from "@swarm/messages/jointMessage";
 import { JointParts } from "../JointParts";
 import { captureException } from "@sentry/react";
 import Link from "next/link";
@@ -21,20 +18,20 @@ import { useLayoutFlag, useOverflows } from "../../../hooks/useOverflows";
 import { createPortal } from "react-dom";
 import { BrowserTabPill } from "../../browser/BrowserTabPill";
 import { formatModel } from "../../../lib/conversationProcessor";
-import type { DecisionAnswerMessage } from "@codecast/decisions/decisionAnswers";
+import type { DecisionAnswerMessage } from "@swarm/decisions/decisionAnswers";
 import { DecisionAnswerQuote } from "../../DecisionAnswerQuote";
 import {
   countToolGroup,
   extractNestedActions,
   isPlanWriteToolCall,
   summarizeToolGroup,
-} from "@codecast/render/toolCall";
+} from "@swarm/render/toolCall";
 import {
   isAgentTool,
   isAskTool,
   isPlanModeTool,
   isTodoTool,
-} from "@codecast/render/toolKinds";
+} from "@swarm/render/toolKinds";
 import { hostedReceipt } from "../../../lib/hostedReceipt";
 import {
   HostedMadeLine,
@@ -58,23 +55,23 @@ import { InlineDiff, MessageIdentityProvider } from "../../InlineDiff";
 import { MessageReview } from "../../MessageReview";
 import { TOOLBAR_BTN, TOOLBAR_BTN_BASE, TOOLBAR_SHELL } from "../toolbarStyles";
 import { isBackgroundBashToolCall } from "../../monitorRows";
-import { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { copyToClipboard } from "../../../lib/utils";
 import { usePendingMessageStatus } from "../../../hooks/useSyncPendingPermissions";
 import {
   extractAgentSetup,
   hasAgentSetupMarker,
-} from "@codecast/capabilities/agentToolSetup";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+} from "@swarm/capabilities/agentToolSetup";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import {
   stripMentionContext,
   stripPastedContent,
-} from "@codecast/messages/machineMessages";
+} from "@swarm/messages/machineMessages";
 import { AgentToolSetupCard } from "./AgentToolSetupCard";
 import { SentFileBlock, type SentFileData } from "../../tools/SentFileBlock";
 import { useImageGallery, useGalleryMessageId } from "../../ImageGallery";
 import { ScreenRecordingCard } from "../../calls/ScreenRecordingCard";
-import type { ParsedScreenRecording } from "@codecast/calls/screenRecording";
+import type { ParsedScreenRecording } from "@swarm/calls/screenRecording";
 import { EntityIdPill, TextWithMentions } from "../../EntityIdPill";
 import { entityRemarkPlugins } from "../../../lib/remarkEntityIds";
 import {

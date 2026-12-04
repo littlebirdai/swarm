@@ -55,7 +55,7 @@ import { displayName } from "./lib/displayNames";
 import { findConversationByAnyRefWhere } from "./conversationSessionLookup";
 import { isConversationOwner } from "./privacy";
 import { pickOnlineLocalDevice } from "./cloud";
-import { isConvexId } from "@codecast/entities";
+import { isConvexId } from "@swarm/entities";
 import {
   bareSite,
   cleanSecretEdit,
@@ -87,13 +87,13 @@ import {
   type SecretReadPurpose,
   type SecretVersionMeta,
   type SigninPayload,
-} from "@codecast/secrets/secrets";
+} from "@swarm/secrets/secrets";
 import {
   formatVaultDeclined,
   formatVaultReady,
-} from "@codecast/secrets/vaultMessages";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
-import { DAEMON_COMMAND_TTL_MS } from "@codecast/daemon/daemonCommands";
+} from "@swarm/secrets/vaultMessages";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
+import { DAEMON_COMMAND_TTL_MS } from "@swarm/daemon/daemonCommands";
 
 type SecretRow = Doc<"secrets">;
 

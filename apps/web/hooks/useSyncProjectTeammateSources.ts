@@ -2,7 +2,7 @@
 // fed into projectTeammateSources. The Sources panel lists them beside the
 // viewer's own, which live in agentTasks. Feeder returns readiness only.
 import { useMemo } from "react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useSyncCollection } from "./useSyncCollection";
 
 const api = _api as any;

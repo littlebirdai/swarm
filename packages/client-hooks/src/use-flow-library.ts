@@ -2,12 +2,12 @@ import { useMemo } from "react";
 import { usePoolFlowRows } from "./use-sync-workflows";
 import { useWorkspaceRuns } from "./use-sync-runs";
 import { useLiveFlow } from "./use-live-flow";
-import { appPool, flowOfRun } from "@codecast/client-models/line/flow-pool";
+import { appPool, flowOfRun } from "@swarm/client-models/line/flow-pool";
 import {
   flowLibrary,
   libraryFlows,
   type LibraryRow,
-} from "@codecast/client-models/line/flow-library";
+} from "@swarm/client-models/line/flow-library";
 
 /** A run as the Flows views read it. */
 export type FlowRun = {

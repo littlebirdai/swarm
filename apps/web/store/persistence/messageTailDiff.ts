@@ -1,1 +1,1 @@
-export * from "@codecast/persistence/message-tail-diff";
+export * from "@swarm/persistence/message-tail-diff";

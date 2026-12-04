@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/scope-replay-apply";
+export * from "@swarm/client-store/scope-replay-apply";

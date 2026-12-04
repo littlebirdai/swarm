@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { buildThreadHandoff } from "@codecast/convex/convex/chatWakePrompts";
+import { buildThreadHandoff } from "@swarm/convex/convex/chatWakePrompts";
 import {
   parseChatWakePrompt,
   chatWakeAction,

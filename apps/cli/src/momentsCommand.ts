@@ -27,14 +27,11 @@ import {
   durationWords,
   parseExtractorHeader,
   publishedFor,
-} from "@codecast/ingest/moments";
-import { parseJudgeSpec } from "@codecast/judges/judges";
-import {
-  AGENT_LIMITS,
-  type AgentJudgeSpec,
-} from "@codecast/judges/agentJudges";
+} from "@swarm/ingest/moments";
+import { parseJudgeSpec } from "@swarm/judges/judges";
+import { AGENT_LIMITS, type AgentJudgeSpec } from "@swarm/judges/agentJudges";
 import { createHash } from "node:crypto";
-import { budgetWords, type BudgetSummary } from "@codecast/judges/modelCall";
+import { budgetWords, type BudgetSummary } from "@swarm/judges/modelCall";
 import { execFileAsync } from "./proc.js";
 
 function fail(message: string, code = 2): never {

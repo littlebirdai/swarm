@@ -5,7 +5,7 @@
 // a write's revision, the write's field locks go and the server's rows stand.
 import { useCallback, useRef, useState } from "react";
 import { useWatchEffect } from "./useWatchEffect";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useInboxStore } from "../store/inboxStore";
 import { liveRowId } from "../store/liveArtifactsSlice";
 import { isStubDoc } from "../components/live/liveStub";

@@ -8,12 +8,12 @@ import {
   themedStyles,
   useTheme,
 } from "@/constants/Theme";
-import { useDecisionQueue } from "@codecast/client-hooks/use-decision-queue";
+import { useDecisionQueue } from "@swarm/client-hooks/use-decision-queue";
 import {
   waitingOnPerson,
   type QueueItem,
-} from "@codecast/client-store/decision-queue";
-import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
+} from "@swarm/client-store/decision-queue";
+import { useCoarseNow } from "@swarm/client-hooks/use-coarse-now";
 import { QueueChip, askingSessionLine } from "@/components/decisions/QueueMeta";
 import { TeamDecisionList } from "@/components/decisions/TeamDecisionList";
 

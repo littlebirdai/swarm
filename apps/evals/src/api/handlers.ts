@@ -10,7 +10,7 @@ import {
   type EvalsBridgeResponse,
   type EvalsRouteKey,
   type EvalsRoutes,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 import type { EvalsViewRouteKey } from "@platform/evals/contract";
 import {
   answer,

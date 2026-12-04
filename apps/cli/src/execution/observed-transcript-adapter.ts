@@ -2,8 +2,8 @@ import { createHash } from "node:crypto";
 import { watch as watchPath, type FSWatcher } from "node:fs";
 import { open, stat } from "node:fs/promises";
 import { basename, dirname } from "node:path";
-import type { EdgeJson } from "@codecast/edge-contract";
-import type { LocalAgentClientId } from "@codecast/agent-clients/agentClients";
+import type { EdgeJson } from "@swarm/edge-contract";
+import type { LocalAgentClientId } from "@swarm/agent-clients/agentClients";
 import {
   createProviderAdapter,
   type ProviderAdapterClient,
@@ -11,7 +11,7 @@ import {
   type TranscriptEntry,
   type TranscriptObservation,
   type TranscriptReader,
-} from "@codecast/provider-adapter";
+} from "@swarm/provider-adapter";
 import {
   extractMessages,
   parseCodexSessionFile,

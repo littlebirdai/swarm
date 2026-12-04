@@ -18,7 +18,7 @@ import {
   storageUrl,
   type SessionImage,
 } from "./lib/sessionMedia";
-import type { ChangeGuide } from "@codecast/ship/changeGuide";
+import type { ChangeGuide } from "@swarm/ship/changeGuide";
 
 type Ctx = { db: any; storage?: any };
 

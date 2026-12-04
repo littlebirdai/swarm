@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/line/overlap";
+export * from "@swarm/client-models/line/overlap";

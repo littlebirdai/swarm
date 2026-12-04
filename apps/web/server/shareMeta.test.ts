@@ -3,9 +3,9 @@ import {
   parseSharePath,
   sharePath,
   SHARED_OBJECT_KINDS,
-} from "@codecast/entities";
+} from "@swarm/entities";
 import { isStandaloneSharePath } from "../lib/desktopHandoff";
-import { guestJoinPath } from "@codecast/calls/callGuests";
+import { guestJoinPath } from "@swarm/calls/callGuests";
 import { guestMeetMeta, shareMeta } from "./shareData";
 
 const BASE = "https://codecast.sh";

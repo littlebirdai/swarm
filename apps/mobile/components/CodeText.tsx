@@ -16,7 +16,7 @@ import {
 } from "@/lib/linkRoutes";
 import { Theme, themedStyles } from "@/constants/Theme";
 import { codeFont } from "@/constants/fonts";
-import { ansiSpans } from "@codecast/render/ansi";
+import { ansiSpans } from "@swarm/render/ansi";
 
 // Links and highlighted code, shared by the markdown renderer, diffs and the
 // plain-text tool output surfaces.

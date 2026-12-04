@@ -1,6 +1,6 @@
-import { MOVE_INTERRUPT_MESSAGE } from "@codecast/messages/machineMessages";
-import { moveContinueClientId } from "@codecast/agent-clients/apiErrorBanner";
-import { MID_TURN_AGENT_STATUSES } from "@codecast/sessions/agentStatus";
+import { MOVE_INTERRUPT_MESSAGE } from "@swarm/messages/machineMessages";
+import { moveContinueClientId } from "@swarm/agent-clients/apiErrorBanner";
+import { MID_TURN_AGENT_STATUSES } from "@swarm/sessions/agentStatus";
 import type { Id } from "./_generated/dataModel";
 import { enqueueServerMessage } from "./pendingMessages";
 

@@ -4,13 +4,10 @@
 // the hand's state are the task page's rules (lib/taskLine.ts); the board
 // imports them so the two surfaces can never disagree. Kept out of the
 // component so it tests without React.
-import type { TeamTaskStatus } from "@codecast/tasks/statuses";
+import type { TeamTaskStatus } from "@swarm/tasks/statuses";
 import { stationOrder } from "../../../lib/taskLine";
 import { taskStatusKey } from "../../../lib/taskStatuses";
-import {
-  DEFAULT_LINE_SLUG,
-  DEFAULT_STEPS_LABEL,
-} from "@codecast/flows/lineSlug";
+import { DEFAULT_LINE_SLUG, DEFAULT_STEPS_LABEL } from "@swarm/flows/lineSlug";
 
 export type LineTaskLike = {
   _id: string;

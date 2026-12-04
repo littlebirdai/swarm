@@ -83,7 +83,7 @@ The projection uses the inbox vocabulary, including `needs_input`. The parity te
 
 ## Contract boundary
 
-`@codecast/session-contract` exports `sessionMachine.initial`, `sessionMachine.apply`, and `sessionMachine.whoActsNext`. Its separate package keeps the runtime entry point free of dependencies and lets the existing sessions package retain its display functions. The reducer uses type-only imports from the existing edge contract. One copy of the table serves all four runtimes.
+`@swarm/session-contract` exports `sessionMachine.initial`, `sessionMachine.apply`, and `sessionMachine.whoActsNext`. Its separate package keeps the runtime entry point free of dependencies and lets the existing sessions package retain its display functions. The reducer uses type-only imports from the existing edge contract. One copy of the table serves all four runtimes.
 
 The caller parses edge input, validates process evidence and actor rights, and supplies local facts with the current scope. The caller supplies provider events in increasing canonical sequence across epochs. It buffers gaps before reduction if events arrive out of order. The reducer accepts only safe integer sequences above its accepted watermark. A receipt identifies the delivery even after a later turn starts. A local adapter must also check the start permit against the turn and baton before it accepts that fact. A successor accepts only the exact next epoch and requires proof that the predecessor stopped or entered quarantine. The successor retains the takeover fence and its revision until the claim owner clears it.
 
@@ -93,6 +93,6 @@ A claimed, started, or ambiguous delivery occupies the single in-flight slot. Wi
 
 The reducer retains up to 32 terminal deliveries and another 32 pruned delivery IDs, plus the 32 most recent turn IDs, run tokens, and attempts per delivery. It keeps all open deliveries. The inbox watermark survives pruning and epoch changes. Claim and permit adapters assign increasing numbers per epoch and delivery, respectively, and preserve them on retransmission. The numbers fence older facts after their opaque IDs leave the recent history. A missing or disallowed transition returns the same state and an empty effect list. The caller can use that result to return a protocol refusal where necessary.
 
-`@codecast/session-contract/turn-projection` exports `projectTurn` and the
+`@swarm/session-contract/turn-projection` exports `projectTurn` and the
 `TurnProjection` type. One turn can hold up to 32 distinct open prompts.
 Each settlement removes its prompt. Other prompts retain their answer state.

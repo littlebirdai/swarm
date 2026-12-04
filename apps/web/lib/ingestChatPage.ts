@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/ingest-chat-page";
+export * from "@swarm/client-hooks/ingest-chat-page";

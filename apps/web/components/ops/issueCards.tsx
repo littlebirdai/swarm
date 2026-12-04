@@ -24,7 +24,7 @@ import { formatRelative, relTimeShort } from "../../lib/utils";
 import { EntityIdPill } from "../EntityIdPill";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 import { entityQueryArgs } from "../../lib/entityDisplay";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { KeyCap } from "../KeyboardShortcutsHelp";
 import { opsHref } from "./opsPaths";
 import { taskByRef } from "../../lib/taskRef";

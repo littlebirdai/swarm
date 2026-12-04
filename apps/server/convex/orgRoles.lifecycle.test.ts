@@ -35,7 +35,7 @@ import { applyHideTransition } from "./cleanup";
 import {
   isBootstrapPrompt,
   isSessionMessage,
-} from "@codecast/messages/machineMessages";
+} from "@swarm/messages/machineMessages";
 import { charterText } from "./roleCharter.testkit";
 
 // A role's lifecycle a person can trust (docs/architecture/org-staffing.md

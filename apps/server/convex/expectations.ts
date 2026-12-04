@@ -65,7 +65,7 @@ import {
   type ExpectationOp,
   type ExpectationsVersion,
   type PersonEdit,
-} from "@codecast/line/expectations";
+} from "@swarm/line/expectations";
 
 type Ctx = { db: any; auth?: any };
 

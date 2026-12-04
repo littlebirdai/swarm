@@ -1,7 +1,7 @@
 import { useWatchEffect } from "./use-watch-effect";
 import { useRef, type MutableRefObject } from "react";
 import { onSyncWake } from "./sync-wake";
-import { beginSyncInflight } from "@codecast/client-store/sync-activity";
+import { beginSyncInflight } from "@swarm/client-store/sync-activity";
 
 // A one-shot recovery fetch can hang indefinitely while the Convex WebSocket is
 // mid-reconnect (the very situation recovery exists for). Cap it: a fetch that

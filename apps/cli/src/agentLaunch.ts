@@ -1,4 +1,4 @@
-// The launch side of agent definitions (@codecast/agents/agentDefinitions): the per-client flags a resolved definition's tool
+// The launch side of agent definitions (@swarm/agents/agentDefinitions): the per-client flags a resolved definition's tool
 // policy and mode become, shared by `cast exec --as`, the trigger scheduler's
 // spawned runs and the daemon's session launch. Pure: no I/O, so every
 // mapping is testable without a real agent.
@@ -14,8 +14,8 @@ import {
   resolveAgentLaunch,
   type AgentDefinitionSpec,
   type ResolvedAgentLaunch,
-} from "@codecast/agents/agentDefinitions";
-import { type AgentClientId } from "@codecast/agent-clients/agentClients";
+} from "@swarm/agents/agentDefinitions";
+import { type AgentClientId } from "@swarm/agent-clients/agentClients";
 
 // Schedules run permissive by default (`mode: "apply"`); safe mode
 // (`cast trigger add --safe`, stored as mode: "propose", or a definition with

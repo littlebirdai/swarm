@@ -5,7 +5,7 @@ import {
   type MemoryBrakeSample,
   type StartDecision,
   type StartRequest,
-} from "@codecast/machines/memory-brake";
+} from "@swarm/machines/memory-brake";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -22,7 +22,7 @@ export class StartBrake extends Context.Service<
     observe(sample: MemoryBrakeSample): Effect.Effect<void>;
     decide(request: StartRequest): Effect.Effect<StartDecision>;
   }
->()("@codecast/edge-supervisor/StartBrake") {
+>()("@swarm/edge-supervisor/StartBrake") {
   static layer(options: StartBrakeOptions = {}) {
     const limits: MemoryBrakeLimits = {
       ...MEMORY_BRAKE_DEFAULTS,

@@ -1,9 +1,9 @@
-import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { STEER_BATON_CAPABILITY } from "@swarm/edge-contract";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import {
   OWNED_RUNTIMES,
   type OwnedAgent,
-} from "@codecast/agent-clients/executionBinding";
+} from "@swarm/agent-clients/executionBinding";
 import type { Id } from "../convex/_generated/dataModel";
 import { EXECUTION_PROTOCOL_CAPABILITIES } from "../convex/lib/execution-binding.validators";
 

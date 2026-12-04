@@ -18,17 +18,17 @@ import {
   RETYPABLE_DOC_TYPES,
   DOC_TYPE_LABELS,
   docTypeLabel,
-} from "@codecast/docs";
+} from "@swarm/docs";
 import { docTypeStyle } from "../../../lib/docTypeStyle";
 import { DocumentDetailLayout } from "../../../components/DocumentDetailLayout";
 import { LiveArtifactPage } from "../../../components/live/LiveArtifactPage";
-import { isArtifactDocType } from "@codecast/artifacts";
+import { isArtifactDocType } from "@swarm/artifacts";
 import {
   EntryTimeline,
   type TimelineEntry,
 } from "../../../components/EntryTimeline";
 import { ShareControl } from "../../../components/ShareControl";
-import { policyTeamOf } from "@codecast/policy/managedPolicy";
+import { policyTeamOf } from "@swarm/policy/managedPolicy";
 import { ErrorBoundary } from "../../../components/ErrorBoundary";
 import { FeedCard } from "../../../components/ActivityFeed";
 import { WatchButton } from "../../../components/WatchButton";

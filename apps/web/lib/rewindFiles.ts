@@ -9,7 +9,7 @@ import type {
   RewindFilesOp,
   RewindFilesReply,
   RewindStagedMark,
-} from "@codecast/daemon/rewindFiles";
+} from "@swarm/daemon/rewindFiles";
 import type {
   SwitchLedger,
   SwitchRow,

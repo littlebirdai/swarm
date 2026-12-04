@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/cache-eviction";
+export * from "@swarm/client-store/cache-eviction";

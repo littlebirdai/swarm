@@ -10,7 +10,7 @@ import {
   suiteGateCheck,
   SUITE_GATE_CHECK,
   type ChangeCard,
-} from "@codecast/line/changeCard";
+} from "@swarm/line/changeCard";
 
 // A decision about a change card (LE11) draws the card natively and answers
 // Ship, Revise or Drop with the keys; Revise carries a note.

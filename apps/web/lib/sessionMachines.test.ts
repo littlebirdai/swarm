@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { THIS_DEVICE } from "@codecast/sessions/newSessionDefaults";
+import { THIS_DEVICE } from "@swarm/sessions/newSessionDefaults";
 import {
   cloudHostOf,
   cloudParkNeeded,

@@ -10,7 +10,7 @@ import {
   precheckMessageBlock,
   triggerLifecycleInstructions,
   runResultThreadOf,
-} from "@codecast/triggers/triggerLifecycle";
+} from "@swarm/triggers/triggerLifecycle";
 
 export function buildTriggerFrame(task: any, now: number): string {
   const parts: string[] = [];

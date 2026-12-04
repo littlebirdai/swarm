@@ -22,7 +22,7 @@ import {
   type ModManifest,
   type ModNode,
   type ModSurface,
-} from "@codecast/mods/mods";
+} from "@swarm/mods/mods";
 import { withoutUndo } from "@platform/engine";
 import { useInboxStore } from "../../store/inboxStore";
 import { sessionWorkState } from "../../store/inbox/utils/session-classify";

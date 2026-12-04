@@ -14,12 +14,12 @@ import { findContextTooLarge } from "./mirror/discovery.js";
 import type { Command } from "commander";
 import { hostForDevice, readHosts } from "../browser/cloudHost.js";
 import { convexClient } from "../remote/cli.js";
-import { CLOUD_LEAVE_OUT_MAX } from "@codecast/cloud-hosts/cloudPlacement";
+import { CLOUD_LEAVE_OUT_MAX } from "@swarm/cloud-hosts/cloudPlacement";
 import {
   normalizeCloudWorkspace,
   type CloudStartFrom,
   type CloudWorkspaceMode,
-} from "@codecast/cloud-hosts/cloudWorkspace";
+} from "@swarm/cloud-hosts/cloudWorkspace";
 import {
   acquireRemoteRootCheckout,
   acquireRemoteWorkspace,
@@ -313,7 +313,7 @@ export function registerCloudCommand(program: Command): void {
       // its line back until they finish.
       const { writeSync } = await import("node:fs");
       const { wakePhaseLine } =
-        await import("@codecast/cloud-hosts/cloudHostReport");
+        await import("@swarm/cloud-hosts/cloudHostReport");
       const phase = (p: Parameters<typeof wakePhaseLine>[0]) => {
         try {
           writeSync(1, `${wakePhaseLine(p)}\n`);

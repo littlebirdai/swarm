@@ -1,1 +1,1 @@
-export * from "@codecast/persistence/sqlite/cursor-backing";
+export * from "@swarm/persistence/sqlite/cursor-backing";

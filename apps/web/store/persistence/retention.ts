@@ -1,1 +1,1 @@
-export * from "@codecast/persistence/retention";
+export * from "@swarm/persistence/retention";

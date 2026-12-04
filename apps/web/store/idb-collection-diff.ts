@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/persistence/collection-diff";
+export * from "@swarm/client-store/persistence/collection-diff";

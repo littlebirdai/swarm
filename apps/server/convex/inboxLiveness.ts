@@ -1,4 +1,4 @@
-export { INBOX_PROJECTION_FIELDS } from "@codecast/inbox/inboxFields";
+export { INBOX_PROJECTION_FIELDS } from "@swarm/inbox/inboxFields";
 import { query } from "./functions";
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";

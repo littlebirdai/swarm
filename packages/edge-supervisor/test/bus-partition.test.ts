@@ -1,12 +1,12 @@
 import { expect } from "bun:test";
-import { it } from "@codecast/effect-kit/effect/testing";
+import { it } from "@swarm/effect-kit/effect/testing";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as PubSub from "effect/PubSub";
 import * as Scope from "effect/Scope";
 import { withLive } from "effect/testing/TestClock";
-import type { EdgeJson } from "@codecast/edge-contract";
+import type { EdgeJson } from "@swarm/edge-contract";
 import {
   BusValidationError,
   SupervisorBus,

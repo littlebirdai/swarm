@@ -1,5 +1,5 @@
 {
-  "name": "@codecast/ingest",
+  "name": "@swarm/ingest",
   "version": "0.0.1",
   "private": true,
   "license": "MIT",
@@ -36,10 +36,10 @@
     "@types/bun": "^1.3.3"
   },
   "dependencies": {
-    "@codecast/fence": "workspace:*",
-    "@codecast/goals": "workspace:*",
-    "@codecast/replay": "workspace:*",
-    "@codecast/signals": "workspace:*",
-    "@codecast/triggers": "workspace:*"
+    "@swarm/fence": "workspace:*",
+    "@swarm/goals": "workspace:*",
+    "@swarm/replay": "workspace:*",
+    "@swarm/signals": "workspace:*",
+    "@swarm/triggers": "workspace:*"
   }
 }

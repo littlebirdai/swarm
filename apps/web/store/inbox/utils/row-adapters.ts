@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/inbox/utils/row-adapters";
+export * from "@swarm/client-store/inbox/utils/row-adapters";

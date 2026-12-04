@@ -23,7 +23,7 @@ import {
   type AccessibilityGrant,
   type EnrollResponse,
   type TeamPolicy,
-} from "@codecast/policy/managedPolicy";
+} from "@swarm/policy/managedPolicy";
 import { internalMutation, internalQuery, mutation, query } from "./functions";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";

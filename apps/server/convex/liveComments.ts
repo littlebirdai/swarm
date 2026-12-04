@@ -22,7 +22,7 @@ import {
   askAgentBrief,
   type ArtifactOp,
   type ArtifactType,
-} from "@codecast/artifacts";
+} from "@swarm/artifacts";
 import { mayEditLive, type Caller } from "./lib/liveArtifactAccess";
 
 export type NewComment = {

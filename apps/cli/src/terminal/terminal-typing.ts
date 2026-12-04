@@ -4,7 +4,7 @@ import {
   PANE_HEARTBEAT_MS,
   PANE_INPUT_POLL_MS,
   PANE_MAX_PENDING_INPUT_BYTES,
-} from "@codecast/daemon/terminalStream";
+} from "@swarm/daemon/terminalStream";
 import {
   exactTypingTarget,
   physicalPaneKey,

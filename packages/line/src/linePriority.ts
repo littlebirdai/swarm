@@ -13,8 +13,8 @@
 //   signals   damped by log2, so doubling the reports adds one step: a p3
 //             cause needs 128 signals to tie a single-signal p0 at the
 //             same severity.
-import type { GoalPriority } from "@codecast/goals/goalsBrief";
-import type { TaskPriority } from "@codecast/tasks/statuses";
+import type { GoalPriority } from "@swarm/goals/goalsBrief";
+import type { TaskPriority } from "@swarm/tasks/statuses";
 
 export type Severity = TaskPriority;
 

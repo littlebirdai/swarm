@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/comment-source";
+export * from "@swarm/client-models/comment-source";

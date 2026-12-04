@@ -1,5 +1,5 @@
-import type { ExtGrantPhase } from "@codecast/mods/ext-grants";
-import { serverCapabilitiesOf } from "@codecast/mods/mods";
+import type { ExtGrantPhase } from "@swarm/mods/ext-grants";
+import { serverCapabilitiesOf } from "@swarm/mods/mods";
 import type { ModRow } from "../../lib/mods/host";
 import type { SwitchLedger } from "../consequential/ConsequentialSwitch";
 

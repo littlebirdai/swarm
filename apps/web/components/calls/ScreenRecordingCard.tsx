@@ -1,15 +1,15 @@
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, MicOff, MonitorPlay } from "lucide-react";
-import { callAnchorHref } from "@codecast/calls/callLinks";
-import { type ParsedScreenRecording } from "@codecast/calls/screenRecording";
-import { formatCallTime } from "@codecast/calls/callRecordings";
+import { callAnchorHref } from "@swarm/calls/callLinks";
+import { type ParsedScreenRecording } from "@swarm/calls/screenRecording";
+import { formatCallTime } from "@swarm/calls/callRecordings";
 import { toVideoFile, useCallRecordings } from "../../hooks/useRoomRecording";
 import { useCallDetail } from "../../hooks/useSyncCalls";
 import { CALL_VIDEO_LOADING, playableFiles } from "../../lib/calls/callVideo";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
 
-// A screen recording the person sent to the session (@codecast/calls/
+// A screen recording the person sent to the session (@swarm/calls/
 // screenRecording): the video they made beside what they said while making
 // it, each line at its time. A line is a seek, and the line being said is
 // lit as it plays, so "this button" reads next to the button.

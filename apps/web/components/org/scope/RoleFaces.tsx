@@ -4,8 +4,8 @@
 // with an optional hint; a redraw is a paid model run, so it goes through
 // the shared confirm flow (components/consequential).
 import { useState } from "react";
-import { avatarOf } from "@codecast/org/orgAvatars";
-import { roleIdentity } from "@codecast/org/orgIdentity";
+import { avatarOf } from "@swarm/org/orgAvatars";
+import { roleIdentity } from "@swarm/org/orgIdentity";
 import { AVATAR_LABELS } from "../../../lib/orgAvatars";
 import { roleTile } from "../../../lib/sessionIdentity";
 import { RoleAvatar } from "../avatars";
@@ -14,7 +14,7 @@ import { SwitchReview } from "../../consequential/ConsequentialSwitch";
 import { redrawIconLedger } from "../../consequential/ledgers";
 import { useRedrawRoleIcon } from "../../../hooks/useRedrawRoleIcon";
 import { useQueryNoThrow } from "../../../hooks/useQueryNoThrow";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import type { OrgRole } from "../orgTypes";
 
 const FACE = 56;

@@ -1,6 +1,6 @@
 import { deleteCommandClaims, commandClaimOf } from "./lib/daemon-claims.state";
-import { hasDirectBackend } from "@codecast/agent-clients/claudeBackend";
-import { REWIND_FILES_OPS } from "@codecast/daemon/rewindFiles";
+import { hasDirectBackend } from "@swarm/agent-clients/claudeBackend";
+import { REWIND_FILES_OPS } from "@swarm/daemon/rewindFiles";
 import { mutation, query } from "./functions";
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";

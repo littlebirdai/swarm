@@ -15,7 +15,7 @@
 // the next load, not after the token lapses.
 import { timingSafeEqual } from "@platform/crypto/hex";
 import { hmacSha256Hex } from "./hmac";
-import { REPLAY_CAP_TTL_MS } from "@codecast/replay/replayPlayer";
+import { REPLAY_CAP_TTL_MS } from "@swarm/replay/replayPlayer";
 
 const LABEL = "codecast replay player capability v1";
 

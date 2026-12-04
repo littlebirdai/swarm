@@ -9,7 +9,7 @@ import { GitBranch, Pause, Play, Scissors } from "lucide-react";
 import type {
   SimFailureResult,
   SimRunResponse,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 import { evalsHref } from "./evalsPaths";
 import {
   CopyCommand,

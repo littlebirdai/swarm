@@ -2,7 +2,7 @@ import { expect, jest, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { CanonicalEvent } from "@codecast/edge-contract";
+import type { CanonicalEvent } from "@swarm/edge-contract";
 import { streamTeamPane } from "./team-pane-stream.js";
 import {
   createTerminalEventWriter,

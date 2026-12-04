@@ -19,11 +19,11 @@ import {
 import {
   APP_DESCRIPTORS,
   type AppConnectionsResult,
-} from "@codecast/connectors/appDescriptors";
+} from "@swarm/connectors/appDescriptors";
 import {
   teamFeatureEnabled,
   type TeamFeatureKey,
-} from "@codecast/policy/teamFeatures";
+} from "@swarm/policy/teamFeatures";
 import type { CSSProperties, ReactNode } from "react";
 import { Switch } from "../ui/switch";
 import { useInboxStore } from "../../store/inboxStore";

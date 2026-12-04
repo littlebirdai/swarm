@@ -6,7 +6,7 @@ import type {
   Expectation,
   ExpectationCitation,
   ExpectationsHow,
-} from "@codecast/line/expectations";
+} from "@swarm/line/expectations";
 import type {
   ExpectationFinding,
   ExpectationLineUsage,

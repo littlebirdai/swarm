@@ -1,6 +1,6 @@
 import { useRunWorkflow, useWorkflowRun } from "../hooks/useSyncWorkflows";
-import { flowName } from "@codecast/flows/flowPool";
-import { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { flowName } from "@swarm/flows/flowPool";
+import { Id } from "@swarm/convex/convex/_generated/dataModel";
 import Link from "next/link";
 import { useState } from "react";
 import { useTrackedStore } from "../store/inboxStore";

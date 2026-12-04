@@ -5,8 +5,8 @@
 // at all; the server decides again from the object's own team.
 import { useMutation } from "convex/react";
 import { useRef } from "react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { useWatchEffect } from "../hooks/useWatchEffect";
 import { useInboxStore } from "../store/inboxStore";
 import { isDesktop } from "./desktop";

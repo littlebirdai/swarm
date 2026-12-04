@@ -1,7 +1,7 @@
 import {
   parseRelayClientFrame,
   type RelayClientFrame,
-} from "@codecast/relay-contract";
+} from "@swarm/relay-contract";
 import { createRelayClient, type RelayClientOptions } from "../src";
 import { fakeClock, fakeGrant, session } from "./fixtures";
 

@@ -48,7 +48,7 @@ typed entries (`{kind: "task", ref}` or the wait itself). Readiness, the
 CLI's "blocked by" lines, the row tooltip and the task page all render from
 that one list; `blockerEntriesOf` is the whole Blocked by, cleared and
 missing entries included, for a surface that lists history. A plan's tasks
-are judged together by `planVerdicts` (`@codecast/tasks/planVerdicts`),
+are judged together by `planVerdicts` (`@swarm/tasks/planVerdicts`),
 which the CLI's plan commands and the plan's fenced task list share.
 
 "Ready" in the CLI matches `cast task ready`. The web says **unblocked**,
@@ -298,7 +298,7 @@ also use. Edge and mirror writes go through `writeEdges` (`lib/taskGraph.ts`)
 and wait writes through `writeWaits`, which both call it; `tasks.update`
 records a `blocked_by` overwrite with the other fields it patches. History stores a wait
 being set as "Waiting on PR #42"; the task timeline renders each change as
-a clause after who made it (`graphChange` in `@codecast/tasks`):
+a clause after who made it (`graphChange` in `@swarm/tasks`):
 "made it wait on PR #42", "found it while working on ct-12". A met wait that
 unblocks the task posts the comment "Unblocked: PR #42 merged". Stored text about a time wait (the
 history line, the "Unblocked" comment) is written with `absolute: true`,

@@ -6,7 +6,7 @@ import {
   useGalleryMessageId,
   ImageLightbox,
 } from "../ImageGallery";
-import { isVideoSrc } from "@codecast/pages/castPlayer";
+import { isVideoSrc } from "@swarm/pages/castPlayer";
 import { isRemoteImageSrc } from "../../lib/trustedImageOrigins";
 import { loadCastPlayer } from "../../lib/loadCastPlayer";
 import { MarkdownImageSize, type ImageSize } from "../../lib/markdownImageSize";

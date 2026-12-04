@@ -10,7 +10,7 @@
 //
 // No React Native here, so the decision is tested directly (mobileLook.test.ts).
 import type { Look } from "@/constants/Theme";
-import { prefersModern } from "@codecast/inbox/modern-style";
+import { prefersModern } from "@swarm/inbox/modern-style";
 
 export type LookPrefs =
   | {

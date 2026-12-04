@@ -7,13 +7,13 @@
 // The log is append only, so neither feeder prunes: the one field that moves
 // on a row already written is `undone_by`, and the delta merge carries it.
 import { useCallback } from "react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useInboxStore, isConvexId } from "../store/inboxStore";
 import { useSyncCollection } from "./useSyncCollection";
 import { useConvexSync } from "./useConvexSync";
 import { useQueryNoThrow } from "./useQueryNoThrow";
 import { isMissingFunctionError } from "./useSyncOrgTree";
-import type { OrgUndoPreview } from "@codecast/org/orgChange";
+import type { OrgUndoPreview } from "@swarm/org/orgChange";
 
 const api = _api as any;
 

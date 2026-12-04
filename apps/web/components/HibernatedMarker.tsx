@@ -1,4 +1,4 @@
-import { HIBERNATED_COPY, isHibernated } from "@codecast/sessions/hibernation";
+import { HIBERNATED_COPY, isHibernated } from "@swarm/sessions/hibernation";
 
 export function HibernatedMarker({
   status,

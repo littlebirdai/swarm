@@ -44,12 +44,12 @@ import {
   VENDOR_CONVERTER_VERSION,
   VENDOR_REFRESH_WHYS,
   needsVendorImport,
-} from "@codecast/replay/replay";
+} from "@swarm/replay/replay";
 import {
   replayShape,
   SHAPE_VERSION,
   type ReplayMatch,
-} from "@codecast/replay/list";
+} from "@swarm/replay/list";
 import {
   REPLAY_DOM_WINDOW,
   REPLAY_FRAME_PATH,
@@ -59,7 +59,7 @@ import {
   replayPlayerUrl,
   type ReplayDomChunkMeta,
   type ReplayPlayerLink,
-} from "@codecast/replay/replayPlayer";
+} from "@swarm/replay/replayPlayer";
 import { mintReplayCap, replayCapKey } from "./lib/replayCap";
 import {
   patchReplay,

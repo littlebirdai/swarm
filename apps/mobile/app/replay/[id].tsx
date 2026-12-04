@@ -20,25 +20,21 @@ import {
 import { useLocalSearchParams } from "expo-router";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { useConvex } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import {
-  parseReplayRef,
-  replayRefId,
-  replayRefStart,
-} from "@codecast/entities";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { parseReplayRef, replayRefId, replayRefStart } from "@swarm/entities";
 import {
   REPLAY_PLAYER_ORIGIN,
   type ReplayPlayerLink,
-} from "@codecast/replay/replayPlayer";
+} from "@swarm/replay/replayPlayer";
 import {
   activeMsOf,
   envLine,
   isAnonymous,
   personKey,
   personLabel,
-} from "@codecast/replay/list";
-import { formatReplayTime, urlPath } from "@codecast/replay/events";
-import { routeOf } from "@codecast/replay/issues";
+} from "@swarm/replay/list";
+import { formatReplayTime, urlPath } from "@swarm/replay/events";
+import { routeOf } from "@swarm/replay/issues";
 import { Text as RNText } from "@/components/Themed";
 import { Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import { Mono, uiFace } from "@/constants/fonts";
@@ -65,7 +61,7 @@ import {
   type TimelineKind,
   type TimelineRow,
 } from "@/lib/replayTimeline";
-import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
+import { useCoarseNow } from "@swarm/client-hooks/use-coarse-now";
 import {
   detailGone,
   useOpsGroups,
@@ -74,8 +70,8 @@ import {
   useOpsReplayTimeline,
   useSyncOpsReplay,
   useSyncOpsReplays,
-} from "@codecast/client-hooks/use-sync-ops";
-import type { OpsReplay } from "@codecast/ingest/ops-types";
+} from "@swarm/client-hooks/use-sync-ops";
+import type { OpsReplay } from "@swarm/ingest/ops-types";
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const WebViewComp: any = optionalNative(

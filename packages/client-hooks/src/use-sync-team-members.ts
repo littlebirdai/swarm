@@ -1,8 +1,8 @@
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { useMemo } from "react";
-import { isConvexId } from "@codecast/client-store/inbox-store";
-import { stampRoster } from "@codecast/team/active-team";
+import { isConvexId } from "@swarm/client-store/inbox-store";
+import { stampRoster } from "@swarm/team/active-team";
 import { useSyncCollection } from "./use-sync-collection";
 
 /** The team roster (teams.getTeamMembers) into `teamMembers`. A feeder only:

@@ -2,7 +2,7 @@
 // with its tasks, the sessions working it and its progress, the joins the
 // server adds. Answered by the offline Convex client (./convexStub).
 
-import { computePlanProgress } from "@codecast/org/live-entities";
+import { computePlanProgress } from "@swarm/org/live-entities";
 import { MAYA_DASHBOARD_SESSION } from "./retries-plan";
 import { INBOX, PLANS, TASKS } from "./world";
 

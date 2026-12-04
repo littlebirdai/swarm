@@ -2,7 +2,7 @@ import {
   parsePromptAnswer,
   type EdgeJson,
   type PromptOpened,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { Questions, type Prompt } from "./claude-sdk-schema";

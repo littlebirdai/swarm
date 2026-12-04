@@ -21,9 +21,9 @@ import {
   type NotReadyReason,
   type ReadinessOptions,
   type StatusOf,
-} from "@codecast/tasks/graph";
-import { frontierOrder } from "@codecast/tasks/frontier";
-import { isTerminalTaskStatus } from "@codecast/tasks/statuses";
+} from "@swarm/tasks/graph";
+import { frontierOrder } from "@swarm/tasks/frontier";
+import { isTerminalTaskStatus } from "@swarm/tasks/statuses";
 import {
   canAccessTask,
   isSameWorkspace,

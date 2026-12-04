@@ -41,11 +41,11 @@ import {
   isUsageExhausted,
   livePercent,
   worstUsagePercent,
-} from "@codecast/usage/usageLimits";
+} from "@swarm/usage/usageLimits";
 import {
   transcriptFromStream,
   type ReviewTranscript,
-} from "@codecast/judges/agentJudges";
+} from "@swarm/judges/agentJudges";
 import { daemonGitArgs } from "./daemon-git.js";
 
 /** What `cast line reviews run` sets on this machine. */

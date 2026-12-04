@@ -7,10 +7,7 @@
 // buckets asked for (average, min and max per bucket), the way a Grafana
 // panel's max data points or a Datadog rollup bound what one chart draws.
 import type { Doc, Id } from "../_generated/dataModel";
-import {
-  ofVersion,
-  type MetricDefinition,
-} from "@codecast/goals/metricStanding";
+import { ofVersion, type MetricDefinition } from "@swarm/goals/metricStanding";
 
 const HOUR = 3600_000;
 const DAY = 24 * HOUR;

@@ -5,7 +5,7 @@ import {
   escapeForeignControlChars,
   fenceForeignText,
   FOREIGN_TEXT_CAPS,
-} from "@codecast/fence/fence";
+} from "@swarm/fence/fence";
 import {
   alertSince,
   crosses,

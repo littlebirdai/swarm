@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { act } from "react";
 import { NotificationsView } from "../../app/notifications/page";
 import NotificationsSettingsPage from "../../app/settings/notifications/page";

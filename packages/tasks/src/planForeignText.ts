@@ -27,7 +27,7 @@ import {
   escapeForeignControlChars,
   fenceForeignText,
   inlineForeignText,
-} from "@codecast/fence/fence";
+} from "@swarm/fence/fence";
 import {
   notReadyLabel,
   prWords,

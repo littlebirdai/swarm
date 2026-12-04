@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-removed-scope-probes";
+export * from "@swarm/client-hooks/use-removed-scope-probes";

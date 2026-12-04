@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Hash, Loader2, Lock, Search, User, X } from "lucide-react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import {
   useQueryNoThrow,
   queryCircuitOpenError,
@@ -15,7 +15,7 @@ import { KeyCap } from "../KeyboardShortcutsHelp";
 import { ChatModalLegend } from "./ChatModalLegend";
 import { highlightMatch } from "../GlobalSearch";
 import { isConvexId } from "../../lib/entityLinks";
-import { dmOtherIds, startOfDay } from "@codecast/chat";
+import { dmOtherIds, startOfDay } from "@swarm/chat";
 import {
   channelDisplayName,
   lineAuthorFor,
@@ -135,7 +135,7 @@ function parseGrammar(
 
 /** Compact stamp for a hit row: a time today, "Yesterday" + time, else a short
  *  date — with the year once it differs, so two Augusts never read the same.
- *  Day boundaries come from startOfDay (@codecast/chat timeline.ts), not from
+ *  Day boundaries come from startOfDay (@swarm/chat timeline.ts), not from
  *  now - 24h, which misses "yesterday" across a DST change. */
 function hitStamp(ts: number, now: number): string {
   const d = new Date(ts);

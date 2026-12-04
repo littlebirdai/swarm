@@ -5,7 +5,7 @@
 //
 // PURE isomorphic code: no Node or DOM APIs, no BigInt, so the Convex runtime,
 // the daemon, the browser and React Native all run the same bytes.
-import { fnv1a32 } from "@codecast/hash/fnv1a32";
+import { fnv1a32 } from "@swarm/hash/fnv1a32";
 import {
   ACTIVE_AGENT_STATUSES,
   AGENT_IDLE_GRACE_MS,
@@ -13,16 +13,16 @@ import {
   HEARTBEAT_ALIVE_MS,
   STATUS_TRUST_TTL_MS,
   trustedAgentStatus,
-} from "@codecast/sessions/agentStatus";
-import { isMachineDeliveredMessage } from "@codecast/messages/machineMessages";
+} from "@swarm/sessions/agentStatus";
+import { isMachineDeliveredMessage } from "@swarm/messages/machineMessages";
 import {
   isLoopFresh,
   LOOP_OVERDUE_GRACE_MS,
   type LoopState,
-} from "@codecast/sessions/loopState";
-import { openTasksVouchForWaiting } from "@codecast/sessions/openTasks";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
-import type { WorkState } from "@codecast/sessions/workState";
+} from "@swarm/sessions/loopState";
+import { openTasksVouchForWaiting } from "@swarm/sessions/openTasks";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
+import type { WorkState } from "@swarm/sessions/workState";
 import {
   isNoiseTitle,
   type InboxRowIdentity,

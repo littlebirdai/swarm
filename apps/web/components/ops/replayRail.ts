@@ -6,9 +6,9 @@ import {
   isFailure,
   isRecorderNoise,
   isSlowRequest,
-} from "@codecast/replay/events";
-import { replayIssues, routeOf } from "@codecast/replay/issues";
-import type { ReplayEvent } from "@codecast/replay/replay";
+} from "@swarm/replay/events";
+import { replayIssues, routeOf } from "@swarm/replay/issues";
+import type { ReplayEvent } from "@swarm/replay/replay";
 import { pathOf, plural } from "./replayModel";
 
 // ── The player's event rail ──

@@ -12,7 +12,7 @@ import { action } from "../mutative-middleware";
 import { clearSessionSnoozeInDraft } from "./session-triage-slice";
 import { broadcastGesture } from "../gesture-bridge";
 import { bridgeUserId } from "../inbox/utils/viewer-id";
-import { isNestedIdentity } from "@codecast/inbox/inboxMembership";
+import { isNestedIdentity } from "@swarm/inbox/inboxMembership";
 import { patchConversationRows } from "../inbox/state/conversation-row-writes";
 
 export type SessionMarksDraft = Pick<

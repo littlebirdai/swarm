@@ -1,4 +1,4 @@
-# @codecast/cli
+# @swarm/cli
 
 The `cast` CLI — syncs coding agent conversations (Claude Code, Codex, Cursor, Gemini) and queries them from your terminal or from inside agent sessions.
 

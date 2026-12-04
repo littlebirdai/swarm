@@ -4,7 +4,7 @@ import {
   parseDeliveryStartResponse,
   parsePermitsNextResponse,
   type BlobsGetRequest,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import {
   leaseMs,
   setupRunLease,

@@ -5,7 +5,7 @@
 // tabRouting → TabBar) that made vite full-reload every window instead of hot
 // updating whenever anything in that loop changed.
 import { browserPathLabel, isBrowserRoutePath } from "./browserPane";
-import { isConvexId, orgObjectOfRef } from "@codecast/entities";
+import { isConvexId, orgObjectOfRef } from "@swarm/entities";
 import { orgRefOfPath } from "../components/org/company/sheetStack";
 import {
   conversationIdFromPath,
@@ -14,7 +14,7 @@ import {
 } from "./desktopHandoff";
 import { changesDayLabel } from "./changesDay";
 import { modTabLabel, objectTabLabel } from "./mods/label";
-import { weekMonday } from "@codecast/changes/week";
+import { weekMonday } from "@swarm/changes/week";
 import { codecastEvalsPaths } from "../components/evals/evalsPaths";
 import { isOpsPath, opsTabLabel } from "../components/ops/opsPaths";
 import { currentPagePath } from "./renamedPages";

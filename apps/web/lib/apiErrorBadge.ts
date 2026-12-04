@@ -1,1 +1,1 @@
-export * from "@codecast/agent-clients/api-error-badge";
+export * from "@swarm/agent-clients/api-error-badge";

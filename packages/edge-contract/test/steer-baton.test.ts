@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import * as edge from "@codecast/edge-contract";
+import * as edge from "@swarm/edge-contract";
 import { expectParsed, expectParseError } from "./assertions";
 import guarded from "./fixtures/guarded-actions.json";
 import hello from "./fixtures/hello.json";

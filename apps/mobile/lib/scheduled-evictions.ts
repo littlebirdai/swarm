@@ -1,5 +1,5 @@
-import { cacheEvictionsFor } from "@codecast/client-store/cache-eviction";
-import type { CacheStorage } from "@codecast/client-store/persistence/cache-storage";
+import { cacheEvictionsFor } from "@swarm/client-store/cache-eviction";
+import type { CacheStorage } from "@swarm/client-store/persistence/cache-storage";
 
 type Patch = Parameters<CacheStorage["writePatches"]>[0][number];
 

@@ -21,7 +21,7 @@ import { topLevelSelectors } from "../../lib/__tests__/sourceWalk";
 //                 their own end controls stay in both views
 // Each test stands alone: every open is the card's whole gesture.
 // Run: bun test components/__tests__/seatSessionPage.mount.test.tsx
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { afterAll, expect, mock, test } from "bun:test";
 import { act } from "react";
 import { webBuilders } from "../../test-helpers/builders";

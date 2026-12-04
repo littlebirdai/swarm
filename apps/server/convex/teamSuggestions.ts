@@ -29,8 +29,8 @@ import { effectiveMembershipVisibility } from "./teamVisibility";
 import { derivePresenceState, PRESENCE_FRESH_MS } from "./presenceState";
 import { performSessionSend } from "./pendingMessages";
 import { mayActInSession } from "./lib/participant-access.rules";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
-import { parseJointMessage } from "@codecast/messages/jointMessage";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
+import { parseJointMessage } from "@swarm/messages/jointMessage";
 
 type Ctx = { db: any };
 
@@ -387,7 +387,7 @@ export async function openAsk(
   return null;
 }
 
-// @codecast/render/toolKinds ASK_TOOL_IDS: the question tool in every harness.
+// @swarm/render/toolKinds ASK_TOOL_IDS: the question tool in every harness.
 const ASK_TOOLS = new Set(["AskUserQuestion", "ask_user_question"]);
 
 const optionLabel = (label: string | undefined) =>

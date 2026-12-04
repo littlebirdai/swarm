@@ -1,5 +1,5 @@
 import { expect, spyOn, test } from "bun:test";
-import { splitRows } from "@codecast/inbox/inboxSplit";
+import { splitRows } from "@swarm/inbox/inboxSplit";
 import { makeFunctionReference } from "convex/server";
 import { mountWeb } from "../../test-helpers/mountWeb";
 import { pending } from "../../test-helpers/testConvex";

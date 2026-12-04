@@ -1,4 +1,4 @@
-import { isValidBrowserStreamKey } from "@codecast/browser/browserStream";
+import { isValidBrowserStreamKey } from "@swarm/browser/browserStream";
 import { deviceId } from "../remote/device.js";
 import {
   getTerminalEndpoint,

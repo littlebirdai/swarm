@@ -1,22 +1,22 @@
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useConvex } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   formatTranscriptChunk,
   huddleFeedBriefing,
   HUDDLE_FEED_DISREGARD,
   transcriptChunkHeader,
-} from "@codecast/calls/transcriptChunk";
-import { ACTIVE_AGENT_STATUSES } from "@codecast/sessions/agentStatus";
-import { isRecRoomKey } from "@codecast/calls/callRoomKeys";
-import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
-import { AVATAR_KEYS } from "@codecast/org/orgAvatars";
+} from "@swarm/calls/transcriptChunk";
+import { ACTIVE_AGENT_STATUSES } from "@swarm/sessions/agentStatus";
+import { isRecRoomKey } from "@swarm/calls/callRoomKeys";
+import { humanizeConvexError } from "@swarm/convex-errors/convexErrors";
+import { AVATAR_KEYS } from "@swarm/org/orgAvatars";
 import {
   characterNameFor,
   defaultCharacterFor,
   type Character,
-} from "@codecast/org/sessionCharacter";
+} from "@swarm/org/sessionCharacter";
 import { useInboxStore, useTrackedStore } from "../../store/inboxStore";
 import { SessionCreatePendingError } from "../../store/slices/session-resolution-slice";
 import { defaultNewSessionPath } from "../../store/inbox/utils/project-paths";

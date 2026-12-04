@@ -8,8 +8,8 @@ import {
   MEMORY_INDEX_LINE_SOFT_MAX,
   lineBytes,
   type MemoryAtlas,
-} from "@codecast/memory";
-import { parseNote } from "@codecast/vault/parseNote";
+} from "@swarm/memory";
+import { parseNote } from "@swarm/vault/parseNote";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
 import { formatBytes } from "./memoryView";
 import { MemoryLinkChip } from "./parts";

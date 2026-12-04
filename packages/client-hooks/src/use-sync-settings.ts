@@ -1,13 +1,13 @@
 import { useCallback } from "react";
 import type { FunctionReturnType } from "convex/server";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { isConvexId, useInboxStore } from "@codecast/client-store/inbox-store";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { isConvexId, useInboxStore } from "@swarm/client-store/inbox-store";
 import { useIsSyncHost } from "./use-sync-role";
 import { useSyncCollection } from "./use-sync-collection";
 import {
   settingsDataKey,
   TEAM_SCOPED_SETTINGS,
-} from "@codecast/inbox/settings-data";
+} from "@swarm/inbox/settings-data";
 
 const queries = {
   directoryMappings: api.users.getDirectoryTeamMappings,

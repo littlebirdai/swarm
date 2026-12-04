@@ -3,7 +3,7 @@ import {
   SCOPE_KINDS,
   type CapabilityBinding,
   type ScopeKind,
-} from "@codecast/capabilities/capabilities";
+} from "@swarm/capabilities/capabilities";
 import {
   desiredCapabilities,
   desiredCapabilitySlugs,

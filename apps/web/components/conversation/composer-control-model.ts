@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/conversation/composer-control-model";
+export * from "@swarm/client-models/conversation/composer-control-model";

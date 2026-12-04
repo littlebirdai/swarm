@@ -1,1 +1,1 @@
-export * from "@codecast/chat/pending-uploads";
+export * from "@swarm/chat/pending-uploads";

@@ -4,7 +4,7 @@ import {
   pendingDecisionConvIds,
   sessionHasOpenQuestion,
 } from "../../decision-queue";
-import { liveFactsOf } from "@codecast/inbox/session-liveness";
+import { liveFactsOf } from "@swarm/inbox/session-liveness";
 import {
   type InboxOverlayState,
   BLOCKED_REVIVE_TTL_MS,
@@ -20,7 +20,7 @@ import {
 } from "../utils/row-adapters";
 import { sessionSortTime } from "../utils/session-rank";
 import { filterInboxScope, teamInboxIdsOf } from "./inbox-membership";
-import { FNV1A32_OFFSET, fnv1a32Update } from "@codecast/hash/fnv1a32";
+import { FNV1A32_OFFSET, fnv1a32Update } from "@swarm/hash/fnv1a32";
 import {
   type InboxBucket,
   type InboxTally,
@@ -30,8 +30,8 @@ import {
   projectInbox,
   type ProjectableInboxRow,
   deriveLiveAt,
-} from "@codecast/inbox/inboxProjection";
-import type { WorkState } from "@codecast/sessions/workState";
+} from "@swarm/inbox/inboxProjection";
+import type { WorkState } from "@swarm/sessions/workState";
 
 export type InboxRowPlacement = {
   bucket: InboxBucket;

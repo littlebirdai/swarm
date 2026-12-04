@@ -5,7 +5,7 @@ import {
   normalizeTeamApprovalPolicy,
   type OwnerApprovalPolicy,
   type TeamApprovalPolicy,
-} from "@codecast/policy/approval-policy";
+} from "@swarm/policy/approval-policy";
 import { internal } from "./_generated/api";
 import { mutation, query } from "./functions";
 import { requireTeamAdmin } from "./lib/access";

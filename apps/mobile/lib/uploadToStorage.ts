@@ -6,11 +6,11 @@
 // URL, POST it. It lived inline in the chat composer until the recorder
 // needed the identical three steps for an m4a.
 
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   uploadToStorage,
   type UploadRetryOptions,
-} from "@codecast/network/upload-to-storage";
+} from "@swarm/network/upload-to-storage";
 import type { ConvexReactClient } from "convex/react";
 
 export type { UploadRetryOptions };

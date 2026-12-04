@@ -4,13 +4,13 @@
 import type FontAwesome from "@expo/vector-icons/FontAwesome";
 import type { Palette } from "@/constants/Theme";
 import type { SessionData } from "@/components/session-item";
-import type { OrgSession } from "@codecast/org/org-types";
+import type { OrgSession } from "@swarm/org/org-types";
 import {
   INITIATIVE_HEALTH_LABEL,
   INITIATIVE_STATUS_LABEL,
   type InitiativeHealth,
   type InitiativeStatus,
-} from "@codecast/goals/initiative";
+} from "@swarm/goals/initiative";
 
 type IconName = React.ComponentProps<typeof FontAwesome>["name"];
 type Visual = { icon: IconName; label: string; color: string };

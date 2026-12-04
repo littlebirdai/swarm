@@ -54,9 +54,9 @@ import {
   type ChatMentionRef,
   type ChatRound,
   type ChatVoiceStatus,
-} from "@codecast/chat";
-import { normalizeChannelName } from "@codecast/convex/convex/chatText";
-import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
+} from "@swarm/chat";
+import { normalizeChannelName } from "@swarm/convex/convex/chatText";
+import { humanizeConvexError } from "@swarm/convex-errors/convexErrors";
 import {
   mergeLinkOptions,
   nextSlackMembers,
@@ -64,7 +64,7 @@ import {
   type SlackLinkOptions,
   type SlackMemberWriter,
   type SlackSendAuth,
-} from "@codecast/convex/convex/lib/slackMirror";
+} from "@swarm/convex/convex/lib/slackMirror";
 import {
   action,
   asyncAction,
@@ -76,11 +76,11 @@ import {
   deliverableAttachments,
   hasPendingUploads,
   releaseUpload,
-} from "@codecast/chat/pending-uploads";
+} from "@swarm/chat/pending-uploads";
 import type { PendingEntry } from "./sync-protocol";
-import { isConvexId } from "@codecast/entities";
-import { activeTeamIdOf } from "@codecast/team/active-team";
-import { teamHasFeature } from "@codecast/team/team-feature-rule";
+import { isConvexId } from "@swarm/entities";
+import { activeTeamIdOf } from "@swarm/team/active-team";
+import { teamHasFeature } from "@swarm/team/team-feature-rule";
 import type { ChatChannelAgentRef } from "./chat-types";
 
 // ── Row shapes ──────────────────────────────────────────────────────────────
@@ -227,7 +227,7 @@ export type ChatMessageRow = {
   author_kind?: "user" | "agent";
   content: string;
   /** People (bare user ids), roles and sessions the line names — the shared
-   *  shape (@codecast/chat mentions.ts). Read through its helpers. */
+   *  shape (@swarm/chat mentions.ts). Read through its helpers. */
   mentions?: ChatMentionRef[];
   mention_scope?: "here";
   /** A role or session mention on this line was over its hourly cap and was

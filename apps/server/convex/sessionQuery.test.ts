@@ -3,8 +3,8 @@ import { convexTest } from "convex-test";
 import { anyApi } from "convex/server";
 import { hashToken } from "@platform/auth/convex";
 import schema from "./schema";
-import { SESSION_TRAILER_KEY, sessionTrailerValue } from "@codecast/blame";
-import { parseSessionQuery } from "@codecast/search/sessionQuery";
+import { SESSION_TRAILER_KEY, sessionTrailerValue } from "@swarm/blame";
+import { parseSessionQuery } from "@swarm/search/sessionQuery";
 import { narrowByOperators, OPERATOR_LIMITS } from "./sessionQuerySearch";
 import {
   fileQueryPrefixes,

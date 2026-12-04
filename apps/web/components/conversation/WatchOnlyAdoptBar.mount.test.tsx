@@ -1,12 +1,12 @@
 import { expect, test } from "bun:test";
 import { act } from "react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import {
   canInjectRemoteInput,
   type WatchAdoptPhase,
-} from "@codecast/sessions/watch-adopt-state";
-import type { OwnedAgent } from "@codecast/agent-clients/executionBinding";
+} from "@swarm/sessions/watch-adopt-state";
+import type { OwnedAgent } from "@swarm/agent-clients/executionBinding";
 import { webBuilders } from "../../test-helpers/builders";
 import { mountWeb } from "../../test-helpers/mountWeb";
 import { WatchOnlyAdoptBar } from "./WatchOnlyAdoptBar";

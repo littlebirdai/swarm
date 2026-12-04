@@ -4,14 +4,14 @@ import {
   modelAgentKey,
   modelFitsAgent,
   modelOptionKey,
-} from "@codecast/agent-clients/agentClients";
-import { cloudAgentProviderOfConversation } from "@codecast/agent-clients/cloudAgents";
-import { useInboxStore, isConvexId } from "@codecast/client-store/inbox-store";
-import { DispatchNotWiredError } from "@codecast/client-store/mutative-middleware";
+} from "@swarm/agent-clients/agentClients";
+import { cloudAgentProviderOfConversation } from "@swarm/agent-clients/cloudAgents";
+import { useInboxStore, isConvexId } from "@swarm/client-store/inbox-store";
+import { DispatchNotWiredError } from "@swarm/client-store/mutative-middleware";
 import { withoutUndo } from "@platform/engine";
 
 // modelOptionKey ("claude-opus-4-8" → "opus") is pure contract logic — it lives
-// in @codecast/agent-clients/agentClients now (the store's create path needs it too). Kept
+// in @swarm/agent-clients/agentClients now (the store's create path needs it too). Kept
 // re-exported here so existing importers (the pickers, the mobile chip) are
 // unaffected.
 export { modelFitsAgent, modelOptionKey };

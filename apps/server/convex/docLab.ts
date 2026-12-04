@@ -5,7 +5,7 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { canAccessDoc } from "./lib/access";
 import { checkRateLimit } from "./rateLimit";
 import { verifyApiToken } from "./apiTokens";
-import { MODEL_CALL_LIMITS } from "@codecast/judges/modelCall";
+import { MODEL_CALL_LIMITS } from "@swarm/judges/modelCall";
 import { callModel, parseJsonBlock } from "./lib/anthropic";
 import { requireVendorAllowed, type VendorGate } from "./lib/vendorGuard";
 import {
@@ -17,12 +17,12 @@ import {
   type LabRequest,
   type LabResult,
   type TrimLevel,
-} from "@codecast/docs";
+} from "@swarm/docs";
 
 // The doc Lab: model help for a writer that never rewrites their text. The
 // model only points at exact stretches of the writer's own words (to dim, to
 // flag, to fix) or offers alternatives for one stretch; the result lands as
-// drafting markup (@codecast/docs drafting) the writer keeps or drops.
+// drafting markup (@swarm/docs drafting) the writer keeps or drops.
 // The web applies results in the live editor; `cast doc lab` applies them to
 // the stored markdown through the same applyLabResult.
 

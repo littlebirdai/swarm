@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "codecast-replay-player",
+      "name": "swarm-replay-player",
       "dependencies": {
         "@cloudflare/puppeteer": "1.4.0",
         "@rrweb/replay": "2.1.7",

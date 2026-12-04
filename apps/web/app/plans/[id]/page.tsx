@@ -7,7 +7,7 @@ import { ShortId } from "../../../components/ShortId";
 import { useCallback, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import { useQuery } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useMountEffect } from "../../../hooks/useMountEffect";
 import { useInboxStore } from "../../../store/inboxStore";
 import { AuthGuard } from "../../../components/AuthGuard";
@@ -15,7 +15,7 @@ import { AppLoader } from "../../../components/AppLoader";
 import { DashboardLayout } from "../../../components/DashboardLayout";
 import { DocumentDetailLayout } from "../../../components/DocumentDetailLayout";
 import { ShareControl } from "../../../components/ShareControl";
-import { policyTeamOf } from "@codecast/policy/managedPolicy";
+import { policyTeamOf } from "@swarm/policy/managedPolicy";
 import "../../../components/editor/editor.css";
 import {
   PlanProgressBar,

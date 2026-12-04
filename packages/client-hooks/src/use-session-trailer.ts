@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { splitSessionTrailer } from "@codecast/blame";
+import { splitSessionTrailer } from "@swarm/blame";
 
 /** The message without its Codecast-Session trailer, and the session it names
  *  (the same parser the server trusts takes the line out). */

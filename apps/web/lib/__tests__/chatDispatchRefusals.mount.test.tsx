@@ -67,8 +67,8 @@ afterAll(() => {
 });
 
 const reported: { error: unknown; ctx: any }[] = [];
-const realAnalytics = { ...(await import("@codecast/analytics/track")) };
-mock.module("@codecast/analytics/track", () => ({
+const realAnalytics = { ...(await import("@swarm/analytics/track")) };
+mock.module("@swarm/analytics/track", () => ({
   ...realAnalytics,
   captureError: (error: unknown, ctx: any) => {
     reported.push({ error, ctx });

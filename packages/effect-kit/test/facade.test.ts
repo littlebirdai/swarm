@@ -12,7 +12,7 @@ import {
   sync,
 } from "effect/Effect";
 import { effect, empty } from "effect/Layer";
-import { makeFacade } from "@codecast/effect-kit/effect";
+import { makeFacade } from "@swarm/effect-kit/effect";
 
 test("aborting a call interrupts its running fiber and waits for cleanup", async () => {
   const facade = makeFacade(empty);

@@ -1,8 +1,8 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Activity, EyeOff, SearchX } from "lucide-react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { useInboxStore, useTrackedStore } from "../../store/inboxStore";
 import { sessionsWakeSig } from "../../store/inbox/state/wake-signatures";
 import { isSessionHidden } from "../../store/inbox/utils/session-classify";

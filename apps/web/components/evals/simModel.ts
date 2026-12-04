@@ -9,7 +9,7 @@ import type {
   SimMarker,
   SimMode,
   SimScenario,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 import type { VerdictState } from "@platform/evals/client";
 import { formatTimeAgo } from "../../lib/messageNavigator";
 import { parseChannel } from "./simLanes";

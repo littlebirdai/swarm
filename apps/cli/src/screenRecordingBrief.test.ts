@@ -4,7 +4,7 @@ import {
   framedLines,
   lineMomentMs,
   parseScreenRecordingMessage,
-} from "@codecast/calls/screenRecording";
+} from "@swarm/calls/screenRecording";
 import {
   expandScreenRecording,
   screenRecordingForDelivery,

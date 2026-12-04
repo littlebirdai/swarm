@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/org-move-back";
+export * from "@swarm/client-store/org-move-back";

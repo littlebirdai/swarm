@@ -13,11 +13,11 @@ import { useSyncDevices } from "./useSyncDevices";
 import {
   AGENT_MODEL_CONFIG,
   modelAgentKey,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import {
   featuredModelOptions,
   type ModelOption,
-} from "@codecast/agent-clients/modelOptions";
+} from "@swarm/agent-clients/modelOptions";
 
 export interface DynamicModelData {
   dynamic: boolean;

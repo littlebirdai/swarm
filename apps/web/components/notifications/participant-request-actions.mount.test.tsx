@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import type { FunctionReturnType } from "convex/server";
 import { act } from "react";
 import { useInboxStore } from "../../store/inboxStore";

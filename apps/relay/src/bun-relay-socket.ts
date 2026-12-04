@@ -1,5 +1,5 @@
 import type { ServerWebSocket } from "bun";
-import type { RelaySocket } from "@codecast/relay/effect";
+import type { RelaySocket } from "@swarm/relay/effect";
 
 type BunSocket = Pick<
   ServerWebSocket<unknown>,

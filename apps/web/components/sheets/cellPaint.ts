@@ -19,7 +19,7 @@ import {
   codeColor,
   valueMeetsRule,
   PALETTE,
-} from "@codecast/artifacts/sheets";
+} from "@swarm/artifacts/sheets";
 
 export function solVar(c: PaletteColor): string {
   return c === "gray" ? "var(--sol-text-muted)" : `var(--sol-${c})`;

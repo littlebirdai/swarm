@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { getFunctionName } from "convex/server";
-import type { AgentClientId } from "@codecast/agent-clients/agentClients";
+import type { AgentClientId } from "@swarm/agent-clients/agentClients";
 import { sdkQueryOptions } from "./claudeSdk/options.js";
 import { sharedCodexApproval } from "./execution/shared-codex-approval.js";
 import {

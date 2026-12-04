@@ -1,4 +1,4 @@
-import type { AgentClientId } from "@codecast/agent-clients/agentClients";
+import type { AgentClientId } from "@swarm/agent-clients/agentClients";
 import type { SyncService } from "../syncService";
 import { readFileSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";

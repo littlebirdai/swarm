@@ -1,5 +1,5 @@
 import { expect } from "bun:test";
-import { it } from "@codecast/effect-kit/effect/testing";
+import { it } from "@swarm/effect-kit/effect/testing";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
@@ -11,7 +11,7 @@ import {
   TranscriptUplinkBridgeError,
   UPLINK_REQUEST_TIMEOUT_MS,
 } from "../src/effect";
-import { openSupervisorBus } from "@codecast/edge-supervisor";
+import { openSupervisorBus } from "@swarm/edge-supervisor";
 import {
   openTranscriptUplinkRoute,
   type TranscriptUplinkClientLike,

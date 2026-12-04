@@ -1,10 +1,10 @@
 import { useMutation } from "convex/react";
 import { useSearchParams } from "next/navigation";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { DashboardLayout } from "../../../components/DashboardLayout";
 import { useInboxStore } from "../../../store/inboxStore";
 import { useCurrentUser } from "../../../hooks/useCurrentUser";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 
 import { useWatchEffect } from "../../../hooks/useWatchEffect";
 import { ActivityPage } from "../../../components/activity/ActivityPage";

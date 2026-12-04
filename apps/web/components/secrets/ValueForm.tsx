@@ -6,7 +6,7 @@
 
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { type SecretKind, type SecretMeta } from "@codecast/secrets/secrets";
+import { type SecretKind, type SecretMeta } from "@swarm/secrets/secrets";
 import {
   useFillRequest,
   useSwapValue,

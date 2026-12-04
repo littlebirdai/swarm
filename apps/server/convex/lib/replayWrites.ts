@@ -11,17 +11,17 @@ import {
   REPLAY_LIMITS,
   cleanKeepReasons,
   type ReplayProvider,
-} from "@codecast/replay/replay";
+} from "@swarm/replay/replay";
 import {
   INGEST_SHORT_ID_PREFIX,
   type IngestItem,
   type SourceProvider,
-} from "@codecast/ingest/ingest";
+} from "@swarm/ingest/ingest";
 import {
   REPLAY_DOM_LIMITS,
   REPLAY_STYLE_LIMITS,
   type ReplayChunkKind,
-} from "@codecast/replay/replayPlayer";
+} from "@swarm/replay/replayPlayer";
 import { patchReplay } from "./replayIndex";
 import { moveTally } from "./replayTallies";
 

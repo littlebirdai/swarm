@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-metric-series";
+export * from "@swarm/client-hooks/use-metric-series";

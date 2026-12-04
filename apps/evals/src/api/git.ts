@@ -15,7 +15,7 @@ import {
   type CommitRef,
   type CommitResponse,
   type PatchResponse,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 
 import {
   git,

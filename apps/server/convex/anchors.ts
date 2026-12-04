@@ -9,7 +9,7 @@ import { buildShareUpdate, resolveCreationPrivacy } from "./privacy";
 import { activeTeamMembershipFor } from "./lib/access";
 import { patchConversationVisibility } from "./lib/conversationVisibility";
 import { enqueueFreshLocalSession } from "./lib/fenced-session-launch.state";
-import { fromConvexAgentType } from "@codecast/agent-clients/agentClients";
+import { fromConvexAgentType } from "@swarm/agent-clients/agentClients";
 import { killConversation } from "./lib/sessionRestartHelpers";
 import {
   enqueueFromSender,

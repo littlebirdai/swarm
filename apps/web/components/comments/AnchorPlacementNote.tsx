@@ -3,7 +3,7 @@ import {
   type AnchorPlacement,
   type CodeAnchorText,
   type ProsePlacement,
-} from "@codecast/comments";
+} from "@swarm/comments";
 
 // What a line thread says when the code under it moved on
 // (packages/comments/src/codeAnchor.ts). A moved thread names the line it was

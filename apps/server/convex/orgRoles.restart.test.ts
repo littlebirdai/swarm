@@ -13,8 +13,8 @@ import {
   standingConversationOf,
 } from "./orgRoles";
 import { performUndo } from "./orgChanges";
-import { isBootstrapPrompt } from "@codecast/messages/machineMessages";
-import { HEAD_OF_PEOPLE_HANDLE } from "@codecast/org/orgLead";
+import { isBootstrapPrompt } from "@swarm/messages/machineMessages";
+import { HEAD_OF_PEOPLE_HANDLE } from "@swarm/org/orgLead";
 import { HEAD_INBOX_TITLE, ROLE_AGENDA_TITLE } from "./lib/orgRoutine";
 import { queueOrder } from "./lib/sessionQueue";
 

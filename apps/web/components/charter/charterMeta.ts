@@ -10,7 +10,7 @@ import { isHeadOfPeopleRole } from "../org/orgStaffingTypes";
 import {
   cleanBudget,
   type CharterBudget,
-} from "@codecast/convex/convex/lib/charterBudget";
+} from "@swarm/convex/convex/lib/charterBudget";
 
 export { cleanBudget, type CharterBudget };
 

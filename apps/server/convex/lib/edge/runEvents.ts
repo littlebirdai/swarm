@@ -8,17 +8,14 @@ import type {
   CanonicalEvent,
   EdgeJson,
   EventsAppendResponse,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import {
   projectTurn,
   TURN_PROJECTION_VERSION,
   TURN_STARTER_PROJECTION_VERSION,
   type TurnProjection,
-} from "@codecast/session-contract/turn-projection";
-import {
-  classifyPrompt,
-  STEER_BATON_CAPABILITY,
-} from "@codecast/edge-contract";
+} from "@swarm/session-contract/turn-projection";
+import { classifyPrompt, STEER_BATON_CAPABILITY } from "@swarm/edge-contract";
 import { findClaim } from "../claims";
 import { convexToJson } from "convex/values";
 import type { Doc, Id } from "../../_generated/dataModel";

@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import type { WorkerHealthFields } from "@codecast/machines/worker-health";
+import type { WorkerHealthFields } from "@swarm/machines/worker-health";
 
 const status = v.union(
   v.literal("starting"),

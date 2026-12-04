@@ -1,4 +1,4 @@
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import type { ThreadRow } from "../components/calls/roomThreadModel";
 import { useRef } from "react";
 import {

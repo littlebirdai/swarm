@@ -1,4 +1,4 @@
-import type { RelayHubStatus, RelaySignal } from "@codecast/relay-client";
+import type { RelayHubStatus, RelaySignal } from "@swarm/relay-client";
 import { create } from "zustand";
 
 const MAX_ENTRIES_PER_CONVERSATION = 24;

@@ -1,4 +1,4 @@
-import { isValidPaneTarget } from "@codecast/daemon/terminalStream";
+import { isValidPaneTarget } from "@swarm/daemon/terminalStream";
 import { refreshKnownVault } from "../known-value-redaction.js";
 import { deviceId } from "../remote/device.js";
 import { isManagedTmuxName } from "../resumeCommand.js";

@@ -11,7 +11,7 @@ import {
   placeAnchor,
   type AnchorPlacement,
   type CodeAnchorText,
-} from "@codecast/comments";
+} from "@swarm/comments";
 
 type DiffRow = {
   type: string;

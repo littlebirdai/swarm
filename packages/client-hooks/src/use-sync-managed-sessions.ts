@@ -2,8 +2,8 @@
 // server's list IS the live set. Readers hide rows past the heartbeat window
 // so a persisted row can't outlive it across a reload.
 import { useMemo } from "react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { useSyncCollection } from "./use-sync-collection";
 import { useCollectionRows } from "./use-collection-rows";
 import { useCoarseNow } from "./use-coarse-now";

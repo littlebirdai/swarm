@@ -42,7 +42,7 @@
   "deploys": "Deploy targets, line deploy triggers, reach, authority, pipeline.",
   "line": "The line: causes, deploys as objects, the change card (and its HTML renderer), run ends, funnels and volume, priority, profile, timeline, CI.",
   "ship": "The Ship control and the change guide.",
-  "evals-api": "The evals UI wire contract. The name avoids a clash with the existing `@codecast/evals` app.",
+  "evals-api": "The evals UI wire contract. The name avoids a clash with the existing `@swarm/evals` app.",
   "pages": "Published pages: the player, motion pages, page agent, anchors, live data, the edge.",
   "keyboard": "The keyboard shortcut catalog and personal bindings.",
   "convex-errors": "Reading Convex validator errors into plain words.",

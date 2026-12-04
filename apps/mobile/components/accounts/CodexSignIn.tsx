@@ -10,8 +10,8 @@ import {
 } from "react-native";
 import * as WebBrowser from "expo-web-browser";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
-import { CLOUD_AGENT_PROVIDERS } from "@codecast/agent-clients/cloudAgents";
-import { useCloudAgentLogin } from "@codecast/client-hooks/use-provider-key-command";
+import { CLOUD_AGENT_PROVIDERS } from "@swarm/agent-clients/cloudAgents";
+import { useCloudAgentLogin } from "@swarm/client-hooks/use-provider-key-command";
 import { Text as RNText } from "@/components/Themed";
 import { Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import { copyToClipboard } from "@/lib/clipboard";

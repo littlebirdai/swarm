@@ -7,7 +7,7 @@ import {
   STEER_BATON_CAPABILITY,
   TAKEOVER_FENCE_CAPABILITY,
   type CanonicalEvent,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import { asUser } from "./database.testkit";
 import { fixtureRows } from "./rows.testkit";
 import { boot, machine, setupRunLease, start } from "./run-lease.testkit";

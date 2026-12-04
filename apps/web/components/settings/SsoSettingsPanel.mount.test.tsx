@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { act } from "react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
-import { SSO_PHASES, type SsoPhase } from "@codecast/policy/sso-state";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
+import { SSO_PHASES, type SsoPhase } from "@swarm/policy/sso-state";
 import { mountWeb } from "../../test-helpers/mountWeb";
 import { SsoSettingsPanel } from "./SsoSettingsPanel";
 

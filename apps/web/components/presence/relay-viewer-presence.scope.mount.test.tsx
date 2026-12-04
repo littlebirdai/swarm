@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
 import { pending } from "../../test-helpers/testConvex";
 import { Profiler, act, useRef, useState } from "react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
-import type { RelayEvent } from "@codecast/relay-client";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
+import type { RelayEvent } from "@swarm/relay-client";
 import { useLiveComposerControl } from "../../hooks/use-live-composer-control";
 import { useSyncRelayViewerPresence } from "../../hooks/use-sync-relay-viewer-presence";
 import { useSharedDraft } from "../../hooks/useSharedDraft";

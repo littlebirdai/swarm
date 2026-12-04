@@ -27,15 +27,15 @@ import {
   type InitiativeRow,
   type InitiativeUpdateHealth,
   type InitiativeUpdateRow,
-} from "@codecast/goals/initiative";
-import { objectHref } from "@codecast/entities";
+} from "@swarm/goals/initiative";
+import { objectHref } from "@swarm/entities";
 import { useInboxStore } from "../../store/inboxStore";
 import {
   type PlanItem,
   type ProjectItem,
 } from "../../store/slices/plans-projects-slice";
-import { openPlansOf } from "@codecast/goals/openPlans";
-import { formatRelative } from "@codecast/time";
+import { openPlansOf } from "@swarm/goals/openPlans";
+import { formatRelative } from "@swarm/time";
 import { EntityIdPill } from "../EntityIdPill";
 import { undoAsOne } from "../../store/undoActions";
 import { quoted } from "../../store/undo/labels";

@@ -3,8 +3,8 @@
 // another repository's PR is never mistaken for this one's (task-graph.md TG12).
 
 import { execFileSync } from "./proc.js";
-import { repositoryKeyOfRemote } from "@codecast/capabilities/capabilityScopes";
-import { prWords, type WaitLabelOptions } from "@codecast/tasks/graph";
+import { repositoryKeyOfRemote } from "@swarm/capabilities/capabilityScopes";
+import { prWords, type WaitLabelOptions } from "@swarm/tasks/graph";
 
 /** This checkout's repository (`owner/name`), or null outside one. */
 export function checkoutRepository(cwd: string): string | null {

@@ -19,18 +19,18 @@ import {
 import {
   checkoutInUseMessage,
   posixRepoBasename,
-} from "@codecast/cloud-hosts/cloudWorkspace";
+} from "@swarm/cloud-hosts/cloudWorkspace";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import {
   stampConversationHide,
   type PlainConversationFields,
 } from "./lib/sessionStatusWriter";
-import { HISTORY_IMPORT_INBOX_MS } from "@codecast/inbox/inboxProjection";
+import { HISTORY_IMPORT_INBOX_MS } from "@swarm/inbox/inboxProjection";
 import { Doc, Id } from "./_generated/dataModel";
 import { checkRateLimit } from "./rateLimit";
 import { internal } from "./_generated/api";
 import { stampRunConversation } from "./lib/agentTaskRows";
-import { fromConvexAgentType } from "@codecast/agent-clients/agentClients";
+import { fromConvexAgentType } from "@swarm/agent-clients/agentClients";
 import { isSessionOwner } from "./sessionOwners";
 import {
   resolveCreationPrivacy,

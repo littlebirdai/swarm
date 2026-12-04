@@ -10,13 +10,13 @@ import {
   flowEditWords,
   type FlowEdit,
   type FlowEditChange,
-} from "@codecast/flows/flowEdit";
+} from "@swarm/flows/flowEdit";
 import {
   foldFlow,
   segmentTopOf,
   type FlowEdgeIn,
   type FlowNodeIn,
-} from "@codecast/flows/flowPool";
+} from "@swarm/flows/flowPool";
 import {
   flowDiagram,
   type DiagramStep,

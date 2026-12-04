@@ -11,17 +11,17 @@ import {
   setDismissedView,
   recordCurrentConversationPointer,
 } from "./navigation-slice";
-import { nestParentIdOf } from "@codecast/convex/convex/ccAccountsShared";
+import { nestParentIdOf } from "@swarm/convex/convex/ccAccountsShared";
 import {
   nextSessionPastRemoved,
   computeVisualOrder,
 } from "../inbox/view/inbox-visual-order";
 import { syncActiveInboxTabPath } from "./tabs-slice";
-import type { UserRest } from "@codecast/inbox/inboxProjection";
-import { isOrphanOrSubagent } from "@codecast/inbox/inboxMembership";
-import { cascadeTakesDownRow } from "@codecast/inbox/closedSession";
-import { isForeignSession } from "@codecast/org/live-entities";
-import { isConvexId } from "@codecast/entities";
+import type { UserRest } from "@swarm/inbox/inboxProjection";
+import { isOrphanOrSubagent } from "@swarm/inbox/inboxMembership";
+import { cascadeTakesDownRow } from "@swarm/inbox/closedSession";
+import { isForeignSession } from "@swarm/org/live-entities";
+import { isConvexId } from "@swarm/entities";
 import {
   closeSetsAside,
   closeFactsOf,

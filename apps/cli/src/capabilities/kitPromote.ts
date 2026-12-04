@@ -16,15 +16,9 @@
 
 import * as fs from "fs";
 import * as path from "path";
-import {
-  REFERENCES_SECTION,
-  SNIPPET_CATALOG,
-} from "@codecast/snippets/snippets";
-import type {
-  ModelCallResult,
-  ModelCallSpec,
-} from "@codecast/judges/modelCall";
-import { parseJsonBlock } from "@codecast/judges/modelCall";
+import { REFERENCES_SECTION, SNIPPET_CATALOG } from "@swarm/snippets/snippets";
+import type { ModelCallResult, ModelCallSpec } from "@swarm/judges/modelCall";
+import { parseJsonBlock } from "@swarm/judges/modelCall";
 import { writeHarnessFile } from "../harness.js";
 import { findOwnedSections } from "../snippets.js";
 import { findKitSections } from "./driver.js";

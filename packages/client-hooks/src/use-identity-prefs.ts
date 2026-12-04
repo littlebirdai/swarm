@@ -1,10 +1,10 @@
 import { createContext, useContext, useSyncExternalStore } from "react";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import type { ClientUI } from "@codecast/client-store/slices/client-state-slice";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import type { ClientUI } from "@swarm/client-store/slices/client-state-slice";
 import {
   identityPrefsOf,
   type IdentityPrefs,
-} from "@codecast/client-models/session-identity";
+} from "@swarm/client-models/session-identity";
 
 /** The viewer's identity preferences: whether roles wear characters, and
  *  whether every session gets one. Kept out of lib/sessionIdentity so the

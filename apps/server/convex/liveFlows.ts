@@ -12,9 +12,9 @@ import { internalMutation, mutation, query } from "./functions";
 import type { Id } from "./_generated/dataModel";
 import { verifyApiToken } from "./apiTokens";
 import { requireTeamAdmin, resolveSessionConversation } from "./lib/access";
-import { SESSION_SHORT_ID_RE } from "@codecast/chat";
-import { atCap } from "@codecast/org/orgCapacity";
-import { lineStartsOn } from "@codecast/org/roleAutonomy";
+import { SESSION_SHORT_ID_RE } from "@swarm/chat";
+import { atCap } from "@swarm/org/orgCapacity";
+import { lineStartsOn } from "@swarm/org/roleAutonomy";
 import { utcDay } from "./lib/orgCaps";
 import { flowAgents, WORKING_RUN_STATUSES } from "./lib/linePlacement";
 import {
@@ -25,8 +25,8 @@ import {
   type FlowBar,
 } from "./lib/linePriority";
 import { problemSourceOf } from "./workflows";
-import { isJudgeProblem } from "@codecast/judges/judgeReview";
-import { projectLeadOf } from "@codecast/org/orgLead";
+import { isJudgeProblem } from "@swarm/judges/judgeReview";
+import { projectLeadOf } from "@swarm/org/orgLead";
 import { flowRouteFor } from "./lib/flowRoute";
 import { graphOfVersion, versionToPin } from "./lib/runGraph";
 import {

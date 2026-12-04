@@ -13,8 +13,8 @@
 // Spread into the org slice (orgSlice createOrgSlice), so the store gains
 // both without a line of its own.
 import { action } from "./mutative-middleware";
-import type { AreaAssignment } from "@codecast/decisions/decisionAreas";
-import { teamMembersOf } from "@codecast/team/active-team";
+import type { AreaAssignment } from "@swarm/decisions/decisionAreas";
+import { teamMembersOf } from "@swarm/team/active-team";
 
 export type ShareOutMoveInput = { decision_id: string; to: string };
 

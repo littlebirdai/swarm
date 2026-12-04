@@ -19,7 +19,7 @@ import {
 import { processSessionFile } from "./claude-transcript-pass.js";
 import { subagentParentSessionFromPath } from "./subagent-links.js";
 import type { SyncService, CreateConversationParams } from "./syncService.js";
-import type { RetryQueue } from "@codecast/transcript-ingest/retry-queue";
+import type { RetryQueue } from "@swarm/transcript-ingest/retry-queue";
 import { isolateCodecastDir } from "./test-helpers/codecastDir.js";
 import { strictStub } from "./test-helpers/strictStub.js";
 import { extractSidechain } from "./parser.js";

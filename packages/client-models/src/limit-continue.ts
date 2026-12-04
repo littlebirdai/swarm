@@ -7,18 +7,18 @@
 import {
   fleetAccount,
   type CcUsage,
-} from "@codecast/convex/convex/ccAccountsShared";
-import { classifyApiErrorBanner } from "@codecast/agent-clients/apiErrorBanner";
+} from "@swarm/convex/convex/ccAccountsShared";
+import { classifyApiErrorBanner } from "@swarm/agent-clients/apiErrorBanner";
 import {
   fallbackProfiles,
   labeledUsageWindows,
   livePercent,
   modelLimitFamily,
   pendingProposal,
-} from "@codecast/usage/usageLimits";
+} from "@swarm/usage/usageLimits";
 import { commitModelChange } from "./model-switch";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { isParkedDispatchError } from "@codecast/client-store/mutative-middleware";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { isParkedDispatchError } from "@swarm/client-store/mutative-middleware";
 import { requestAccountSwitchCommand } from "./session-commands";
 
 export type LimitProfile = {

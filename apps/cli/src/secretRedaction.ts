@@ -28,7 +28,7 @@
 import {
   LABELED_SECRET_SHAPES,
   SECRET_SHAPES,
-} from "@codecast/secrets/secretShapes";
+} from "@swarm/secrets/secretShapes";
 import { redactKnownValues } from "./known-value-redaction.js";
 
 type SecretPattern = { re: RegExp; marker: string };

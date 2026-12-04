@@ -5,7 +5,7 @@
 import {
   CALL_FRAME_PREFER,
   type CallRecordingKind,
-} from "@codecast/calls/callRecordings";
+} from "@swarm/calls/callRecordings";
 
 export type CallLinkHow = {
   live: boolean;

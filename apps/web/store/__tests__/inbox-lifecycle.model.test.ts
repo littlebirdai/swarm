@@ -24,11 +24,11 @@ import {
   deriveLiveAt,
   placeProjectableRow,
   type ProjectableInboxRow,
-} from "@codecast/inbox/inboxProjection";
+} from "@swarm/inbox/inboxProjection";
 import {
   AGENT_IDLE_GRACE_MS,
   HEARTBEAT_ALIVE_MS,
-} from "@codecast/sessions/agentStatus";
+} from "@swarm/sessions/agentStatus";
 import { useInboxStore } from "../inboxStore";
 import {
   placeInboxRows,

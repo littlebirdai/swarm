@@ -1,8 +1,8 @@
 import React, { useMemo } from "react";
 import Link from "next/link";
 import { MessageSquareQuote } from "lucide-react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { formatToolName } from "@codecast/render/toolNames";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { formatToolName } from "@swarm/render/toolNames";
 import { useQueryNoThrow } from "../hooks/useQueryNoThrow";
 import {
   parseMessageRefPayload,

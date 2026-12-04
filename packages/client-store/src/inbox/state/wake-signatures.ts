@@ -1,7 +1,7 @@
 import {
   isSessionDismissed,
   isSessionKilled,
-} from "@codecast/sessions/session-retirement";
+} from "@swarm/sessions/session-retirement";
 import { convHasPendingSend } from "../../inbox-overlays";
 import type { InboxSession } from "../../inbox-store";
 import type { Message } from "../../slices/messages-slice";
@@ -11,8 +11,8 @@ import {
   orchestrationGroupLabelOf,
 } from "../utils/session-classify";
 import { sessionSortRank } from "../utils/session-rank";
-import { nestParentIdOf } from "@codecast/convex/convex/ccAccountsShared";
-import { rowLastTurnAllowsPark } from "@codecast/inbox/inboxProjection";
+import { nestParentIdOf } from "@swarm/convex/convex/ccAccountsShared";
+import { rowLastTurnAllowsPark } from "@swarm/inbox/inboxProjection";
 
 export const membershipTimeSig = makeCollectionSig<InboxSession>(
   (s) =>

@@ -6,8 +6,8 @@
 import {
   isFleetProfile,
   type CcUsage,
-} from "@codecast/convex/convex/ccAccountsShared";
-import { cloudAgentProviderOfConversation } from "@codecast/agent-clients/cloudAgents";
+} from "@swarm/convex/convex/ccAccountsShared";
+import { cloudAgentProviderOfConversation } from "@swarm/agent-clients/cloudAgents";
 import { profileIsCurrentLogin } from "./machineAccountSwitch";
 
 export type AccountChipProfile = {

@@ -36,8 +36,8 @@ import { execFileSync } from "./proc.js";
 import * as path from "node:path";
 import { resolveSiteUrl } from "./config/types.js";
 import type { CachedSessionLink } from "./localConversationMap.js";
-import { SESSION_TRAILER_KEY, sessionTrailerValue } from "@codecast/blame";
-import { CODECAST_BASE_URL, isConvexId } from "@codecast/entities";
+import { SESSION_TRAILER_KEY, sessionTrailerValue } from "@swarm/blame";
+import { CODECAST_BASE_URL, isConvexId } from "@swarm/entities";
 
 type Token =
   | { kind: "word"; text: string; end: number }

@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/sync-replication";
+export * from "@swarm/client-store/sync-replication";

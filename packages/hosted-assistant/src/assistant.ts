@@ -10,8 +10,8 @@ import {
   type PlanCatalog,
   type PlanSpec as PlatformPlanSpec,
 } from "@platform/assistant/plans";
-import { CHEAP_MODEL } from "@codecast/agent-clients/modelOptions";
-import { APPROVAL_ANSWERS } from "@codecast/decisions/approvalAnswers";
+import { CHEAP_MODEL } from "@swarm/agent-clients/modelOptions";
+import { APPROVAL_ANSWERS } from "@swarm/decisions/approvalAnswers";
 
 /** `conversations.agent_type` of a hosted conversation: a Convex action runs
  *  its turns, and no device ever claims it. The registry entry is

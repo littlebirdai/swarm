@@ -2,7 +2,7 @@
 // SwitchLedger): read from the same admission every line surface reads. Its own
 // file with no component in it, so the numbers are tested without a browser.
 import type { LineAdmission } from "../line-flow";
-import type { SwitchLedger } from "@codecast/team/switch-ledger";
+import type { SwitchLedger } from "@swarm/team/switch-ledger";
 
 /** How many problems turning the line on starts at once: the waiting ones,
  *  bounded by the free places and today's sessions left. Null while the

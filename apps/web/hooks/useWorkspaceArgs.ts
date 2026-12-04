@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-workspace-args";
+export * from "@swarm/client-hooks/use-workspace-args";

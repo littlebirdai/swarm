@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/task-stub";
+export * from "@swarm/client-store/task-stub";

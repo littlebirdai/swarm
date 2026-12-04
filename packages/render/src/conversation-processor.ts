@@ -1,12 +1,12 @@
-import { classifyApiErrorBanner } from "@codecast/agent-clients/apiErrorBanner";
-import { isAgentSwitchNotice } from "@codecast/agent-clients/agentSwitch";
+import { classifyApiErrorBanner } from "@swarm/agent-clients/apiErrorBanner";
+import { isAgentSwitchNotice } from "@swarm/agent-clients/agentSwitch";
 import {
   isAgentContextMessage,
   isCompactionSummaryMessage,
   stripMentionContext,
-} from "@codecast/messages/machineMessages";
-import { isMachineSwitchNotice } from "@codecast/machines/machineSwitch";
-import { parseSlashCommand } from "@codecast/agent-clients/slashCommand";
+} from "@swarm/messages/machineMessages";
+import { isMachineSwitchNotice } from "@swarm/machines/machineSwitch";
+import { parseSlashCommand } from "@swarm/agent-clients/slashCommand";
 import {
   stripTeammateFraming,
   parseSpawnedTaskPrompt,

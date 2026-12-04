@@ -6,7 +6,7 @@
 // loads for any other command.
 
 import type { Command } from "commander";
-import { cliErrorMessage } from "@codecast/convex-errors/convexErrors";
+import { cliErrorMessage } from "@swarm/convex-errors/convexErrors";
 import { apiPost } from "./castApi.js";
 import { commandGroup, type GroupDeps } from "./commandGroups.js";
 import { registerLineProfileCommands } from "./lineProfileCommand.js";
@@ -535,8 +535,7 @@ export function registerLineSubcommands(line: Command, deps: GroupDeps): void {
     .action(async (step: string, ref: string, options: any) => {
       const { runDeployStep, deployProfileFor } =
         await import("./lineDeploy.js");
-      const { LINE_DEPLOY_STEPS } =
-        await import("@codecast/deploys/lineDeploy");
+      const { LINE_DEPLOY_STEPS } = await import("@swarm/deploys/lineDeploy");
       if (!(LINE_DEPLOY_STEPS as readonly string[]).includes(step)) {
         console.error(`A deploy's steps are ${LINE_DEPLOY_STEPS.join(", ")}`);
         process.exit(2);
@@ -626,7 +625,7 @@ export function registerLineSubcommands(line: Command, deps: GroupDeps): void {
         post: (path, body) => apiPost(deps, path, body),
       });
       const { LINE_DEPLOY_STEP_LABELS } =
-        await import("@codecast/deploys/lineDeploy");
+        await import("@swarm/deploys/lineDeploy");
       console.log(
         `${ref} stopped at ${r.step ? LINE_DEPLOY_STEP_LABELS[r.step] : "a step"}; ${r.signal?.task_short_id ? `the line has it as ${r.signal.task_short_id}` : `filed as ${r.signal?.short_id ?? "a finding"}`}`,
       );

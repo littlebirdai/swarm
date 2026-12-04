@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
-import { SupervisorBus } from "@codecast/edge-supervisor/effect";
-import { it } from "@codecast/effect-kit/effect/testing";
+import { SupervisorBus } from "@swarm/edge-supervisor/effect";
+import { it } from "@swarm/effect-kit/effect/testing";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { Delivery } from "../src/effect";

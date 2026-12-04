@@ -35,14 +35,14 @@ import {
   parseExtractorHeader,
   parseExtractorOutput,
   type MomentRecord,
-} from "@codecast/ingest/moments";
+} from "@swarm/ingest/moments";
 import {
   judgeRequest,
   narrowBrief,
   parseJudgeReply,
   parseJudgeSpec,
   type ExpectationsBrief,
-} from "@codecast/judges/judges";
+} from "@swarm/judges/judges";
 import {
   modelCost,
   postMessages,

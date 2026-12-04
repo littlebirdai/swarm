@@ -7,7 +7,7 @@ import type {
   Refused,
   SessionScope,
   Unsupported,
-} from "@codecast/provider-contract";
+} from "@swarm/provider-contract";
 import { isSupportedProviderVersion } from "./version";
 import { resolveAcpProfile, type AcpProfile } from "./acp-profile";
 import type { TranscriptObservation } from "./transcript-source";

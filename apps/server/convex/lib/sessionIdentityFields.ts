@@ -1,5 +1,5 @@
-import { avatarOf } from "@codecast/org/orgAvatars";
-import { isRoleIcon } from "@codecast/org/roleIcon";
+import { avatarOf } from "@swarm/org/orgAvatars";
+import { isRoleIcon } from "@swarm/org/roleIcon";
 
 /**
  * The identity a row resolves to (docs/architecture/session-characters.md

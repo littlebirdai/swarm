@@ -1,5 +1,5 @@
 // Per-device model inventory for dynamic clients (opencode, pi) — see
-// DeviceModelInventory in @codecast/agent-clients/modelOptions. Each client's own listing
+// DeviceModelInventory in @swarm/agent-clients/modelOptions. Each client's own listing
 // command is the honest source of what THIS machine can launch (its catalog
 // filtered by the API keys / logins present here), so the daemon collects it and
 // ships it on the heartbeat. The payload is a few hundred ids (~10KB), so it
@@ -8,8 +8,8 @@
 
 import { execFile } from "./proc.js";
 import crypto from "crypto";
-import { AGENT_CLIENTS } from "@codecast/agent-clients/agentClients";
-import { type DeviceModelInventory } from "@codecast/agent-clients/modelOptions";
+import { AGENT_CLIENTS } from "@swarm/agent-clients/agentClients";
+import { type DeviceModelInventory } from "@swarm/agent-clients/modelOptions";
 import { hasBin } from "./doctorClients.js";
 
 const REFRESH_MS = 6 * 60 * 60 * 1000;

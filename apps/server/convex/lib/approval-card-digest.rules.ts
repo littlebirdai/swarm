@@ -1,4 +1,4 @@
-import { promptDigest } from "@codecast/edge-contract";
+import { promptDigest } from "@swarm/edge-contract";
 import type { Doc } from "../_generated/dataModel";
 
 export type DigestedCard = Pick<

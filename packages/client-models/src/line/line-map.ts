@@ -3,9 +3,9 @@
 // holds, the graph a project's line runs, and the stations a run visited in
 // order, loops included. Pure: no store, no React. lib/line/lineModel builds
 // the workspace's model over these.
-import { verdictOfOption } from "@codecast/line/changeCard";
+import { verdictOfOption } from "@swarm/line/changeCard";
 import type { LineDecision, LineFlowRun, LineSignal } from "../line-flow";
-import type { LineEdge, LineNode } from "@codecast/line/line-stations";
+import type { LineEdge, LineNode } from "@swarm/line/line-stations";
 import {
   choiceWords,
   runPath,

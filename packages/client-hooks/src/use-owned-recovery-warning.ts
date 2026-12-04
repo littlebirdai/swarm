@@ -1,7 +1,7 @@
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
-import { isConvexId, useInboxStore } from "@codecast/client-store/inbox-store";
-import { useFencedConversation } from "@codecast/client-models/use-fenced-conversation";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
+import { isConvexId, useInboxStore } from "@swarm/client-store/inbox-store";
+import { useFencedConversation } from "@swarm/client-models/use-fenced-conversation";
 import { useSyncCollection } from "./use-sync-collection";
 
 export const OWNED_RECOVERY_WARNING =

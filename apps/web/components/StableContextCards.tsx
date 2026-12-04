@@ -18,14 +18,14 @@
 
 import { useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, Layers, Undo2, X } from "lucide-react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   isExcludedStableItem,
   parseStableContext,
   type StableContextData,
   type StableContextItem,
-} from "@codecast/snippets/stableContext";
-import { type StableMode } from "@codecast/snippets/snippets";
+} from "@swarm/snippets/stableContext";
+import { type StableMode } from "@swarm/snippets/snippets";
 import { relTimeShort } from "@/lib/utils";
 import { useQueryNoThrow } from "../hooks/useQueryNoThrow";
 import { useInboxStore, useTrackedStore } from "../store/inboxStore";

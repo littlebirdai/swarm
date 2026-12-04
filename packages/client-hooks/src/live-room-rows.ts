@@ -1,10 +1,10 @@
 import { useMemo } from "react";
-import { useTrackedStore } from "@codecast/client-store/inbox-store";
-import type { LiveRoom } from "@codecast/client-store/call-room-types";
-import { describeRoomLive } from "@codecast/client-models/calls/room-labels";
+import { useTrackedStore } from "@swarm/client-store/inbox-store";
+import type { LiveRoom } from "@swarm/client-store/call-room-types";
+import { describeRoomLive } from "@swarm/client-models/calls/room-labels";
 import { useNowWhen } from "./use-now-when";
-import { CALL_KNOCK_TTL_MS } from "@codecast/calls/callRoomKeys";
-import { teamMembersOf } from "@codecast/team/active-team";
+import { CALL_KNOCK_TTL_MS } from "@swarm/calls/callRoomKeys";
+import { teamMembersOf } from "@swarm/team/active-team";
 
 // The live-rooms read layer: one derivation of "which huddles are running and
 // what may I do about each", shared by the sidebar's Live now cluster, the

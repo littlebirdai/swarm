@@ -5,7 +5,7 @@
 // reference, so a deployment without it answers an error the feeder keeps to
 // itself, and the surfaces it feeds stay empty.
 import { makeFunctionReference } from "convex/server";
-import type { FlowMap } from "@codecast/line/flowMap";
+import type { FlowMap } from "@swarm/line/flowMap";
 import { useSyncCollection } from "./useSyncCollection";
 import { useWorkspaceCollection } from "./useWorkspaceCollection";
 

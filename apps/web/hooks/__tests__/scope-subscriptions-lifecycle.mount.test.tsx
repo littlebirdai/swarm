@@ -1,7 +1,7 @@
 import { pending } from "../../test-helpers/testConvex";
 import { issueFakeToken } from "../../store/__tests__/fixtures/fakeAuthToken";
 import { expect, mock, test } from "bun:test";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { ConvexProviderWithAuth, useConvex } from "convex/react";
 import type { PlatformStoreInternals } from "@platform/engine";
 import { initialScope } from "../../store/scope-sync-state";

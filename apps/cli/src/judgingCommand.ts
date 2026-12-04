@@ -26,18 +26,15 @@ import {
   type ExpectationsBrief,
   type JudgeFinding,
   type JudgeSpec,
-} from "@codecast/judges/judges";
+} from "@swarm/judges/judges";
 import {
   JUDGE_BACKENDS,
   parseExtractorOutput,
   type JudgeBackend,
   type MomentRecord,
-} from "@codecast/ingest/moments";
+} from "@swarm/ingest/moments";
 import { subscriptionModelCall } from "./subscriptionCall.js";
-import type {
-  ModelCallResult,
-  ModelCallSpec,
-} from "@codecast/judges/modelCall";
+import type { ModelCallResult, ModelCallSpec } from "@swarm/judges/modelCall";
 import setupPass from "./judgingSetup.md" with { type: "text" };
 import {
   momentOn,
@@ -51,7 +48,7 @@ import {
   agentJudgePrompt,
   parseAgentFindings,
   type AgentFinding,
-} from "@codecast/judges/agentJudges";
+} from "@swarm/judges/agentJudges";
 
 function fail(message: string, code = 2): never {
   console.error(fmt.error(message));

@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-composer-suggestion";
+export * from "@swarm/client-hooks/use-composer-suggestion";

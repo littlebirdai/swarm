@@ -5,12 +5,12 @@
 // in-app page — on the very call that made it, which is exact attribution
 // with no extra row. The commit hash rule is the one the server's file change
 // extractor uses, so the two never disagree about which sha a call produced.
-import { extractCommitHashFromContent } from "@codecast/convex/convex/fileChanges/extractor";
+import { extractCommitHashFromContent } from "@swarm/convex/convex/fileChanges/extractor";
 import {
   namedPullRequests,
   parseEntityUrl,
   repoObjectId,
-} from "@codecast/entities";
+} from "@swarm/entities";
 import { pullRequestRepository } from "./entityLinks";
 
 export type GitToolOutcome =

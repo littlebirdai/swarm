@@ -1,7 +1,7 @@
 import { v, type ObjectType } from "convex/values";
-import { chainAssignees } from "@codecast/org/orgAssignee";
-import { isStaleTask } from "@codecast/tasks/frontier";
-import { blockersHoldingBack, readinessOf } from "@codecast/tasks/graph";
+import { chainAssignees } from "@swarm/org/orgAssignee";
+import { isStaleTask } from "@swarm/tasks/frontier";
+import { blockersHoldingBack, readinessOf } from "@swarm/tasks/graph";
 import {
   TASK_STATUS_CATEGORIES,
   TERMINAL_TASK_CATEGORIES,
@@ -10,7 +10,7 @@ import {
   isTerminalTaskStatus,
   resolveTaskStatus,
   type TeamTaskStatus,
-} from "@codecast/tasks/statuses";
+} from "@swarm/tasks/statuses";
 import type { Id } from "./_generated/dataModel";
 import { query, type QueryCtx } from "./functions";
 import { verifyApiToken } from "./apiTokens";

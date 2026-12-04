@@ -5,15 +5,15 @@
 // once.
 import { useState } from "react";
 import { ChevronDown, ChevronRight, ExternalLink } from "lucide-react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 import { useLongPress } from "../../hooks/useLongPress";
 import { firstName, speakerColor, speakerShortName } from "./speakers";
-import { formatCallTime } from "@codecast/entities";
+import { formatCallTime } from "@swarm/entities";
 import { ParticipantTag } from "./GuestTag";
 import { groupTurns, turnsAnchor, type Turn } from "./transcriptTurnModel";
 import { CallLinkButton } from "./CallLinkButton";
-import { lineFilmed } from "@codecast/calls/callRecordings";
+import { lineFilmed } from "@swarm/calls/callRecordings";
 
 /** The line a click (or a key) landed on, read from its `data-seq`; the
  *  turn's first line when it landed on the speaker row or between lines.

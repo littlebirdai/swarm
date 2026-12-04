@@ -84,7 +84,7 @@ export const projectTables = {
     // came from, the loader's notes and warnings, and the checkout and device
     // that published it. The repo holds the truth; this copy is what the app
     // reads. default: this is that profile's `[line] project`. Shape:
-    // @codecast/line/lineProfile.
+    // @swarm/line/lineProfile.
     line_profile: v.optional(publishedLineProfileValidator),
     // A trial project (lineTrial.ts): its line runs go through every station
     // up to the decision card and stop there. A gate asks nobody; it becomes a
@@ -192,7 +192,7 @@ export const projectTables = {
   // An initiative (docs/architecture/initiatives-projects-role-page.md I1): a
   // goal the company is trying to reach, carried by an intentional set of
   // projects, with one owner who drives it. The row shape is
-  // @codecast/goals/initiative. Low volume and read whole, so it
+  // @swarm/goals/initiative. Low volume and read whole, so it
   // stays off the change feed: the web reads one live query per workspace.
   initiatives: defineTable({
     // Who created it. The access stamp reads `user_id` on every table.
@@ -238,12 +238,12 @@ export const projectTables = {
     // Where it reads among its siblings, set by hand (the Goals document). Lower
     // first; a goal without one reads after those that have one, by status and date.
     position: v.optional(v.number()),
-    // How the goal is measured (@codecast/goals/initiative InitiativeMetric):
+    // How the goal is measured (@swarm/goals/initiative InitiativeMetric):
     // at most two numbers with a target each. The reported values live in
     // `scoreboard` by key, the template scoreboard's own shape, written by
     // the same recordScores path `cast org template report` uses.
     metrics: v.optional(v.array(metricValidator)),
-    // The environments that predict it, ordered by level (@codecast/goals/envs GoalEnv).
+    // The environments that predict it, ordered by level (@swarm/goals/envs GoalEnv).
     envs: v.optional(v.array(goalEnvValidator)),
     scoreboard: v.optional(v.record(v.string(), scoreValidator)),
     // The intent record (I5, lib/initiativeValidators): every reported value

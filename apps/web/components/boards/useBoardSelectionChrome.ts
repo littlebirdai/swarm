@@ -6,7 +6,7 @@ import {
   textWidth,
   unionBox,
   type elbowObstacles,
-} from "@codecast/artifacts/board";
+} from "@swarm/artifacts/board";
 import type { BoardEl } from "./boardTypes";
 import { plainText } from "./boardMarks";
 import type { useBoardCamera } from "./useBoardCamera";

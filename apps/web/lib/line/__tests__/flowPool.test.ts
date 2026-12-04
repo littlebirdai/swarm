@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { appPool } from "../flowPool";
-import { CHANGE_FLOW_SLUG, defaultFlowOf } from "@codecast/flows/flowPool";
+import { CHANGE_FLOW_SLUG, defaultFlowOf } from "@swarm/flows/flowPool";
 
 const row = (over: Record<string, unknown>) => ({
   _id: String(over.slug),

@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/tab-params";
+export * from "@swarm/client-hooks/tab-params";

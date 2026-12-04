@@ -4,14 +4,14 @@
  * Every field a plan or task carries was written by a person, and for a task
  * imported from GitHub or Linear that person is anyone who can open an issue.
  * These builders hand that text to a spawned agent, so it goes through the one
- * fence (@codecast/fence/fence): the plan as reference, the task as the assignment,
+ * fence (@swarm/fence/fence): the plan as reference, the task as the assignment,
  * and every title escaped where it sits on a line of ours (ct-49593).
  */
-import { inlineForeignText } from "@codecast/fence/fence";
-import { resolveMessagingPolicy } from "@codecast/messages/messagingPolicy";
-import { renderFencedPlanRecord } from "@codecast/tasks/planForeignText";
-import { renderFencedTaskRecord } from "@codecast/tasks/foreignText";
-import type { TaskEffort } from "@codecast/tasks/statuses";
+import { inlineForeignText } from "@swarm/fence/fence";
+import { resolveMessagingPolicy } from "@swarm/messages/messagingPolicy";
+import { renderFencedPlanRecord } from "@swarm/tasks/planForeignText";
+import { renderFencedTaskRecord } from "@swarm/tasks/foreignText";
+import type { TaskEffort } from "@swarm/tasks/statuses";
 
 // --- Model Stylesheet Types & Resolution ---
 

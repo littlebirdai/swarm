@@ -5,7 +5,7 @@ import {
   SHARE_CURSORS_CHANNEL,
   agentDockChannel,
   appChannel,
-} from "@codecast/desktop-contract/channels";
+} from "@swarm/desktop-contract/channels";
 
 test("an app channel is the bridge's app prefix before the name", () => {
   expect(appChannel(SHARE_CURSORS_CHANNEL)).toBe("app:share-cursors");

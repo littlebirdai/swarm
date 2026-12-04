@@ -1,1 +1,1 @@
-export * from "@codecast/calls/meter-curve";
+export * from "@swarm/calls/meter-curve";

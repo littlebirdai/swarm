@@ -4,7 +4,7 @@ import {
   isSilentAgentRow,
   isVisibleAgentPending,
   threadFaceKey,
-} from "@codecast/chat";
+} from "@swarm/chat";
 import { oneLine } from "../chatText";
 import { displayName } from "./displayNames";
 

@@ -18,7 +18,7 @@ import {
 import { inboxVisibilityFields } from "./inboxProjection";
 import { findClaim } from "./lib/claims";
 import { liveConversationIdSet } from "./lib/liveSessions";
-import { docRelatesToTask } from "@codecast/tasks/relatedDocs";
+import { docRelatesToTask } from "@swarm/tasks/relatedDocs";
 import { graphNeighbors } from "./lib/taskGraph";
 import { TASKS_PER_CONVERSATION_LIMIT } from "./taskReads";
 

@@ -1,1 +1,1 @@
-export * from "@codecast/machines/machine-picker";
+export * from "@swarm/machines/machine-picker";

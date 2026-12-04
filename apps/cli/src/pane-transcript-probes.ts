@@ -9,7 +9,7 @@ import {
   type ApiErrorBannerKind,
   isLocalCommandLine,
   classifyApiErrorBanner,
-} from "@codecast/agent-clients/apiErrorBanner";
+} from "@swarm/agent-clients/apiErrorBanner";
 import { claudeBannerText } from "./parser.js";
 import {
   CLAUDE_OVERPAINTED_RULE,
@@ -18,7 +18,7 @@ import {
   type TmuxLiveState,
 } from "./tmuxPaneState.js";
 import * as fs from "fs";
-import type { AgentStatus } from "@codecast/sessions/agentStatus";
+import type { AgentStatus } from "@swarm/sessions/agentStatus";
 import { findSessionJsonlPath } from "./session-file-index.js";
 import { readFileTailSync } from "./transcript-turn-status.js";
 

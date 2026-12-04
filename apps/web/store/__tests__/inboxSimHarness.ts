@@ -20,14 +20,14 @@
 // the suite delivers it (deliver, drain), so it can interleave with feeds.
 // CLOCK: the realm's virtual clock behind Date.now and performance.now.
 import { expect } from "bun:test";
-import { INBOX_FACT_FIELDS } from "@codecast/inbox/inboxFields";
+import { INBOX_FACT_FIELDS } from "@swarm/inbox/inboxFields";
 import {
   inboxEpoch,
   projectInbox,
   shouldShowInInbox,
   trustedStatusAt,
   type ProjectableInboxRow,
-} from "@codecast/inbox/inboxProjection";
+} from "@swarm/inbox/inboxProjection";
 import {
   GEN_DAY,
   GEN_HOUR,
@@ -36,17 +36,17 @@ import {
   genWorld,
   makeRng,
   type GenWorld,
-} from "@codecast/inbox/__fixtures__/inboxProjectionGen";
-import { makeChangeTrackedDb } from "@codecast/convex/convex/changeLog";
-import { EMPTY_CONVERSATION_GRACE_MS } from "@codecast/convex/convex/cleanup";
-import { SYNC_ACTIONS_RETENTION_MS } from "@codecast/convex/convex/syncLogPrune";
-import { hashToken } from "@codecast/convex/convex/apiTokens";
+} from "@swarm/inbox/__fixtures__/inboxProjectionGen";
+import { makeChangeTrackedDb } from "@swarm/convex/convex/changeLog";
+import { EMPTY_CONVERSATION_GRACE_MS } from "@swarm/convex/convex/cleanup";
+import { SYNC_ACTIONS_RETENTION_MS } from "@swarm/convex/convex/syncLogPrune";
+import { hashToken } from "@swarm/convex/convex/apiTokens";
 import {
   makeSimBackend,
   type Principal,
   type SimBackend,
   type SimClient,
-} from "@codecast/convex/convex/simBackend.testing";
+} from "@swarm/convex/convex/simBackend.testing";
 import { useInboxStore } from "../inboxStore";
 import { placeInboxRows } from "../inbox/view/place-inbox-rows";
 import {

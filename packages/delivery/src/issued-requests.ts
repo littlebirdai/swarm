@@ -1,7 +1,4 @@
-import {
-  SupervisorBus,
-  type BusMessage,
-} from "@codecast/edge-supervisor/effect";
+import { SupervisorBus, type BusMessage } from "@swarm/edge-supervisor/effect";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 

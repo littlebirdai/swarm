@@ -6,7 +6,7 @@ import {
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
 import { ownerApprovalPolicyValidator } from "../lib/approval-policy.validators";
-import { DAEMON_COMMANDS } from "@codecast/daemon/daemonCommands";
+import { DAEMON_COMMANDS } from "@swarm/daemon/daemonCommands";
 import {
   cloudAutoscaleValidator,
   cloudHostReportValidator,

@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/conversation/types";
+export * from "@swarm/client-models/conversation/types";

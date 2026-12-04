@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/line/line-faults";
+export * from "@swarm/client-models/line/line-faults";

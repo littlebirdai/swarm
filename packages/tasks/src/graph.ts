@@ -8,10 +8,7 @@
  * from wherever it holds them and passes `now` for anything time-shaped.
  */
 
-import {
-  normalizeRepository,
-  parsePrRef,
-} from "@codecast/pull-requests/prRefs";
+import { normalizeRepository, parsePrRef } from "@swarm/pull-requests/prRefs";
 import {
   isKnownTimeZone,
   MONTHS,
@@ -20,7 +17,7 @@ import {
   wallClock,
   wallTimeIn,
   WEEKDAYS,
-} from "@codecast/time";
+} from "@swarm/time";
 import { isTerminalTaskStatus } from "./statuses";
 
 // ---------------------------------------------------------------------------

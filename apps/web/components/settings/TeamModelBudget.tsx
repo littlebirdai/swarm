@@ -11,7 +11,7 @@
  * answer replaces it.
  */
 import { useState } from "react";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { Gauge } from "lucide-react";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -23,7 +23,7 @@ import {
   BUDGET_PURPOSES,
   budgetWords,
   type BudgetSummary,
-} from "@codecast/judges/modelCall";
+} from "@swarm/judges/modelCall";
 
 const PURPOSE_LABEL = {
   judge: "Judging moments",

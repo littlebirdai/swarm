@@ -4,7 +4,7 @@ import type {
   RelayHubStatus,
   RelayHubStatusMeta,
   RelaySubscribeOptions,
-} from "@codecast/relay-client";
+} from "@swarm/relay-client";
 import { createContext } from "react";
 
 export type RelayPresenceClient = {

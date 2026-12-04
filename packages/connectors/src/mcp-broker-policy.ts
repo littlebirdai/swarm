@@ -1,5 +1,5 @@
-import { sha256Hex } from "@codecast/edge-contract/sha256";
-import { internalHostRefusal } from "@codecast/network/internalHost";
+import { sha256Hex } from "@swarm/edge-contract/sha256";
+import { internalHostRefusal } from "@swarm/network/internalHost";
 import {
   BROKER_CALL_DIGEST_PATTERN,
   transitionBrokerCall,

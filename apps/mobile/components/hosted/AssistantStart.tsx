@@ -7,10 +7,10 @@ import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Feather from "@expo/vector-icons/Feather";
 import { Text } from "@/components/Themed";
-import { LANE_COPY } from "@codecast/client-models/simple/lane";
-import { useLaneMailAbilities } from "@codecast/client-hooks/use-lane-mail";
-import { useStarterPool } from "@codecast/client-hooks/starter-pool";
-import { useHostedAskGate } from "@codecast/client-hooks/use-hosted-ask-gate";
+import { LANE_COPY } from "@swarm/client-models/simple/lane";
+import { useLaneMailAbilities } from "@swarm/client-hooks/use-lane-mail";
+import { useStarterPool } from "@swarm/client-hooks/starter-pool";
+import { useHostedAskGate } from "@swarm/client-hooks/use-hosted-ask-gate";
 import { Composer } from "./Composer";
 import { useHostedTheme } from "./hostedTheme";
 

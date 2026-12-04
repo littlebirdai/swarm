@@ -36,7 +36,7 @@ import {
   deliveredOutcome,
   type ReviewVerdict,
   type SendOutcome,
-} from "@codecast/comments";
+} from "@swarm/comments";
 import { sessionWaiting } from "./lib/sendOutcome";
 import { codeAnchorValidator } from "./lib/codeAnchorValidator";
 

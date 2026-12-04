@@ -1,11 +1,11 @@
 import { toast } from "sonner";
-import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
+import { humanizeConvexError } from "@swarm/convex-errors/convexErrors";
 import {
   dispatchRefusalReason,
   wasDispatchFailureReported,
-} from "@codecast/client-hooks/dispatch-binding";
+} from "@swarm/client-hooks/dispatch-binding";
 
-export * from "@codecast/client-hooks/dispatch-binding";
+export * from "@swarm/client-hooks/dispatch-binding";
 
 /**
  * A caller's toast for a failed write: nothing when the failure toast already

@@ -1,1 +1,1 @@
-export * from "@codecast/calls/auto-scribe";
+export * from "@swarm/calls/auto-scribe";

@@ -21,10 +21,10 @@ import {
 } from "../../lib/line/loopSteps";
 import { lineLabelKey } from "../../lib/line/lineLabels";
 import { StationStrip } from "./StationStrip";
-import { isLineRun, lineRunOutcome } from "@codecast/line/changeCard";
-import { isExpectationId } from "@codecast/line/expectations";
-import { needsWords } from "@codecast/goals/goalsBrief";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { isLineRun, lineRunOutcome } from "@swarm/line/changeCard";
+import { isExpectationId } from "@swarm/line/expectations";
+import { needsWords } from "@swarm/goals/goalsBrief";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 import { expectationsHref } from "../../lib/expectations/view";
 import { lineRefHref } from "../../lib/line/lineWorkspaceUrl";

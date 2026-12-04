@@ -4,12 +4,12 @@ import {
   parseBrokerUpstreamReply,
   type BrokerUpstreamMethod,
   type BrokerUpstreamReply,
-} from "@codecast/connectors/mcp-broker-upstream";
-import { brokerCredentialPinRefusal } from "@codecast/connectors/mcp-broker-credential-pin";
+} from "@swarm/connectors/mcp-broker-upstream";
+import { brokerCredentialPinRefusal } from "@swarm/connectors/mcp-broker-credential-pin";
 import {
   brokerEndpointRefusal,
   scrubBrokerText,
-} from "@codecast/connectors/mcp-broker-policy";
+} from "@swarm/connectors/mcp-broker-policy";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { computeWorkspaceKey } from "./accessKeys";

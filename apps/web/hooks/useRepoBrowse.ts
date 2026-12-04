@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { useAction } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useSyncCollection } from "./useSyncCollection";
 import { useInboxStore } from "../store/inboxStore";
 import { useRepoAccess, useRepoViewerScope } from "./useRepoAccess";
@@ -28,7 +28,7 @@ import { filterByWorkspace } from "../lib/workspaceScope";
 import {
   WORKTREES_KIND,
   type WorktreesPayload,
-} from "@codecast/machines/worktrees";
+} from "@swarm/machines/worktrees";
 
 // `api` is a proxy, so naming a function prod has not deployed yet still
 // produces a reference; the call then fails and the surface reports it as an

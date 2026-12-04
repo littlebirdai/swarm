@@ -29,8 +29,8 @@
 // alone for the same reason it leaves the call records: a call belongs to
 // its team, not to whoever was in it.
 
-import { fnv1a32 } from "@codecast/hash/fnv1a32";
-import { type CallRecordingKind } from "@codecast/calls/callRecordings";
+import { fnv1a32 } from "@swarm/hash/fnv1a32";
+import { type CallRecordingKind } from "@swarm/calls/callRecordings";
 import { presignUrl } from "./awsSigV4";
 
 export type R2Bucket = {

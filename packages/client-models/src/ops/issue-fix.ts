@@ -2,7 +2,7 @@
 // review (components/consequential): it starts an agent session. This is the
 // review's data, built from what the page holds, so it is tested without a
 // browser. One issue or a bulk selection read the same.
-import type { SwitchLedger } from "@codecast/team/switch-ledger";
+import type { SwitchLedger } from "@swarm/team/switch-ledger";
 import {
   MERGES_NEVER,
   costFigure,
@@ -10,7 +10,7 @@ import {
   type RunCost,
 } from "../consequential/line-start-ledger";
 import type { FixFacts } from "./ops-model";
-import type { OpsGroup } from "@codecast/ingest/ops-types";
+import type { OpsGroup } from "@swarm/ingest/ops-types";
 
 export type IssueFixReview = {
   /** The issues it fixes, by short id, and the first one's title. */

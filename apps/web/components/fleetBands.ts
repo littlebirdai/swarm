@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/fleet-bands";
+export * from "@swarm/client-models/fleet-bands";

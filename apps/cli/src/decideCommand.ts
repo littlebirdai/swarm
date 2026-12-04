@@ -35,9 +35,9 @@ import {
   RUN_OPTIONS,
   commandLine,
   parseRunCommand,
-} from "@codecast/decisions/commandRun";
-import { invalidImpact } from "@codecast/decisions/decisionImpact";
-import { invalidCategory } from "@codecast/decisions/decisionCategory";
+} from "@swarm/decisions/commandRun";
+import { invalidImpact } from "@swarm/decisions/decisionImpact";
+import { invalidCategory } from "@swarm/decisions/decisionCategory";
 import * as fs from "fs";
 import * as http from "http";
 import * as path from "path";
@@ -76,7 +76,7 @@ import {
   verdictOfOption,
   type ChangeCard,
   type ChangeVerdict,
-} from "@codecast/line/changeCard";
+} from "@swarm/line/changeCard";
 
 export interface DecideOption {
   label: string;

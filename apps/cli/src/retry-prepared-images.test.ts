@@ -4,7 +4,7 @@ import { finishPreparationMessage } from "./messagePreparation.js";
 import type {
   RetryOperation,
   RetryQueue,
-} from "@codecast/transcript-ingest/retry-queue";
+} from "@swarm/transcript-ingest/retry-queue";
 import type { SyncService } from "./syncService.js";
 import { strictStub } from "./test-helpers/strictStub.js";
 

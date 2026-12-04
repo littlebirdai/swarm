@@ -39,7 +39,7 @@ import {
   isEnvSplit,
   type EnvDeclaration,
   type EnvSplit,
-} from "@codecast/goals/envs";
+} from "@swarm/goals/envs";
 
 export { ENVS_REL_PATH };
 

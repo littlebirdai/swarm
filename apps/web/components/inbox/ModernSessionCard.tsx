@@ -2,11 +2,11 @@ import React, { useMemo, useState } from "react";
 import { childPromptLabel } from "../../lib/child-prompt";
 import Link from "next/link";
 import { Star, Rocket } from "lucide-react";
-import { withSafetyBlock } from "@codecast/agent-clients/apiErrorBanner";
-import { isClosedSession } from "@codecast/inbox/closedSession";
-import { isStashHidden } from "@codecast/inbox/inboxProjection";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
-import { entityRoute } from "@codecast/entities";
+import { withSafetyBlock } from "@swarm/agent-clients/apiErrorBanner";
+import { isClosedSession } from "@swarm/inbox/closedSession";
+import { isStashHidden } from "@swarm/inbox/inboxProjection";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
+import { entityRoute } from "@swarm/entities";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
 import {
   drawsNested,

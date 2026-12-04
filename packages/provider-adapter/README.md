@@ -1,7 +1,7 @@
 # Provider adapter
 
-Use `@codecast/provider-adapter` for the Promise API or
-`@codecast/provider-adapter/effect` in an Effect service. The registry
+Use `@swarm/provider-adapter` for the Promise API or
+`@swarm/provider-adapter/effect` in an Effect service. The registry
 supports Grok 1.0.13 over ACP, Codex 0.153.4 over app-server, and
 Claude Code 2.1.319 over stream-json on POSIX.
 

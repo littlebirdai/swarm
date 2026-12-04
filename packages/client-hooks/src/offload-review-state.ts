@@ -8,8 +8,8 @@
 // per session as such, never as a passed check. Blockers cannot be overridden.
 import { useMemo, useRef, useState } from "react";
 import { useWatchEffect } from "./use-watch-effect";
-import { WAIT_PRESETS } from "@codecast/machines/migration-plan";
-import { memoryUsed } from "@codecast/machines/resource-model";
+import { WAIT_PRESETS } from "@swarm/machines/migration-plan";
+import { memoryUsed } from "@swarm/machines/resource-model";
 import type {
   OffloadCandidate,
   OffloadDestination,
@@ -17,19 +17,19 @@ import type {
   OffloadSelection,
   ResourceActions,
   ResourceSession,
-} from "@codecast/machines/resource-types";
+} from "@swarm/machines/resource-types";
 import {
   bringsByDefault,
   rehearsalPending,
   type MoveRehearsal,
-} from "@codecast/machines/moveRehearsal";
+} from "@swarm/machines/moveRehearsal";
 import {
   assignDestinations,
   holdPlan,
   loadShareOf,
   loadShift,
   sliceForPercent,
-} from "@codecast/machines/resource-offload";
+} from "@swarm/machines/resource-offload";
 
 export const movable = (
   r: OffloadCandidate["perDestination"][string] | undefined,

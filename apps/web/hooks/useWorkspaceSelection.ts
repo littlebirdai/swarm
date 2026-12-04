@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import {
   isMappedToTeam,
   type TeamWorkspaceSuggestions,

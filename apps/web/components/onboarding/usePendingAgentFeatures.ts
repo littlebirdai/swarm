@@ -8,7 +8,7 @@
 import {
   snippetBySlug,
   type SnippetDescriptor,
-} from "@codecast/snippets/snippets";
+} from "@swarm/snippets/snippets";
 import { useInboxStore } from "../../store/inboxStore";
 import { useDevices } from "../DeviceBadge";
 import { useWatchEffect } from "../../hooks/useWatchEffect";

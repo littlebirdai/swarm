@@ -1,6 +1,6 @@
 import { getStoreRuntime } from "./store-runtime";
-import { isConvexId } from "@codecast/entities";
-import { isDetailPinned } from "@codecast/inbox/detail-rows";
+import { isConvexId } from "@swarm/entities";
+import { isDetailPinned } from "@swarm/inbox/detail-rows";
 import { withCacheEvictions } from "./cache-eviction";
 import {
   partitionDocDetailRetention,

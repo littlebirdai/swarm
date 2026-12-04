@@ -1,1 +1,1 @@
-export * from "@codecast/team/week-card-ledger";
+export * from "@swarm/team/week-card-ledger";

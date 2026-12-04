@@ -20,7 +20,7 @@ import {
   test,
 } from "bun:test";
 import { JSDOM } from "jsdom";
-import { dmRoomKey } from "@codecast/calls/callRoomKeys";
+import { dmRoomKey } from "@swarm/calls/callRoomKeys";
 
 const hadGlobals = new Map<string, { had: boolean; was: unknown }>();
 

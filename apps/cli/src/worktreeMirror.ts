@@ -28,7 +28,7 @@ import {
   type WorktreeEntry,
   type WorktreeManager,
   type WorktreesPayload,
-} from "@codecast/machines/worktrees";
+} from "@swarm/machines/worktrees";
 import {
   listStates,
   type PersistedWorkspaceState,

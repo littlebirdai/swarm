@@ -5,12 +5,12 @@
 // `workflowRuns` collection, so a run the workflow page fed earlier and a run
 // this feed brings share one row.
 import { useMemo } from "react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useSyncCollection } from "./use-sync-collection";
-import { settledRun } from "@codecast/client-models/line/run-report";
+import { settledRun } from "@swarm/client-models/line/run-report";
 import { useFeederWorkspace } from "./use-workspace-args";
 import { useWorkspaceCollection } from "./use-workspace-collection";
-import type { Superseded } from "@codecast/line/superseded";
+import type { Superseded } from "@swarm/line/superseded";
 
 const api = _api as any;
 

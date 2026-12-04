@@ -28,8 +28,8 @@ import { mixColor } from "@/lib/solColor";
 import type {
   DecisionAnswerInput,
   SessionDecisionItem,
-} from "@codecast/client-store/slices/decisions-slice";
-import { useDecisionDraft } from "@codecast/client-hooks/use-decision-draft";
+} from "@swarm/client-store/slices/decisions-slice";
+import { useDecisionDraft } from "@swarm/client-hooks/use-decision-draft";
 import {
   ANSWER_WORDS,
   answerView,
@@ -37,7 +37,7 @@ import {
   moveInOrder,
   togglePicked,
   type AnswerDraft,
-} from "@codecast/client-models/decision-answer";
+} from "@swarm/client-models/decision-answer";
 
 export interface AnswerLook {
   text: string;

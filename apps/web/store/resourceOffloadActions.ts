@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/resource-offload-actions";
+export * from "@swarm/client-store/resource-offload-actions";

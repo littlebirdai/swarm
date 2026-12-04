@@ -11,7 +11,7 @@
  */
 
 import * as fs from "node:fs";
-import { mapLimit } from "@codecast/async";
+import { mapLimit } from "@swarm/async";
 
 export type MirrorLedger = Map<string, string>;
 

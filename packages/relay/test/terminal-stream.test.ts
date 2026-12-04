@@ -1,12 +1,12 @@
 import { expect } from "bun:test";
-import { it } from "@codecast/effect-kit/effect/testing";
+import { it } from "@swarm/effect-kit/effect/testing";
 import {
   RELAY_MAX_TERMINAL_FRAME_BYTES,
   TERMINAL_MAX_INPUT_BYTES,
   TERMINAL_MAX_PENDING_INPUTS,
   terminalViewerPublish,
   type TerminalRung,
-} from "@codecast/relay-contract";
+} from "@swarm/relay-contract";
 import * as Effect from "effect/Effect";
 import * as TestClock from "effect/testing/TestClock";
 import { Relay } from "../src/index";

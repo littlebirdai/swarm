@@ -9,13 +9,10 @@
 // ingest door's counters: a poll-based source (PostHog, Sentry, GitHub, an
 // app) lands groups, replays and watch readings without ever touching
 // events_today. Pure: no React, no store.
-import { DAY_MS, normalDay, sourceState } from "@codecast/line/flowMap";
-import { bucketSeries, parseReaderQuery } from "@codecast/ingest/ingest";
-import {
-  replayBackfillLine,
-  replayBackfillState,
-} from "@codecast/replay/replay";
-import { relTimeShort } from "@codecast/time";
+import { DAY_MS, normalDay, sourceState } from "@swarm/line/flowMap";
+import { bucketSeries, parseReaderQuery } from "@swarm/ingest/ingest";
+import { replayBackfillLine, replayBackfillState } from "@swarm/replay/replay";
+import { relTimeShort } from "@swarm/time";
 import {
   appWatchVerdict,
   failureLine,
@@ -25,13 +22,13 @@ import {
   type LiveFailure,
   type WatchTally,
 } from "./apps-model";
-import { watchHealth } from "@codecast/ingest/metric-model";
+import { watchHealth } from "@swarm/ingest/metric-model";
 import type {
   OpsGroup,
   OpsReplay,
   OpsSource,
   OpsWatch,
-} from "@codecast/ingest/ops-types";
+} from "@swarm/ingest/ops-types";
 
 export const HEALTH_DAYS = 14;
 const HOUR = 3600_000;

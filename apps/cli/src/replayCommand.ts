@@ -53,8 +53,8 @@ import {
   scopedWrite,
   shortRef,
 } from "./externalDataCli.js";
-import { fenceProductText } from "@codecast/triggers/triggerLifecycle";
-import { INGEST_SHORT_ID_PREFIX } from "@codecast/ingest/ingest";
+import { fenceProductText } from "@swarm/triggers/triggerLifecycle";
+import { INGEST_SHORT_ID_PREFIX } from "@swarm/ingest/ingest";
 import {
   REPLAY_BACKFILL_WINDOWS,
   isReplayBackfillWindow,
@@ -64,19 +64,19 @@ import {
   replayBackfillState,
   type ReplayBackfill,
   type ReplayEvent,
-} from "@codecast/replay/replay";
+} from "@swarm/replay/replay";
 import {
   formatReplayMoment,
   replayClockDuration,
   replayClockStart,
   replayMoment,
-} from "@codecast/replay/moment";
-import { parseReplayEvents, sortReplayEvents } from "@codecast/replay/events";
-import { renderTimeline } from "@codecast/replay/timeline";
-import { replayUrlMatches, replayUserMatches } from "@codecast/replay/list";
-import { toRepro } from "@codecast/replay/repro";
-import { parseCallTime } from "@codecast/calls/callRecordings";
-import { parseDuration } from "@codecast/time";
+} from "@swarm/replay/moment";
+import { parseReplayEvents, sortReplayEvents } from "@swarm/replay/events";
+import { renderTimeline } from "@swarm/replay/timeline";
+import { replayUrlMatches, replayUserMatches } from "@swarm/replay/list";
+import { toRepro } from "@swarm/replay/repro";
+import { parseCallTime } from "@swarm/calls/callRecordings";
+import { parseDuration } from "@swarm/time";
 import {
   REPLAY_FRAME_LIMITS,
   parseReplayRef,
@@ -85,7 +85,7 @@ import {
   type ReplayFrame,
   type ReplayFrameResponse,
   type ReplayPlayerLink,
-} from "@codecast/replay/replayPlayer";
+} from "@swarm/replay/replayPlayer";
 import { agentTempPath, secureTempFile } from "./tempFiles.js";
 import { rememberCallFrames } from "./callFrameRefs.js";
 import { scopeFor } from "./lineScope.js";

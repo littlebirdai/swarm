@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { convHasPendingSend, useInboxStore } from "../inboxStore";
 import { isSessionEffectivelyIdle } from "../inbox/utils/session-classify";
-import { sessionIdleAt } from "@codecast/inbox/session-liveness";
+import { sessionIdleAt } from "@swarm/inbox/session-liveness";
 
 const ID = "a".repeat(32);
 const store = () => useInboxStore.getState();

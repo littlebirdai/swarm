@@ -1,4 +1,4 @@
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 
 /** The huddle switched transcription off (its callRooms row: localFirst, so
  *  it paints on press). A huddle's record stays live through "off", which is

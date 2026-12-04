@@ -9,17 +9,14 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-  parseCanonicalEvent,
-  type CanonicalEvent,
-} from "@codecast/edge-contract";
-import type { LocalAgentClientId } from "@codecast/agent-clients/agentClients";
+import { parseCanonicalEvent, type CanonicalEvent } from "@swarm/edge-contract";
+import type { LocalAgentClientId } from "@swarm/agent-clients/agentClients";
 import type {
   ProviderEventIterator,
   SteerRequest,
-} from "@codecast/provider-contract";
+} from "@swarm/provider-contract";
 import { readFileSync } from "node:fs";
-import type { TranscriptEntry } from "@codecast/provider-adapter";
+import type { TranscriptEntry } from "@swarm/provider-adapter";
 import { parseGrokSessionFile, type ParsedMessage } from "../parser.js";
 import {
   nodeTranscriptReader,

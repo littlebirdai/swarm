@@ -1,8 +1,8 @@
 // Pending tool-permission requests and in-flight message delivery status —
 // store-fed, per conversation.
 import { useCallback, useMemo } from "react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { useSyncCollection } from "./use-sync-collection";
 import { useCollectionRows } from "./use-collection-rows";
 import { useConvexSync } from "./use-convex-sync";

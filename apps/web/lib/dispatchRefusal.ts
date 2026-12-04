@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/dispatch-refusal";
+export * from "@swarm/client-models/dispatch-refusal";

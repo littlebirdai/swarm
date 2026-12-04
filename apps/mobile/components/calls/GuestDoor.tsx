@@ -2,18 +2,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, Share, StyleSheet, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { useMutation } from "convex/react";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { useGuestLinks } from "@codecast/client-hooks/use-guest-links";
-import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
-import { useConvexSync } from "@codecast/client-hooks/use-convex-sync";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { useGuestLinks } from "@swarm/client-hooks/use-guest-links";
+import { useQueryNoThrow } from "@swarm/client-hooks/use-query-no-throw";
+import { useConvexSync } from "@swarm/client-hooks/use-convex-sync";
 import {
   admitGuest,
   denyGuest,
   guestLinkUrl,
   removeGuest,
-} from "@codecast/client-models/calls/guest-door-actions";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
+} from "@swarm/client-models/calls/guest-door-actions";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { humanizeConvexError } from "@swarm/convex-errors/convexErrors";
 import { Text } from "@/components/Themed";
 // The call stage is always dark (call.tsx says why), so the light palette's
 // contrast reads are the right ones here too.

@@ -3,7 +3,7 @@ import { useWatchEffect } from "../../hooks/useWatchEffect";
 import { AgentTypeIcon } from "../../components/AgentTypeIcon";
 import Link from "next/link";
 import { useQuery } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { Input } from "../../components/ui/input";
 import { Button } from "../../components/ui/button";
 import {

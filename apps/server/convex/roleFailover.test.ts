@@ -36,7 +36,7 @@ import {
   moveBackRefusal,
   roleFailoverLine,
   roleMoveBackState,
-} from "@codecast/org/roleFailover";
+} from "@swarm/org/roleFailover";
 
 const MIN = 60_000;
 

@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/team-visibility";
+export * from "@swarm/client-models/team-visibility";

@@ -17,7 +17,7 @@ import type {
   CloudHostAction,
   CloudHostReport,
   HostReadiness,
-} from "@codecast/cloud-hosts/cloudHostReport";
+} from "@swarm/cloud-hosts/cloudHostReport";
 import { useInboxStore } from "../../store/inboxStore";
 import { useCoarseNow } from "../../hooks/useCoarseNow";
 import { Button } from "../ui/button";

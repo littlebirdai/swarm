@@ -1,8 +1,8 @@
-import type { KeyBindingOverride } from "@codecast/keyboard/keyBindings";
+import type { KeyBindingOverride } from "@swarm/keyboard/keyBindings";
 import type {
   SessionMapLayout,
   SessionMapView,
-} from "@codecast/sessions/session-map-model";
+} from "@swarm/sessions/session-map-model";
 import { getStoreRuntime } from "../store-runtime";
 import type {
   ClientDismissed,

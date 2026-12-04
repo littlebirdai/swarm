@@ -1,4 +1,4 @@
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { useClientRuntime } from "./runtime";
 
 export function useIsSyncHost(): boolean {

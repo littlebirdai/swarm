@@ -6,10 +6,7 @@
 // project, a colour, a target day or a risk on a few projects, the day each
 // person joined, and a second small proposal that changes the roles. Read by
 // the model and mount tests and the rig.
-import type {
-  InitiativeRow,
-  InitiativeScore,
-} from "@codecast/goals/initiative";
+import type { InitiativeRow, InitiativeScore } from "@swarm/goals/initiative";
 import {
   UNION_GOALS_CHANGES,
   UNION_GOALS_DATA,

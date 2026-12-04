@@ -10,14 +10,14 @@ import {
 } from "./conversationSessionLookup";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { clearThreadState, writeThreadState } from "./lib/sessionStatusWriter";
-import type { ThreadStateStatus } from "@codecast/sessions/threadState";
+import type { ThreadStateStatus } from "@swarm/sessions/threadState";
 import { Doc } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import {
   normalizeThreadState,
   parseThreadStateStatus,
   THREAD_STATE_RESULT_MAX_CHARS,
-} from "@codecast/sessions/threadState";
+} from "@swarm/sessions/threadState";
 import { scheduleLiveActivityRefresh } from "./lib/liveActivityRefresh";
 import { canAccessConversation } from "./lib/access";
 import { getAuthenticatedUserId } from "./lib/conversationHelpers";

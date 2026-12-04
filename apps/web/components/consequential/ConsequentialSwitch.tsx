@@ -23,13 +23,13 @@ import { isMac } from "../../shortcuts/registry";
 import { useEventListener } from "../../hooks/useEventListener";
 import { Button } from "../ui/button";
 
-import type { SwitchLedger } from "@codecast/team/switch-ledger";
+import type { SwitchLedger } from "@swarm/team/switch-ledger";
 
 export type {
   SwitchFigure,
   SwitchLedger,
   SwitchRow,
-} from "@codecast/team/switch-ledger";
+} from "@swarm/team/switch-ledger";
 
 export type SwitchTriggerProps = {
   on: boolean;

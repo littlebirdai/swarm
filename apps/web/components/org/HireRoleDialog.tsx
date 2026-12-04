@@ -26,13 +26,13 @@ import { SelectBox } from "../ui/select-box";
 import { parentNodeId, parentRefOfNodeId } from "./orgLayout";
 import type { OrgTree } from "./orgTypes";
 import { OrgTemplateHire } from "./orgTemplateHire";
-import { AVATAR_KEYS, avatarOf } from "@codecast/org/orgAvatars";
+import { AVATAR_KEYS, avatarOf } from "@swarm/org/orgAvatars";
 import {
   ORG_TENURE_THEN,
   seatSentence,
   type OrgRoleSeat,
   type OrgTenureSpec,
-} from "@codecast/org/orgProposal";
+} from "@swarm/org/orgProposal";
 import { RoleFace } from "./RoleFace";
 import { useIdentityPrefs } from "../../hooks/useIdentityPrefs";
 import { TakeoverEdit } from "./TakeoverEdit";

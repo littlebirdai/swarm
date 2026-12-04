@@ -11,8 +11,8 @@
 
 import type { Command } from "commander";
 import { execSync } from "child_process";
-import { buildProjectScopeKey } from "@codecast/capabilities/capabilityScopes";
-import { requiresExplicitConsent } from "@codecast/capabilities/capabilities";
+import { buildProjectScopeKey } from "@swarm/capabilities/capabilityScopes";
+import { requiresExplicitConsent } from "@swarm/capabilities/capabilities";
 import { apiPost, type PublishDeps } from "../castApi.js";
 import { deviceId } from "../remote/device.js";
 

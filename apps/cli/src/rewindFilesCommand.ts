@@ -10,7 +10,7 @@ import {
   type RewindFilesArgs,
   type RewindFilesReply,
   type RewindFilesStaged,
-} from "@codecast/daemon/rewindFiles";
+} from "@swarm/daemon/rewindFiles";
 import {
   RewindRefused,
   diffRewind,

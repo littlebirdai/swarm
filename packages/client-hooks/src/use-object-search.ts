@@ -5,10 +5,10 @@
 // finds. Each hit carries the object's own row, so a list draws it with the
 // same marks and facts its card does (components/search/ObjectHit).
 import { useMemo } from "react";
-import type { EntityType } from "@codecast/entities";
-import { entityRoute, objectHref, personRefOf } from "@codecast/entities";
-import { isPerson } from "@codecast/team/memberKind";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import type { EntityType } from "@swarm/entities";
+import { entityRoute, objectHref, personRefOf } from "@swarm/entities";
+import { isPerson } from "@swarm/team/memberKind";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { useCollectionRows } from "./use-collection-rows";
 import { useWorkspaceCollection } from "./use-workspace-collection";
 import { triggerSig } from "./use-sync-triggers";
@@ -24,8 +24,8 @@ import {
   matchRows,
   openTasksFirst,
 } from "./universal-search";
-import { memberDisplayName } from "@codecast/client-models/live-entities";
-import { teamMembersOf } from "@codecast/team/active-team";
+import { memberDisplayName } from "@swarm/client-models/live-entities";
+import { teamMembersOf } from "@swarm/team/active-team";
 
 /** The kinds the search page lists, in the order its tabs and groups read. */
 export type ObjectKind =

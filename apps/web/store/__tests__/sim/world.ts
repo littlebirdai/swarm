@@ -19,31 +19,31 @@
 // principal views) a deployed mutation gets.
 
 import { v } from "convex/values";
-import { inboxEpoch } from "@codecast/inbox/inboxProjection";
-import { type AgentStatus } from "@codecast/sessions/agentStatus";
-import { type TeamFeatures } from "@codecast/policy/teamFeatures";
+import { inboxEpoch } from "@swarm/inbox/inboxProjection";
+import { type AgentStatus } from "@swarm/sessions/agentStatus";
+import { type TeamFeatures } from "@swarm/policy/teamFeatures";
 import {
   GEN_MIN,
   convexIdFor,
-} from "@codecast/inbox/__fixtures__/inboxProjectionGen";
+} from "@swarm/inbox/__fixtures__/inboxProjectionGen";
 import {
   genTeamWorld,
   teamIdFor,
   userIdFor,
   type WorldRow,
-} from "@codecast/inbox/__fixtures__/teamWorldGen";
-import { hashToken } from "@codecast/convex/convex/apiTokens";
-import { fencedSeed } from "@codecast/convex/test-helpers/fenced-conversation.testkit";
-import { OWNED_AGENTS } from "@codecast/agent-clients/executionBinding";
-import { internalMutation } from "@codecast/convex/convex/functions";
-import { patchConversationVisibility } from "@codecast/convex/convex/lib/conversationVisibility";
-import { _resetChildAuqProbeCacheForTests } from "@codecast/convex/convex/inboxLiveness";
+} from "@swarm/inbox/__fixtures__/teamWorldGen";
+import { hashToken } from "@swarm/convex/convex/apiTokens";
+import { fencedSeed } from "@swarm/convex/test-helpers/fenced-conversation.testkit";
+import { OWNED_AGENTS } from "@swarm/agent-clients/executionBinding";
+import { internalMutation } from "@swarm/convex/convex/functions";
+import { patchConversationVisibility } from "@swarm/convex/convex/lib/conversationVisibility";
+import { _resetChildAuqProbeCacheForTests } from "@swarm/convex/convex/inboxLiveness";
 import {
   makeSimBackend,
   type Principal,
   type SimBackend,
   type SimClient,
-} from "@codecast/convex/convex/simBackend.testing";
+} from "@swarm/convex/convex/simBackend.testing";
 import { SimLabels } from "./labels";
 import { Net, type Delivery } from "./net";
 import * as realm from "./realm";

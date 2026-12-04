@@ -38,8 +38,8 @@ import type { CiRun } from "./ingest";
 import {
   MAIN_GREEN_EVENT,
   MAIN_RED_EVENT,
-} from "@codecast/triggers/triggerEvents";
-import { parseFailures, type CiFailure } from "@codecast/line/ciFailures";
+} from "@swarm/triggers/triggerEvents";
+import { parseFailures, type CiFailure } from "@swarm/line/ciFailures";
 import {
   aggregateJobs,
   culpritOf,
@@ -52,7 +52,7 @@ import {
   type JobRef,
   type JudgedRun,
   type MainRedPayload,
-} from "@codecast/line/mainRed";
+} from "@swarm/line/mainRed";
 
 const GITHUB_API = "https://api.github.com";
 const MINUTE = 60_000;

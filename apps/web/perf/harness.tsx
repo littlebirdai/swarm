@@ -855,9 +855,9 @@ const LIVE_SET = 600;
 async function setupInboxHeartbeat(modern = false): Promise<Bench> {
   const { applyMineLivenessPayload } =
     await import("../hooks/useSyncInboxSessions");
-  const { INBOX_FACT_FIELDS } = await import("@codecast/inbox/inboxFields");
+  const { INBOX_FACT_FIELDS } = await import("@swarm/inbox/inboxFields");
   const { INBOX_PROJECTION_VERSION } =
-    await import("@codecast/inbox/inboxProjection");
+    await import("@swarm/inbox/inboxProjection");
   const { placeInboxRows } =
     await import("../store/inbox/view/place-inbox-rows");
   const { show } = await inboxPanel(modern);

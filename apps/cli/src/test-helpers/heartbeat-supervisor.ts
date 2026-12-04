@@ -1,4 +1,4 @@
-import { startMachine } from "@codecast/edge-supervisor";
+import { startMachine } from "@swarm/edge-supervisor";
 import {
   edgeSupervisorForTests,
   heartbeatFlushHostForTests,

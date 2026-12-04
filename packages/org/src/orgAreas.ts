@@ -10,7 +10,7 @@ import type {
   InitiativeLink,
   InitiativeRow,
   MetricReading,
-} from "@codecast/goals/initiative";
+} from "@swarm/goals/initiative";
 
 export const AREA_STATUSES = [
   "down",

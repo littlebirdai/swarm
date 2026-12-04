@@ -8,7 +8,7 @@ import {
   taskOwnerOf,
   mergeLiveTasks,
 } from "./liveEntities";
-import type { TaskWait } from "@codecast/tasks/graph";
+import type { TaskWait } from "@swarm/tasks/graph";
 
 // Regression for "dismiss doesn't stick on a session assigned to me": the
 // resolver ignored the owner signals, so hideSessionInDraft treated an

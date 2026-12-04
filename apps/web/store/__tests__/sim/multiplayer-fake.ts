@@ -1,4 +1,4 @@
-import { classifyPrompt, matchesExpected } from "@codecast/edge-contract";
+import { classifyPrompt, matchesExpected } from "@swarm/edge-contract";
 import {
   BATON_LEASE_MS,
   type Delivery,

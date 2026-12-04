@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/assistant-promise";
+export * from "@swarm/client-hooks/assistant-promise";

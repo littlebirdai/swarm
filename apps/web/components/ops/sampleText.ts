@@ -1,1 +1,1 @@
-export * from "@codecast/ingest/sample-text";
+export * from "@swarm/ingest/sample-text";

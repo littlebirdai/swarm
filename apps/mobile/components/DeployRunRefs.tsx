@@ -2,8 +2,8 @@
 // knows one, and stays what was written otherwise (web: remarkEntityIds and
 // EntityAwareLink). Most runs are CI, so the fallback is the common case.
 import React from "react";
-import { actionsRunKey } from "@codecast/line/deploys";
-import { deployRunRefRegex, splitDeployRunRef } from "@codecast/entities";
+import { actionsRunKey } from "@swarm/line/deploys";
+import { deployRunRefRegex, splitDeployRunRef } from "@swarm/entities";
 import { EntityPill } from "./EntityPill";
 
 /** A run's url: its deploy's pill, else `link` as it was. */

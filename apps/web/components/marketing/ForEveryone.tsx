@@ -22,7 +22,7 @@ import {
   APPROVAL_ANSWERS,
   approvalButtonLabel,
   routineYesWords,
-} from "@codecast/hosted-assistant/assistant";
+} from "@swarm/hosted-assistant/assistant";
 import { stepAsk } from "@platform/assistant/steps";
 import { AssistantMark } from "../simple/AssistantMark";
 

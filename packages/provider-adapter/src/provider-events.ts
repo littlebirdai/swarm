@@ -1,6 +1,6 @@
-import type { CanonicalEvent } from "@codecast/edge-contract";
-import { withoutSecrets } from "@codecast/secrets/secretShapes";
-import type { ProviderEvent } from "@codecast/provider-contract";
+import type { CanonicalEvent } from "@swarm/edge-contract";
+import { withoutSecrets } from "@swarm/secrets/secretShapes";
+import type { ProviderEvent } from "@swarm/provider-contract";
 import { fail, type Done, type Cause } from "effect/Cause";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";

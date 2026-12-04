@@ -1,8 +1,8 @@
 import { describe, expect } from "bun:test";
-import { it } from "@codecast/effect-kit/effect/testing";
-import { parseCanonicalEvent } from "@codecast/edge-contract";
-import type { ProviderEvent, SteerRequest } from "@codecast/provider-contract";
-import { providerConformance } from "@codecast/provider-contract/test";
+import { it } from "@swarm/effect-kit/effect/testing";
+import { parseCanonicalEvent } from "@swarm/edge-contract";
+import type { ProviderEvent, SteerRequest } from "@swarm/provider-contract";
+import { providerConformance } from "@swarm/provider-contract/test";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";

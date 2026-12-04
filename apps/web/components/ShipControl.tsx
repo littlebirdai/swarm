@@ -13,7 +13,7 @@ import {
   shipProgress,
   type ShipPhase,
   type ShipProgress,
-} from "@codecast/ship/shipPlan";
+} from "@swarm/ship/shipPlan";
 import { useInboxStore } from "../store/inboxStore";
 import {
   useShipTarget,

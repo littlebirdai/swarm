@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/inbox/utils/viewer-id";
+export * from "@swarm/client-store/inbox/utils/viewer-id";

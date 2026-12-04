@@ -24,7 +24,7 @@ import {
   undecidedSetupFeatures,
   workspaceFeatureState,
   type TeamFeatureKey,
-} from "@codecast/policy/teamFeatures";
+} from "@swarm/policy/teamFeatures";
 import { TeamCrest } from "../../components/team/TeamCrest";
 import { activeTeamIdOf } from "../../lib/activeTeam";
 import { RisingCard } from "../../components/RisingCard";

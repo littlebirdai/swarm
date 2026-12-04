@@ -206,7 +206,7 @@ provider cleanup. The current disposition mutation has no lease token input.
 
 ## Compare both paths offline
 
-Run `bun run --filter @codecast/test-codex-driver-parity test`. Two fake
+Run `bun run --filter @swarm/test-codex-driver-parity test`. Two fake
 app-servers replay the same recorded items. The suite normalizes IDs and
 checks the known differences. The adapter buffers the 36-frame burst while
 the reader is paused and settles interrupt. The legacy client delivers the

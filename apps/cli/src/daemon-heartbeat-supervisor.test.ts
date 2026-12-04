@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { startMachine } from "@codecast/edge-supervisor";
+import { startMachine } from "@swarm/edge-supervisor";
 import { defaultConfigDir } from "./config/configDir.js";
 import {
   edgeSupervisorForTests,

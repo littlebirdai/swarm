@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/line/flow-edit-card";
+export * from "@swarm/client-models/line/flow-edit-card";

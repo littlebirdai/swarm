@@ -12,8 +12,8 @@ import * as tokenConnectorsModule from "../tokenConnectors";
 import * as ingestModule from "../ingest";
 import * as sentry from "./sentry";
 import { sentryWebhook, setEventGroupStatus } from "../lib/sentryHttp";
-import { fromRrweb } from "@codecast/replay/rrweb";
-import { replayIssues } from "@codecast/replay/issues";
+import { fromRrweb } from "@swarm/replay/rrweb";
+import { replayIssues } from "@swarm/replay/issues";
 import {
   SENTRY_POLL,
   SENTRY_REPLAY,

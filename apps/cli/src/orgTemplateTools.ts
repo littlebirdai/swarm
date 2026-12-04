@@ -9,7 +9,7 @@ import {
   explainRelease,
   REQUIRED_BUMP,
   type ReleaseClass,
-} from "@codecast/org-templates/orgTemplateRelease";
+} from "@swarm/org-templates/orgTemplateRelease";
 import type { OrgInitDeps } from "./orgInit.js";
 import {
   canonicalDirectory,

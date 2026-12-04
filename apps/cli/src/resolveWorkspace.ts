@@ -22,7 +22,7 @@ import {
   workspaceFeatureEnabled,
   type TeamFeatureKey,
   type TeamFeatures,
-} from "@codecast/policy/teamFeatures";
+} from "@swarm/policy/teamFeatures";
 
 export type Workspace =
   | { kind: "team"; teamId: string; name?: string }

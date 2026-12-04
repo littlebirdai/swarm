@@ -21,7 +21,7 @@ import {
 } from "../hooks/useSessionComposerControls";
 import { getShareTokenScope, shareTokenArg } from "../lib/shareTokenScope";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import { useGuardedBooleanState } from "../hooks/use-guarded-boolean-state";
 import {
   shouldFollowStreaming,
@@ -35,8 +35,8 @@ import { useSyncQuoteDrafts } from "../hooks/useSyncQuoteDrafts";
 import { FencedObservedTurnFeeder } from "../hooks/use-sync-observed-fenced-turn";
 import { useIsModernStyle } from "../hooks/useVisualStyle";
 import { useMutation, useConvex } from "convex/react";
-import { api as _typedApi } from "@codecast/convex/convex/_generated/api";
-import { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api as _typedApi } from "@swarm/convex/convex/_generated/api";
+import { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { useWorkflowRun } from "../hooks/useSyncWorkflows";
 import { useDeferUntilSettled } from "../hooks/use-defer-until-settled";
 import { stickyPromptContent } from "../lib/messageNavigator";

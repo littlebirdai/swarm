@@ -51,9 +51,9 @@ import {
   PASSTHROUGH_MAX_BYTES,
   POSTHOG_PROJECT_ID,
   validWatchQuery,
-} from "@codecast/ingest/ingest";
-import type { RrwebEvent } from "@codecast/replay/rrweb";
-import { cleanUrl } from "@codecast/replay/replay";
+} from "@swarm/ingest/ingest";
+import type { RrwebEvent } from "@swarm/replay/rrweb";
+import { cleanUrl } from "@swarm/replay/replay";
 
 const FETCH_TIMEOUT_MS = 30_000;
 /** What a query answer may be before trimming to PASSTHROUGH_MAX_BYTES; past it the caller is told to add a LIMIT. */

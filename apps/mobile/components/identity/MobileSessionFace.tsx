@@ -7,15 +7,15 @@
 // The art is a plain Image of a WebP file.
 import type { ReactNode } from "react";
 import { Image, View, type StyleProp, type ViewStyle } from "react-native";
-import { AVATAR_LABELS } from "@codecast/org/orgAvatars";
+import { AVATAR_LABELS } from "@swarm/org/orgAvatars";
 import { AVATAR_SOURCES } from "@/lib/avatar-sources";
 import {
   faceBadgeSize,
   viewerFace,
   type IdentityRow,
-} from "@codecast/client-models/session-identity";
-import { useIdentityPrefs } from "@codecast/client-hooks/use-identity-prefs";
-import { useLiveIdentityRow } from "@codecast/client-hooks/use-live-identity-row";
+} from "@swarm/client-models/session-identity";
+import { useIdentityPrefs } from "@swarm/client-hooks/use-identity-prefs";
+import { useLiveIdentityRow } from "@swarm/client-hooks/use-live-identity-row";
 import { useTheme } from "@/constants/Theme";
 import { MobileRoleIconTile } from "./MobileRoleIconTile";
 

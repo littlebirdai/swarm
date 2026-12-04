@@ -41,7 +41,7 @@ import {
   readHosts as readCloudHosts,
   toRemoteHost,
 } from "../browser/cloudHost.js";
-import { sshTmuxAttachCommand } from "@codecast/daemon/sshAttach";
+import { sshTmuxAttachCommand } from "@swarm/daemon/sshAttach";
 import { learnHostDeviceId } from "../cloud/prepare.js";
 import { commandGroup } from "../commandGroups.js";
 import { defaultConfigDir } from "../config/configDir.js";
@@ -534,7 +534,7 @@ export function registerRemoteCommand(program: Command): void {
             await import("./session-move.js");
           const { fetchRootOccupant } = await import("../cloud/prepare.js");
           const { checkoutInUseMessage } =
-            await import("@codecast/cloud-hosts/cloudWorkspace");
+            await import("@swarm/cloud-hosts/cloudWorkspace");
           const remoteCwd = remoteRepoPath(
             host,
             gitRootOf(resolveLocalSession(sessionId).cwd),

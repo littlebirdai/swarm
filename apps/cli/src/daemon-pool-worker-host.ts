@@ -6,7 +6,7 @@ import {
   type WorkerPoolFacade,
   type WorkerMessage,
   type VersionEvent,
-} from "@codecast/edge-supervisor/worker-pool";
+} from "@swarm/edge-supervisor/worker-pool";
 import {
   WorkerOperationError,
   WorkerUnavailable,

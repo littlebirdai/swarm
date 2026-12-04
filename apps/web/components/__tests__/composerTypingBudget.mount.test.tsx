@@ -33,7 +33,7 @@ mock.module("sonner", () => {
 // fire mid-burst; the test checks it was scheduled instead.
 const realDraftWrites = await import("../../lib/pendingDraftWrites");
 let draftWritesScheduled = 0;
-mock.module("@codecast/client-models/pending-draft-writes", () => ({
+mock.module("@swarm/client-models/pending-draft-writes", () => ({
   ...realDraftWrites,
   scheduleDraftWrite: () => {
     draftWritesScheduled++;
@@ -48,7 +48,7 @@ import { offlineConvexClient } from "../../test-helpers/offlineConvex";
 
 afterAll(() => {
   mock.module(
-    "@codecast/client-models/pending-draft-writes",
+    "@swarm/client-models/pending-draft-writes",
     () => realDraftWrites,
   );
   closeDomWindow(dom);

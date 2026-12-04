@@ -1,1 +1,1 @@
-export * from "@codecast/triggers/trigger-editable";
+export * from "@swarm/triggers/trigger-editable";

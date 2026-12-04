@@ -19,11 +19,8 @@
 // tools that return them declare source "workspace" and the harness fences
 // that text as data.
 import { defineTool, Type, type Tool } from "@platform/agent";
-import { ROUTINE_MIN_INTERVAL_MS } from "@codecast/hosted-assistant/assistant";
-import {
-  TASK_PRIORITIES,
-  TASK_STATUS_CATEGORIES,
-} from "@codecast/tasks/statuses";
+import { ROUTINE_MIN_INTERVAL_MS } from "@swarm/hosted-assistant/assistant";
+import { TASK_PRIORITIES, TASK_STATUS_CATEGORIES } from "@swarm/tasks/statuses";
 import { internal } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
 import { MEMORY_DOC_TITLE, TASK_LIST_FILTERS } from "./workspace";

@@ -16,12 +16,12 @@ test("the daemon closure follows a workspace library export", () => {
     const lib = join(root, "packages", "new-library");
     mkdirSync(cli, { recursive: true });
     mkdirSync(join(lib, "src"), { recursive: true });
-    writeFileSync(join(cli, "daemon.ts"), 'import "@codecast/example/tool";');
+    writeFileSync(join(cli, "daemon.ts"), 'import "@swarm/example/tool";');
     const manifest = join(lib, "package.json");
     writeFileSync(
       manifest,
       JSON.stringify({
-        name: "@codecast/example",
+        name: "@swarm/example",
         exports: { "./tool": "./src/tool.ts" },
       }),
     );
@@ -36,7 +36,7 @@ test("the daemon closure follows a workspace library export", () => {
     writeFileSync(
       manifest,
       JSON.stringify({
-        name: "@codecast/example",
+        name: "@swarm/example",
         exports: { "./tool": "./src/other.ts" },
       }),
     );

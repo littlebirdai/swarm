@@ -1,7 +1,7 @@
 import { ShortId } from "./ShortId";
 import { useQueryNoThrow } from "../hooks/useQueryNoThrow";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
+import { Id } from "@swarm/convex/convex/_generated/dataModel";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useInboxStore } from "../store/inboxStore";

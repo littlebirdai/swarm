@@ -10,7 +10,7 @@ import { DesktopBadge } from "@/components/DesktopBadge";
 import { OpenInDesktopHandoff } from "@/components/OpenInDesktopHandoff";
 import { ShortcutProvider, setKeyBindings, isMac } from "@/shortcuts";
 import { shortcutCatalog } from "@/shortcuts/registry";
-import { desktopMenuKeys } from "@codecast/keyboard/keyBindings";
+import { desktopMenuKeys } from "@swarm/keyboard/keyBindings";
 import { DispatchFailureToast } from "@/components/dispatch-failure-toast";
 import { bridge } from "@/lib/desktop";
 import { TipProvider } from "@/tips/TipProvider";

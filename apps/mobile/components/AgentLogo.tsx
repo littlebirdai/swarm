@@ -6,13 +6,13 @@ import {
   ANTIGRAVITY_MARK_PATH,
   MOBILE_AGENT_LOGO_BG,
   MUSE_MARK_PATH,
-} from "@codecast/render/mobileSessionStyle";
+} from "@swarm/render/mobileSessionStyle";
 import {
   CODECAST_MARK_ARROW_PATH,
   CODECAST_MARK_C_PATH,
   CODECAST_MARK_VIEWBOX,
-} from "@codecast/render/codecastMark";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+} from "@swarm/render/codecastMark";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 
 export function agentLogoBg(agentType?: string): string {
   const bg = agentType ? MOBILE_AGENT_LOGO_BG[agentType] : undefined;

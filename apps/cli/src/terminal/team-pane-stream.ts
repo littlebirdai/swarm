@@ -3,7 +3,7 @@ import {
   PANE_CAPTURE_INTERVAL_MS,
   PANE_HEARTBEAT_MS,
   PANE_MAX_FRAME_BYTES,
-} from "@codecast/daemon/terminalStream";
+} from "@swarm/daemon/terminalStream";
 import {
   refreshKnownVault,
   terminalRedactionReady,

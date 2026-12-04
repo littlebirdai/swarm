@@ -1,11 +1,11 @@
 // Feeders and readers for the sessionCommands collection (lib/session-commands).
 import { useMemo } from "react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   useInboxStore,
   useTrackedStore,
-} from "@codecast/client-store/inbox-store";
-import { makeCollectionSig } from "@codecast/client-store/wake-sig";
+} from "@swarm/client-store/inbox-store";
+import { makeCollectionSig } from "@swarm/client-store/wake-sig";
 import { entityIdArgs, useSyncCollection } from "./use-sync-collection";
 import { useCoarseNow } from "./use-coarse-now";
 import {
@@ -18,7 +18,7 @@ import {
   INTERRUPT_VERDICT_LINGER_MS,
   sessionCommandDeadline,
   type SessionCommandRow,
-} from "@codecast/client-models/session-commands";
+} from "@swarm/client-models/session-commands";
 
 // A row still waiting on its daemon, keyed by a request id (a row keyed by its
 // command id came from forConversation and is already the server's). A line

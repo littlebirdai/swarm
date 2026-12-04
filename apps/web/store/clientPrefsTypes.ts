@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/client-prefs-types";
+export * from "@swarm/client-store/client-prefs-types";

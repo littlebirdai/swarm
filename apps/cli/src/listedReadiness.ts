@@ -9,7 +9,7 @@ import {
   blockerLabel,
   type Blocker,
   type WaitLabelOptions,
-} from "@codecast/tasks/graph";
+} from "@swarm/tasks/graph";
 
 type ListedTask = {
   status?: string;

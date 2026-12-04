@@ -22,7 +22,7 @@ import {
   type ArtifactLayer,
   type ArtifactOp,
   type ElementState,
-} from "@codecast/artifacts";
+} from "@swarm/artifacts";
 
 export type Layer = ArtifactLayer | "comments";
 

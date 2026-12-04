@@ -25,8 +25,8 @@
 // types.
 import { getFunctionName } from "convex/server";
 import { convexToJson, jsonToConvex } from "convex/values";
-import { inboxEpoch } from "@codecast/inbox/inboxProjection";
-import { levenshtein } from "@codecast/search/levenshtein";
+import { inboxEpoch } from "@swarm/inbox/inboxProjection";
+import { levenshtein } from "@swarm/search/levenshtein";
 import { makeFakeDb, schemaIndexes } from "./testDb";
 import schema from "./schema";
 import { validateArgs, type ValidatorJson } from "./simValidate.testing";

@@ -5,9 +5,9 @@ import {
 import {
   collectionStorage,
   type CollectionRules,
-} from "@codecast/persistence/sqlite/collections";
-import { messageStorage } from "@codecast/persistence/sqlite/messages";
-import { openSchema } from "@codecast/persistence/sqlite/schema";
+} from "@swarm/persistence/sqlite/collections";
+import { messageStorage } from "@swarm/persistence/sqlite/messages";
+import { openSchema } from "@swarm/persistence/sqlite/schema";
 import { openMobileSqliteDriver } from "./sqlite-driver";
 import { OUTBOX_TABLE_SQL } from "./sqlite-outbox";
 

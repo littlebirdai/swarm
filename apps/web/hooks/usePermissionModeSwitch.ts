@@ -1,7 +1,7 @@
 import { useRef, useState, useCallback } from "react";
 import { useMountEffect } from "./useMountEffect";
 import { toastWriteError } from "../lib/dispatch-binding";
-import { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { useInboxStore } from "../store/inboxStore";
 import { isParkedDispatchError } from "../store/mutativeMiddleware";
 import type { ConversationData } from "../components/conversation/types";

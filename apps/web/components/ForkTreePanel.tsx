@@ -2,7 +2,7 @@ import { AppLoader } from "./AppLoader";
 import { useQueryNoThrow } from "../hooks/useQueryNoThrow";
 import { useRef, useState, useMemo, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { Split, Search, GitFork, ChevronRight } from "lucide-react";
 import { useWatchEffect } from "../hooks/useWatchEffect";
 import { useInboxStore, isConvexId } from "../store/inboxStore";

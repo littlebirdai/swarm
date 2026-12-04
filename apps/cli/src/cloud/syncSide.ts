@@ -50,7 +50,7 @@ import {
 import {
   describeSyncSkipped,
   type SyncSkipReason,
-} from "@codecast/cloud-hosts/localMirror";
+} from "@swarm/cloud-hosts/localMirror";
 import {
   AGENT_CONTEXT_ROOTS,
   INSTRUCTION_FILE_RE,

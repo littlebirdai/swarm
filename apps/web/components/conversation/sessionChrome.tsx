@@ -7,13 +7,13 @@ import { isSupersededBanner } from "../../lib/limitRecovery";
 import {
   withSafetyBlock,
   SAFETY_BLOCK_HINT,
-} from "@codecast/agent-clients/apiErrorBanner";
-import { isSessionActivityFresh } from "@codecast/inbox/inboxProjection";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/apiErrorBanner";
+import { isSessionActivityFresh } from "@swarm/inbox/inboxProjection";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import {
   PROVIDER_KEYS,
   getProviderKeySpec,
-} from "@codecast/provider-keys/providerKeys";
+} from "@swarm/provider-keys/providerKeys";
 import { LimitParkCard } from "../LimitParkCard";
 import { KeyCap, ShortcutTooltip } from "../KeyboardShortcutsHelp";
 import { toast } from "sonner";

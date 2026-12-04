@@ -9,7 +9,7 @@ import {
   indexOutcomes,
   prThreads,
 } from "../../components/activity/activityModel";
-import { PR_STATE_OF_KIND } from "@codecast/sessions/external-event-outcomes";
+import { PR_STATE_OF_KIND } from "@swarm/sessions/external-event-outcomes";
 import { deleteInBatches, RETENTION_DELETE_BATCH } from "../idb-cache";
 
 // Hydration-time retention for the persisted externalEvents collection. The

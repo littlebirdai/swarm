@@ -17,8 +17,8 @@ import {
 import { MinimumLogLevel } from "effect/References";
 import { adjust } from "effect/testing/TestClock";
 import { NativeSpan } from "effect/Tracer";
-import { logLayer } from "@codecast/effect-kit/effect";
-import { it } from "@codecast/effect-kit/effect/testing";
+import { logLayer } from "@swarm/effect-kit/effect";
+import { it } from "@swarm/effect-kit/effect/testing";
 
 test("forwards each log severity to the caller's logger", async () => {
   const entries: Array<[string, string]> = [];

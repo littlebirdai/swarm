@@ -1,7 +1,7 @@
-import type { AvatarKey } from "@codecast/org/orgAvatars";
-import { AVATAR_KEYS, AVATAR_LABELS } from "@codecast/org/orgAvatars";
+import type { AvatarKey } from "@swarm/org/orgAvatars";
+import { AVATAR_KEYS, AVATAR_LABELS } from "@swarm/org/orgAvatars";
 
-export { AVATAR_LABELS } from "@codecast/org/orgAvatars";
+export { AVATAR_LABELS } from "@swarm/org/orgAvatars";
 import bear from "../components/org/avatars/bear.webp";
 import crane from "../components/org/avatars/crane.webp";
 import elephant from "../components/org/avatars/elephant.webp";

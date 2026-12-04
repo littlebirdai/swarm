@@ -1,5 +1,5 @@
 // Install and remove the codecast hooks listed in HARNESS_HOOKS
-// (@codecast/agent-clients/harnessHooks). This is the only place that registers them, so
+// (@swarm/agent-clients/harnessHooks). This is the only place that registers them, so
 // the one switch that governs them (`hooks_enabled`) is checked in one place:
 // setup, `cast update`, the automatic update, and the daemon's refresh after
 // a self update all come through `syncHarnessHooks`.
@@ -13,8 +13,8 @@ import {
   HARNESS_HOOKS,
   harnessHookWanted,
   type HarnessHook,
-} from "@codecast/agent-clients/harnessHooks";
-import { snippetBySlug } from "@codecast/snippets/snippets";
+} from "@swarm/agent-clients/harnessHooks";
+import { snippetBySlug } from "@swarm/snippets/snippets";
 import {
   installOwnedHook,
   removeOwnedHook,

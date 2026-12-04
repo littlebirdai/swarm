@@ -9,7 +9,7 @@ import {
   type DeliveryStartRequest,
   type EdgeParseResult,
   type PermitsNextRequest,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import { boot, machine, setupRunLease } from "./run-lease.testkit";
 
 const responseParsers = {

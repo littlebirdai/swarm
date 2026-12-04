@@ -1,5 +1,5 @@
-import { claimKeyGroups } from "@codecast/client-store/follower-demand";
-import type { ReplicationKeyGroup } from "@codecast/client-store/replication-key-groups";
+import { claimKeyGroups } from "@swarm/client-store/follower-demand";
+import type { ReplicationKeyGroup } from "@swarm/client-store/replication-key-groups";
 import { useWatchEffect } from "./use-watch-effect";
 
 export function useReplicatedKeyGroups(

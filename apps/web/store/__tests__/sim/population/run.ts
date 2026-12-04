@@ -1,8 +1,8 @@
-import { hashToken } from "@codecast/convex/convex/apiTokens";
+import { hashToken } from "@swarm/convex/convex/apiTokens";
 import {
   makeSimBackend,
   type ScheduledJob,
-} from "@codecast/convex/convex/simBackend.testing";
+} from "@swarm/convex/convex/simBackend.testing";
 import { Net } from "../net";
 import {
   advance,
@@ -95,7 +95,7 @@ export async function runPopulation(config: {
         ),
       rngFor: (seq) => stream(`population:server:${seq}`),
       modules: {
-        userSends: () => import("@codecast/convex/convex/userSends"),
+        userSends: () => import("@swarm/convex/convex/userSends"),
       },
       onSchedule: (job: ScheduledJob) => {
         const isContinuation = job.due === now();

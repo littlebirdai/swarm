@@ -3,9 +3,9 @@ import {
   fromConvexAgentType,
   isHostedAgentType,
   type ConvexAgentType,
-} from "@codecast/agent-clients/agentClients";
-import { pinnedLaunchOptions } from "@codecast/agent-clients/agentPins";
-import { cloudAgentProviderOfConversation } from "@codecast/agent-clients/cloudAgents";
+} from "@swarm/agent-clients/agentClients";
+import { pinnedLaunchOptions } from "@swarm/agent-clients/agentPins";
+import { cloudAgentProviderOfConversation } from "@swarm/agent-clients/cloudAgents";
 
 // ── Moving a session ──────────────────────────────────────────────────────────
 //

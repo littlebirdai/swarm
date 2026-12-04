@@ -2,11 +2,8 @@ import { expect, test } from "bun:test";
 import { act } from "react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { api } from "@codecast/convex/convex/_generated/api";
-import {
-  CARD_DECISION_OPTIONS,
-  type ChangeCard,
-} from "@codecast/line/changeCard";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { CARD_DECISION_OPTIONS, type ChangeCard } from "@swarm/line/changeCard";
 import { mountWeb } from "../../../test-helpers/mountWeb";
 import { testToasts } from "../../../test-helpers/testToasts";
 import { waitForPopupClose } from "../../../test-helpers/waitForPopupClose";

@@ -65,10 +65,7 @@ export type OrgInitSummary = {
 };
 
 export const ORG_INIT_LABEL = "org-init";
-import {
-  HEAD_OF_PEOPLE_HANDLE,
-  isHeadOfPeopleRole,
-} from "@codecast/org/orgLead";
+import { HEAD_OF_PEOPLE_HANDLE, isHeadOfPeopleRole } from "@swarm/org/orgLead";
 export { HEAD_OF_PEOPLE_HANDLE, isHeadOfPeopleRole };
 
 const TEAM_OPT = [

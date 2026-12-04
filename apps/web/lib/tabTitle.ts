@@ -1,5 +1,5 @@
 import type { AppTab } from "../store/slices/tabs-slice";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import { conversationTitle, pendingAsk } from "./conversationTitle";
 import { untitledSessionName } from "./sessionCard";
 import { pathLabel, inboxTabSessionId } from "./pathLabel";
@@ -15,7 +15,7 @@ import {
   inWorkspace,
   type WorkspaceKey,
 } from "./workspaceScope";
-import { dmOtherIds } from "@codecast/chat";
+import { dmOtherIds } from "@swarm/chat";
 import { currentPagePath } from "./renamedPages";
 import { orgRefOfPath } from "../components/org/company/sheetStack";
 import { modernRecordTitle } from "./modernRecordTitle";

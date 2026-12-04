@@ -12,16 +12,16 @@
 // progress, the tasks a role owns), never read off a stored twin, so an
 // optimistic edit moves the numbers in the same tick (CLAUDE.md, derived
 // fields). A project's counts follow the ONE rule every surface uses
-// (@codecast/tasks isOnProjectBoard, projectTaskCounts): the rows its board
+// (@swarm/tasks isOnProjectBoard, projectTaskCounts): the rows its board
 // would show, under the project the task itself names. Pure: no React, no store.
-import type { WorkState } from "@codecast/sessions/workState";
-import { isOnProjectBoard } from "@codecast/tasks";
+import type { WorkState } from "@swarm/sessions/workState";
+import { isOnProjectBoard } from "@swarm/tasks";
 import {
   isWholeWorkspaceRole,
   projectLeadOf,
   type LeadRole,
-} from "@codecast/org/orgLead";
-import type { InitiativeRow } from "@codecast/goals/initiative";
+} from "@swarm/org/orgLead";
+import type { InitiativeRow } from "@swarm/goals/initiative";
 import { computePlanProgress } from "./liveEntities";
 import { roleInitiatives, type RoleInitiative } from "./roleInitiatives";
 import { HAND_GROUPS } from "./scopePage";

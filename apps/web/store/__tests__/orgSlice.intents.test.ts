@@ -22,7 +22,7 @@ import {
   ORG_FIXTURE,
   ORG_FIXTURE_ALL_SESSIONS,
 } from "../../components/org/orgFixture";
-import { sortOrgSessions, type OrgTree } from "@codecast/org/org-types";
+import { sortOrgSessions, type OrgTree } from "@swarm/org/org-types";
 
 const ME = "fixture-user-me";
 const SAM = "fixture-user-sam";

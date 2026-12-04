@@ -32,7 +32,7 @@ import {
   type OrgScope,
   type OrgSession,
   type OrgTree,
-} from "@codecast/org/org-types";
+} from "@swarm/org/org-types";
 import {
   applyPersonMove,
   orgRoleReparentMakesCycle,
@@ -51,7 +51,7 @@ import {
   type OrgHealth,
   type OrgProposalChange,
   type OrgProposalListRow,
-} from "@codecast/org/org-staffing-types";
+} from "@swarm/org/org-staffing-types";
 import {
   andList,
   changeSentence,
@@ -65,16 +65,16 @@ import {
   type OrgReplyVerdict,
   type OrgTenureSpec,
   type OrgVerdictSeen,
-} from "@codecast/org/orgProposal";
+} from "@swarm/org/orgProposal";
 import {
   hasThreadState,
   answeredThreadStateFields,
   type ThreadStateFields,
-} from "@codecast/sessions/threadState";
-import { isConvexId } from "@codecast/entities";
-import { activeWorkspaceKeyOf } from "@codecast/team/workspace-scope";
-import { leadScopeChange, type LeadScopeChange } from "@codecast/org/orgLead";
-import type { OrgLogEntry, OrgLogRow } from "@codecast/org/orgChange";
+} from "@swarm/sessions/threadState";
+import { isConvexId } from "@swarm/entities";
+import { activeWorkspaceKeyOf } from "@swarm/team/workspace-scope";
+import { leadScopeChange, type LeadScopeChange } from "@swarm/org/orgLead";
+import type { OrgLogEntry, OrgLogRow } from "@swarm/org/orgChange";
 import {
   applyMoveBack,
   moveBackEchoed,

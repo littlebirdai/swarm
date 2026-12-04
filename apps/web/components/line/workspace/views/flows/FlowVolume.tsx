@@ -9,13 +9,13 @@
 // (packages/line/src/lineFunnel.ts), read from the store.
 import { useState, type MouseEvent } from "react";
 import Link from "next/link";
-import type { FlowMap } from "@codecast/line/flowMap";
+import type { FlowMap } from "@swarm/line/flowMap";
 import {
   FUNNEL_REASONS,
   funnelItemsOf,
   type FunnelReason,
   type FunnelWindow,
-} from "@codecast/line/lineFunnel";
+} from "@swarm/line/lineFunnel";
 import { ageShort } from "../../../../../lib/lineFlow";
 import type { LineSelectionPatch } from "../../../../../lib/line/lineWorkspaceUrl";
 import type { LineViewProps } from "../types";

@@ -1,5 +1,5 @@
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { isParkedDispatchError } from "@codecast/client-store/mutative-middleware";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { isParkedDispatchError } from "@swarm/client-store/mutative-middleware";
 import {
   CLIENT_SERVER_SKEW_MS,
   DISPATCH_REFUSED,

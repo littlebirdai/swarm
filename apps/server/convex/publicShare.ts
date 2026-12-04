@@ -3,7 +3,7 @@
 // conversations.writeShareLink). One write rule and one token claim, so the
 // kinds cannot drift apart; the public views of every kind born here live
 // beside it (docs and plans keep theirs in their own modules). The URL grammar is
-// @codecast/entities sharePath.
+// @swarm/entities sharePath.
 //
 // The web mints the token (a v4 UUID) so its optimistic draft and the stored
 // value are the same string (dispatch setObjectShareLink). Turning the link
@@ -43,14 +43,14 @@ import { userMayRead } from "./sessionDecisions";
 import { canReadStack } from "./decisionStacks";
 import { canViewTask } from "./agentTasks";
 import { canReadRun } from "./workflow_runs";
-import { CALL_LINK_REFUSED_WORDS } from "@codecast/calls/callRecordings";
-import { isRecRoomKey } from "@codecast/calls/callRoomKeys";
+import { CALL_LINK_REFUSED_WORDS } from "@swarm/calls/callRecordings";
+import { isRecRoomKey } from "@swarm/calls/callRoomKeys";
 import { publicName } from "./lib/displayNames";
 import {
   publicWeekCard,
   weeklyCardAllowed,
   type WeekCardStats,
-} from "@codecast/usage/weeklyCard";
+} from "@swarm/usage/weeklyCard";
 import { runWorkflowOf } from "./lib/runGraph";
 
 export { SHARE_TOKEN_SHAPE, type ShareTable };

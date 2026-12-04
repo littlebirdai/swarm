@@ -1,5 +1,5 @@
 import { createElement, type ReactNode } from "react";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { resolveTextSize, type TextSize } from "@/lib/textSize";
 import { TextSizeContext } from "@/lib/textSizeContext";
 

@@ -11,7 +11,7 @@ import {
   publishableFlowSource,
   flowGraphAttr,
   flowBase,
-} from "@codecast/flows/flowPool";
+} from "@swarm/flows/flowPool";
 
 const api = anyApi as any;
 const TOKEN = "f".repeat(64);

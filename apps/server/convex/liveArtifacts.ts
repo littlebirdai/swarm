@@ -55,7 +55,7 @@ import {
   specForCli,
   type ArtifactOp,
   type ElementState,
-} from "@codecast/artifacts";
+} from "@swarm/artifacts";
 
 const { vLayer, vPosition } = liveArtifactValidators;
 

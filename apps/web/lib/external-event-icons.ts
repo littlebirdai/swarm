@@ -28,7 +28,7 @@ import {
   UserCheck,
   Workflow,
 } from "lucide-react";
-import type { ExternalEventIcon } from "@codecast/client-models/external-events";
+import type { ExternalEventIcon } from "@swarm/client-models/external-events";
 
 export const EXTERNAL_EVENT_ICONS: Record<ExternalEventIcon, LucideIcon> = {
   activity: Activity,

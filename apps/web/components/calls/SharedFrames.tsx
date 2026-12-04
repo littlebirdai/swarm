@@ -1,9 +1,6 @@
 import { useState } from "react";
 import { ExternalLink, MonitorUp, Trash2 } from "lucide-react";
-import {
-  formatCallTime,
-  recordingSubject,
-} from "@codecast/calls/callRecordings";
+import { formatCallTime, recordingSubject } from "@swarm/calls/callRecordings";
 import {
   takeDownFrameShare,
   useCallFrameShares,

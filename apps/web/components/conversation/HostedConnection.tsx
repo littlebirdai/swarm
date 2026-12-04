@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/hosted-connection";
+export * from "@swarm/client-hooks/hosted-connection";

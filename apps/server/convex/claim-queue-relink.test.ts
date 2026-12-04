@@ -1,5 +1,5 @@
 import { fenceOwnedConversation } from "../test-helpers/fenced-conversation.testkit";
-import { formatSessionMessage } from "@codecast/messages/machineMessages";
+import { formatSessionMessage } from "@swarm/messages/machineMessages";
 import { afterEach, expect, jest, test } from "bun:test";
 import { getFunctionName, type FunctionArgs } from "convex/server";
 import crons from "./crons";

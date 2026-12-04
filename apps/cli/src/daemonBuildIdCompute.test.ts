@@ -25,7 +25,7 @@ const write = (rel: string, body: string) => {
 // a later test needs the full set of specifiers back.
 const ENTRY_SRC =
   `import { a } from "./a.js";\nimport "./bare.js";\nconst m = await import("./dyn.js");\nimport ws from "ws";\n` +
-  `import pkg from "../package.json";\nimport { c } from "@codecast/line/lineWords";\n` +
+  `import pkg from "../package.json";\nimport { c } from "@swarm/line/lineWords";\n` +
   `import { k } from "@platform/cli-kit";\nimport { ghost } from "@platform/nothing-here";\n` +
   `export { a, m, ws, pkg, c, k, ghost };\n`;
 
@@ -40,7 +40,7 @@ beforeAll(() => {
   write(
     "packages/line/package.json",
     JSON.stringify({
-      name: "@codecast/line",
+      name: "@swarm/line",
       exports: { "./lineWords": "./src/lineWords.ts" },
     }),
   );
@@ -95,12 +95,12 @@ describe("computeDaemonBuildId", () => {
   // silently: an unresolvable specifier becomes an external string instead of
   // throwing. If a root path ever moves, those files leave the hashed set and
   // the veto starts suppressing restarts that were needed.
-  test("reaches @codecast/line and every source file of a @platform package", () => {
+  test("reaches @swarm/line and every source file of a @platform package", () => {
     const { files, external } = computeDaemonBuildId(root);
     expect(files).toContain("packages/line/src/lineWords.ts");
     expect(files).toContain("platform/packages/cli-kit/src/a.ts");
     expect(files).toContain("platform/packages/cli-kit/src/b.ts");
-    expect(external).not.toContain("@codecast/line/lineWords");
+    expect(external).not.toContain("@swarm/line/lineWords");
     expect(external).not.toContain("@platform/cli-kit");
   });
 

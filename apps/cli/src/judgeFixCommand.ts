@@ -57,13 +57,13 @@ import {
   type ExpectationsBrief,
   type JudgeRuling,
   type JudgeSpec,
-} from "@codecast/judges/judges";
+} from "@swarm/judges/judges";
 import {
   parseExtractorHeader,
   type JudgeBackend,
   type MomentRecord,
-} from "@codecast/ingest/moments";
-import { isJudgeCaseKey, type CaseTarget } from "@codecast/judges/judgeReview";
+} from "@swarm/ingest/moments";
+import { isJudgeCaseKey, type CaseTarget } from "@swarm/judges/judgeReview";
 import {
   caseMoved,
   fisherOneSided,
@@ -76,7 +76,7 @@ import {
   type JudgeFixCase,
   type JudgeFixKept,
   type JudgeFixRest,
-} from "@codecast/judges/judgeFix";
+} from "@swarm/judges/judgeFix";
 
 function fail(message: string, code = 2): never {
   console.error(fmt.error(message));

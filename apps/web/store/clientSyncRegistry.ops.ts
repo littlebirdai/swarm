@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/client-sync-registry.ops";
+export * from "@swarm/client-store/client-sync-registry.ops";

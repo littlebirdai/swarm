@@ -1,5 +1,5 @@
 import type { StyleProp, TextStyle } from "react-native";
-import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
+import { useCoarseNow } from "@swarm/client-hooks/use-coarse-now";
 import { Text } from "@/components/Themed";
 import { formatRelativeTime } from "@/components/sessionFormat";
 

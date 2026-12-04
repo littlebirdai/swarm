@@ -7,11 +7,8 @@ import {
 import { computeInboxSessions, splitInboxList } from "./lib/inboxCompute";
 import { _resetChildAuqProbeCacheForTests } from "./lib/inboxLivenessPlacement";
 import { computeSessionsLiveness } from "./lib/inboxLivenessState";
-import { rebuildRows, rowHash } from "@codecast/inbox/inboxSplit";
-import {
-  INBOX_FACT_FIELDS,
-  INBOX_ROW_FIELDS,
-} from "@codecast/inbox/inboxFields";
+import { rebuildRows, rowHash } from "@swarm/inbox/inboxSplit";
+import { INBOX_FACT_FIELDS, INBOX_ROW_FIELDS } from "@swarm/inbox/inboxFields";
 import {
   INBOX_PROJECTION_VERSION,
   INBOX_WINDOW_CAPS,
@@ -22,8 +19,8 @@ import {
   selectWorkingSet,
   trustedStatusAt,
   type ProjectableInboxRow,
-} from "@codecast/inbox/inboxProjection";
-import { rollupParentIdOf } from "@codecast/inbox/inboxMembership";
+} from "@swarm/inbox/inboxProjection";
+import { rollupParentIdOf } from "@swarm/inbox/inboxMembership";
 import {
   GEN_DAY,
   GEN_HOUR,
@@ -31,7 +28,7 @@ import {
   genWorld,
   makeRng,
   type GenWorld,
-} from "@codecast/inbox/__fixtures__/inboxProjectionGen";
+} from "@swarm/inbox/__fixtures__/inboxProjectionGen";
 import { makeFakeDb, schemaIndexes } from "./testDb";
 import schema from "./schema";
 

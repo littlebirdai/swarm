@@ -4,7 +4,7 @@
 // such a team; this bar is the whole of it, with the upgrade one press away
 // for an admin. It is a state of the team rather than a nudge, so it has no
 // dismiss and sits outside the nudge slot.
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { Users } from "lucide-react";
 import { useActiveWorkspaceKey } from "../../hooks/useWorkspaceCollection";
 import { useSeatState, type EnforcedSeatState } from "../../hooks/useSeatState";

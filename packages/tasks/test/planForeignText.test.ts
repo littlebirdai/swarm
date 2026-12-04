@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   FOREIGN_TEXT_CAPS,
   FOREIGN_TEXT_TRUNCATION_MARKER,
-} from "@codecast/fence/fence";
+} from "@swarm/fence/fence";
 import {
   FOREIGN_PLAN_CAPS,
   foreignPlanSource,

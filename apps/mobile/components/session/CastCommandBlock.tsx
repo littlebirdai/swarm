@@ -23,22 +23,22 @@ import {
   normalizeCastCategory,
   vaultShortIdIn,
   type ParsedCastCommand,
-} from "@codecast/client-models/cast-command";
-import { decideOutputId } from "@codecast/client-models/conversation/classify";
+} from "@swarm/client-models/cast-command";
+import { decideOutputId } from "@swarm/client-models/conversation/classify";
 import {
   flowCommandTarget,
   pipelineCommandRepo,
-} from "@codecast/line/flow-command-output";
-import { editFromOutput } from "@codecast/line/flow-edit-fence";
+} from "@swarm/line/flow-command-output";
+import { editFromOutput } from "@swarm/line/flow-edit-fence";
 import {
   FlowCard,
   FlowEditCard,
   FlowPipelineCard,
   FlowRunCard,
 } from "./FlowCard";
-import { stripAnsiCodes } from "@codecast/render/ansi";
-import { THREAD_STATE_STATUS_META } from "@codecast/sessions/thread-state-view";
-import { parseThreadStateStatus } from "@codecast/sessions/threadState";
+import { stripAnsiCodes } from "@swarm/render/ansi";
+import { THREAD_STATE_STATUS_META } from "@swarm/sessions/thread-state-view";
+import { parseThreadStateStatus } from "@swarm/sessions/threadState";
 
 type FeatherName = React.ComponentProps<typeof Feather>["name"];
 type Tone =

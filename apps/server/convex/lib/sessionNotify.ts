@@ -4,7 +4,7 @@
 // module that only rings someone (devices, accountSwitch, the assignment
 // notices) does not import the needs-input check, which reaches agentTasks
 // and the whole function graph behind it (ct-92329).
-import { isAssignedAwayFromOwnerSet } from "@codecast/inbox/inboxProjection";
+import { isAssignedAwayFromOwnerSet } from "@swarm/inbox/inboxProjection";
 import { enqueuePush } from "../pushRouter";
 import { listSessionOwnerIds } from "../sessionOwners";
 import { cardRangFor } from "./decisionRing";

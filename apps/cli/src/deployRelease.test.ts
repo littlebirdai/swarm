@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { parseDeployTargets } from "@codecast/deploys/deployTargets";
+import { parseDeployTargets } from "@swarm/deploys/deployTargets";
 import {
   planRelease,
   runRelease,

@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/storage-transport";
+export * from "@swarm/client-store/storage-transport";

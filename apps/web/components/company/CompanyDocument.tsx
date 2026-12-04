@@ -21,8 +21,8 @@
 // a goal's sheet reads too.
 import { Fragment, useMemo, type ReactNode } from "react";
 import { ChevronRight, CornerDownRight } from "lucide-react";
-import type { InitiativeRow } from "@codecast/goals/initiative";
-import { objectHref } from "@codecast/entities";
+import type { InitiativeRow } from "@swarm/goals/initiative";
+import { objectHref } from "@swarm/entities";
 import { useInboxStore } from "../../store/inboxStore";
 import { useCoarseNow } from "../../hooks/useCoarseNow";
 import {

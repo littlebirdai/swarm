@@ -14,7 +14,7 @@ import { isUnderRoot } from "../components/simple/laneBoot";
 import {
   APP_SURFACES,
   APP_SURFACE_EXCLUDED_PATHS,
-} from "@codecast/entities/appSurfaces";
+} from "@swarm/entities/appSurfaces";
 
 /**
  * Completeness / parity guard for the routing manifest (Wave 1 seed).
@@ -448,7 +448,7 @@ describe("non-tab routes (tabRouting.ts) are NOT tagged tab-routable in the mani
 // Re-export for any future Wave 2 consumer that wants the parsed live-source views.
 export type { RouteEntry };
 
-// (e) The CLI's surface list (@codecast/entities/appSurfaces) is what
+// (e) The CLI's surface list (@swarm/entities/appSurfaces) is what
 // `cast app goto` resolves and `cast app sweep` walks. It must name every
 // signed-in page a URL alone can reach, and nothing the router no longer serves.
 // A splat (`*`) is a parameter too: it names no one page.
@@ -539,7 +539,7 @@ describe("the simple lane's old addresses lead to routes", () => {
 
   it("Stripe's return page opens a settings section", async () => {
     const { BILLING_RETURN } =
-      await import("@codecast/hosted-assistant/assistant");
+      await import("@swarm/hosted-assistant/assistant");
     const { settingsSectionForPath } = await import("../lib/settingsSections");
     expect(settingsSectionForPath(BILLING_RETURN.path)?.section).toBe("plan");
   });

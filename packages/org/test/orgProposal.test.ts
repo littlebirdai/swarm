@@ -2869,7 +2869,7 @@ import {
   type OrgProposalReply,
   type OrgReplyItem,
 } from "../src/orgProposal";
-import { parseProposalChangeRef } from "@codecast/entities";
+import { parseProposalChangeRef } from "@swarm/entities";
 
 describe("a person's answers as the message the agent reads (proposalReplyText)", () => {
   const TITLE = "Rank Union's projects by the goals they carry";

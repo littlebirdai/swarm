@@ -13,7 +13,7 @@ import {
   CALL_SIZES,
   CALL_WINDOW_SIZES,
   LEGACY_FLOAT_SIZES,
-} from "@codecast/desktop-contract/call-window-policy";
+} from "@swarm/desktop-contract/call-window-policy";
 
 // A live call is at stake in every one of these, and the shell is the only
 // side that can see the windows, so the rule is pinned here rather than

@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/conversation-wake-signature";
+export * from "@swarm/client-models/conversation-wake-signature";

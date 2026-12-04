@@ -3,11 +3,11 @@ import {
   approvalCardId,
   setupPolicyFixture,
 } from "../test-helpers/approval-policy.testkit";
-import { shellRequest } from "@codecast/policy/permissionRules";
+import { shellRequest } from "@swarm/policy/permissionRules";
 import {
   STEER_BATON_CAPABILITY,
   TAKEOVER_FENCE_CAPABILITY,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import { expect, setSystemTime, test } from "bun:test";
 import { api, internal } from "./_generated/api";
 import { asUser } from "../test-helpers/database.testkit";

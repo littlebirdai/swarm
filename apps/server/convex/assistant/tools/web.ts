@@ -16,8 +16,8 @@ import {
   webTools as platformWebTools,
   type WebDeps as PlatformWebDeps,
 } from "@platform/assistant/web";
-import { isMachineDeliveredMessage } from "@codecast/messages/machineMessages";
-import { parseDecisionAnswer } from "@codecast/decisions/decisionAnswers";
+import { isMachineDeliveredMessage } from "@swarm/messages/machineMessages";
+import { parseDecisionAnswer } from "@swarm/decisions/decisionAnswers";
 import { CHEAP_MODEL, postMessages } from "../../lib/anthropic";
 import { fetchPublicPage } from "../../lib/publicFetch";
 import type { VendorGate } from "../../lib/vendorGuard";

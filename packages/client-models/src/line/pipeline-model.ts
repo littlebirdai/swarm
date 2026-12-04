@@ -6,12 +6,12 @@
 // and how many changes stand on it now. The pipeline is config; what is on it
 // now joins the store's runs and deploys here, at read time. Pure: no store,
 // no React, so the phone can draw the same model.
-import { foldFlow, segmentTopOf } from "@codecast/flows/flowPool";
+import { foldFlow, segmentTopOf } from "@swarm/flows/flowPool";
 import {
   LINE_DEPLOY_STEP_LABELS,
   type LineDeployStep,
-} from "@codecast/deploys/lineDeploy";
-import type { QueueGroup } from "@codecast/deploys/deployTargets";
+} from "@swarm/deploys/lineDeploy";
+import type { QueueGroup } from "@swarm/deploys/deployTargets";
 import {
   flowDiagram,
   type DiagramStep,
@@ -42,7 +42,7 @@ import {
   meaningfulCommand,
   type PipelineEdit,
 } from "./pipeline-edit";
-import { recentFiles } from "@codecast/deploys/pipeline";
+import { recentFiles } from "@swarm/deploys/pipeline";
 
 /** An edit a session was started to make, not live yet: drawn as a ghost on its lane. */
 export type PendingEdit = {

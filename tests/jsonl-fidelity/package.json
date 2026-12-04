@@ -1,10 +1,10 @@
 {
-  "name": "@codecast/test-jsonl-fidelity",
+  "name": "@swarm/test-jsonl-fidelity",
   "private": true,
   "scripts": {
     "test:live": "bun ./roundtrip.ts"
   },
   "dependencies": {
-    "@codecast/cli": "workspace:*"
+    "@swarm/cli": "workspace:*"
   }
 }

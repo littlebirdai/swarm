@@ -3,9 +3,9 @@ import { useCallback, useRef, useState } from "react";
 import { useAction } from "convex/react";
 import type { Editor } from "@tiptap/core";
 import { toast } from "sonner";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import type { LabRequest, LabResult } from "@codecast/docs";
-import { teamVendorBlock } from "@codecast/policy/vendorCoverage";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
+import type { LabRequest, LabResult } from "@swarm/docs";
+import { teamVendorBlock } from "@swarm/policy/vendorCoverage";
 import { useInboxStore, useTrackedStore } from "../../../store/inboxStore";
 import { useWatchEffect } from "../../../hooks/useWatchEffect";
 import {

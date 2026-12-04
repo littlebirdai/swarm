@@ -17,11 +17,11 @@ import {
   originMatch,
 } from "./searchCore";
 import { MIRROR_WINDOW_MS } from "./searchMirror";
-import { emptyEvidence, relevanceTier } from "@codecast/search/terms";
+import { emptyEvidence, relevanceTier } from "@swarm/search/terms";
 import {
   parseSessionQuery,
   type SessionQuery,
-} from "@codecast/search/sessionQuery";
+} from "@swarm/search/sessionQuery";
 import { formatSlugAsTitle } from "./lib/conversationBasics";
 import { getAuthenticatedUserId } from "./lib/conversationHelpers";
 import { resolveCliSearchPartial } from "./lib/cliSearchHelpers";

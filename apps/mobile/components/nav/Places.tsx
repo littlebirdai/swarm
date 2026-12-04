@@ -11,7 +11,7 @@ import {
   useLiveRooms,
 } from "@/components/calls/LiveRooms";
 import { useWorkspaceFeatureState } from "@/lib/teamFeatures";
-import { useDecisionQueue } from "@codecast/client-hooks/use-decision-queue";
+import { useDecisionQueue } from "@swarm/client-hooks/use-decision-queue";
 
 /** The app's places that are not tabs, as slide-out rows: the questions
  *  you own, calls, plans, docs, triggers and the org. `onLeave` closes the

@@ -1,4 +1,4 @@
-import { defaultTrustFor } from "@codecast/org/roleAutonomy";
+import { defaultTrustFor } from "@swarm/org/roleAutonomy";
 import { afterEach, describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -6,8 +6,8 @@ import * as path from "node:path";
 import {
   applyProposalChanges,
   extractOrgProposal,
-} from "@codecast/org/orgProposal";
-import { withTemplateLoader } from "@codecast/org-templates/orgTemplateManifest";
+} from "@swarm/org/orgProposal";
+import { withTemplateLoader } from "@swarm/org-templates/orgTemplateManifest";
 import {
   atomicJson,
   canonicalDirectory,

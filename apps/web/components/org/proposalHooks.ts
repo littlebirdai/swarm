@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/proposal-hooks";
+export * from "@swarm/client-hooks/proposal-hooks";

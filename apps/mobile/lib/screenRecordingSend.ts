@@ -13,9 +13,9 @@
 // uploads: leaving the screen mid-upload does not stop it.
 
 import type { ConvexReactClient } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
-import { formatScreenRecordingMessage } from "@codecast/calls/screenRecording";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
+import { formatScreenRecordingMessage } from "@swarm/calls/screenRecording";
 import { optionalNative } from "@/lib/optionalNative";
 import { appAlert } from "@/lib/popups";
 

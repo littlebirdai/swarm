@@ -6,11 +6,11 @@ import type {
   LogLevel,
 } from "./daemon-commands/dependencies.js";
 import type { RawMessage } from "./transcript-pass-support.js";
-import type { AgentClientId } from "@codecast/agent-clients/agentClients";
+import type { AgentClientId } from "@swarm/agent-clients/agentClients";
 import type { Config } from "./config/types.js";
 import type { DaemonState } from "./transcript-pass-state.js";
 import type { SyncService } from "./syncService.js";
-import type { AgentStatus } from "@codecast/sessions/agentStatus";
+import type { AgentStatus } from "@swarm/sessions/agentStatus";
 import type { CloudAgentRegistry } from "./cloudAgents/index.js";
 
 export type TranscriptPassHost = {

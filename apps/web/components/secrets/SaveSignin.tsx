@@ -7,7 +7,7 @@
 // site and a name, and reads back the command's outcome, a count and an
 // account name or the reason it failed.
 
-import { workerHealthFields } from "@codecast/machines/worker-health";
+import { workerHealthFields } from "@swarm/machines/worker-health";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useMutation } from "convex/react";
@@ -18,16 +18,16 @@ import {
   Laptop,
   Loader2,
 } from "lucide-react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import {
   SECRET_NAME_RE,
   keepsOwnLogin,
   signinName,
   signinSite,
   type SecretMeta,
-} from "@codecast/secrets/secrets";
-import { peopleOf } from "@codecast/team/memberKind";
+} from "@swarm/secrets/secrets";
+import { peopleOf } from "@swarm/team/memberKind";
 import { useInboxStore } from "../../store/inboxStore";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 import { useWatchEffect } from "../../hooks/useWatchEffect";

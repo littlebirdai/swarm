@@ -14,7 +14,7 @@
  */
 
 import * as path from "node:path";
-import { fileBasename, mediaTypeForFile } from "@codecast/files";
+import { fileBasename, mediaTypeForFile } from "@swarm/files";
 
 export const SEND_USER_FILE_TOOL = "SendUserFile";
 

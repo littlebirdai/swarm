@@ -30,7 +30,7 @@ const { execFile } = require("node:child_process");
 
 const {
   COMPUTER_PERMISSION_KINDS: COMPUTER_KINDS,
-} = require("@codecast/desktop-contract/os-permissions");
+} = require("@swarm/desktop-contract/os-permissions");
 
 // The kind the renderer names → the grant the CLI names.
 const PERMISSION_ID = {

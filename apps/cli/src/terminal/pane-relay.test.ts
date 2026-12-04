@@ -2,8 +2,8 @@ import { describe, expect, test } from "bun:test";
 import {
   PANE_INTERACTIVE_TTL_MS,
   PANE_LEASE_MS,
-} from "@codecast/daemon/terminalStream";
-import { TERMINAL_MAX_PENDING_INPUTS } from "@codecast/relay-contract";
+} from "@swarm/daemon/terminalStream";
+import { TERMINAL_MAX_PENDING_INPUTS } from "@swarm/relay-contract";
 import { connectPaneRelay, type PaneGrantRequest } from "./pane-relay.js";
 
 const HUB = "pane_abc";

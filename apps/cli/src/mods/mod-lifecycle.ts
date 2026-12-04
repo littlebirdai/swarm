@@ -1,4 +1,4 @@
-import type { ExtHostClient, HostGrant } from "@codecast/ext-host";
+import type { ExtHostClient, HostGrant } from "@swarm/ext-host";
 
 export type ModStart = {
   name: string;

@@ -13,7 +13,7 @@ import {
   type ResourceGroup,
   type ResourceKind,
   type ResourceProcess,
-} from "@codecast/machines/systemResources";
+} from "@swarm/machines/systemResources";
 
 export function resourceKind(command: string): ResourceKind {
   const name = command.toLowerCase();

@@ -1,11 +1,11 @@
 "use client";
 
-import { flowName } from "@codecast/flows/flowPool";
+import { flowName } from "@swarm/flows/flowPool";
 import { useMemo, useState } from "react";
 import { ShareControl } from "../../../../components/ShareControl";
 import { PageHeader } from "../../../../components/ui/page-header";
 import { PlaceCrumbs } from "../../../../components/nav/PlaceCrumbs";
-import { policyTeamOf } from "@codecast/policy/managedPolicy";
+import { policyTeamOf } from "@swarm/policy/managedPolicy";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { RunGate } from "../../../../components/WorkflowContextPanel";
@@ -43,8 +43,8 @@ import {
   type ReportRun,
   type ReportTask,
 } from "../../../../lib/line/runReport";
-import { SHIPPED_LINE } from "@codecast/client-models/line/shipped-line.generated";
-import { costParts, costUsd, isLineRun } from "@codecast/line/changeCard";
+import { SHIPPED_LINE } from "@swarm/client-models/line/shipped-line.generated";
+import { costParts, costUsd, isLineRun } from "@swarm/line/changeCard";
 import {
   useDecisionDetail,
   useSyncDecisionDetail,

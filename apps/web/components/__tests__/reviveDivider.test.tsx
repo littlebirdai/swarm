@@ -3,7 +3,7 @@ import { mountWeb } from "../../test-helpers/mountWeb";
 import {
   MID_WORK_REVIVE_MESSAGE,
   MOVE_INTERRUPT_MESSAGE,
-} from "@codecast/messages/machineMessages";
+} from "@swarm/messages/machineMessages";
 
 import { ReviveDivider } from "../conversation/blocks/systemBlocks";
 

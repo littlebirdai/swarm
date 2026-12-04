@@ -3,7 +3,7 @@ import {
   mergeWorktreesPayload,
   worktreeOfPath,
   type WorktreesPayload,
-} from "@codecast/machines/worktrees";
+} from "@swarm/machines/worktrees";
 import { beforeEach } from "bun:test";
 import {
   buildWorktreeMirror,

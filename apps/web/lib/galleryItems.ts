@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/gallery-items";
+export * from "@swarm/client-models/gallery-items";

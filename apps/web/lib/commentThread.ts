@@ -1,1 +1,1 @@
-export * from "@codecast/comments/comment-thread";
+export * from "@swarm/comments/comment-thread";

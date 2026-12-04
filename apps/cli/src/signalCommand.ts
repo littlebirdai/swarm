@@ -29,14 +29,14 @@ import { fmt } from "./colors.js";
 import { commandGroup } from "./commandGroups.js";
 import { formatAge } from "./decideCommand.js";
 import { stdinText } from "./sendBody.js";
-import { slugifyHeading } from "@codecast/vault/parseNote";
+import { slugifyHeading } from "@swarm/vault/parseNote";
 import { scopeFor, signalDefaultProject } from "./lineScope.js";
-import { SIGNAL_KINDS } from "@codecast/signals/signalFingerprint";
+import { SIGNAL_KINDS } from "@swarm/signals/signalFingerprint";
 import {
   DIAGNOSIS_ANSWERS,
   judgeReviewLine,
   type JudgeReviewView,
-} from "@codecast/judges/judgeReview";
+} from "@swarm/judges/judgeReview";
 
 export { judgeReviewLine };
 

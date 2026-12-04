@@ -4,7 +4,7 @@ import { requireFixtureId } from "../../../test-helpers/database.testkit";
 // the person's own workspace, and the routine rules of their plan hold. Then
 // toolsFor: only the tools the person's Whisk connection allows, and a note
 // for what is missing.
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import {
   describe,
   expect,
@@ -18,7 +18,7 @@ import { runTool, type Tool } from "@platform/agent";
 import schema from "../../schema";
 import { api } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
-import { HOSTED_AGENT_TYPE } from "@codecast/hosted-assistant/assistant";
+import { HOSTED_AGENT_TYPE } from "@swarm/hosted-assistant/assistant";
 import { codecastTools } from "./codecast";
 import { MEMORY_DOC_TITLE } from "./workspace";
 import { connectionNote, MAIL_COMING_NOTE, toolsFor } from "./index";

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { ReplayEvent } from "@codecast/replay/replay";
+import type { ReplayEvent } from "@swarm/replay/replay";
 import {
   bucketSeries,
   foldRuns,

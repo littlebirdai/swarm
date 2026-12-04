@@ -7,7 +7,7 @@
 // manifest, so every rule here is spelled once.
 //
 // Pure: no node or convex imports.
-import { parseDuration } from "@codecast/time";
+import { parseDuration } from "@swarm/time";
 import type { ProductViewDef } from "./productView";
 
 // ── Limits ──

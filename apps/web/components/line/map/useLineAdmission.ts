@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-line-admission";
+export * from "@swarm/client-hooks/use-line-admission";

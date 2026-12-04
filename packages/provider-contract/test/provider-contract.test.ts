@@ -1,11 +1,11 @@
 import { expect, test } from "bun:test";
-import type { CanonicalEvent, MessageDelta } from "@codecast/edge-contract";
+import type { CanonicalEvent, MessageDelta } from "@swarm/edge-contract";
 import {
   negotiateCapabilities,
   type ProviderEvent,
   type ProviderOffer,
 } from "../src";
-import { providerConformance } from "@codecast/provider-contract/test";
+import { providerConformance } from "@swarm/provider-contract/test";
 import { fakeProvider } from "./fake-provider";
 
 const dialects = {

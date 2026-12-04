@@ -5,21 +5,21 @@
 // include it, and the words, in the same turns the calls page draws. With
 // media, a line clicked plays from there and the line being said lights, as on
 // the calls page. A link to a place in the call (?turns=, ?part=, ?t=,
-// @codecast/calls/callLinks) lands there, marked, the way the call page does.
+// @swarm/calls/callLinks) lands there, marked, the way the call page does.
 import { useMemo, useRef, useState } from "react";
 import type { FunctionReturnType } from "convex/server";
 import { Mic } from "lucide-react";
 // react-router directly, not the next/navigation shim: the shim carries the
 // app store, and this page boots without it (standaloneBootGraph guard).
 import { useSearchParams } from "react-router";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   callAnchorKey,
   parseCallAnchor,
   parseCallMomentParam,
   type CallAnchor,
-} from "@codecast/calls/callLinks";
-import { lineSeekMs } from "@codecast/calls/callRecordings";
+} from "@swarm/calls/callLinks";
+import { lineSeekMs } from "@swarm/calls/callRecordings";
 import { TranscriptTurnList } from "../../../../components/calls/TranscriptTurns";
 import {
   groupTurns,

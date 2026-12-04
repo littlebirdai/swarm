@@ -1,14 +1,14 @@
 import { describe, expect, it } from "bun:test";
-import { PLANS } from "@codecast/hosted-assistant/assistant";
+import { PLANS } from "@swarm/hosted-assistant/assistant";
 import { disconnectNote, mailboxLine } from "./connectionWords";
-import { formatDecisionAnswer } from "@codecast/decisions/decisionAnswers";
+import { formatDecisionAnswer } from "@swarm/decisions/decisionAnswers";
 import { calendarTools, mailTools } from "@platform/assistant";
-import { codecastTools } from "@codecast/convex/convex/assistant/tools/codecast";
+import { codecastTools } from "@swarm/convex/convex/assistant/tools/codecast";
 import {
   searchWebTool,
   webTools,
   WEB_SEARCH_TOOL,
-} from "@codecast/convex/convex/assistant/tools/web";
+} from "@swarm/convex/convex/assistant/tools/web";
 import {
   APPROVAL_LABEL,
   HOME_DONE,

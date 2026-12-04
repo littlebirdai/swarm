@@ -1,5 +1,5 @@
 // Deletes what e2e/seed.ts made, on the same deployment (target.ts).
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { client as c } from "./target";
 const list = async () =>
   (

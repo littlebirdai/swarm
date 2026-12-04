@@ -2,8 +2,8 @@
 // run` takes there ahead of the shipped ones of the same slug. The Ship picker mounts this while it is open.
 import { useMemo } from "react";
 import { makeFunctionReference } from "convex/server";
-import { repositoryKeyOfRemote } from "@codecast/capabilities/capabilityScopes";
-import type { RepoFlow } from "@codecast/flows/repoFlows";
+import { repositoryKeyOfRemote } from "@swarm/capabilities/capabilityScopes";
+import type { RepoFlow } from "@swarm/flows/repoFlows";
 import { useSyncCollection } from "./use-sync-collection";
 import { useCollectionRows } from "./use-collection-rows";
 

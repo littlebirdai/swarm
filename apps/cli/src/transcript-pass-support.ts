@@ -11,7 +11,7 @@ import {
   piSyncedSigs,
 } from "./transcript-pass-state.js";
 import { INGEST_WINDOW_ROWS } from "./workers/ingestTypes.js";
-import { createTranscriptBatchWriter } from "@codecast/transcript-ingest/batch-writer";
+import { createTranscriptBatchWriter } from "@swarm/transcript-ingest/batch-writer";
 import { log } from "./daemon-log.js";
 import { checkTranscriptDeadline } from "./workers/ingestDeadline.js";
 import {
@@ -35,7 +35,7 @@ import { createHash } from "node:crypto";
 import { getSyncRecord, updateSyncRecord } from "./syncLedger.js";
 import { getPosition, setPosition } from "./positionTracker.js";
 import { LiveTranscriptRetries } from "./live-transcript-retries.js";
-import type { RetryQueue } from "@codecast/transcript-ingest/retry-queue";
+import type { RetryQueue } from "@swarm/transcript-ingest/retry-queue";
 import { passHost } from "./transcript-pass-host.js";
 
 export class TranscriptIngestRetry extends Error {}

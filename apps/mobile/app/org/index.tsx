@@ -33,14 +33,14 @@ import { RoleFace } from "@/components/org/RoleFace";
 import { useSyncOrgTree } from "@/hooks/useSyncOrgTree";
 import { orgRows, type OrgRow } from "@/lib/orgRows";
 import { solColor } from "@/lib/solColor";
-import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
-import { compactAge } from "@codecast/sessions/thread-state-view";
+import { useCoarseNow } from "@swarm/client-hooks/use-coarse-now";
+import { compactAge } from "@swarm/sessions/thread-state-view";
 import {
   ORG_STATE_META,
   standingLineOf,
-} from "@codecast/client-models/org/org-meta";
-import { ORG_STATE_ORDER, type StateCounts } from "@codecast/org/org-types";
-import { queryProblem } from "@codecast/client-hooks/scope-page";
+} from "@swarm/client-models/org/org-meta";
+import { ORG_STATE_ORDER, type StateCounts } from "@swarm/org/org-types";
+import { queryProblem } from "@swarm/client-hooks/scope-page";
 
 const INDENT = 18;
 

@@ -1,5 +1,5 @@
 {
-  "name": "@codecast/fixtures-acme",
+  "name": "@swarm/fixtures-acme",
   "version": "0.0.1",
   "private": true,
   "license": "MIT",
@@ -43,13 +43,13 @@
     "./world": "./src/world.ts"
   },
   "dependencies": {
-    "@codecast/agent-clients": "workspace:*",
-    "@codecast/capabilities": "workspace:*",
-    "@codecast/client-store": "workspace:*",
-    "@codecast/decisions": "workspace:*",
-    "@codecast/inbox": "workspace:*",
-    "@codecast/org": "workspace:*",
-    "@codecast/team": "workspace:*"
+    "@swarm/agent-clients": "workspace:*",
+    "@swarm/capabilities": "workspace:*",
+    "@swarm/client-store": "workspace:*",
+    "@swarm/decisions": "workspace:*",
+    "@swarm/inbox": "workspace:*",
+    "@swarm/org": "workspace:*",
+    "@swarm/team": "workspace:*"
   },
   "peerDependencies": {
     "convex": "^1.31.6"

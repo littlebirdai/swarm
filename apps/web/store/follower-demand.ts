@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/follower-demand";
+export * from "@swarm/client-store/follower-demand";

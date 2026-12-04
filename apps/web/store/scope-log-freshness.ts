@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/scope-log-freshness";
+export * from "@swarm/client-store/scope-log-freshness";

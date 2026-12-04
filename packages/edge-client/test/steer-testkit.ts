@@ -5,7 +5,7 @@ import {
   TAKEOVER_FENCE_CAPABILITY,
   type PermitsNextRequest,
   type TakeoverFence,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import * as Effect from "effect/Effect";
 import hello from "../../edge-contract/test/fixtures/hello.json";
 import { EdgeClient } from "../src/effect";

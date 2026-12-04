@@ -8,13 +8,13 @@
 // nobody draws costs no subscription.
 import type { RepoChangeRows } from "./changes/assemble";
 import { useMemo } from "react";
-import type { CheckoutRow } from "@codecast/machines/checkouts";
-import { useInboxStore, isConvexId } from "@codecast/client-store/inbox-store";
-import { activeTeamIdOf } from "@codecast/team/active-team";
+import type { CheckoutRow } from "@swarm/machines/checkouts";
+import { useInboxStore, isConvexId } from "@swarm/client-store/inbox-store";
+import { activeTeamIdOf } from "@swarm/team/active-team";
 import {
   joinPullRequestDetail,
   type PullRequestDetailRow,
-} from "@codecast/inbox/detail-rows";
+} from "@swarm/inbox/detail-rows";
 import {
   assemble,
   findChange,
@@ -22,10 +22,7 @@ import {
   type AssembledChange,
   type ChangePullRequest,
 } from "./changes/assemble";
-import {
-  changeLifecycle,
-  type Lifecycle,
-} from "@codecast/line/change-lifecycle";
+import { changeLifecycle, type Lifecycle } from "@swarm/line/change-lifecycle";
 import { useCheckouts, useSyncCheckouts } from "./use-sync-checkouts";
 import { useDeployTargets } from "./use-sync-deploy-targets";
 import { useSyncPullRequests } from "./use-sync-timeline";

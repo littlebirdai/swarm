@@ -1,5 +1,5 @@
 {
-  "name": "@codecast/transcript-ingest",
+  "name": "@swarm/transcript-ingest",
   "version": "0.0.1",
   "private": true,
   "license": "MIT",
@@ -15,10 +15,10 @@
     "./batch-writer": "./src/batch-writer.ts"
   },
   "dependencies": {
-    "@codecast/convex-errors": "workspace:*",
-    "@codecast/edge-contract": "workspace:*",
-    "@codecast/edge-supervisor": "workspace:*",
-    "@codecast/effect-kit": "workspace:*",
+    "@swarm/convex-errors": "workspace:*",
+    "@swarm/edge-contract": "workspace:*",
+    "@swarm/edge-supervisor": "workspace:*",
+    "@swarm/effect-kit": "workspace:*",
     "@platform/cli-kit": "file:../../platform/packages/cli-kit",
     "effect": "catalog:"
   }

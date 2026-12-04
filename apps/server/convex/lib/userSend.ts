@@ -1,19 +1,19 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import { internal } from "../_generated/api";
 import { isTeamMember } from "../privacy";
-import { AGENT_SETUP_CONTINUE_MESSAGE } from "@codecast/capabilities/agentToolSetup";
+import { AGENT_SETUP_CONTINUE_MESSAGE } from "@swarm/capabilities/agentToolSetup";
 import {
   huddleExcerptNote,
   isHuddleFeedNotice,
-} from "@codecast/calls/transcriptChunk";
-import { parseDecisionAnswer } from "@codecast/decisions/decisionAnswers";
+} from "@swarm/calls/transcriptChunk";
+import { parseDecisionAnswer } from "@swarm/decisions/decisionAnswers";
 import {
   isMachineDeliveredMessage,
   parseTaskCommentMessage,
   parseUserMessage,
   stripMentionContext,
-} from "@codecast/messages/machineMessages";
-import { isTestArtifactPath } from "@codecast/agent-clients/testArtifacts";
+} from "@swarm/messages/machineMessages";
+import { isTestArtifactPath } from "@swarm/agent-clients/testArtifacts";
 import {
   isStickyEligible,
   stickyPromptContent,

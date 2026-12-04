@@ -1,4 +1,4 @@
-import type { api } from "@codecast/convex/convex/_generated/api";
+import type { api } from "@swarm/convex/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 
 export const MAX_SYNC_HEAD_SCOPES = 64;

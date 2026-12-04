@@ -4,11 +4,7 @@
 // anchors — so pasting a share link to `cast read` can read a window around that
 // exact message.
 
-import {
-  buildEntityUrl,
-  CODECAST_BASE_URL,
-  isEntityId,
-} from "@codecast/entities";
+import { buildEntityUrl, CODECAST_BASE_URL, isEntityId } from "@swarm/entities";
 
 export interface ConversationRef {
   conversationId: string;

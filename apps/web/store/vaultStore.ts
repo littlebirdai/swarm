@@ -13,11 +13,11 @@ import type {
   VaultFileEntry,
   VaultInfo,
   VaultWsEvent,
-} from "@codecast/vault/vaultProtocol";
+} from "@swarm/vault/vaultProtocol";
 import {
   isVaultMarkdownPath,
   VAULT_MAX_PREVIEW_BYTES,
-} from "@codecast/vault/vaultProtocol";
+} from "@swarm/vault/vaultProtocol";
 import {
   lastDiscoveryFailure,
   loopbackFailureReason,

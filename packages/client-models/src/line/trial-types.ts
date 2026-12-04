@@ -1,7 +1,7 @@
-import type { ProposalCard } from "@codecast/line/proposalCard";
-import type { ChangeCard } from "@codecast/line/changeCard";
-import type { JudgeFixCard } from "@codecast/judges/judgeFix";
-import type { Superseded } from "@codecast/line/superseded";
+import type { ProposalCard } from "@swarm/line/proposalCard";
+import type { ChangeCard } from "@swarm/line/changeCard";
+import type { JudgeFixCard } from "@swarm/judges/judgeFix";
+import type { Superseded } from "@swarm/line/superseded";
 
 export type TrialCardRow = {
   _id: string;

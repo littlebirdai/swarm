@@ -20,8 +20,8 @@ import {
   transitionTriggerEvent,
   type GroupKind,
   type Transition,
-} from "@codecast/ingest/ingest";
-import { groupFingerprint } from "@codecast/signals/signalFingerprint";
+} from "@swarm/ingest/ingest";
+import { groupFingerprint } from "@swarm/signals/signalFingerprint";
 import {
   HOUR_MS,
   SAMPLES_PER_BATCH,

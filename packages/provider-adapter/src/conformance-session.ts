@@ -1,9 +1,9 @@
-import type { EdgeJson } from "@codecast/edge-contract";
+import type { EdgeJson } from "@swarm/edge-contract";
 import type {
   ProviderEvent,
   ResumeSpec,
   StartSpec,
-} from "@codecast/provider-contract";
+} from "@swarm/provider-contract";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";

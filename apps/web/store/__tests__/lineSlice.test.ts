@@ -11,7 +11,7 @@ import {
   LINE_PROFILE_DEFAULTS,
   lineProfileNotes,
   type PublishedLineProfile,
-} from "@codecast/line/lineProfile";
+} from "@swarm/line/lineProfile";
 import {
   lineEditRows,
   lineEditStates,

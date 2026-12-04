@@ -1,7 +1,7 @@
-import { autonomyOn } from "@codecast/org/roleAutonomy";
-import { routineState } from "@codecast/org-templates/orgTemplateReadiness";
-import type { SetupNeed } from "@codecast/org-templates/orgTemplateState";
-import { answerProblem } from "@codecast/org-templates/orgTemplateManifest";
+import { autonomyOn } from "@swarm/org/roleAutonomy";
+import { routineState } from "@swarm/org-templates/orgTemplateReadiness";
+import type { SetupNeed } from "@swarm/org-templates/orgTemplateState";
+import { answerProblem } from "@swarm/org-templates/orgTemplateManifest";
 import {
   useState,
   type CSSProperties,
@@ -30,7 +30,7 @@ import {
 import {
   LEARNING_OPT_IN_LABEL,
   LEARNING_OPT_IN_SENTENCE,
-} from "@codecast/org-templates/orgTemplateLearning";
+} from "@swarm/org-templates/orgTemplateLearning";
 import { Button } from "../ui/button";
 import {
   ConsequentialSwitch,

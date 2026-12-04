@@ -3,9 +3,9 @@
 // team is one of the viewer's regulated teams; the server decides again.
 import { useEffect, useRef } from "react";
 import { useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
-import { viewerTeamIsRegulated } from "@codecast/client-models/regulated-data";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
+import { viewerTeamIsRegulated } from "@swarm/client-models/regulated-data";
 
 export function useRecordConversationOpen(
   conversationId: string | null | undefined,

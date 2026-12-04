@@ -23,7 +23,7 @@ import {
   formatGoalMessage,
   parseGoalMessage,
   GOAL_IDLE_LIMIT_MS,
-} from "@codecast/messages/sessionGoal";
+} from "@swarm/messages/sessionGoal";
 
 setDefaultTimeout(60_000);
 const trackBackend = isolateScheduledFunctions();

@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
-import type { TranscriptAppendWrite } from "@codecast/edge-contract";
+import type { TranscriptAppendWrite } from "@swarm/edge-contract";
 import {
   SupervisorBus,
   type BusMessage,
   type BusMessageOf,
   type TranscriptUplinkFailure,
-} from "@codecast/edge-supervisor/effect";
+} from "@swarm/edge-supervisor/effect";
 import * as Context from "effect/Context";
 import { TaggedError } from "effect/Data";
 import * as Deferred from "effect/Deferred";
@@ -62,7 +62,7 @@ export class TranscriptUplinkBridge extends Context.Service<
       conversationId: string,
     ): Effect.Effect<void, TranscriptUplinkBridgeError>;
   }
->()("@codecast/transcript-ingest/TranscriptUplinkBridge") {
+>()("@swarm/transcript-ingest/TranscriptUplinkBridge") {
   static readonly layer = Layer.effect(
     TranscriptUplinkBridge,
     Effect.gen(function* () {

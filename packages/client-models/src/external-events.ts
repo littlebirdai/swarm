@@ -13,8 +13,8 @@
 // field; it never has to touch the row component.
 import { repoBlobHref } from "./repo-view";
 import type { ExternalEventRecord } from "./external-event-record";
-import { opsHref } from "@codecast/ingest/ops-paths";
-import { SOURCE_PROVIDERS, type SourceProvider } from "@codecast/ingest/ingest";
+import { opsHref } from "@swarm/ingest/ops-paths";
+import { SOURCE_PROVIDERS, type SourceProvider } from "@swarm/ingest/ingest";
 
 export type ExternalEventSource =
   | "github"

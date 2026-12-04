@@ -40,7 +40,7 @@ import {
   type AppReader,
   type GrantableAction,
   type JsonSchema,
-} from "@codecast/connectors/appConnector";
+} from "@swarm/connectors/appConnector";
 
 export interface Capabilities {
   source: {

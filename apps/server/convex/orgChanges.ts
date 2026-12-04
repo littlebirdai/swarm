@@ -46,7 +46,7 @@ import {
   type OrgLogEntry,
   type OrgLogRow,
   type OrgUndoPreview,
-} from "@codecast/org/orgChange";
+} from "@swarm/org/orgChange";
 
 type Ctx = { db: any; auth?: any };
 type StoredRow = OrgLogRow & {

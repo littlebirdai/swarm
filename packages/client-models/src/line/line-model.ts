@@ -49,7 +49,7 @@
 // Station words: a visit's received/decided/why come from its station
 // session's pinned report (runReport stationReport, fed by withAgentSessions);
 // the full brief a station was handed is read on demand (useStationInput).
-import { CARD_GATE_NODE_ID } from "@codecast/line/changeCard";
+import { CARD_GATE_NODE_ID } from "@swarm/line/changeCard";
 import { causeAsks, causeName, type LineCauseTask } from "../line-flow";
 import {
   CODECAST_LINE,
@@ -126,9 +126,9 @@ import {
   type CloseArgument,
   type CloseKind,
   type RunSaid,
-} from "@codecast/line/causeHistory";
-import { halfOfPhase } from "@codecast/flows/linePhases";
-import type { LabelVerdict } from "@codecast/line/line-labels";
+} from "@swarm/line/causeHistory";
+import { halfOfPhase } from "@swarm/flows/linePhases";
+import type { LabelVerdict } from "@swarm/line/line-labels";
 import { isEmptyFinding, repeatedFindings } from "./finding-evidence";
 import { faultsNaming, stepFaults, type LineFault } from "./line-faults";
 import {
@@ -138,7 +138,7 @@ import {
 } from "./decision-outcome";
 import { drain, yieldEvery, type Sliced } from "../sliced-work";
 
-export { lineLabelKey, type LabelVerdict } from "@codecast/line/line-labels";
+export { lineLabelKey, type LabelVerdict } from "@swarm/line/line-labels";
 
 export {
   historyBrief,

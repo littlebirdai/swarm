@@ -6,7 +6,7 @@ import {
   toElement,
   type ArtifactElement,
   type ArtifactOp,
-} from "@codecast/artifacts";
+} from "@swarm/artifacts";
 import { LiveSheet } from "./sheetCore";
 import {
   pasteSheetClipboard,

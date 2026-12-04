@@ -11,9 +11,9 @@
 // opening prompt. Subagent and workflow child sessions are left out.
 import { ConvexError, v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { isNestedIdentity } from "@codecast/inbox/inboxMembership";
-import { type WorkState } from "@codecast/sessions/workState";
-import { repositoryFromRemote } from "@codecast/capabilities/capabilityScopes";
+import { isNestedIdentity } from "@swarm/inbox/inboxMembership";
+import { type WorkState } from "@swarm/sessions/workState";
+import { repositoryFromRemote } from "@swarm/capabilities/capabilityScopes";
 import { internalMutation, internalQuery, mutation, query } from "./functions";
 import type { Doc, Id } from "./_generated/dataModel";
 import { requireTeamAdmin } from "./lib/access";

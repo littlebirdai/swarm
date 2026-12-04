@@ -1,1 +1,1 @@
-export * from "@codecast/line/flow-command-output";
+export * from "@swarm/line/flow-command-output";

@@ -8,11 +8,11 @@ import {
   setSystemTime,
   test,
 } from "bun:test";
-import { OWNED_RUNTIMES } from "@codecast/agent-clients/executionBinding";
+import { OWNED_RUNTIMES } from "@swarm/agent-clients/executionBinding";
 import {
   STEER_BATON_CAPABILITY,
   TAKEOVER_FENCE_CAPABILITY,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import { asUser, requireFixture } from "../test-helpers/database.testkit";
 import { edgePromptFixture } from "../test-helpers/edge-prompt.testkit";
 import {

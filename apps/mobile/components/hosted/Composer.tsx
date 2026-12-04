@@ -7,7 +7,7 @@ import { Pressable, View, type TextInput as RNTextInput } from "react-native";
 import Feather from "@expo/vector-icons/Feather";
 import * as Haptics from "expo-haptics";
 import { TextInput } from "@/components/Themed";
-import { LANE_COPY } from "@codecast/client-models/simple/lane";
+import { LANE_COPY } from "@swarm/client-models/simple/lane";
 import { HOSTED_RADIUS, sendDisc, useHostedTheme } from "./hostedTheme";
 
 const MAX_HEIGHT = 200;

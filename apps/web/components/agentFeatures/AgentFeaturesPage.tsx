@@ -2,19 +2,19 @@
 
 import { useMemo, useState } from "react";
 import { ArrowUpRight, Blocks, Check, Lock, Search } from "lucide-react";
-import { FEATURE_EXPLAINERS } from "@codecast/snippets/featureExplainers";
+import { FEATURE_EXPLAINERS } from "@swarm/snippets/featureExplainers";
 import {
   SNIPPET_CATALOG,
   SNIPPET_CATEGORIES,
   STABLE_MODES,
   type SnippetDescriptor,
   type StableMode,
-} from "@codecast/snippets/snippets";
-import { snippetAvailableForTeams } from "@codecast/policy/teamFeatures";
+} from "@swarm/snippets/snippets";
+import { snippetAvailableForTeams } from "@swarm/policy/teamFeatures";
 import {
   isAgentSetupTool,
   type AgentSetupTool,
-} from "@codecast/capabilities/agentToolSetup";
+} from "@swarm/capabilities/agentToolSetup";
 import { AuthGuard } from "../AuthGuard";
 import { SegmentedToggle } from "../SegmentedToggle";
 import { KeyCap } from "../KeyboardShortcutsHelp";

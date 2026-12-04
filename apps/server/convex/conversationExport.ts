@@ -7,7 +7,7 @@ import {
   messageHasFindTerms,
   type ScanCursor,
 } from "./lib/conversationRead";
-import { parseSearchTerms as parseFindTerms } from "@codecast/search";
+import { parseSearchTerms as parseFindTerms } from "@swarm/search";
 import { formatSlugAsTitle, isNonEmptyMessage } from "./lib/conversationBasics";
 import {
   conversationHoldingMessage,

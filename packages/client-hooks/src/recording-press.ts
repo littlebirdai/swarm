@@ -6,21 +6,21 @@ import {
   recordingPressStale,
   recordingPressStaleWords,
   type CallRecordingStatus,
-} from "@codecast/calls/callRecordings";
-import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
+} from "@swarm/calls/callRecordings";
+import { humanizeConvexError } from "@swarm/convex-errors/convexErrors";
 import { useWatchEffect } from "./use-watch-effect";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { myUserId } from "@codecast/client-store/inbox/utils/viewer-id";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { myUserId } from "@swarm/client-store/inbox/utils/viewer-id";
 import {
   isParkedDispatchError,
   isRefusedDispatchError,
-} from "@codecast/client-store/mutative-middleware";
+} from "@swarm/client-store/mutative-middleware";
 import {
   roomRecordingLive,
   roomRecordingOn,
   type RoomRecordingFields,
   type RoomRecordingLive,
-} from "@codecast/calls/room-recording-fields";
+} from "@swarm/calls/room-recording-fields";
 
 // Pressing Record or Stop for a room, on every platform that sits in a
 // huddle: the web's stage, notice and toast, and the phone's call screen all
@@ -33,7 +33,7 @@ import {
 // file for the phone, where `@/` means the mobile app.
 
 // A Record or Stop press is a moment, and the store's writes ride a durable
-// outbox (@codecast/calls/callRecordings, "A press is a moment"). This is the
+// outbox (@swarm/calls/callRecordings, "A press is a moment"). This is the
 // client's half of the rule: the dispatch binding asks here before a
 // setRoomRecording leaves the browser, on the first send, on every retry and
 // on a replay after a reload alike, and a press that is no longer a moment is

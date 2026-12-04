@@ -1,1 +1,1 @@
-export * from "@codecast/messages/poll-payload";
+export * from "@swarm/messages/poll-payload";

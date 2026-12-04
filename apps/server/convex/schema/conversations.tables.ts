@@ -164,7 +164,7 @@ export const conversationTables = {
     // The host main checkout a SHARED row has claimed (cloud.claimSharedCheckout,
     // or the parked insert of `cast spawn --shared`), kept through placement.
     // The occupancy key: one checkout holds one alive shared row
-    // (@codecast/cloud-hosts/cloudWorkspace sharedCheckoutOccupant).
+    // (@swarm/cloud-hosts/cloudWorkspace sharedCheckoutOccupant).
     cloud_checkout_path: v.optional(v.string()),
     // The launch choice for an isolated cloud worktree: the preparing laptop's
     // checkout (absent = checkout; its branch, HEAD and uncommitted changes)

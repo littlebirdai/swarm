@@ -1,6 +1,6 @@
 import { useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { useConvex } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useInboxStore } from "../store/inboxStore";
 import { isConvexId } from "../lib/entityLinks";
 import { composeDocId } from "../lib/composerPresence";

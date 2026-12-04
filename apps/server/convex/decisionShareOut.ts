@@ -13,13 +13,13 @@ import { v } from "convex/values";
 import { query } from "./functions";
 import type { Doc, Id } from "./_generated/dataModel";
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import {
   decisionOwnerOf,
   planShareOut,
   type ShareOutMove,
   type ShareOutRow,
-} from "@codecast/decisions/decisionAreas";
+} from "@swarm/decisions/decisionAreas";
 import { isProtectedCategory } from "./lib/decisionCategory";
 import { syncDecisionInbox } from "./lib/decisionInbox";
 import { roleOfConversation } from "./lib/actor";

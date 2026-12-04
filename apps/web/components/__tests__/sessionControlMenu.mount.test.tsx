@@ -1,5 +1,5 @@
 import { expect, spyOn, test } from "bun:test";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { act, useState } from "react";
 import type { InboxSession } from "../../store/inboxStore";
 import { webBuilders } from "../../test-helpers/builders";

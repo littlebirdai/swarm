@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/sync-heads";
+export * from "@swarm/client-models/sync-heads";

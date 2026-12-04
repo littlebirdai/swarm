@@ -19,7 +19,7 @@ import {
 import { scaffoldFiles } from "./mods/scaffold.js";
 import { formatModGuide } from "./mods/guide.js";
 import { tscInTree } from "./check.js";
-import { MOD_NAME_RE } from "@codecast/mods/mods";
+import { MOD_NAME_RE } from "@swarm/mods/mods";
 import { webBaseUrl } from "./config/readLocalConfig.js";
 import { localDeviceName, localHash } from "./mods/local-identity.js";
 import { registerModGrantCommand } from "./mods/grant-command.js";

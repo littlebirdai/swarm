@@ -3,7 +3,7 @@
 // Settings › Access log: the active team's audit log of data access
 // (components/settings/AccessLogPanel). Admins of a team with regulated mode
 // on only; the nav shows the section to no one else.
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { useInboxStore } from "../../../store/inboxStore";
 import { AccessLogPanel } from "../../../components/settings/AccessLogPanel";
 import { useActiveTeamLogsAccess } from "../../../hooks/useActiveTeamLogsAccess";

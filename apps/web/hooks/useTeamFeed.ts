@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-team-feed";
+export * from "@swarm/client-hooks/use-team-feed";

@@ -1,4 +1,4 @@
-import type { api } from "@codecast/convex/convex/_generated/api";
+import type { api } from "@swarm/convex/convex/_generated/api";
 import type { FunctionArgs } from "convex/server";
 import type { InboxStoreState } from "./inbox-store";
 import { action, sync } from "./mutative-middleware";

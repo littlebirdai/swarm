@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-object-search";
+export * from "@swarm/client-hooks/use-object-search";

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { OWNED_RUNTIMES } from "@codecast/agent-clients/executionBinding";
+import { OWNED_RUNTIMES } from "@swarm/agent-clients/executionBinding";
 import { parseSessionFile } from "../parser.js";
 import { pollUntil } from "../test-helpers/pollUntil.js";
 import { claudeFixture } from "./claude-owned-fixture.js";

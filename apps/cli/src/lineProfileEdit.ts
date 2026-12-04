@@ -41,7 +41,7 @@ import {
   type LineFinderInput,
   type LineProfileEdit,
   type LineValue,
-} from "@codecast/line/lineProfile";
+} from "@swarm/line/lineProfile";
 
 export type { LineValue, LineFinderInput, LineProfileEdit };
 

@@ -1,8 +1,8 @@
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import {
   UPLOAD_ATTEMPTS,
   uploadToStorage,
-} from "@codecast/network/upload-to-storage";
+} from "@swarm/network/upload-to-storage";
 
 const api = _api as any;
 

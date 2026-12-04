@@ -1,9 +1,9 @@
 import { useCallback, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { joinErrorText } from "../../../../lib/team/joinError";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { toast } from "sonner";
 import { Users } from "lucide-react";
 import { Input } from "../../../../components/ui/input";

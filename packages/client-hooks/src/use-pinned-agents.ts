@@ -4,17 +4,17 @@ import {
   type AgentClientId,
   type AgentPickerOption,
   type ConvexAgentType,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import {
   pinnedAgentIds,
   pinnedPickerOptions,
-} from "@codecast/agent-clients/agentPins";
+} from "@swarm/agent-clients/agentPins";
 // Relative, not "@/": mobile reaches this file and its "@/" is a different tree.
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import {
   defaultAgentType,
   onlyHostedAgent,
-} from "@codecast/hosted-assistant/default-agent";
+} from "@swarm/hosted-assistant/default-agent";
 
 /** The viewer's own pin list (users.pinned_agents) and the registry ids it
  *  was chosen from (users.pinned_agents_known), or null when they never set

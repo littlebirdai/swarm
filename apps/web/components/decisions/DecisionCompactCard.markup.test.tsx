@@ -174,7 +174,7 @@ describe("DecisionCompactCardView", () => {
 test("a change card draws as one row with its answer chips", async () => {
   const { readFileSync } = await import("node:fs");
   const { join } = await import("node:path");
-  const { CARD_DECISION_OPTIONS } = await import("@codecast/line/changeCard");
+  const { CARD_DECISION_OPTIONS } = await import("@swarm/line/changeCard");
   const card = JSON.parse(
     readFileSync(
       join(
@@ -247,7 +247,7 @@ test("a change card draws as one row with its answer chips", async () => {
 test("a line card draws the queue's head, then its example and proof", async () => {
   const { readFileSync } = await import("node:fs");
   const { join } = await import("node:path");
-  const { CARD_DECISION_OPTIONS } = await import("@codecast/line/changeCard");
+  const { CARD_DECISION_OPTIONS } = await import("@swarm/line/changeCard");
   const card = JSON.parse(
     readFileSync(
       join(
@@ -289,7 +289,7 @@ test("a line card draws the queue's head, then its example and proof", async () 
 test("a folded line card is its change and its proof, with no cause and no answers", async () => {
   const { readFileSync } = await import("node:fs");
   const { join } = await import("node:path");
-  const { CARD_DECISION_OPTIONS } = await import("@codecast/line/changeCard");
+  const { CARD_DECISION_OPTIONS } = await import("@swarm/line/changeCard");
   const card = JSON.parse(
     readFileSync(
       join(

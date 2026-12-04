@@ -78,7 +78,7 @@ import {
   linearDeliveryServesSource,
   resolveLinearLabelIds,
 } from "./lib/issueSyncAccess";
-import { teamTaskStatuses } from "@codecast/tasks/statuses";
+import { teamTaskStatuses } from "@swarm/tasks/statuses";
 import { mintProjectShortId } from "./lib/projectShortId";
 import {
   fireTriggers,

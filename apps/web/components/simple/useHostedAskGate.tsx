@@ -6,12 +6,12 @@
 // would (LANE_COPY.plan.allowanceOut, THINKING_DOWN), with the top-up offer
 // where the month ran out.
 import { TopUpLink } from "../plan/TopUpLink";
-import type { HostedAskHold } from "@codecast/client-hooks/use-hosted-ask-gate";
+import type { HostedAskHold } from "@swarm/client-hooks/use-hosted-ask-gate";
 
 export {
   useHostedAskGate,
   type HostedAskHold,
-} from "@codecast/client-hooks/use-hosted-ask-gate";
+} from "@swarm/client-hooks/use-hosted-ask-gate";
 
 /** The held sentence, with extra credit offered when the month ran out, so
  *  the line is never a dead end of weeks. */

@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/hosted-composer";
+export * from "@swarm/client-models/hosted-composer";

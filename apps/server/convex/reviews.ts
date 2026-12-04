@@ -17,8 +17,8 @@ import type { Doc } from "./_generated/dataModel";
 import { githubSentence } from "./prCli";
 import { pendingRowsFor, withoutOthersPending } from "./codeComments";
 import { sendNotesToSession } from "./reviewNotes";
-import { codecastPrUrl } from "@codecast/pull-requests/prRefs";
-import { failedOutcome } from "@codecast/comments";
+import { codecastPrUrl } from "@swarm/pull-requests/prRefs";
+import { failedOutcome } from "@swarm/comments";
 
 async function requireReviewAccess(ctx: any, userId: any, reviewId: any) {
   const review = await ctx.db.get(reviewId);

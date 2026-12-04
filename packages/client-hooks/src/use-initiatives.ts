@@ -7,16 +7,16 @@
 // same rows. `initiativeUpdates` is fed for the one initiative on screen and
 // read by its `initiative_id`, never by enumeration.
 import { useMemo } from "react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import type {
   InitiativeRow,
   InitiativeUpdateRow,
-} from "@codecast/goals/initiative";
-import { isConvexId } from "@codecast/entities";
-import { initiativeSig, type BoardTask } from "@codecast/inbox/initiatives";
+} from "@swarm/goals/initiative";
+import { isConvexId } from "@swarm/entities";
+import { initiativeSig, type BoardTask } from "@swarm/inbox/initiatives";
 import { useCollectionRows } from "./use-collection-rows";
 import { syncMetaKey } from "./reconcile-crawl";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { useSyncCollection } from "./use-sync-collection";
 import { useWorkspaceArgs, workspaceStamp } from "./use-workspace-args";
 import { useWorkspaceCollection } from "./use-workspace-collection";

@@ -19,10 +19,10 @@ import {
   type StatusOf,
   type TaskWait,
   type WaitTarget,
-} from "@codecast/tasks/graph";
-import { isActiveTask } from "@codecast/tasks";
-import { isTerminalTaskStatus } from "@codecast/tasks/statuses";
-import { localTimeZone } from "@codecast/time";
+} from "@swarm/tasks/graph";
+import { isActiveTask } from "@swarm/tasks";
+import { isTerminalTaskStatus } from "@swarm/tasks/statuses";
+import { localTimeZone } from "@swarm/time";
 import { toast } from "sonner";
 import { useInboxStore } from "../store/inboxStore";
 import { type TaskItem } from "../store/slices/tasks-slice";

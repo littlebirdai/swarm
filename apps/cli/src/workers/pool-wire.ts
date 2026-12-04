@@ -1,4 +1,4 @@
-export { DEFAULT_WORKER_POOL_CONFIG } from "@codecast/edge-supervisor/worker-pool-types";
+export { DEFAULT_WORKER_POOL_CONFIG } from "@swarm/edge-supervisor/worker-pool-types";
 import { deserialize, serialize } from "bun:jsc";
 
 export const encodeWorkerBody = (value: unknown): SharedArrayBuffer => {

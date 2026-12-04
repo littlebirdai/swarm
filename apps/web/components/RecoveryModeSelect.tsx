@@ -14,8 +14,8 @@ import {
   describeDecision,
   formatAgo,
   type RecoveryDecision,
-} from "@codecast/usage/usageLimits";
-import type { RecoveryMode } from "@codecast/convex/convex/ccAccountsShared";
+} from "@swarm/usage/usageLimits";
+import type { RecoveryMode } from "@swarm/convex/convex/ccAccountsShared";
 import {
   RECOVERY_MODE_COPY,
   type RecoveryModeControl,

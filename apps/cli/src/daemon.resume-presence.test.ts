@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { assertResumePaneReplaceable } from "./daemon";
 import { panePresenceFromProcesses } from "./pane-input-guard";
-import type { LivenessVerdict } from "@codecast/sessions/liveness";
+import type { LivenessVerdict } from "@swarm/sessions/liveness";
 
 test("a failed or incomplete process snapshot cannot prove an agent exited", () => {
   expect(panePresenceFromProcesses([10], [])).toBe("unverifiable");

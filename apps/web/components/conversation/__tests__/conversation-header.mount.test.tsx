@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
-import { workerHealthFields } from "@codecast/machines/worker-health";
+import { workerHealthFields } from "@swarm/machines/worker-health";
 import type { FunctionReturnType } from "convex/server";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { act } from "react";
 import { replaceGlobals } from "../../../test-helpers/globals";
 import { mountWeb } from "../../../test-helpers/mountWeb";

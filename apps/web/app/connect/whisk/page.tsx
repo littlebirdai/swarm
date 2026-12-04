@@ -16,8 +16,8 @@
 import { useRef, useState } from "react";
 import { useAction, useConvexAuth } from "convex/react";
 import { Link, useNavigate } from "react-router";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { WHISK_RETURN_PATH } from "@codecast/convex/convex/lib/whisk";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { WHISK_RETURN_PATH } from "@swarm/convex/convex/lib/whisk";
 import { useWatchEffect } from "../../../hooks/useWatchEffect";
 import { WHISK_RETURN_KEY } from "../../../lib/connectorReturn";
 import { returnStash, type StashedReturn } from "../../../lib/returnStash";

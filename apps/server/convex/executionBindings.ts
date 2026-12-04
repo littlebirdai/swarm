@@ -33,8 +33,8 @@ import {
   AGENT_MODEL_CONFIG,
   toConvexAgentType,
   type AgentClientId,
-} from "@codecast/agent-clients/agentClients";
-import { isStashHidden } from "@codecast/inbox/inboxProjection";
+} from "@swarm/agent-clients/agentClients";
+import { isStashHidden } from "@swarm/inbox/inboxProjection";
 import type { Id } from "./_generated/dataModel";
 import { verifyApiToken } from "./apiTokens";
 import { internal } from "./_generated/api";

@@ -2,9 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useConvex } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useQueryNoThrow } from "./use-query-no-throw";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { collectionRowValidator } from "@codecast/client-store/client-sync-registry";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { collectionRowValidator } from "@swarm/client-store/client-sync-registry";
 import { useConvexSync } from "./use-convex-sync";
 import {
   countLogMissedRows,
@@ -14,7 +14,7 @@ import {
 } from "./reconcile-crawl";
 import { useBootstrapCollection } from "./use-bootstrap-collection";
 import { useWorkspaceCollection } from "./use-workspace-collection";
-import { track } from "@codecast/analytics/track";
+import { track } from "@swarm/analytics/track";
 import {
   useWorkspaceArgs,
   useFeederWorkspace,
@@ -22,13 +22,13 @@ import {
 } from "./use-workspace-args";
 import { useSyncCollection } from "./use-sync-collection";
 import { useIsSyncHost } from "./use-sync-role";
-import { isConvexId } from "@codecast/entities";
+import { isConvexId } from "@swarm/entities";
 import {
   pinDetailRows,
   taskCommentsRow,
   taskThreadStale,
   type TaskCommentsRow,
-} from "@codecast/inbox/detail-rows";
+} from "@swarm/inbox/detail-rows";
 import { useServerAuthState } from "./use-server-auth-settled";
 import { useWatchEffect } from "./use-watch-effect";
 import { useReplicatedKeyGroups } from "./use-replicated-key-groups";

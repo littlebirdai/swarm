@@ -1,6 +1,6 @@
 import type React from "react";
 import { AvatarImg } from "../lib/avatarCache";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { AlertTriangle, ArrowUp, Minus, ArrowDown } from "lucide-react";
 import { taskVisual } from "./TaskStatusBadge";
 import {

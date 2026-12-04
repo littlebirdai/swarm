@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
 import { useAction, useMutation } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { toast } from "sonner";
 import {
   Check,
@@ -47,7 +47,7 @@ import {
   describeSendOutcome,
   failedOutcome,
   type SendOutcome,
-} from "@codecast/comments";
+} from "@swarm/comments";
 import { accentVar } from "../../lib/externalEvents";
 import {
   mergeStateMeta,

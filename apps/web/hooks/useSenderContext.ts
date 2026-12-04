@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-sender-context";
+export * from "@swarm/client-hooks/use-sender-context";

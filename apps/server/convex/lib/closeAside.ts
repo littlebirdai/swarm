@@ -10,14 +10,14 @@ import {
   closeInFlightReason,
   type InFlightFacts,
   isClosedSession,
-} from "@codecast/inbox/closedSession";
+} from "@swarm/inbox/closedSession";
 import {
   deriveLiveAt,
   rowHeartbeatAliveAt,
-} from "@codecast/inbox/inboxProjection";
-import { HEARTBEAT_ALIVE_MS } from "@codecast/sessions/agentStatus";
-import { isLoopFresh } from "@codecast/sessions/loopState";
-import { openTasksVouchForWaiting } from "@codecast/sessions/openTasks";
+} from "@swarm/inbox/inboxProjection";
+import { HEARTBEAT_ALIVE_MS } from "@swarm/sessions/agentStatus";
+import { isLoopFresh } from "@swarm/sessions/loopState";
+import { openTasksVouchForWaiting } from "@swarm/sessions/openTasks";
 import {
   isBlockedConversation,
   isCurrentBlock,

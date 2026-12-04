@@ -6,12 +6,12 @@ import {
   type MutableRefObject,
   type ReactNode,
 } from "react";
-import { lineCommentWords } from "@codecast/line/lineWords";
+import { lineCommentWords } from "@swarm/line/lineWords";
 import Link from "next/link";
 import { useMutation } from "convex/react";
 import { ArrowUp, ImagePlus, MessageSquare } from "lucide-react";
 import { toast } from "sonner";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useInboxStore } from "../../store/inboxStore";
 import { type TaskCommentExternal } from "../../store/slices/tasks-slice";
 import { compressImage } from "../../lib/compressImage";
@@ -208,7 +208,7 @@ export function TaskCommentItem({
   /** The surface prints the time itself (the task timeline's clock column). */
   noTime?: boolean;
 }) {
-  // The line's own notes (a run that stopped, a problem grounded) read in plain words, however old (@codecast/line/lineWords).
+  // The line's own notes (a run that stopped, a problem grounded) read in plain words, however old (@swarm/line/lineWords).
   const body = <CommentMarkdown content={lineCommentWords(comment.text)} />;
   const session = comment.session_info;
   const name = session ? session.title || comment.author : comment.author;

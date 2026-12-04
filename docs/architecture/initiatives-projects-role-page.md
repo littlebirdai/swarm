@@ -52,7 +52,7 @@ writes one from its routine with `cast initiative update in-N --health
 on_track - <<'EOF'`. Health is what the owner said, so only the owner posts
 an update (a person, or the owning role's standing session), and a workspace
 admin may post one for them; everyone else reads. The target is a calendar
-day, stored and read through one shared pair (`@codecast/time` `targetDayStamp`
+day, stored and read through one shared pair (`@swarm/time` `targetDayStamp`
 and `targetDayOf`) so the CLI and the picker name the same day in every
 timezone. The header carries title, status, owner (with the hover card),
 health and target.
@@ -230,7 +230,7 @@ trip table carries it). `cast initiative create|set --parent` and
 name, `metricKeyOf`). The values live in `initiatives.scoreboard` under the
 key, the template scoreboard's own shape, and are written by the one
 reporting path `cast org template report` uses: `recordScores`
-(@codecast/org-templates/orgTemplateState) takes any declaring set of keys, so
+(@swarm/org-templates/orgTemplateState) takes any declaring set of keys, so
 `cast initiative report in-N key=value --source <href> [--observed-at]`
 (`initiatives.report`, `/cli/initiatives/report`) refuses an undeclared key,
 an empty value and a source nobody can open the same way. Who may report is
@@ -238,7 +238,7 @@ who may post an update: the owner, the owning role's standing session, or a
 workspace admin. A reported number is not an org change and writes no log
 row.
 
-**Read against the target.** `metricReading` (@codecast/goals/initiative)
+**Read against the target.** `metricReading` (@swarm/goals/initiative)
 reads a value against its target in the target's own direction ("1,000" is
 reached; "under 5%" is stayed below) and answers `met`, `behind` or
 `unknown`, with a progress fraction toward a reach target;
@@ -331,7 +331,7 @@ alert line is a plain series: it keeps points and never opens a group.
   show the same value. A role's lines carry the trend and, for a goal behind
   its date, the pace it needs against the pace it moves at.
 - **Climbing.** When a role's area is read by any number, `cast brief` prints
-  the guidance in @codecast/org/rolePlaybook (METRIC_CLIMB_GUIDANCE): read the number whole, work the
+  the guidance in @swarm/org/rolePlaybook (METRIC_CLIMB_GUIDANCE): read the number whole, work the
   limiting stage, one change at a time against a written prediction and a
   fixed read day, keep or revert, log it under `## Experiments` (a playbook
   section, rolePlaybook), hold the guardrails, never change the measurement,
@@ -369,7 +369,7 @@ context. Nothing else is added: progress is still derived from tasks, health
 is still the owner's last word, standing is still the number read against its
 target.
 
-**A source** (`IntentSource`, @codecast/goals/initiative) answers "who said
+**A source** (`IntentSource`, @swarm/goals/initiative) answers "who said
 this and where": `{ kind, ref?, quote?, by?, at? }`. `kind` is `call`, `chat`,
 `doc`, `session`, `task`, `plan`, `link` or `note`; `ref` is the object's own
 address (a call id with an optional line, a chat message id, a doc id, a
@@ -407,7 +407,7 @@ goal never overwrite each other's list with a stale copy. `score_history` is
 written only by `performReportMetrics`, in the same patch as `scoreboard`.
 
 **One reducer.** The rules of an op live once, in `applyRecordOp`
-(@codecast/goals/initiative), and the server and the web store both call it:
+(@swarm/goals/initiative), and the server and the web store both call it:
 the length of each written part, the key of a new entry (a slug of its words,
 numbered on a clash), the address rules of a source, and the times (a real
 moment, never 0 or NaN; a question and a decision always keep their date).
@@ -534,7 +534,7 @@ name and reads "34 · under 20". The line draws the bar toward the target
 until two reports make a sparkline, and the sparkline rules the target only
 when the series keeps a third of the height with it on the scale. A target
 day and a milestone's day are days, not moments: they print through
-`formatTargetDay` and turn late through `targetDayPassed` (@codecast/time), so
+`formatTargetDay` and turn late through `targetDayPassed` (@swarm/time), so
 every timezone names the same day and a day is late only once the viewer's
 own calendar is past it. A project's deadline is still stamped at the end of
 the viewer's local day and reads through `TargetDate`'s `local` flag. A

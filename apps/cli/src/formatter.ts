@@ -1,18 +1,18 @@
 import { c, fmt, UNVERIFIABLE_MARK } from "./colors.js";
-import { computeCumulativeFiles, type CumulativeChange } from "@codecast/diff";
+import { computeCumulativeFiles, type CumulativeChange } from "@swarm/diff";
 import {
   structuredPayloadSummary,
   structuredPayloadKeysFromRaw,
   toolSummary,
-} from "@codecast/render/toolCall";
-import { agentDisplayName } from "@codecast/agent-clients/agentClients";
+} from "@swarm/render/toolCall";
+import { agentDisplayName } from "@swarm/agent-clients/agentClients";
 import {
   threadStateHeadline,
   parseThreadStateStatus,
-} from "@codecast/sessions/threadState";
-import { sessionLivenessVerdict } from "@codecast/sessions/liveness";
-import type { AskResult } from "@codecast/sessions/sessionAsk";
-import type { LivenessVerdict } from "@codecast/sessions/liveness";
+} from "@swarm/sessions/threadState";
+import { sessionLivenessVerdict } from "@swarm/sessions/liveness";
+import type { AskResult } from "@swarm/sessions/sessionAsk";
+import type { LivenessVerdict } from "@swarm/sessions/liveness";
 import {
   parseToolInput,
   extractFileChanges,

@@ -1,4 +1,4 @@
-import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
+import { STEER_BATON_CAPABILITY } from "@swarm/edge-contract";
 import type { Doc } from "../_generated/dataModel";
 import { loadRunLeaseClaim, remainingLease } from "./edge/runLease";
 import {

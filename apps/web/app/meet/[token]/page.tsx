@@ -5,16 +5,16 @@ import { useRef, useState, useSyncExternalStore } from "react";
 // app store, which this page must not load (standaloneBootGraph guard).
 import { useParams } from "react-router";
 import { useAction, useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { CALL_HEARTBEAT_MS } from "@codecast/calls/callRoomKeys";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { CALL_HEARTBEAT_MS } from "@swarm/calls/callRoomKeys";
 import {
   guestJoinRefusalOf,
   type CallGuestView,
   type GuestLinkRefusal,
   noticeWidened,
   type GuestNotice,
-} from "@codecast/calls/callGuests";
-import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
+} from "@swarm/calls/callGuests";
+import { humanizeConvexError } from "@swarm/convex-errors/convexErrors";
 import { useQueryNoThrow } from "../../../hooks/useQueryNoThrow";
 import { useWatchEffect } from "../../../hooks/useWatchEffect";
 import { useWsConnected } from "../../../hooks/useWsConnected";

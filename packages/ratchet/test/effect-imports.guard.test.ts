@@ -237,7 +237,7 @@ test("Effect import rules reject banned source and accept stable exports", () =>
     ],
     [
       "apps/relay/src/stable.ts",
-      'import { adjust } from "effect/testing/TestClock"; import "@codecast/effect-kit/effect";',
+      'import { adjust } from "effect/testing/TestClock"; import "@swarm/effect-kit/effect";',
     ],
   ].map(([path, text]) => parse(path, text));
 

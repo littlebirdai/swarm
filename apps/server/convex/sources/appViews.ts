@@ -29,11 +29,11 @@ import {
   siteOf,
   type ProductViewDef,
   type ProductViewRef,
-} from "@codecast/connectors/productView";
+} from "@swarm/connectors/productView";
 import { siteUrl } from "../lib/siteUrl";
 
 export { siteOf };
-import type { AppManifest } from "@codecast/connectors/appConnector";
+import type { AppManifest } from "@swarm/connectors/appConnector";
 import type { FetchLike } from "../tokenConnectors";
 
 export const VIEW_TOKEN_ACTION = "views.token";
