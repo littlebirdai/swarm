@@ -64,7 +64,7 @@ import {
   rollBackHere,
   sendPress,
 } from "@codecast/web/lib/deploys/press";
-import { ledgerLines } from "@codecast/web/components/consequential/roleOnline";
+import { ledgerLines } from "@codecast/team/role-online";
 
 const api = _api as any;
 

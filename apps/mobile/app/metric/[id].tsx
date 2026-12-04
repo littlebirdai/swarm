@@ -91,7 +91,7 @@ import {
   transitionRows,
   watchErrorText,
   type TransitionRow,
-} from "@codecast/web/components/ops/metricEvents";
+} from "@codecast/ingest/metric-events";
 import {
   EVAL_READS,
   INTERVALS,
@@ -99,7 +99,7 @@ import {
   allWindow,
   intervalLabel,
   parseThreshold,
-} from "@codecast/web/components/ops/metricEditing";
+} from "@codecast/ingest/metric-editing";
 import { useWatchEpisodes } from "@codecast/web/components/ops/useWatchEpisodes";
 import { useIssueFix } from "@codecast/web/components/ops/useIssueFix";
 import { useReadNow } from "@codecast/web/components/ops/useReadNow";
@@ -109,14 +109,14 @@ import {
   fixStage,
   regressedAt,
   taskMatchesIssue,
-} from "@codecast/web/components/ops/issuesModel";
-import { knownRelease } from "@codecast/web/components/ops/issueQuery";
+} from "@codecast/ingest/issues-model";
+import { knownRelease } from "@codecast/ingest/issue-query";
 import {
   fixFolderChoices,
   startOpsFixSession,
 } from "@codecast/web/components/ops/startFix";
 import { folderName } from "@codecast/web/components/ops/issueFix";
-import { opsHref } from "@codecast/web/components/ops/opsPaths";
+import { opsHref } from "@codecast/ingest/ops-paths";
 import type { OpsGroup, OpsSource, OpsWatch } from "@codecast/ingest/ops-types";
 
 const MUTES = [

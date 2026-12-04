@@ -1026,6 +1026,7 @@
       "name": "@codecast/ingest",
       "version": "0.0.1",
       "dependencies": {
+        "@codecast/fence": "workspace:*",
         "@codecast/goals": "workspace:*",
         "@codecast/replay": "workspace:*",
         "@codecast/signals": "workspace:*",
@@ -1412,6 +1413,7 @@
       "dependencies": {
         "@codecast/policy": "workspace:*",
         "@codecast/time": "workspace:*",
+        "@codecast/usage": "workspace:*",
         "@platform/flags": "file:../../platform/packages/flags",
       },
       "devDependencies": {

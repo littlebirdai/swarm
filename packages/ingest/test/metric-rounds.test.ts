@@ -12,8 +12,8 @@ import {
   dataHoles,
   cutHoles,
   measuresCount,
-} from "./metricModel";
-import { stats, timeWeights } from "./metricStats";
+} from "../src/metric-model";
+import { stats, timeWeights } from "../src/metric-stats";
 import {
   seriesKey,
   periodChange,
@@ -25,7 +25,7 @@ import {
   changeAmount,
   tinyBaseline,
   windowDelta,
-} from "./metricSeries";
+} from "../src/metric-series";
 import {
   transitionRows,
   wouldCross,
@@ -39,7 +39,7 @@ import {
   sharePast,
   shipMarks,
   transitionsIn,
-} from "./metricEvents";
+} from "../src/metric-events";
 import {
   isTestEventName,
   openHistory,
@@ -51,8 +51,8 @@ import {
   hogqlOfPick,
   nameOfPick,
   queryIdentity,
-} from "./metricEditing";
-import { D, H, watch } from "./metricTestFixtures";
+} from "../src/metric-editing";
+import { D, H, watch } from "./metric-test-fixtures";
 
 describe("round 5: sparse ticks, change against the prior period, ships, duplicates, HogQL picks", () => {
   const H = 3600_000;

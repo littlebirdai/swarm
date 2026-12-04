@@ -26,7 +26,7 @@ import {
   continuousTail,
   fitStart,
   lineRuns,
-} from "./metricModel";
+} from "../src/metric-model";
 import {
   cardWindow,
   changeTone,
@@ -34,7 +34,7 @@ import {
   seriesArgs,
   seriesKey,
   windowChange,
-} from "./metricSeries";
+} from "../src/metric-series";
 import {
   watchMarks,
   windowAround,
@@ -45,7 +45,7 @@ import {
   transitionRows,
   watchErrorText,
   wouldCross,
-} from "./metricEvents";
+} from "../src/metric-events";
 import {
   hogqlFirstCell,
   parseThreshold,
@@ -59,8 +59,9 @@ import {
   changeFromZero,
   hintFields,
   readerAnswersNumber,
-} from "./metricEditing";
-import { D, H, NOW, watch } from "./metricTestFixtures";
+} from "../src/metric-editing";
+import type { OpsWatch } from "../src/ops-types";
+import { D, H, NOW, watch } from "./metric-test-fixtures";
 
 describe("time windows", () => {
   test("a range ends now; All starts at the oldest point", () => {

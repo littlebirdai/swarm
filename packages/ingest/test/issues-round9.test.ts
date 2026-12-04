@@ -2,7 +2,7 @@
 // days, Firing means burning now, a reported runway dates the zero, a
 // recovered check's Seen is its last failure, and counts keep their unit.
 import { afterAll, describe, expect, test } from "bun:test";
-import type { OpsGroup } from "./opsTypes";
+import type { OpsGroup } from "../src/ops-types";
 import {
   countWords,
   dailySeries,
@@ -11,7 +11,7 @@ import {
   layoutChart,
   readingTemplate,
   trendZero,
-} from "./issuesModel";
+} from "../src/issues-model";
 
 const HOUR = 3600_000;
 const DAY = 24 * HOUR;

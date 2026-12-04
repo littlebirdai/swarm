@@ -1,5 +1,5 @@
 // Shared fixtures for the metric model tests.
-import type { OpsWatch } from "./opsTypes";
+import type { OpsWatch } from "../src/ops-types";
 
 export const H = 3600_000;
 export const D = 24 * H;

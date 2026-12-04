@@ -59,7 +59,7 @@ import {
   triggerArmLedger,
   triggerRunNowLedger,
 } from "@codecast/web/components/work/startLedgers";
-import { ledgerLines } from "@codecast/web/components/consequential/roleOnline";
+import { ledgerLines } from "@codecast/team/role-online";
 import { useRunCost } from "@codecast/web/components/consequential/useRunCost";
 
 type Trigger = TaskRow & { requested_run_source?: string };
