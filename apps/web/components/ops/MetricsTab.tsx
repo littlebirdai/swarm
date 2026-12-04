@@ -12,7 +12,7 @@
 // line says so in the table and offers one. The failing-reads row opens the
 // connector's health or starts a fix session on them. With no watches, a
 // PostHog source is offered a starter set read before it is added; an error,
-// SDK or CI source is offered the series codecast already counts for it,
+// SDK or CI source is offered the series swarm already counts for it,
 // each one press from being watched.
 import { useContext, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -1204,7 +1204,7 @@ function MetricsEmpty({
   );
   if (posthog.length)
     return <StarterWatches sources={posthog} onCustom={onCreate} />;
-  // Errors, logs and CI runs: the series codecast already counts, ready to watch.
+  // Errors, logs and CI runs: the series swarm already counts, ready to watch.
   const counted = (source ? [source] : hosts).filter(
     (s) => watchKindsOf(s.provider).includes("volume") && s.status === "active",
   );

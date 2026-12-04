@@ -1,4 +1,4 @@
-// The hosted assistant's one mark: the codecast glyph knocked out of a solid
+// The hosted assistant's one mark: the swarm glyph knocked out of a solid
 // ink disc. /welcome draws it large, the inbox marks the person's
 // conversations with it (AgentTypeIcon), and the marketing page's way in and
 // its picture of a conversation use this component, so a newcomer meets the

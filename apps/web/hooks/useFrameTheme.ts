@@ -66,7 +66,7 @@ function postTheme(
 }
 
 /**
- * Keep a framed page on the codecast palette and light or dark setting. Posts
+ * Keep a framed page on the swarm palette and light or dark setting. Posts
  * on every theme or style change, and returns the load handler that posts again
  * for each new document the frame commits, so a navigation inside the frame
  * keeps it too. `blend` makes --sol-bg the surface the frame sits on, for a

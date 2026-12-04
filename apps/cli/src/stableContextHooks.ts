@@ -496,7 +496,7 @@ export function removeStableHook(): void {
   const hookFile = path.join(home, ".claude", "hooks", STABLE_FEED_HOOK_FILE);
   const settingsFile = path.join(home, ".claude", "settings.json");
 
-  // The script contains no user data and is owned solely by Codecast. Removing
+  // The script contains no user data and is owned solely by Swarm. Removing
   // it as well as its settings entry makes `stable off` an actual uninstall.
   try {
     removeHarnessFile(hookFile, "stable-context");

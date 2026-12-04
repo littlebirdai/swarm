@@ -1,5 +1,5 @@
 // The Graph view's layout (line-workspace.md LW1) over real graphs: Union's
-// AgentWatch and codecast's own line. Steps never overlap, the spine reads
+// AgentWatch and swarm's own line. Steps never overlap, the spine reads
 // left to right along each row, rows fold at stage boundaries without a stub
 // row, ends are chips under the step that ends a run (All steps) or words
 // under it (Essence), a script's loops stay out of sight in Essence, and a

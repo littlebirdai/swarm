@@ -226,7 +226,7 @@ export function DesktopProvider() {
         Date.now() - n.created_at < BANNER_FRESH_MS
       ) {
         const actor = notificationActor(n).name;
-        const title = sessionBannerTitle(n) || actor || "Codecast";
+        const title = sessionBannerTitle(n) || actor || "Swarm";
         const body = cleanNotificationBody(n.message) || n.message;
         // The same click target the bell computes: a chat banner lands on the
         // message, a task banner on the task — not just "the app, focused".
@@ -638,15 +638,15 @@ export function DesktopProvider() {
           <div className="flex-1 min-w-0">
             {ready ? (
               <p className="text-xs text-sol-text">
-                Codecast v{latest} is ready to install
+                Swarm v{latest} is ready to install
               </p>
             ) : showStalled && belowFloor ? (
               <>
                 <p className="text-xs text-sol-text">
-                  Codecast could not update on its own
+                  Swarm could not update on its own
                 </p>
                 <p className="mt-0.5 text-meta text-sol-text-dim">
-                  v{current} no longer works with this version of Codecast. Run{" "}
+                  v{current} no longer works with this version of Swarm. Run{" "}
                   <code className="rounded bg-sol-bg px-1 text-sol-text">
                     swarm desktop-update --force
                   </code>{" "}
@@ -672,7 +672,7 @@ export function DesktopProvider() {
                 <p className="mt-0.5 text-meta text-sol-text-dim">
                   {errored
                     ? "The download didn't complete — check your connection and try again."
-                    : "If Codecast doesn’t restart shortly, quit and reopen it."}
+                    : "If Swarm doesn’t restart shortly, quit and reopen it."}
                 </p>
               </>
             ) : inProgress ? (
@@ -688,14 +688,14 @@ export function DesktopProvider() {
                 <p className="mt-0.5 text-meta text-sol-text-dim">
                   {downloading
                     ? "Keep working — we’ll prompt you to restart when it’s ready."
-                    : "Downloading in the background — Codecast will restart on its own."}
+                    : "Downloading in the background — Swarm will restart on its own."}
                 </p>
               </>
             ) : (
               <p className="text-xs text-sol-text">
                 {belowFloor
-                  ? `Codecast v${latest} is required`
-                  : `Codecast v${latest} is available`}
+                  ? `Swarm v${latest} is required`
+                  : `Swarm v${latest} is available`}
                 {current && (
                   <span className="text-sol-text-dim">
                     {" "}

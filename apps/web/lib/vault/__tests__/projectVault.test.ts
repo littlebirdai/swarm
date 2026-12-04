@@ -158,7 +158,7 @@ describe("groupVaultChoices", () => {
   });
 
   // The picker badges each row with where its files live, and a mirrored vault
-  // is on this machine AND in codecast — a fact grouping used to drop.
+  // is on this machine AND in swarm — a fact grouping used to drop.
   test("carries the mirror flag through, so a row can say it is synced", () => {
     const groups = groupVaultChoices([vault({ mirror: true }), project()], []);
     expect(groups[0].items[0].mirror).toBe(true);

@@ -20,7 +20,7 @@ import {
 } from "../externalEvents";
 
 describe("externalEventRowToExternalEvent", () => {
-  it("carries the codecast objects an event belongs to into refs", () => {
+  it("carries the swarm objects an event belongs to into refs", () => {
     const event = externalEventRowToExternalEvent({
       _id: "g1",
       repository: "codecast-sh/codecast",

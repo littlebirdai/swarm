@@ -94,7 +94,7 @@ async function bisectRequest(body: unknown): Promise<BisectStartRequest> {
   };
 }
 
-// ── Codecast's own routes ──────────────────────────────────────────────────
+// ── Swarm's own routes ──────────────────────────────────────────────────
 
 type OwnRouteKey = Exclude<EvalsRouteKey, EvalsViewRouteKey>;
 
@@ -201,7 +201,7 @@ const OWN: { [K in OwnRouteKey]: RouteHandler<EvalsRoutes, K> } = {
 /** The shared routes, over codecast's sources and verdict. */
 const shared = createEvalsHandler(codecastSources, codecastPolicy);
 
-/** Codecast's request errors beyond the shared NotFound and BadRequest. */
+/** Swarm's request errors beyond the shared NotFound and BadRequest. */
 const ownBadRequest = (e: unknown): boolean =>
   e instanceof BadSha || e instanceof SimRequestError;
 

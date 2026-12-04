@@ -1,4 +1,4 @@
-# Codecast browser bridge
+# Swarm browser bridge
 
 Drive tabs in your **real** Chrome from `swarm browser`: your logins, your
 session, no profile clone. Once the extension is paired, your Chrome is the
@@ -6,7 +6,7 @@ default. A missing or disconnected extension reports a setup or recovery
 step; a separate browser is used only when the human explicitly requests it.
 
 ```
-cast CLI ──ws──▶ bridge host (127.0.0.1, token proven both ways) ◀──ws── this extension ──chrome.debugger──▶ your tabs
+swarm CLI ──ws──▶ bridge host (127.0.0.1, token proven both ways) ◀──ws── this extension ──chrome.debugger──▶ your tabs
 ```
 
 The host presents itself as a Chrome DevTools endpoint. The browser engine
@@ -15,7 +15,7 @@ work the same way against the real Chrome. Only the transport differs.
 
 ## Install (about 3 minutes, nothing to paste)
 
-1. Install [Codecast from the Chrome Web Store](https://chromewebstore.google.com/detail/codecast/odfpgkdaibmjhhnbndgbjlhdbciciifd)
+1. Install [Swarm from the Chrome Web Store](https://chromewebstore.google.com/detail/swarm/odfpgkdaibmjhhnbndgbjlhdbciciifd)
    in the desktop Chrome profile you want agents to use. Chrome keeps this
    installation up to date.
 2. In a terminal: `swarm browser extension setup`. It starts the bridge host
@@ -111,7 +111,7 @@ defaults.
 The store is the only distribution Chrome updates on its own; an unpacked load
 never updates itself, and self-hosted packages are refused on macOS and
 Windows outside enterprise policy. So every install that should follow fixes
-comes from the [published store listing](https://chromewebstore.google.com/detail/codecast/odfpgkdaibmjhhnbndgbjlhdbciciifd).
+comes from the [published store listing](https://chromewebstore.google.com/detail/swarm/odfpgkdaibmjhhnbndgbjlhdbciciifd).
 
 - `bun apps/browser-extension/release.mjs --dry-run` builds the package:
   the shipped files with the version bumped and the development `key` removed.
@@ -234,8 +234,8 @@ browser tab switch <id>` asks the host to grant that tab, and the host
   when eight seconds pass with none, so cancelling the debugger yourself, or
   a crashed host, cannot leave the frame behind. The same script stamps the
   tab as an agent's (a `swarm-agent-tab` key in the tab's sessionStorage,
-  plus a `cast:driven` event) before any page script runs. codecast's own
-  pages read it and boot at once: without it, a codecast page in a
+  plus a `cast:driven` event) before any page script runs. swarm's own
+  pages read it and boot at once: without it, a swarm page in a
   background tab of a Chrome that owns the desktop app would wait two
   minutes for you to look at it, then open in the app instead.
 - **A second script, `page.js`, in agent tabs only.** The worker injects it
@@ -247,7 +247,7 @@ browser tab switch <id>` asks the host to grant that tab, and the host
   (`swarm browser handoff`) it removes nothing and draws a card that says what
   the agent needs from you, with one Continue button that accepts only a real
   click.
-- **The codecast icon in the toolbar.** Its badge says who has the tab in
+- **The swarm icon in the toolbar.** Its badge says who has the tab in
   view: RUN while an agent drives it, WAIT while an agent waits on you there,
   ON while you have lent it. Click it for a small popup: the tab's role with
   a button to lend it, take it back or continue a handoff, the connection in
@@ -256,7 +256,7 @@ browser tab switch <id>` asks the host to grant that tab, and the host
   The settings page (the same one pairing opens) explains all of this with
   live status and keeps the pair by hand form for the rare machine where
   setup cannot open Chrome.
-- **Chrome's own infobar:** _"Codecast" started debugging this
+- **Chrome's own infobar:** _"Swarm" started debugging this
   browser_. Chrome shows it for as long as any tab is attached. While a tab
   is attached the extension also holds a debugger session on its own service
   worker (see below), which adds no time to the banner. **Cancel** detaches
@@ -391,7 +391,7 @@ playwright caches, or install one with
   forbids it).
 - File uploads: Chrome hands local files to a page through the debugger
   (`DOM.setFileInputFiles`) only when the extension's **Allow access to file
-  URLs** switch is on (chrome://extensions → Codecast → Details). It is off
+  URLs** switch is on (chrome://extensions → Swarm → Details). It is off
   for every store install and no manifest entry turns it on; the `file:///*`
   in `web_accessible_resources` only serves the setup page. Without it,
   `swarm browser upload` builds the files in the page and sets them on the

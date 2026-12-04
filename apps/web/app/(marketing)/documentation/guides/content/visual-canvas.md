@@ -47,9 +47,9 @@ On the iPhone a canvas shows as a card with its title. Tap it to open it full sc
 
 Conversations sync across your team, so a canvas is something other people see without having written it. It is built to be safe to look at:
 
-- **No code runs.** Scripts, forms, embedded frames and anything that reacts to clicks are removed before the canvas appears. Tabs, sorting and charts are codecast's own, not the agent's.
-- **Nothing phones home.** Images from other websites are dropped, so a canvas can't track who opened it. Images an agent uploaded to codecast, and images drawn inside the canvas, show normally.
-- **It stays in its box.** A canvas can't restyle the app around it, and links in it open in a new tab (links to codecast's own sessions and tasks open in the app).
+- **No code runs.** Scripts, forms, embedded frames and anything that reacts to clicks are removed before the canvas appears. Tabs, sorting and charts are swarm's own, not the agent's.
+- **Nothing phones home.** Images from other websites are dropped, so a canvas can't track who opened it. Images an agent uploaded to swarm, and images drawn inside the canvas, show normally.
+- **It stays in its box.** A canvas can't restyle the app around it, and links in it open in a new tab (links to swarm's own sessions and tasks open in the app).
 
 ## Canvas or page?
 

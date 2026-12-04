@@ -1,7 +1,7 @@
 import { outboxActionRowKeys } from "./persistence/outbox-action-rows";
 import { revalidateDroppedDocArchive } from "./doc-detail-cache";
 import { getStorePersistence } from "./store-persistence";
-// Codecast's binding of the @platform/engine middleware. The engine owns the
+// Swarm's binding of the @platform/engine middleware. The engine owns the
 // mechanics (mutative drafts, auto-pending, the durable dispatch outbox, the
 // storage watchdog, receipt envelopes); everything swarm-shaped — the sync
 // registry, the view-motion guard, must-deliver actions, create continuations —
@@ -616,7 +616,7 @@ const UNDO_CONFIG: UndoConfig = {
 
 // The middleware reads only `registry` and the hook fields from this config.
 // dbName/dbVersion/syncRegistry belong to the persistence and sync stages of
-// the engine, which codecast still wires through its own idbCache/inboxStore —
+// the engine, which swarm still wires through its own idbCache/inboxStore —
 // they are placeholders until those layers move over too.
 const SWARM_PLATFORM_CONFIG: PlatformConfig = {
   dbName: "codecast",

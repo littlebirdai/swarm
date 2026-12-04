@@ -56,7 +56,7 @@ export const PARTS: Part[] = [
   },
   {
     id: "perms",
-    name: "Permissions outside codecast",
+    name: "Permissions outside swarm",
     tab: "settings",
     says: "spend, publish, write, connect, granted by a person",
   },

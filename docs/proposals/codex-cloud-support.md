@@ -1,4 +1,4 @@
-# Full Codex Cloud support in codecast
+# Full Codex Cloud support in swarm
 
 > **Status (2026-10-04):** Shipped under pl-798, except OpenAI's new VM environments (ct-56164). Code in `packages/cli/src/cloudAgents/` (`codex.ts`, `openaiAgents.ts`, shared core with `cursor.ts`).
 > What landed and how it was verified is in `docs/proposals/codex-cloud-implementation-report.md`.
@@ -58,7 +58,7 @@ Ask mode is `run_environment_in_qa_mode: true`, inferred from the field name. Th
 - **Legacy (container, setup scripts)** is what the `/wham/tasks` API and the CLI serve today. It still runs Code Review and the GitHub and Linear `@codex` integrations. OpenAI says it will be deprecated.
 - **New (announced at DevDay today, 2026-09-29)** uses reusable, _published_ VM environments. Each task gets an isolated VM, its state is kept for 7 days, and tasks continue on web, mobile and desktop.
   - Every turn in the API already carries `app_server_events` / `thread_events` fields, which are empty on legacy tasks. The likely reading is that new tasks run the Codex app-server in the VM and record its events there.
-  - If so, codecast's existing Codex app-server parser renders them with little new code. **This is the first spike** (see Phase 0).
+  - If so, swarm's existing Codex app-server parser renders them with little new code. **This is the first spike** (see Phase 0).
   - Ashot's account has no new-style environment yet: `/wham/machines` is empty and every environment is `wham-public/wham-universal`.
   - Still true on 2026-10-02: the account's Create environment form offers only the container type (image `universal`, setup script, container caching), and the official CLI (0.159.3) still finds environments only through `/environments` and `/environments/by-repo`. Spike (a) waits on OpenAI rolling VM environments out to the account (ct-56164 tracks it).
 
@@ -83,13 +83,13 @@ Environments can be OpenAI-hosted, self-hosted through `codex exec-server`, or a
 
 ### Auth, terms and limits
 
-- **Token handling.** Refresh tokens rotate (`POST auth.openai.com/oauth/token`, client `app_EMoamEEZ73f0CkXaXp7hrann`). If codecast refreshed the token while a `codex` TUI was open, that TUI would be logged out.
-  - So codecast **only reads** `auth.json`, never refreshes it, and shows a "sign in to Codex" card when the token is expired. This is the same rule the Claude Code cloud mirror follows.
+- **Token handling.** Refresh tokens rotate (`POST auth.openai.com/oauth/token`, client `app_EMoamEEZ73f0CkXaXp7hrann`). If swarm refreshed the token while a `codex` TUI was open, that TUI would be logged out.
+  - So swarm **only reads** `auth.json`, never refreshes it, and shows a "sign in to Codex" card when the token is expired. This is the same rule the Claude Code cloud mirror follows.
 - **Terms.** OpenAI has published no statement allowing or forbidding third-party use of the Codex login against `/wham`.
   - Its new "Sign in with ChatGPT, plan usage" program, launched today, covers model calls only, not cloud tasks.
   - Community tools doing this are tolerated today. The lane is opt-in for that reason.
 - **Enterprise.** Codex Cloud is off by default and gated by RBAC. One reported 403 on `/wham/tasks/list` for an Enterprise user (openai/codex#12651). This needs a clear "not enabled for your workspace" state.
-- **Usage.** Cloud tasks count against the plan's 5-hour and weekly windows. `/wham/usage` exposes them, so the codecast usage chip can show Codex Cloud headroom.
+- **Usage.** Cloud tasks count against the plan's 5-hour and weekly windows. `/wham/usage` exposes them, so the swarm usage chip can show Codex Cloud headroom.
 
 ## The design
 
@@ -115,16 +115,16 @@ Sources: `cursor` (done), `codex` (plan, `/wham`; setting `codex_cloud_sync`), `
 | **Ask mode**                                                                 | Toggle, `run_environment_in_qa_mode: true`.                                                                                                                                                                                                                                                                                                                                                                                    |
 | **Follow-ups**                                                               | `POST /tasks {follow_up}`. A message sent while the agent is busy is held and delivered when the turn ends (same mechanism as Cursor).                                                                                                                                                                                                                                                                                         |
 | **Interrupt**                                                                | Escape → `POST /tasks/{id}/cancel`.                                                                                                                                                                                                                                                                                                                                                                                            |
-| **Best-of-N attempts**                                                       | Each attempt is a branch of the conversation, using codecast's fork chips (attempt 1 is the task's own session). A message sent on a branch continues that attempt (`follow_up` from its last turn).                                                                                                                                                                                                                           |
-| **PR**                                                                       | Header action "Create draft PR" (`POST …/pr`, draft, `add_codex_tag: false`), which returns the PR the branch already opened instead of opening a second. Existing PR state shows via `git_branch` and codecast's PR linking.                                                                                                                                                                                                  |
-| **Apply locally**                                                            | Header action: `git apply` of the branch's recorded diff at the root of the session's checkout, refused when local changes touch the same files, and reported in the thread. Not `codex cloud apply`: its `--attempt n` counts only the current turn's attempts, and running the Codex CLI may refresh the login codecast only reads.                                                                                          |
+| **Best-of-N attempts**                                                       | Each attempt is a branch of the conversation, using swarm's fork chips (attempt 1 is the task's own session). A message sent on a branch continues that attempt (`follow_up` from its last turn).                                                                                                                                                                                                                              |
+| **PR**                                                                       | Header action "Create draft PR" (`POST …/pr`, draft, `add_codex_tag: false`), which returns the PR the branch already opened instead of opening a second. Existing PR state shows via `git_branch` and swarm's PR linking.                                                                                                                                                                                                     |
+| **Apply locally**                                                            | Header action: `git apply` of the branch's recorded diff at the root of the session's checkout, refused when local changes touch the same files, and reported in the thread. Not `codex cloud apply`: its `--attempt n` counts only the current turn's attempts, and running the Codex CLI may refresh the login swarm only reads.                                                                                             |
 | **Kill / archive**                                                           | Kill cancels the active turn. "Archive" (reversible) is separate.                                                                                                                                                                                                                                                                                                                                                              |
 | **Usage**                                                                    | The usage chip shows Codex Cloud windows from `/wham/usage`.                                                                                                                                                                                                                                                                                                                                                                   |
 
 **Setup, guided in the web** (same shape as Connect Cursor):
 
 - **Not signed in** → a "Sign in to Codex" dialog. The daemon runs `codex login` (browser OAuth) in a pane, using the flow the Claude sign-in already uses. The dialog shows the account and plan when it completes.
-- **Token expired** → the same dialog, stating that codecast never refreshes the login itself.
+- **Token expired** → the same dialog, stating that swarm never refreshes the login itself.
 - **No environment for this repo** → a card linking to chatgpt.com/codex environment setup, re-checked on the next send.
 - **Codex Cloud disabled for the workspace** (403) → a card naming the admin permission ("Use Codex in the cloud").
 
@@ -136,9 +136,9 @@ Sources: `cursor` (done), `codex` (plan, `/wham`; setting `codex_cloud_sync`), `
 
 ### 4. Risk containment for the private lane
 
-- **One adapter file.** Every private call goes through `CodexCloudApi` in `packages/cli/src/cloudAgents/codex.ts`, over `codexBackendRequest` in `codexBackendUsage.ts`. It sends the headers codecast's Codex usage meter already sent to `/wham/usage` before this work (`codexBackendHeadersFromAuth`: the bearer token, `ChatGPT-Account-Id`, `User-Agent: codex-cli`, `OpenAI-Beta: codex-1`, `originator: Codex Desktop`). One header builder serves both, and every call was verified live with it; the spike's raw client sent the CLI's `codex_cli_rs/<ver> … codex_cloud_tasks_tui` agent instead, which the API does not require.
+- **One adapter file.** Every private call goes through `CodexCloudApi` in `packages/cli/src/cloudAgents/codex.ts`, over `codexBackendRequest` in `codexBackendUsage.ts`. It sends the headers swarm's Codex usage meter already sent to `/wham/usage` before this work (`codexBackendHeadersFromAuth`: the bearer token, `ChatGPT-Account-Id`, `User-Agent: codex-cli`, `OpenAI-Beta: codex-1`, `originator: Codex Desktop`). One header builder serves both, and every call was verified live with it; the spike's raw client sent the CLI's `codex_cli_rs/<ver> … codex_cloud_tasks_tui` agent instead, which the API does not require.
 - **Contract tests** on recorded, scrubbed payloads for list, task, turns (legacy and new), follow-up, cancel and error shapes.
-- **Kill switch** in the watcher (`report()` in `cloudAgents/watcher.ts`): a shape break, three unexpected 4xx answers in a row, or a pass where every task read answered unexpectedly pauses the lane on that machine with a banner ("Codex Cloud changed in a way codecast can't read yet"), and a check every 5 minutes resumes it. Nothing guesses at a changed schema.
+- **Kill switch** in the watcher (`report()` in `cloudAgents/watcher.ts`): a shape break, three unexpected 4xx answers in a row, or a pass where every task read answered unexpectedly pauses the lane on that machine with a banner ("Codex Cloud changed in a way swarm can't read yet"), and a check every 5 minutes resumes it. Nothing guesses at a changed schema.
 - **Daily live canary** (trigger tr-1254 on Ashot's machine): its precheck, `packages/cli/scripts/cloud-agent-canary.ts codex`, reads one list page and mirrors one task through the adapter's own read path and shape guard, writing nothing. A clean read (exit 10) skips the run and spends nothing, and so does a failed check until checks have failed for three days (exit 11). A break, and a canary that cannot run at all, start a read-only session that reports what changed and asks for attention. `cloudAgents/canary.test.ts` holds each exit code.
 - **Opt-in:** off until the person turns on "Sync Codex Cloud tasks" (a new `CLOUD_SESSION_SOURCES` entry) or starts one from the composer.
 - **No token refresh, no scraping, no browser automation.**
@@ -156,7 +156,7 @@ Sources: `cursor` (done), `codex` (plan, `/wham`; setting `codex_cloud_sync`), `
 
 ## Decisions for Ashot
 
-1. **Opt-in for the private lane.** On by default for people who already use `codex login`, or off until they turn it on? The recommendation is off until they turn it on, or they start a cloud task from codecast.
+1. **Opt-in for the private lane.** On by default for people who already use `codex login`, or off until they turn it on? The recommendation is off until they turn it on, or they start a cloud task from swarm.
 2. **Phase 0 costs.** It uses a few Codex Cloud tasks on your plan and creates one new environment on `ashot/wetrip`. OK?
 3. **Agents API.** Build it now, alongside Codex Cloud, or after Phases 2 and 3 have shipped?
 

@@ -105,7 +105,7 @@ beforeEach(() => {
 });
 
 describe("$.theme", () => {
-  it("lists codecast's themes and the mod's, marking the backdrop one", async () => {
+  it("lists swarm's themes and the mod's, marking the backdrop one", async () => {
     const r = await call("theme.list", [], "ui");
     const lagoon = (r.value as any[]).find((t) => t.key === LAGOON);
     expect(lagoon).toEqual({

@@ -174,7 +174,7 @@ orgRoles.retire({ role_id, standing_session?: "keep" | "retire" })
    or retires the standing session.
 orgRoles.reparentSession({ conversation_id, target, note?, from_session? })
    target: { kind: "user"; user_id } | { kind: "user"; owners: string[]; mode: "set" | "add" | "remove" } | { kind: "role"; role_id }
-   user target: the ownership gesture (the same core `cast own`, `cast disown` and
+   user target: the ownership gesture (the same core `swarm own`, `swarm disown` and
    the owners picker call): the owner rows change, the session reports to the
    person the act named (`add` re-homes under the added person), and org_role_id
    is cleared. A `remove` leaves the reporting line to whoever remains.
@@ -232,8 +232,8 @@ components under `components/org/`:
 
 ## S7. CLI
 
-`cast org ls|show <or-id>|create <name> --handle <h> [--reports-to @handle|user]
+`swarm org ls|show <or-id>|create <name> --handle <h> [--reports-to @handle|user]
 [--charter <text>]|reparent <or-id|session> --to <target> [--note <text>]|retire
 <role> [--standing keep|retire]|reset`. Routes under `/cli/org/*` map one to
-one onto S5. Hiring with a scope and a standing session is `cast role create`
+one onto S5. Hiring with a scope and a standing session is `swarm role create`
 (`/cli/role/*`, org-roles-standing.md).

@@ -74,14 +74,14 @@ test("badge reports update both native attention surfaces without redundant imag
   assert.deepEqual(rig.badges, [3]);
   assert.equal(path.basename(tray.image.file), trayIconState(3).file);
   assert.equal(tray.image.template, trayIconState(3).template);
-  assert.equal(tray.tooltip, "Codecast · 3 sessions need input");
+  assert.equal(tray.tooltip, "Swarm · 3 sessions need input");
   rig.report(4);
   assert.equal(rig.images.length, 1);
-  assert.equal(tray.tooltip, "Codecast · 4 sessions need input");
+  assert.equal(tray.tooltip, "Swarm · 4 sessions need input");
   rig.report(0);
   assert.equal(rig.images.length, 2);
   assert.equal(path.basename(tray.image.file), trayIconState(0).file);
-  assert.equal(tray.tooltip, "Codecast");
+  assert.equal(tray.tooltip, "Swarm");
   tray.destroyed = true;
   rig.report(2);
   assert.equal(rig.images.length, 2);
@@ -92,5 +92,5 @@ test("a badge report before tray creation survives until the tray exists", () =>
   rig.report(2);
   rig.create();
   assert.equal(path.basename(rig.trays[0].image.file), trayIconState(2).file);
-  assert.equal(rig.trays[0].tooltip, "Codecast · 2 sessions need input");
+  assert.equal(rig.trays[0].tooltip, "Swarm · 2 sessions need input");
 });

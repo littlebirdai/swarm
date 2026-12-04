@@ -131,7 +131,7 @@ export function SetupChecklist({
     <div data-setup-checklist>
       <div className="flex items-baseline justify-between px-4 pt-3.5">
         <span className="text-sm font-semibold text-sol-text">
-          Set up Codecast
+          Set up Swarm
         </span>
         <span className="font-mono text-xs tabular-nums text-sol-text-muted">
           {done} of {total}

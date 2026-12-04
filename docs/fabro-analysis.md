@@ -1,7 +1,7 @@
-# Fabro Analysis: Learnings for Codecast
+# Fabro Analysis: Learnings for Swarm
 
-> **Status (2026-10-04):** Research note, mostly acted on. Adopted: commit trailers (`Codecast-Plan`/`Codecast-Task`), `model_stylesheet`, plan retros and `verify_with` (`packages/cli/src/index.ts`, `agents/prompts.ts`), plus graph workflows (`packages/cli/src/workflow/`, `apps/web/components/WorkflowGraphView.tsx`).
-> Differs from its advice: codecast did adopt DOT as the workflow format (`cast workflow run flow.cast`). Not built: a typed `OrchestrationEvent` stream and cloud sandboxes.
+> **Status (2026-10-04):** Research note, mostly acted on. Adopted: commit trailers (`Swarm-Plan`/`Swarm-Task`), `model_stylesheet`, plan retros and `verify_with` (`packages/cli/src/index.ts`, `agents/prompts.ts`), plus graph workflows (`packages/cli/src/workflow/`, `apps/web/components/WorkflowGraphView.tsx`).
+> Differs from its advice: swarm did adopt DOT as the workflow format (`swarm workflow run flow.cast`). Not built: a typed `OrchestrationEvent` stream and cloud sandboxes.
 
 ## What Fabro Is
 
@@ -36,11 +36,11 @@ digraph PlanImplement {
 }
 ```
 
-**Why it matters:** Workflows become diffable, reviewable, version-controlled artifacts. You can PR a workflow change. This is what our `cast plan decompose` + task graph aspires to, but Fabro's representation is more explicit and visual.
+**Why it matters:** Workflows become diffable, reviewable, version-controlled artifacts. You can PR a workflow change. This is what our `swarm plan decompose` + task graph aspires to, but Fabro's representation is more explicit and visual.
 
-**Codecast opportunity:** We already have plans with task dependencies (blocked_by). Our graph is implicit in the dependency edges. We could:
+**Swarm opportunity:** We already have plans with task dependencies (blocked_by). Our graph is implicit in the dependency edges. We could:
 
-- Add DOT export/import for our plan task graphs (we have `cast plan export` already)
+- Add DOT export/import for our plan task graphs (we have `swarm plan export` already)
 - Add a visual graph renderer to the web UI (Fabro uses viz.js for client-side Graphviz)
 - Let users define workflow templates as graphs, not just flat task lists
 
@@ -58,7 +58,7 @@ Specificity: `#id` (3) > `.class` (2) > `shape` (1) > `*` (0)
 
 **Why it matters:** Separates model selection from workflow logic. One-line change to swap all coding tasks to a different model. Enables cost optimization (cheap models for planning, expensive for implementation).
 
-**Codecast opportunity:** Our autopilot hardcodes `model: "opus"`. We should add model routing to plans -- either per-task attributes or a stylesheet that applies across the plan. The CSS metaphor is elegant and familiar to developers.
+**Swarm opportunity:** Our autopilot hardcodes `model: "opus"`. We should add model routing to plans -- either per-task attributes or a stylesheet that applies across the plan. The CSS metaphor is elegant and familiar to developers.
 
 ### 3. Git Checkpointing
 
@@ -72,7 +72,7 @@ Fabro-Completed: 3
 
 **Why it matters:** Full audit trail. Resume from any point. Compare runs by diffing branches. Create PRs from completed runs.
 
-**Codecast opportunity:** Our agents commit to worktree branches, but we don't checkpoint orchestration metadata into git. Adding structured commit trailers (plan ID, task ID, wave number) would make the git history machine-queryable. Our `cast plan merge` could verify these trailers.
+**Swarm opportunity:** Our agents commit to worktree branches, but we don't checkpoint orchestration metadata into git. Adding structured commit trailers (plan ID, task ID, wave number) would make the git history machine-queryable. Our `swarm plan merge` could verify these trailers.
 
 ### 4. Automatic Retrospectives
 
@@ -85,7 +85,7 @@ Post-run, an LLM generates a structured narrative:
 
 **Why it matters:** Continuous improvement loop. You can query retros across runs to find systemic issues.
 
-**Codecast opportunity:** We track execution_status and concerns per task, but don't generate plan-level retrospectives. Adding `cast plan retro <plan_id>` that synthesizes all task comments, failures, and drive round findings into a narrative would close this loop. Could store in the plan's activity_log.
+**Swarm opportunity:** We track execution_status and concerns per task, but don't generate plan-level retrospectives. Adding `swarm plan retro <plan_id>` that synthesizes all task comments, failures, and drive round findings into a narrative would close this loop. Could store in the plan's activity_log.
 
 ### 5. Verification as First-Class Concept
 
@@ -100,7 +100,7 @@ gate -> implement [label="Fix", max_visits=3]
 
 **Why it matters:** Codifies the "implement -> test -> fix" loop that our agents do ad-hoc. The `max_visits` cap prevents runaway retries.
 
-**Codecast opportunity:** Our `cast plan verify --all` runs checks after the fact. We should make verification a task dependency -- task X has a verification task Y that must pass. The autopilot already has retry logic; we need to formalize it into the task graph.
+**Swarm opportunity:** Our `swarm plan verify --all` runs checks after the fact. We should make verification a task dependency -- task X has a verification task Y that must pass. The autopilot already has retry logic; we need to formalize it into the task graph.
 
 ### 6. Sandbox Trait Abstraction
 
@@ -117,7 +117,7 @@ Local, Docker, SSH, Daytona, Sprites, exe.dev all implement it transparently.
 
 **Why it matters:** Agent code doesn't care where it runs. Switch from local to cloud sandbox with one config change.
 
-**Codecast opportunity:** Our agents always run locally. For enterprise/team use, cloud sandboxes would enable: running agents 24/7 on servers, isolation between agents, reproducible environments. The sandbox abstraction pattern is the right way to add this.
+**Swarm opportunity:** Our agents always run locally. For enterprise/team use, cloud sandboxes would enable: running agents 24/7 on servers, isolation between agents, reproducible environments. The sandbox abstraction pattern is the right way to add this.
 
 ### 7. Event-Driven Observability
 
@@ -130,13 +130,13 @@ Every action emits a `WorkflowRunEvent` to multiple sinks:
 
 **Why it matters:** Single event model drives all observability. The web UI, CLI monitoring, and post-run analysis all consume the same events.
 
-**Codecast opportunity:** Our orchestration events table in Convex is similar but less structured. We should define a formal event enum for our orchestration (agent_spawned, task_completed, merge_succeeded, drive_round_started, etc.) and stream these to the web UI via Convex subscriptions.
+**Swarm opportunity:** Our orchestration events table in Convex is similar but less structured. We should define a formal event enum for our orchestration (agent_spawned, task_completed, merge_succeeded, drive_round_started, etc.) and stream these to the web UI via Convex subscriptions.
 
 ### 8. Runs Board (Kanban UI)
 
 Four columns: Working, Pending (human input needed), Verify, Merge. Drag-and-drop. Each card shows PR info, additions/deletions, CI status.
 
-**Codecast opportunity:** Our PlanBoardView has Open/InProgress/Done/Dropped columns. We should add a "Verify" column and surface CI/check status on cards. The Pending column for human gates maps to our `needs_context` execution status.
+**Swarm opportunity:** Our PlanBoardView has Open/InProgress/Done/Dropped columns. We should add a "Verify" column and surface CI/check status on cards. The Pending column for human gates maps to our `needs_context` execution status.
 
 ### 9. Fidelity Control
 
@@ -149,19 +149,19 @@ Controls how much context passes between stages:
 
 **Why it matters:** Prevents context window overflow on long workflows. Cheap stages don't need full history.
 
-**Codecast opportunity:** Our agent prompts include all done tasks as context, which grows linearly. We should add fidelity control to `buildImplementerPrompt` -- for wave 5+, summarize done tasks rather than listing all of them.
+**Swarm opportunity:** Our agent prompts include all done tasks as context, which grows linearly. We should add fidelity control to `buildImplementerPrompt` -- for wave 5+, summarize done tasks rather than listing all of them.
 
 ### 10. SWE-Bench Evaluation Framework
 
 300 Python bug-fix tasks across 12 repos. Automated evaluation pipeline: generate patches, run test suites, grade pass/fail, track on scoreboard.
 
-**Codecast opportunity:** We should build an eval suite for our orchestration system. Run a known plan (e.g., the orchestration plan itself) repeatedly, measure: tasks completed, retry rate, merge conflict rate, time per wave.
+**Swarm opportunity:** We should build an eval suite for our orchestration system. Run a known plan (e.g., the orchestration plan itself) repeatedly, measure: tasks completed, retry rate, merge conflict rate, time per wave.
 
 ## What We Should NOT Adopt
 
 ### 1. Graphviz DOT as Primary Format
 
-DOT is good for visualization but awkward for authoring complex workflows. Our task-based model (title, description, acceptance criteria, dependencies) is more natural for the kinds of work codecast handles. Keep DOT for visualization/export, not as the primary authoring format.
+DOT is good for visualization but awkward for authoring complex workflows. Our task-based model (title, description, acceptance criteria, dependencies) is more natural for the kinds of work swarm handles. Keep DOT for visualization/export, not as the primary authoring format.
 
 ### 2. Rust Binary
 
@@ -173,7 +173,7 @@ They built their own multi-provider LLM client across 4 crates. We use the Anthr
 
 ### 4. Their Sandbox Infrastructure
 
-Daytona, exe.dev, Sprites -- these are cloud VM providers. No longer premature: codecast now runs cloud hosts on AWS and on Namespace Devboxes behind one host provider interface, so another substrate is another provider rather than a sandbox layer like theirs.
+Daytona, exe.dev, Sprites -- these are cloud VM providers. No longer premature: swarm now runs cloud hosts on AWS and on Namespace Devboxes behind one host provider interface, so another substrate is another provider rather than a sandbox layer like theirs.
 
 ## Integration Recommendations
 
@@ -181,9 +181,9 @@ Daytona, exe.dev, Sprites -- these are cloud VM providers. No longer premature: 
 
 1. **Model routing for plans** -- Add `model` field to tasks, plus a plan-level `model_stylesheet` that applies CSS-like rules. Modify `buildImplementerPrompt` and the agent runtime to use per-task models instead of hardcoded `opus`.
 
-2. **Structured commit trailers** -- When agents commit, add `Codecast-Plan: pl-xxxx` and `Codecast-Task: ct-xxxx` trailers. Makes git history queryable by plan/task.
+2. **Structured commit trailers** -- When agents commit, add `Swarm-Plan: pl-xxxx` and `Swarm-Task: ct-xxxx` trailers. Makes git history queryable by plan/task.
 
-3. **Plan retrospectives** -- `cast plan retro <plan_id>` that calls an LLM with all task comments, drive findings, and execution stats. Stores narrative in plan activity_log.
+3. **Plan retrospectives** -- `swarm plan retro <plan_id>` that calls an LLM with all task comments, drive findings, and execution stats. Stores narrative in plan activity_log.
 
 4. **Fidelity control in prompts** -- Truncate done-task context in `buildImplementerPrompt` when the list exceeds ~20 items. Summarize instead of listing.
 

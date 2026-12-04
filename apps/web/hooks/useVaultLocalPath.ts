@@ -74,7 +74,7 @@ export function useVaultLocalPath(
       captureException(error);
       const detail =
         error instanceof VaultRequestError && error.status === 404
-          ? "Update Codecast on this machine to open files outside known folders."
+          ? "Update Swarm on this machine to open files outside known folders."
           : `${error instanceof Error ? error.message : String(error)}. Reload to retry.`;
       useVaultStore.setState({ opError: `Could not open ${abs}: ${detail}` });
     });

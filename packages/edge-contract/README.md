@@ -1,6 +1,6 @@
-# codecast edge/v1
+# swarm edge/v1
 
-This is the wire contract between the codecast daemon and server. Import the
+This is the wire contract between the swarm daemon and server. Import the
 JSON request and response parsers from `@swarm/edge-contract`. They return
 the parsed value or an `EdgeParseError` with a field path and code.
 

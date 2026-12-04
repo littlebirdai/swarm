@@ -290,11 +290,11 @@ test("codecast's own judges, one source apiece, read as one Judges row with a ju
   expect(rows.map((r) => r.key).sort()).toEqual(
     ["agentwatch", JUDGES_GROUP].sort(),
   );
-  expect(group.name).toBe("Codecast judges");
+  expect(group.name).toBe("Swarm judges");
   expect(group.total).toBe(3);
   expect(group.children.map((c) => [c.key, c.name])).toEqual([
-    ["judge:comms", "Codecast comms judge"],
-    ["judge:call", "Codecast call judge"],
+    ["judge:comms", "Swarm comms judge"],
+    ["judge:call", "Swarm call judge"],
   ]);
   // The group's findings are every judge's; a judge's are its own.
   expect(
@@ -401,7 +401,7 @@ describe("the Find table and a finder's page", () => {
   });
 
   test("a judge is listed on its own product's line even when it files elsewhere, and marked where it only files", () => {
-    // Codecast's comms judge files only into an AgentWatch problem; AgentWatch's judges only into codecast's line.
+    // Swarm's comms judge files only into an AgentWatch problem; AgentWatch's judges only into swarm's line.
     const all = [
       sg("j1", { source: "judge:comms", task_id: "aw" }),
       sg("m1", { judge: "match", task_id: "cc" }),
@@ -423,17 +423,17 @@ describe("the Find table and a finder's page", () => {
     expect(at("line")).toEqual([
       "AgentWatch comms judge (files here)",
       "AgentWatch match judge (files here)",
-      "Codecast comms judge",
+      "Swarm comms judge",
     ]);
     expect(at("agentwatch")).toEqual([
       "AgentWatch comms judge",
       "AgentWatch match judge",
-      "Codecast comms judge (files here)",
+      "Swarm comms judge (files here)",
     ]);
   });
 
   test("a project picked keeps the line's own judges on its table, counted in that project", () => {
-    // AgentWatch's judges file into the AgentWatch project; the AgentWatch Trial project holds only Codecast's judge.
+    // AgentWatch's judges file into the AgentWatch project; the AgentWatch Trial project holds only Swarm's judge.
     const every = [
       sg("j1", {
         source: "judge:comms",
@@ -471,9 +471,9 @@ describe("the Find table and a finder's page", () => {
     ).toEqual([
       "AgentWatch comms judge 0",
       "AgentWatch match judge 0",
-      "Codecast comms judge 1 (files here)",
+      "Swarm comms judge 1 (files here)",
     ]);
-    // Codecast's line adds none of AgentWatch's, and no line adds a judge twice.
+    // Swarm's line adds none of AgentWatch's, and no line adds a judge twice.
     expect(
       homeJudges(
         own,
@@ -485,7 +485,7 @@ describe("the Find table and a finder's page", () => {
     ).toBe(0);
   });
 
-  test("every judge reads with its product, codecast's own included, so two judges of one thing never share a name", () => {
+  test("every judge reads with its product, swarm's own included, so two judges of one thing never share a name", () => {
     const rows = buildSources({
       signals: [
         sig("judge:comms", H),
@@ -513,8 +513,8 @@ describe("the Find table and a finder's page", () => {
     expect(names).toEqual([
       "AgentWatch call eval",
       "AgentWatch comms judge",
-      "Codecast call judge",
-      "Codecast comms judge",
+      "Swarm call judge",
+      "Swarm comms judge",
     ]);
   });
 

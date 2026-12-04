@@ -51,7 +51,7 @@ missing entries included, for a surface that lists history. A plan's tasks
 are judged together by `planVerdicts` (`@swarm/tasks/planVerdicts`),
 which the CLI's plan commands and the plan's fenced task list share.
 
-"Ready" in the CLI matches `cast task ready`. The web says **unblocked**,
+"Ready" in the CLI matches `swarm task ready`. The web says **unblocked**,
 because `readiness` already names the line's grounding verdict (LE5).
 
 ## TG2. Waits: blockers outside the graph
@@ -109,7 +109,7 @@ reference, so an event reads only its own tasks, never a scan.
   the task and settles the wait only if it still exists and is still
   waiting, so removing a wait needs no cancellation.
 - Creating a wait checks the target first: a PR already merged or a decision
-  already answered is met at once (and says so). A PR codecast cannot see
+  already answered is met at once (and says so). A PR swarm cannot see
   (no app installation, not in `pull_requests`) is refused with the reason;
   a wait that can never settle is a trap.
 
@@ -215,10 +215,10 @@ naming it, even when a mixed page (the web's team view) holds the row.
 
 ## TG6. Plans that write their own order
 
-`cast plan create --steps -` and `cast plan steps <plan> -` read steps from
+`swarm plan create --steps -` and `swarm plan steps <plan> -` read steps from
 stdin, one per line. Lines separated by a blank line form waves: steps in a
 wave are independent, and every step in a wave waits on every step of the
-wave before it. `cast plan steps` appends after the plan's current last wave.
+wave before it. `swarm plan steps` appends after the plan's current last wave.
 
 ```
 Design the schema
@@ -233,12 +233,12 @@ The plan guidance in `snippets.ts` and the `cast-plan` skill teach this form
 and the one rule agents get backwards: say what a step _needs_ ("Review needs
 Build"), never what comes first.
 
-`cast plan template save <plan>` stores a plan's steps and edges as a
+`swarm plan template save <plan>` stores a plan's steps and edges as a
 `plan_templates` row, so a plan worth repeating can be instantiated again.
 
 ## TG7. Claiming the frontier
 
-`cast task ready --claim` picks the highest-priority ready task matching the
+`swarm task ready --claim` picks the highest-priority ready task matching the
 filters and claims it for the calling session in one mutation (status
 `in_progress`, ownership, pulse), so two agents pulling from the same queue
 never take the same task. The frontier is read first, outside the claim's
@@ -255,17 +255,17 @@ starting the task by name), an ephemeral task is claimed only by the session
 that filed it, and a stale task only with `--stale`. The pulse and the plan
 binding are written whatever the output mode, `--json` included.
 
-`cast task ready` sorts by priority, then plan order, and folds tasks nobody
+`swarm task ready` sorts by priority, then plan order, and folds tasks nobody
 has touched in 30 days into a count (`--stale` lists them), so the frontier
 reads as the work that is live.
 
 ## TG8. Execution hints
 
 Tasks keep `model` and gain `effort` (`low | medium | high | xhigh | max`).
-`cast task create/update --model --effort` set them. A model and effort are
-fixed at launch, so every spawn for a task reads them: `cast plan orchestrate`
+`swarm task create/update --model --effort` set them. A model and effort are
+fixed at launch, so every spawn for a task reads them: `swarm plan orchestrate`
 and `autopilot` through `resolveTaskModel`, and the server's
-`spawnSessionForTask` (`cast task start --spawn`, the board's assign to agent,
+`spawnSessionForTask` (`swarm task start --spawn`, the board's assign to agent,
 issue sync) on the start it queues for the daemon. `--spawn` also takes
 `--isolated`, `--worktree <name>`, `--device <name>` and `--as <definition>`,
 sent only when given (issue-sync.md S7.2).
@@ -278,8 +278,8 @@ out of the board's default views, the feed and notifications, and leave the
 ready frontier of everyone but their owner: the session that filed one, else
 the person who did (`ownsEphemeral`, which readiness and the claim share;
 every session runs under its person's token, so the user alone would hand one
-session's checklist to the whole fleet). `cast task create --ephemeral`
-sets it; `cast task keep <id>` clears it. Nothing is deleted.
+session's checklist to the whole fleet). `swarm task create --ephemeral`
+sets it; `swarm task keep <id>` clears it. Nothing is deleted.
 
 ## TG10. Context survives compaction
 
@@ -319,5 +319,5 @@ read later; relative words ("Thu 09:00") are only for live rendering.
 - **Plan graph.** Waits appear as small nodes feeding their task; colors use
   sol tokens.
 - **Mobile.** The task screen lists blockers and waits, read-only.
-- **CLI.** `cast task show` and `context` print blockers, waits and links in
+- **CLI.** `swarm task show` and `context` print blockers, waits and links in
   the same order as the web.

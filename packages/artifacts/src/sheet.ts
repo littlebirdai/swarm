@@ -962,7 +962,7 @@ const verbs: ArtifactSpec["verbs"] = {
   },
   query: {
     summary:
-      "Make a tab a live query over codecast data that refreshes itself: tasks | sessions | prs | metrics [project=<name>] [status=<s>] [limit=N]",
+      "Make a tab a live query over swarm data that refreshes itself: tasks | sessions | prs | metrics [project=<name>] [status=<s>] [limit=N]",
     usage:
       "query <doc> <tab name> <tasks|sessions|prs|metrics> [project=..] [status=..] [limit=..]",
     run(view, args) {
@@ -1144,7 +1144,7 @@ export const sheetSpec: ArtifactSpec = {
     "Then format: `fmt <doc> A1:G1 b fill=blue`, `fmt <doc> C2:C6 pct sign`, `fmt <doc> B2:B6 num`, `fmt <doc> A6:G6 b border=outer`. Colors: red orange yellow green cyan blue violet magenta gray. A done/status column of TRUE/FALSE reads as checkboxes with `fmt <doc> Tab!E2:E40 check`. `table <doc> A1:G6 blue` gives a header and bands; `cond <doc> G2:G6 sign` colors gains green and losses red.",
     "Columns you write widen to fit on their own; `fit <doc> Tab!A:G` refits after you change content, `width <doc> Tab!A 220` sets one exactly.",
     'A column with a fixed set of values (status, stage, owner, priority) gets a dropdown: `validate <doc> Tab!C2:C200 list "Todo:gray,Doing:blue,Done:green"`; its values paint as colored chips and people pick from the list. A date column gets `validate <doc> Tab!F2:F200 date` and a date picker. Cover the rows people will add, not only the rows you wrote.',
-    'A tracker: header row, one row per item, `tab <doc> freeze <tab> 1`. `query <doc> "Open tasks" tasks project=<name>` makes a tab that reads codecast tasks live. `range <doc> Tab!A1:D20` reads computed values back.',
+    'A tracker: header row, one row per item, `tab <doc> freeze <tab> 1`. `query <doc> "Open tasks" tasks project=<name>` makes a tab that reads swarm tasks live. `range <doc> Tab!A1:D20` reads computed values back.',
   ].join("\n"),
 };
 

@@ -26,7 +26,7 @@ const MEETING_MODES: {
   {
     value: "off",
     label: "Off",
-    hint: "Codecast does not look at what is running.",
+    hint: "Swarm does not look at what is running.",
   },
   {
     value: "ask",
@@ -66,7 +66,7 @@ export function MeetingDetectSection() {
     <SettingsSection
       title="Meetings"
       icon={Video}
-      description="Codecast can notice a meeting starting on this machine and record it — live transcript while it runs, a summary and action items when you stop."
+      description="Swarm can notice a meeting starting on this machine and record it — live transcript while it runs, a summary and action items when you stop."
       padded
     >
       <div className="space-y-3">
@@ -87,7 +87,7 @@ export function MeetingDetectSection() {
         {/* The privacy line. It is the whole of what detection reads, and
             meeting-detector.mjs is what makes it true. */}
         <p className="text-xs text-sol-text-dim border-t border-sol-border/60 pt-3">
-          Codecast reads the names of running apps to notice meetings. It never
+          Swarm reads the names of running apps to notice meetings. It never
           reads window contents. It watches for{" "}
           {cfg.apps.map((a) => a.name).join(", ")}, and only while this is on.
           Recording listens through your microphone, and a recording is yours

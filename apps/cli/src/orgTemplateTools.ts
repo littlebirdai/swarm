@@ -291,9 +291,9 @@ export type ReleaseResult = {
 /**
  * Ship the draft: refuse an authority change (a person publishes those),
  * stamp the next version and its changelog into the draft, publish it as a
- * canary release in the instance's own workspace (or Codecast's library with
+ * canary release in the instance's own workspace (or Swarm's library with
  * `codecast`), move this instance onto it through the host step, and drop the
- * draft, which is now the pin. A Codecast template edited in another
+ * draft, which is now the pin. A Swarm template edited in another
  * workspace is also filed upstream as a lesson, before the instance leaves it.
  */
 export async function releaseDraft(
@@ -310,7 +310,7 @@ export async function releaseDraft(
   const pinned = verifiedArtifact(receipt);
   const draft = draftArtifact(receipt);
   const workspace = boundary(receipt);
-  // The row a release lands in: Codecast's library, else this workspace's own copy (created by the first release).
+  // The row a release lands in: Swarm's library, else this workspace's own copy (created by the first release).
   const target = options.codecast
     ? "swarm"
     : receipt.workspace.kind === "team"

@@ -13,7 +13,7 @@ import { useInboxStore } from "../../store/inboxStore";
 
 // A quoted message inside a chat line. The server writes one as a blockquote
 // whose first line is only a link named for the author (slackText's
-// sharedMessageMarkdown): to the quoted line's chat permalink when codecast
+// sharedMessageMarkdown): to the quoted line's chat permalink when swarm
 // holds a copy, else to Slack. That shape renders as a card with the author's
 // face, the room and the time, and opens the original in place; any other
 // blockquote stays a plain quote.

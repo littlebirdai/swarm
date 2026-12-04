@@ -68,7 +68,7 @@ export type PipelineFlow = {
   label: string;
   /** The library flow it extends (its backbone), by slug; itself for a library flow run as it stands; null when the project wrote it whole. */
   base: string | null;
-  /** The file it was read from, repo-relative; null for a flow codecast ships or the team's pool holds. */
+  /** The file it was read from, repo-relative; null for a flow swarm ships or the team's pool holds. */
   file: string | null;
   /** The graph, segments expanded: what foldFlow and flowDiagram read. */
   graph: { nodes: FlowNodeIn[]; edges: FlowEdgeIn[] };

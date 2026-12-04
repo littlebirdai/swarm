@@ -513,7 +513,7 @@ export async function runDoctor(
   };
 
   say("");
-  say(fmt.muted(`  Codecast Doctor  (run ${runId}, v${deps.version})`));
+  say(fmt.muted(`  Swarm Doctor  (run ${runId}, v${deps.version})`));
   say("");
 
   // ── passive health ──
@@ -954,7 +954,7 @@ export async function runDoctor(
   }
 
   await runChecks(passive, {
-    product: "Codecast",
+    product: "Swarm",
     version: deps.version,
     onCheck: (r) =>
       record({ name: r.name, status: r.status, detail: r.detail }),

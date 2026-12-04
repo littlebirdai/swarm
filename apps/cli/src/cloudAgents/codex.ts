@@ -4,7 +4,7 @@
  * Codex Cloud has no public API. Its tasks are read and driven over the
  * private `chatgpt.com/backend-api/wham` API that OpenAI's own CLI uses
  * (verified live, docs/proposals/codex-cloud-spike-findings.md), with the
- * machine's own `codex login` from ~/.codex/auth.json. Codecast only READS
+ * machine's own `codex login` from ~/.codex/auth.json. Swarm only READS
  * that login: refreshing it would rotate the refresh token out from under the
  * person's running codex, so an expired token is a "sign in to Codex" card.
  *

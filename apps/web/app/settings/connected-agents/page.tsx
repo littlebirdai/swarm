@@ -1,5 +1,5 @@
 // Settings › Connected agents (docs/architecture/agent-mcp.md). The jobs: add
-// codecast to an agent (copy the address or the client's one line), see what a
+// swarm to an agent (copy the address or the client's one line), see what a
 // connected agent can and cannot do, and disconnect one. Rows render from the
 // store (mcpConnections), fed here; Disconnect paints on the press. The setup
 // and the can/cannot lists show only where the deployment lets agents connect
@@ -79,7 +79,7 @@ export default function ConnectedAgentsPage() {
     <SettingsPanel>
       {canConnect && (
         <>
-          <SettingsSection title="Add codecast to an agent" icon={Cable} padded>
+          <SettingsSection title="Add swarm to an agent" icon={Cable} padded>
             <div className="space-y-3">
               <CopyBox text={address} label="address" />
               <SegmentedToggle

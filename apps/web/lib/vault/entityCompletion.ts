@@ -1,4 +1,4 @@
-// `[[` completion for codecast objects.
+// `[[` completion for swarm objects.
 //
 // Typing `[[` in a note has always offered NOTES. It now also offers sessions,
 // tasks, plans, docs and people — the same list the `@` mention dropdown offers
@@ -11,7 +11,7 @@
 //   an object → `[Title](https://swarm.littlebird.ai/tasks/ct-40561)`
 //
 // A note lives in the vault, so the vault's own link syntax addresses it. An
-// object lives in codecast, and the only address that still means something in
+// object lives in swarm, and the only address that still means something in
 // Obsidian, on GitHub, or in a plain editor is its URL. So picking an object
 // REPLACES the `[[` the user typed, brackets and all, with an ordinary markdown
 // link. The replacement is a pure function of the document (below) so it can be

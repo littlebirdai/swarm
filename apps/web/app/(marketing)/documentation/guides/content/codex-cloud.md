@@ -1,6 +1,6 @@
-Codex Cloud runs Codex tasks on OpenAI's machines, against a GitHub repository, on your ChatGPT plan. Codecast brings those tasks into your inbox as ordinary sessions, and lets you start and steer new ones from the composer: send follow-ups, ask for several attempts, open a pull request, or apply a task's changes to the checkout on your computer.
+Codex Cloud runs Codex tasks on OpenAI's machines, against a GitHub repository, on your ChatGPT plan. Swarm brings those tasks into your inbox as ordinary sessions, and lets you start and steer new ones from the composer: send follow-ups, ask for several attempts, open a pull request, or apply a task's changes to the checkout on your computer.
 
-A task runs on OpenAI's machines, but one of your computers does the talking: the browser can't reach Codex Cloud by itself, so codecast drives it from a computer of yours that is signed in to Codex. Your Codex sign-in never leaves that computer.
+A task runs on OpenAI's machines, but one of your computers does the talking: the browser can't reach Codex Cloud by itself, so swarm drives it from a computer of yours that is signed in to Codex. Your Codex sign-in never leaves that computer.
 
 ## Connect Codex
 
@@ -16,7 +16,7 @@ A task runs on OpenAI's machines, but one of your computers does the talking: th
 
 ## Bring your existing tasks in
 
-**Settings → Sync & Privacy → Sync Codex Cloud tasks** is off to start with. Off, codecast shows only the tasks you start from codecast. On, it also brings in every task on your account from the last 30 days, including ones you started on chatgpt.com.
+**Settings → Sync & Privacy → Sync Codex Cloud tasks** is off to start with. Off, swarm shows only the tasks you start from swarm. On, it also brings in every task on your account from the last 30 days, including ones you started on chatgpt.com.
 
 Each task becomes a Codex session with its title, repository, branch and pull request. Its transcript shows the prompt, Codex's reasoning, each command with its output, the answer and the diff. Codex Cloud doesn't stream: while a turn runs, the session shows Codex's latest progress line, and the whole turn appears when it ends.
 
@@ -54,7 +54,7 @@ The **Codex Cloud** chip in the session header holds the task's actions. They ar
 | **Open on chatgpt.com**     | Opens the task on chatgpt.com                                                                                                                                                                                    |
 | **Create draft PR**         | Opens a draft pull request with this attempt's changes. A toast links to it, and the session's branch and pull request follow                                                                                    |
 | **Apply locally**           | Writes this attempt's changes into the repository's checkout on your computer, uncommitted. It refuses if you have local edits to a file the change touches, and says so if the checkout already has the changes |
-| **Archive** / **Unarchive** | Hides the task on chatgpt.com, or brings it back. The session stays in codecast either way                                                                                                                       |
+| **Archive** / **Unarchive** | Hides the task on chatgpt.com, or brings it back. The session stays in swarm either way                                                                                                                          |
 
 An ask task doesn't change code, so its PR and apply actions are off.
 
@@ -68,7 +68,7 @@ When something stops Codex Cloud, a word appears beside the composer control and
 | **needs setup**   | The repository has no Codex environment                                     | Create one under Codex → Environments                                                          |
 | **limited**       | A window of your ChatGPT plan's Codex limits is used up                     | Wait for the reset; the card counts down. Running tasks keep syncing                           |
 | **no access**     | Your ChatGPT Business or Enterprise workspace keeps Codex Cloud off for you | Ask a workspace owner to turn on _Use Codex in the cloud_ for you. Signing in again won't help |
-| **paused**        | Codex Cloud changed in a way codecast can't read yet                        | Nothing to do: codecast checks again every few minutes and resumes on its own                  |
+| **paused**        | Codex Cloud changed in a way swarm can't read yet                           | Nothing to do: swarm checks again every few minutes and resumes on its own                     |
 
 A waiting message's card also offers **Start on API key instead**, which runs it on the other lane.
 
@@ -79,7 +79,7 @@ A waiting message's card also offers **Start on API key instead**, which runs it
 ## Good to know
 
 - Tasks count toward your ChatGPT plan's Codex limits, the same ones the usage meter in the header shows.
-- Codecast never refreshes your Codex sign-in, because that would sign out the Codex you run yourself. When it expires, sign in again from Settings.
-- Codex Cloud has no public API, and OpenAI can change it without notice. When that happens codecast pauses rather than guessing, and resumes once it can read Codex Cloud again.
-- Reading a task in codecast doesn't mark it read on chatgpt.com.
-- A Codex environment's variables and secrets are never stored or shown by codecast. What syncs is the task: its transcript, title, branch and pull request.
+- Swarm never refreshes your Codex sign-in, because that would sign out the Codex you run yourself. When it expires, sign in again from Settings.
+- Codex Cloud has no public API, and OpenAI can change it without notice. When that happens swarm pauses rather than guessing, and resumes once it can read Codex Cloud again.
+- Reading a task in swarm doesn't mark it read on chatgpt.com.
+- A Codex environment's variables and secrets are never stored or shown by swarm. What syncs is the task: its transcript, title, branch and pull request.

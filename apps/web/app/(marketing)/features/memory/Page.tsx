@@ -96,7 +96,7 @@ function Hero() {
             className="mm-anim mm-rise text-[17px] sm:text-[19px] leading-[1.6] mb-8 max-w-xl"
             style={{ color: SOL.base01, "--d": ".12s" } as CSSProperties}
           >
-            Codecast keeps every session your team runs, from any agent on any
+            Swarm keeps every session your team runs, from any agent on any
             machine. Search it by the file, commit or pull request it touched.
             Ask one session a question and get an answer that cites its
             messages. Open a file with blame set to Sessions and every line
@@ -137,7 +137,7 @@ function Hero() {
               className="font-mono text-[13px] px-4 py-2 rounded-lg font-semibold"
               style={{ backgroundColor: VIOLET, color: SOL.base3 }}
             >
-              Install codecast
+              Install swarm
             </a>
           </div>
         </div>

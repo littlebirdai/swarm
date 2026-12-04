@@ -15,8 +15,8 @@ import {
 import { useRouteMeta } from "../../pageMeta";
 import { getPost } from "../posts";
 
-// Five genuine screenshots of the codecast web app on 2026-10-18, from two of
-// codecast's own sessions: jx7afyf ("Agent fleet CPU scheduling", Oct 5; the
+// Five genuine screenshots of the swarm web app on 2026-10-18, from two of
+// swarm's own sessions: jx7afyf ("Agent fleet CPU scheduling", Oct 5; the
 // canvas is message 47 and the reply message 48) and jx743jq ("Character
 // subject rendering", Oct 1; the canvas is message 18, the reply message 30).
 // Each is cropped to the conversation column: the sidebar, top bar, session
@@ -69,7 +69,7 @@ export default function ChartInTheReplyPost() {
             style={{ color: SOL.base00 }}
           >
             Some findings are a shape: sixteen numbers where four stand out,
-            five versions of one line of UI. In Codecast an agent can put that
+            five versions of one line of UI. In Swarm an agent can put that
             shape in its reply as a chart, a table or a mockup, drawn right in
             the conversation, so you see it before you read the paragraph
             explaining it.
@@ -78,7 +78,7 @@ export default function ChartInTheReplyPost() {
             className="mt-6 flex items-center gap-3 font-mono text-sm"
             style={{ color: SOL.base1 }}
           >
-            <span>{post?.author ?? "the codecast team"}</span>
+            <span>{post?.author ?? "the swarm team"}</span>
             <span aria-hidden>&middot;</span>
             <time dateTime={post?.date}>
               {post?.dateLabel ?? "October 2026"}
@@ -90,10 +90,10 @@ export default function ChartInTheReplyPost() {
 
         <H2>Sixteen cores in one picture</H2>
         <P>
-          On October 5th the machine we build Codecast on was overloaded again,
-          and we asked an agent to investigate and talk through the root cause
-          with us. The session&apos;s first pass, run by Codex, put it down to
-          too much independently launched work with no machine-wide budget. A
+          On October 5th the machine we build Swarm on was overloaded again, and
+          we asked an agent to investigate and talk through the root cause with
+          us. The session&apos;s first pass, run by Codex, put it down to too
+          much independently launched work with no machine-wide budget. A
           session the Thursday before had blamed a low battery. Claude, which
           took over in the same session, measured the load on each core
           separately, and its reply led with this:
@@ -115,7 +115,7 @@ export default function ChartInTheReplyPost() {
           priority shared 2.6 cores, and the same busy loop got 0.44 seconds of
           CPU from an agent shell against 9.43 seconds as an unthrottled job,
           about twenty times more. The cause was one missing setting in the
-          launch file of Codecast&apos;s background process.
+          launch file of Swarm&apos;s background process.
         </P>
         <P>
           The chart has one flaw, and we left it in. The agent wrote the core
@@ -151,7 +151,7 @@ export default function ChartInTheReplyPost() {
         <H2>Five versions of one line</H2>
         <P>
           A canvas is just as useful when the question is how something should
-          look. On October 1st we told an agent that the way Codecast prints a
+          look. On October 1st we told an agent that the way Swarm prints a
           session&apos;s character name and title, as in{" "}
           <em>Whisker : Team huddle observation</em>, was subtly off. The usual
           move would be to change the component and check it in a browser, but
@@ -199,29 +199,29 @@ export default function ChartInTheReplyPost() {
         <Screenshot
           src="/blog/the-chart-in-the-reply/canvas-source.png"
           alt="The same per-core canvas with Show source toggled: a div with data-canvas-title, a paragraph styled with var(--sol-text-muted), and a div with class cast-chart and a data-spec attribute holding JSON marks of type barY with data entries such as c 0, v 100, k efficiency"
-          caption="The source view of the per-core chart. The chart is a short description of the data; Codecast draws it."
+          caption="The source view of the per-core chart. The chart is a short description of the data; Swarm draws it."
         />
 
         <P>
           The source shows how little the agent writes for a chart: a title, a
-          caption, and a description of the bars as data. Codecast draws the
-          chart itself, so it uses the app&apos;s font, follows light and dark
-          mode, and can show each value on hover. The same goes for tabs,
-          sortable tables and tooltips. You can also see the cause of the odd
-          axis order here: <Code>&quot;c&quot;:&quot;0&quot;</Code> is a string.
+          caption, and a description of the bars as data. Swarm draws the chart
+          itself, so it uses the app&apos;s font, follows light and dark mode,
+          and can show each value on hover. The same goes for tabs, sortable
+          tables and tooltips. You can also see the cause of the odd axis order
+          here: <Code>&quot;c&quot;:&quot;0&quot;</Code> is a string.
         </P>
         <P>
           Canvases are safe to show to anyone who can read the session. No
-          script the agent writes ever runs: Codecast strips scripts and event
+          script the agent writes ever runs: Swarm strips scripts and event
           handlers before drawing. A canvas also cannot load anything from
-          outside. An image has to be embedded in the canvas or stored in
-          Codecast, so viewing one never tells a third party you looked. The
-          desktop app draws canvases the same way as the web app, and the phone
-          app draws them too; an older phone build that predates the feature
-          shows the source as a code block instead.
+          outside. An image has to be embedded in the canvas or stored in Swarm,
+          so viewing one never tells a third party you looked. The desktop app
+          draws canvases the same way as the web app, and the phone app draws
+          them too; an older phone build that predates the feature shows the
+          source as a code block instead.
         </P>
         <P>
-          Agents do not need prompting to use this. The instructions Codecast
+          Agents do not need prompting to use this. The instructions Swarm
           installs for your agents tell them to reach for a canvas when
           structure or size carries the meaning (comparisons, flows, timelines,
           metrics) and to keep ordinary prose in markdown. The same applies to
@@ -248,8 +248,8 @@ export default function ChartInTheReplyPost() {
           className="my-8 border-l-2 pl-5 text-xl leading-relaxed font-mono"
           style={{ borderColor: SOL.yellow, color: SOL.base03 }}
         >
-          Codecast records every coding agent session you run, on any machine,
-          and gives you one place to see them, steer them and answer them.
+          Swarm records every coding agent session you run, on any machine, and
+          gives you one place to see them, steer them and answer them.
         </blockquote>
 
         <div className="mt-10 flex flex-col sm:flex-row gap-4">
@@ -278,8 +278,8 @@ export default function ChartInTheReplyPost() {
           className="mt-10 text-sm leading-relaxed"
           style={{ color: SOL.base1 }}
         >
-          All five screenshots are the codecast web app on 2026-10-18, of two of
-          codecast&apos;s own sessions from October 1 and October 5. Each is
+          All five screenshots are the swarm web app on 2026-10-18, of two of
+          swarm&apos;s own sessions from October 1 and October 5. Each is
           cropped to the conversation column: the sidebar, the top bar, the
           session header and the right rail are outside every crop, as is the
           strip that keeps the last user message pinned at the top while you

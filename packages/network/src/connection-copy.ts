@@ -24,7 +24,7 @@ export function connectionChipCopy({
     ? {
         label: "Server unreachable",
         detail:
-          "This app can't reach the codecast server. This view is from the cache, and it syncs when the server is back.",
+          "This app can't reach the swarm server. This view is from the cache, and it syncs when the server is back.",
       }
     : {
         label: "Offline",

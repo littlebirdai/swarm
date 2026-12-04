@@ -16,7 +16,7 @@ Ship the whole requested scope as part of the product, not a slice beside it. A 
 
 Why: Work was repeatedly delivered as partial slices, CLI-only capability, or standalone bolt-ons the owner could not use.
 
-Evidence: 40 corrections across 33 sessions (`complete-and-integrated`): codecast/417df694, union-mobile/58f81b04, -Users-ashot/b22e7a56, mail/4a53ff52, codecast/290127df, codecast/902a9235, codecast/53dfd240, codecast/74f46999, codecast/27ac54c7, union-mobile/939092bf, union-mobile-outreach/6f18639e, -Users-ashot/0869f8ac, codecast/a4c2b17f, union-mobile-outreach/509b4b48, union-mobile-outreach/b8501299, bookmark/67e9d943, codecast/619d3d49, aurora/fc51b6ab, eaiden/512528df, mail/66bc2f86, mail/b76543a3, codecast/ac884a88, codecast/378a9c20, codecast/86dc1449, codecast/fb8e21ef, union-mobile/dba303fb, codecast/1763f6a6, codecast/af02f09f, codecast/a9c5405f, codecast/f364cad2, codecast/fa8d6b6a, codecast/c760787a, codecast/b383d83d.
+Evidence: 40 corrections across 33 sessions (`complete-and-integrated`): swarm/417df694, union-mobile/58f81b04, -Users-ashot/b22e7a56, mail/4a53ff52, swarm/290127df, swarm/902a9235, swarm/53dfd240, swarm/74f46999, swarm/27ac54c7, union-mobile/939092bf, union-mobile-outreach/6f18639e, -Users-ashot/0869f8ac, swarm/a4c2b17f, union-mobile-outreach/509b4b48, union-mobile-outreach/b8501299, bookmark/67e9d943, swarm/619d3d49, aurora/fc51b6ab, eaiden/512528df, mail/66bc2f86, mail/b76543a3, swarm/ac884a88, swarm/378a9c20, swarm/86dc1449, swarm/fb8e21ef, union-mobile/dba303fb, swarm/1763f6a6, swarm/af02f09f, swarm/a9c5405f, swarm/f364cad2, swarm/fa8d6b6a, swarm/c760787a, swarm/b383d83d.
 
 ### PR-product-2 Simple, reliable core first
 
@@ -24,7 +24,7 @@ Get the core working simply and reliably before adding sophistication. Choose th
 
 Why: Over-built systems and pieces that duplicate existing capability keep failing at the basics the user actually needs.
 
-Evidence: 21 corrections across 16 sessions (`simple-reliable-core-first`): union-mobile/jx7b88a, codecast/cfdabd0a, codecast/46820e4a, codecast/14f1a996, codecast/fb8e21ef, eaiden/8b623c64, union-mobile/jx7580p, codecast/jx77tbn, union-fundraising/jx79x1p, codecast/jx7e3j5, codecast/787e408d, codecast/6339c66e, codecast/323f42e2, union-mobile/jx72823, codecast/4a7919d2, codecast/378a9c20.
+Evidence: 21 corrections across 16 sessions (`simple-reliable-core-first`): union-mobile/jx7b88a, swarm/cfdabd0a, swarm/46820e4a, swarm/14f1a996, swarm/fb8e21ef, eaiden/8b623c64, union-mobile/jx7580p, swarm/jx77tbn, union-fundraising/jx79x1p, swarm/jx7e3j5, swarm/787e408d, swarm/6339c66e, swarm/323f42e2, union-mobile/jx72823, swarm/4a7919d2, swarm/378a9c20.
 
 ### PR-product-4 Never harm live work or people
 
@@ -32,7 +32,7 @@ Changes and automation do not harm live work or real people. Before acting on ru
 
 Why: Harm to live work, a user's screen or another person cannot be undone by a later fix.
 
-Evidence: 10 corrections across 9 sessions (`never-harm-live-work-or-people`): codecast/52d95fcf, codecast/81fa353e, codecast/19bfa707, codecast/e7b2cf97, codecast/1582c431, codecast/6faa44cb, union-mobile-outreach/f558620d, codecast/71261eae, union-mobile/ca918189.
+Evidence: 10 corrections across 9 sessions (`never-harm-live-work-or-people`): swarm/52d95fcf, swarm/81fa353e, swarm/19bfa707, swarm/e7b2cf97, swarm/1582c431, swarm/6faa44cb, union-mobile-outreach/f558620d, swarm/71261eae, union-mobile/ca918189.
 
 ### PR-product-6 Concepts mean what they say
 
@@ -40,7 +40,7 @@ Every user-facing concept does what its name plainly says. Defaults come from wh
 
 Why: Users trust the UI only while its words match what it does.
 
-Evidence: 7 corrections across 6 sessions (`concepts-mean-what-they-say`): codecast/8e292690, codecast/de3cfba6, codecast/81ef8363, union-mobile/a1803f62, codecast/jx7csbd, union-mobile/jx7b88a.
+Evidence: 7 corrections across 6 sessions (`concepts-mean-what-they-say`): swarm/8e292690, swarm/de3cfba6, swarm/81ef8363, union-mobile/a1803f62, swarm/jx7csbd, union-mobile/jx7b88a.
 
 ### PR-product-7 Choices show their consequences
 
@@ -48,7 +48,7 @@ Where a person makes a choice in the product, put what they need to decide right
 
 Why: People cannot choose well, or trust a choice, when its effects are hidden or happen elsewhere.
 
-Evidence: 7 corrections across 4 sessions (`decisions-show-their-consequences`): codecast/80ff6c03, codecast/81ef8363, union-mobile/jx7a7ch, codecast/fb8e21ef.
+Evidence: 7 corrections across 4 sessions (`decisions-show-their-consequences`): swarm/80ff6c03, swarm/81ef8363, union-mobile/jx7a7ch, swarm/fb8e21ef.
 
 ### PR-product-9 Keep bespoke work productizable
 
@@ -56,7 +56,7 @@ When building something bespoke for one user or team, keep what you learn separa
 
 Why: Work that stays bespoke has to be rebuilt for every next user.
 
-Evidence: 7 corrections across 6 sessions (`generalize-into-reusable-templates`): platform/6f577d34, union-mobile/4e7c1c64, codecast/jx7162g, codecast/79e02eca, codecast/98404800, codecast/891bb838.
+Evidence: 7 corrections across 6 sessions (`generalize-into-reusable-templates`): platform/6f577d34, union-mobile/4e7c1c64, swarm/jx7162g, swarm/79e02eca, swarm/98404800, swarm/891bb838.
 
 ## Code
 
@@ -66,7 +66,7 @@ Before building, find the system that already does the job and extend it. Every 
 
 Why: Parallel paths drift apart, and each copy fails in its own way.
 
-Evidence: 47 corrections across 33 sessions (`one-mechanism-one-codepath`): union-mobile/bb91c041, union-mobile/2a20d3fe, -Users-ashot/b22e7a56, union-mobile/939092bf, union-mobile/0890df87, codecast/ed999385, codecast/a5b1a2fc, union-mobile-outreach/6f18639e, union-mobile-outreach/85b15576, codecast/a3dd2256, union-mobile/a9e7343d, platform/70c3cbc8, codecast/b8189b1a, union-mobile/bcfdb6e9, codecast/044a5a51, codecast/7dbfa844, codecast/jx71mm7, codecast/jx79ech, union-mobile/7551c3e8, codecast/5996141c, codecast/jx7ab41, codecast/fb8e21ef, codecast/jx7csbd, codecast/4b84ce1d, union-mobile/jx7a7ch, codecast/29e4db36, union-mobile-outreach/b82f0a83, codecast/0ac05029, codecast/2cda322f, codecast/jx7f403, codecast/c2a5c2a0, codecast/4b9b70cd, union-mobile/adfb7975.
+Evidence: 47 corrections across 33 sessions (`one-mechanism-one-codepath`): union-mobile/bb91c041, union-mobile/2a20d3fe, -Users-ashot/b22e7a56, union-mobile/939092bf, union-mobile/0890df87, swarm/ed999385, swarm/a5b1a2fc, union-mobile-outreach/6f18639e, union-mobile-outreach/85b15576, swarm/a3dd2256, union-mobile/a9e7343d, platform/70c3cbc8, swarm/b8189b1a, union-mobile/bcfdb6e9, swarm/044a5a51, swarm/7dbfa844, swarm/jx71mm7, swarm/jx79ech, union-mobile/7551c3e8, swarm/5996141c, swarm/jx7ab41, swarm/fb8e21ef, swarm/jx7csbd, swarm/4b84ce1d, union-mobile/jx7a7ch, swarm/29e4db36, union-mobile-outreach/b82f0a83, swarm/0ac05029, swarm/2cda322f, swarm/jx7f403, swarm/c2a5c2a0, swarm/4b9b70cd, union-mobile/adfb7975.
 
 ### PR-code-2 Fix the cause so it cannot recur
 
@@ -74,7 +74,7 @@ When something breaks, trace it to the mechanism that produced it and change tha
 
 Why: Surface patches and one-off repairs let the same failures return, and the owner repeatedly found agents building on top of something fundamentally broken.
 
-Evidence: 44 corrections across 33 sessions (`fix-the-cause-so-it-cannot-recur`): union-mobile-outreach/281e2ac7, codecast/bd3a20e0, codecast/eac20021, codecast/71261eae, codecast/714707a5, union-mobile/dcb2cd5b, union-mobile-outreach-backend/d98a708c, union-mobile/0890df87, codecast/a5b1a2fc, -Users-ashot/b22e7a56, union-mobile-outreach/4ae73c82, union-mobile/a1803f62, -Users-ashot--codecast/b6168064, codecast/jx77ps4, codecast/jx729jd, codecast/jx7ex0x, codecast/81fa353e, codecast/9f5f5126, codecast/6c146c5e, codecast/6d66a45e, union-mobile/jx7b88a, codecast/jx7b4ff, union-mobile/ef6841cf, union-mobile/jx763br, union-mobile/6d5f7455, codecast/39d41cbf, codecast/53fedb97, union-mobile-outreach/4723bdce, codecast/fb2f80ed, codecast/7f5fcb2f, codecast/b83ab0ac, codecast/ca8c862a, codecast/57c83dab.
+Evidence: 44 corrections across 33 sessions (`fix-the-cause-so-it-cannot-recur`): union-mobile-outreach/281e2ac7, swarm/bd3a20e0, swarm/eac20021, swarm/71261eae, swarm/714707a5, union-mobile/dcb2cd5b, union-mobile-outreach-backend/d98a708c, union-mobile/0890df87, swarm/a5b1a2fc, -Users-ashot/b22e7a56, union-mobile-outreach/4ae73c82, union-mobile/a1803f62, -Users-ashot--swarm/b6168064, swarm/jx77ps4, swarm/jx729jd, swarm/jx7ex0x, swarm/81fa353e, swarm/9f5f5126, swarm/6c146c5e, swarm/6d66a45e, union-mobile/jx7b88a, swarm/jx7b4ff, union-mobile/ef6841cf, union-mobile/jx763br, union-mobile/6d5f7455, swarm/39d41cbf, swarm/53fedb97, union-mobile-outreach/4723bdce, swarm/fb2f80ed, swarm/7f5fcb2f, swarm/b83ab0ac, swarm/ca8c862a, swarm/57c83dab.
 
 ### PR-code-4 Fix the class, not the instance
 
@@ -82,7 +82,7 @@ Treat a reported defect as one example of a class. Fix it at the shared source, 
 
 Why: Fixing only the instance shown leaves its siblings broken and makes the human file each one by hand.
 
-Evidence: 22 corrections across 19 sessions (`fix-the-class-not-the-instance`): codecast/eacfd299, codecast/de0bf5b1, codecast/699d5248, codecast/jx76124, union-mobile/jx7016r, codecast/cfdabd0a, codecast/619d3d49, codecast/b06ea6c5, codecast/872d70ac, union-mobile/bcfdb6e9, union-mobile/b41bf2b5, codecast/b2ada11b, codecast/59ea2ca6, codecast/4d9e2fbb, codecast/9e413736, codecast/ba632362, union-mobile/cd59730c, union-mobile/d989885e, union-mobile/ad50cd72.
+Evidence: 22 corrections across 19 sessions (`fix-the-class-not-the-instance`): swarm/eacfd299, swarm/de0bf5b1, swarm/699d5248, swarm/jx76124, union-mobile/jx7016r, swarm/cfdabd0a, swarm/619d3d49, swarm/b06ea6c5, swarm/872d70ac, union-mobile/bcfdb6e9, union-mobile/b41bf2b5, swarm/b2ada11b, swarm/59ea2ca6, swarm/4d9e2fbb, swarm/9e413736, swarm/ba632362, union-mobile/cd59730c, union-mobile/d989885e, union-mobile/ad50cd72.
 
 ### PR-code-5 Prove before you spread
 
@@ -90,7 +90,7 @@ Changes to shared infrastructure, migrations and known-fragile areas are finishe
 
 Why: These changes reach every user and session at once, so a regression is broad and hard to unwind.
 
-Evidence: 13 corrections across 12 sessions (`careful-with-shared-and-fragile`): codecast/9a114468, codecast/724d7618, codecast/57cdbdc9, codecast/30f7f14e, -Users-ashot-src/dcb2ee9a, codecast/616fbff1, union-mobile/bcfdb6e9, union-mobile-outreach/5adcd1a2, union-mobile-outreach/281e2ac7, union-mobile/jx74111, codecast/babb997b, codecast/98ca1dc2.
+Evidence: 13 corrections across 12 sessions (`careful-with-shared-and-fragile`): swarm/9a114468, swarm/724d7618, swarm/57cdbdc9, swarm/30f7f14e, -Users-ashot-src/dcb2ee9a, swarm/616fbff1, union-mobile/bcfdb6e9, union-mobile-outreach/5adcd1a2, union-mobile-outreach/281e2ac7, union-mobile/jx74111, swarm/babb997b, swarm/98ca1dc2.
 
 ## Design
 
@@ -100,7 +100,7 @@ A surface leads with the essence of what is happening for the person who uses it
 
 Why: Operator pages repeatedly came back both overloaded and uninformative, and patching them did not fix the underlying model.
 
-Evidence: 99 corrections across 57 sessions (`essence-first-surfaces`): codecast/084db220, codecast/3bf087ae, codecast/4dfba4c5, codecast/d86935cc, codecast/743fc3d3, codecast/f3ccd01f, codecast/74bc85f4, codecast/ca4e3cf0, union-mobile-outreach/281e2ac7, union-mobile/3a9a43dd, mail/f697df4e, mail/4521d6f2, mail/27c9bbb2, family/9d308f48, codecast/466dbf0a, codecast/2a0909a7, codecast/916135f7, union-mobile/52e3266a, union-mobile/jx7b88a, codecast/fb8e21ef, codecast/jx7csbd, codecast/c26c9845, codecast/db2088f5, union-mobile-outreach/ed62e218, codecast/jx76jc2, codecast/be5f2068, codecast/13238939, codecast/4a0f40fd, codecast/56715870, codecast/jx75bq6, codecast/2a449dd0, codecast/a268e4ac, codecast/3c40c83d, codecast/jx78q70, codecast/378a9c20, codecast/6339c66e, codecast/77ece653, codecast/e778aee1, codecast/3844653f, codecast/41b9595f, codecast/92f1d545, codecast/9e5d1eb5, union-mobile/4a73357f, union-mobile/f011de88, codecast/8bd42f9e, codecast/47f7522a, codecast/ad3ac412, codecast/72de81b7, codecast/9788b781, codecast/4dc8fd16, codecast/4a374fd3, union-mobile/57e89dff, union-mobile/659522a5, union-mobile/32707c9f, union-mobile/ed84a8ea, codecast/f923f784, codecast/3e2ac30c.
+Evidence: 99 corrections across 57 sessions (`essence-first-surfaces`): swarm/084db220, swarm/3bf087ae, swarm/4dfba4c5, swarm/d86935cc, swarm/743fc3d3, swarm/f3ccd01f, swarm/74bc85f4, swarm/ca4e3cf0, union-mobile-outreach/281e2ac7, union-mobile/3a9a43dd, mail/f697df4e, mail/4521d6f2, mail/27c9bbb2, family/9d308f48, swarm/466dbf0a, swarm/2a0909a7, swarm/916135f7, union-mobile/52e3266a, union-mobile/jx7b88a, swarm/fb8e21ef, swarm/jx7csbd, swarm/c26c9845, swarm/db2088f5, union-mobile-outreach/ed62e218, swarm/jx76jc2, swarm/be5f2068, swarm/13238939, swarm/4a0f40fd, swarm/56715870, swarm/jx75bq6, swarm/2a449dd0, swarm/a268e4ac, swarm/3c40c83d, swarm/jx78q70, swarm/378a9c20, swarm/6339c66e, swarm/77ece653, swarm/e778aee1, swarm/3844653f, swarm/41b9595f, swarm/92f1d545, swarm/9e5d1eb5, union-mobile/4a73357f, union-mobile/f011de88, swarm/8bd42f9e, swarm/47f7522a, swarm/ad3ac412, swarm/72de81b7, swarm/9788b781, swarm/4dc8fd16, swarm/4a374fd3, union-mobile/57e89dff, union-mobile/659522a5, union-mobile/32707c9f, union-mobile/ed84a8ea, swarm/f923f784, swarm/3e2ac30c.
 
 ### PR-design-2 Restrained and distinctive
 
@@ -108,7 +108,7 @@ Aim for visuals that are restrained and distinctive at once. Work inside the exi
 
 Why: Output swung between plain defaults and busy over-decoration; clutter, loud accents and familiar AI design tells read as unconsidered.
 
-Evidence: 72 corrections across 50 sessions (`distinctive-restrained-visuals`): codecast/3287828e, codecast/f3a3d81e, codecast/dad146a7, codecast/6f46e420, codecast/a2d64891, union-mobile/a0949a3e, -Users-ashot/b22e7a56, family/52130ad8, family/037d4ff6, codecast/8407196b, codecast/0f33215d, union-mobile/0859d2b3, union-mobile/96cc4996, -Users-ashot/0869f8ac, codecast/479a0529, codecast/357dc99a, family/9d308f48, codecast/8c9aae26, codecast/jx78q70, codecast/jx7evm9, codecast/377c6024, union-mobile/2621cefb, union-mobile/99aaba5b, union-mobile/7868a451, codecast/51208eea, codecast/0da5df14, codecast/c26c9845, codecast/f9b2d254, codecast/c1273b38, codecast/be5f2068, codecast/b2ada11b, codecast/c8f6942d, codecast/jx7acve, codecast/jx7dmqa, family/jx7523m, union-fundraising/jx79x1p, codecast/jx7av6x, codecast/1701d953, codecast/2f05058c, codecast/0cc88547, codecast/b2c6cf8e, codecast/0c56796e, codecast/2c03068a, codecast/227a2b9f, codecast/04126458, codecast/d8f57b98, codecast/36b17150, codecast/31a9caa4, codecast/fef9c730, codecast/4b5bb104.
+Evidence: 72 corrections across 50 sessions (`distinctive-restrained-visuals`): swarm/3287828e, swarm/f3a3d81e, swarm/dad146a7, swarm/6f46e420, swarm/a2d64891, union-mobile/a0949a3e, -Users-ashot/b22e7a56, family/52130ad8, family/037d4ff6, swarm/8407196b, swarm/0f33215d, union-mobile/0859d2b3, union-mobile/96cc4996, -Users-ashot/0869f8ac, swarm/479a0529, swarm/357dc99a, family/9d308f48, swarm/8c9aae26, swarm/jx78q70, swarm/jx7evm9, swarm/377c6024, union-mobile/2621cefb, union-mobile/99aaba5b, union-mobile/7868a451, swarm/51208eea, swarm/0da5df14, swarm/c26c9845, swarm/f9b2d254, swarm/c1273b38, swarm/be5f2068, swarm/b2ada11b, swarm/c8f6942d, swarm/jx7acve, swarm/jx7dmqa, family/jx7523m, union-fundraising/jx79x1p, swarm/jx7av6x, swarm/1701d953, swarm/2f05058c, swarm/0cc88547, swarm/b2c6cf8e, swarm/0c56796e, swarm/2c03068a, swarm/227a2b9f, swarm/04126458, swarm/d8f57b98, swarm/36b17150, swarm/31a9caa4, swarm/fef9c730, swarm/4b5bb104.
 
 ### PR-design-4 Same object, same rendering
 
@@ -116,7 +116,7 @@ Each object has one canonical page and one rendering, and every reference to it,
 
 Why: When the same thing renders differently, or a reference leads nowhere, people read one object as several and cannot find their way through the product.
 
-Evidence: 34 corrections across 29 sessions (`same-object-same-rendering`): union-mobile-outreach/281e2ac7, union-mobile-outreach/b8501299, union-mobile/a9e7343d, aurora/34768c39, codecast/a893dea2, family/9d308f48, codecast/fb8e21ef, codecast/jx7csbd, union-mobile/7551c3e8, codecast/58d03e78, codecast/5de96742, codecast/9a39ebc7, codecast/jx72em9, codecast/jx72r3w, codecast/c26c9845, codecast/4b84ce1d, codecast/ba4a0a63, codecast/aff10c45, codecast/04eb1d60, codecast/1b40c9be, codecast/6a686d2d, codecast/83e944ba, codecast/3c4957e8, codecast/dc462484, codecast/378a9c20, codecast/6339c66e, codecast/cd317d61, codecast/74bc85f4, codecast/2d161162.
+Evidence: 34 corrections across 29 sessions (`same-object-same-rendering`): union-mobile-outreach/281e2ac7, union-mobile-outreach/b8501299, union-mobile/a9e7343d, aurora/34768c39, swarm/a893dea2, family/9d308f48, swarm/fb8e21ef, swarm/jx7csbd, union-mobile/7551c3e8, swarm/58d03e78, swarm/5de96742, swarm/9a39ebc7, swarm/jx72em9, swarm/jx72r3w, swarm/c26c9845, swarm/4b84ce1d, swarm/ba4a0a63, swarm/aff10c45, swarm/04eb1d60, swarm/1b40c9be, swarm/6a686d2d, swarm/83e944ba, swarm/3c4957e8, swarm/dc462484, swarm/378a9c20, swarm/6339c66e, swarm/cd317d61, swarm/74bc85f4, swarm/2d161162.
 
 ### PR-design-6 Design for the real audience
 
@@ -124,7 +124,7 @@ Design for the specific person who will use it and the goal they have, not a gen
 
 Why: Designs aimed at a generic or wrong audience add fluff the real user cannot use.
 
-Evidence: 11 corrections across 9 sessions (`design-for-the-real-audience`): family/61d8c471, aurora/fc51b6ab, union-mobile/ca5ddcd0, union-mobile/99aaba5b, union-mobile/2621cefb, mail/b76543a3, codecast/c3983bfb, codecast/jx78q70, union-mobile/0859d2b3.
+Evidence: 11 corrections across 9 sessions (`design-for-the-real-audience`): family/61d8c471, aurora/fc51b6ab, union-mobile/ca5ddcd0, union-mobile/99aaba5b, union-mobile/2621cefb, mail/b76543a3, swarm/c3983bfb, swarm/jx78q70, union-mobile/0859d2b3.
 
 ## Copy
 
@@ -134,7 +134,7 @@ Every label, status, button and generated sentence a user reads makes sense on f
 
 Why: Invented terms, ambiguous buttons and salesy copy made the owner ask what things meant, read as machine-written, and got rewritten line by line.
 
-Evidence: 26 corrections across 14 sessions (`self-explanatory-copy`): union-mobile-outreach/281e2ac7, codecast/2a990522, family/9d308f48, aurora/34768c39, family/52130ad8, family/037d4ff6, union-mobile/96cc4996, codecast/a893dea2, union-fundraising/jx79x1p, personal/jx736q0, union-fundraising/jx7bs72, union-mobile/jx77af7, union-mobile/6d5f7455, codecast/378a9c20.
+Evidence: 26 corrections across 14 sessions (`self-explanatory-copy`): union-mobile-outreach/281e2ac7, swarm/2a990522, family/9d308f48, aurora/34768c39, family/52130ad8, family/037d4ff6, union-mobile/96cc4996, swarm/a893dea2, union-fundraising/jx79x1p, personal/jx736q0, union-fundraising/jx7bs72, union-mobile/jx77af7, union-mobile/6d5f7455, swarm/378a9c20.
 
 ## Process
 
@@ -144,7 +144,7 @@ When work first feels finished, treat that as the start of the final mile. Hunt 
 
 Why: The owner repeatedly had to demand more iteration because work was returned at its first acceptable version.
 
-Evidence: 67 corrections across 51 sessions (`final-mile-polish-rounds`): codecast/417df694, codecast/74745baf, codecast/7e53831c, codecast/9788b781, codecast/a2d64891, codecast/d9e1ce6c, codecast/3287828e, union-mobile/5190efa5, codecast/790a2342, -Users-ashot/3d89f116, -Users-ashot/b22e7a56, codecast/5cd65a63, union-mobile-outreach/b8501299, mail/4a53ff52, codecast/902a9235, union-mobile/3a9a43dd, codecast/d0e1b2a5, codecast/8b86a4df, union-mobile/0859d2b3, codecast/a893dea2, codecast/27ac54c7, union-mobile/96cc4996, family/52130ad8, mail/27c9bbb2, union-mobile-outreach/281e2ac7, codecast/a2f48cf2, codecast/fb8e21ef, codecast/51edf9a8, codecast/c26c9845, union-mobile/2621cefb, union-mobile/99aaba5b, union-mobile-outreach/79d8465e, aurora/fc51b6ab, family/0ba3e541, codecast/872d70ac, codecast/jx7csbd, union-mobile/jx7fchg, codecast/1f6146fa, codecast/d0c39b7b, codecast/jx7cv0h, codecast/jx7dqvy, codecast/jx7crht, codecast/jx7266j, codecast/jx7djk3, codecast/378a9c20, codecast/891bb838, union-mobile/4a73357f, codecast/cc71d1ce, codecast/f9f785f3, union-mobile/cfe55c25, union-mobile/a27b507f.
+Evidence: 67 corrections across 51 sessions (`final-mile-polish-rounds`): swarm/417df694, swarm/74745baf, swarm/7e53831c, swarm/9788b781, swarm/a2d64891, swarm/d9e1ce6c, swarm/3287828e, union-mobile/5190efa5, swarm/790a2342, -Users-ashot/3d89f116, -Users-ashot/b22e7a56, swarm/5cd65a63, union-mobile-outreach/b8501299, mail/4a53ff52, swarm/902a9235, union-mobile/3a9a43dd, swarm/d0e1b2a5, swarm/8b86a4df, union-mobile/0859d2b3, swarm/a893dea2, swarm/27ac54c7, union-mobile/96cc4996, family/52130ad8, mail/27c9bbb2, union-mobile-outreach/281e2ac7, swarm/a2f48cf2, swarm/fb8e21ef, swarm/51edf9a8, swarm/c26c9845, union-mobile/2621cefb, union-mobile/99aaba5b, union-mobile-outreach/79d8465e, aurora/fc51b6ab, family/0ba3e541, swarm/872d70ac, swarm/jx7csbd, union-mobile/jx7fchg, swarm/1f6146fa, swarm/d0c39b7b, swarm/jx7cv0h, swarm/jx7dqvy, swarm/jx7crht, swarm/jx7266j, swarm/jx7djk3, swarm/378a9c20, swarm/891bb838, union-mobile/4a73357f, swarm/cc71d1ce, swarm/f9f785f3, union-mobile/cfe55c25, union-mobile/a27b507f.
 
 ### PR-process-2 Own the outcome, not the task
 
@@ -152,7 +152,7 @@ Own the outcome, not the task. Write the goal and how you will know it is met wh
 
 Why: Agents treated work as isolated fixes, handed steps back, or stalled at blockers, so the goal the owner cared about never moved.
 
-Evidence: 83 corrections across 55 sessions (`own-the-outcome-doggedly`): codecast/22d4c672, codecast/da14f29f, codecast/9bb93b3f, codecast/fa0d609c, union-mobile/52cf2e6f, union-mobile/6e42ed88, union-mobile-outreach/281e2ac7, union-mobile-outreach/85b15576, -Users-ashot/3d89f116, union-mobile-outreach/65e45a18, codecast/53dfd240, codecast/a893dea2, union-mobile/cacbf3c8, codecast/a2f48cf2, codecast/083b007c, union-mobile-outreach/afd41522, aurora/34768c39, -Users-ashot/95306fa0, union-mobile/jx7b88a, codecast/fb8e21ef, aurora/fc51b6ab, mail/b76543a3, codecast/jx75d3z, codecast/jx7etp0, codecast/jx74a40, union-mobile/jx7d5py, family/9d308f48, codecast/a8f5994d, -Users-ashot/b22e7a56, union-mobile/bb47b784, family/0ba3e541, codecast/jx71gw6, codecast/jx74jnb, codecast/b3223646, codecast/9b95a994, codecast/23a8687c, union-mobile/22082440, union-mobile/d1e794f6, union-mobile/c211e734, union-mobile/jx763br, union-mobile/482fb63f, codecast/378a9c20, codecast/1f6146fa, union-mobile/7b19c84e, union-mobile/a27b507f, union-mobile/e6ec6225, codecast/9e2f99e8, union-mobile/6d5f7455, union-mobile/d0d158f7, union-mobile-outreach/6719f7ec, union-mobile/f0888985, union-mobile/58f81b04, union-mobile/c8f5e37e, union-mobile/5f592e09, union-mobile/a51029de.
+Evidence: 83 corrections across 55 sessions (`own-the-outcome-doggedly`): swarm/22d4c672, swarm/da14f29f, swarm/9bb93b3f, swarm/fa0d609c, union-mobile/52cf2e6f, union-mobile/6e42ed88, union-mobile-outreach/281e2ac7, union-mobile-outreach/85b15576, -Users-ashot/3d89f116, union-mobile-outreach/65e45a18, swarm/53dfd240, swarm/a893dea2, union-mobile/cacbf3c8, swarm/a2f48cf2, swarm/083b007c, union-mobile-outreach/afd41522, aurora/34768c39, -Users-ashot/95306fa0, union-mobile/jx7b88a, swarm/fb8e21ef, aurora/fc51b6ab, mail/b76543a3, swarm/jx75d3z, swarm/jx7etp0, swarm/jx74a40, union-mobile/jx7d5py, family/9d308f48, swarm/a8f5994d, -Users-ashot/b22e7a56, union-mobile/bb47b784, family/0ba3e541, swarm/jx71gw6, swarm/jx74jnb, swarm/b3223646, swarm/9b95a994, swarm/23a8687c, union-mobile/22082440, union-mobile/d1e794f6, union-mobile/c211e734, union-mobile/jx763br, union-mobile/482fb63f, swarm/378a9c20, swarm/1f6146fa, union-mobile/7b19c84e, union-mobile/a27b507f, union-mobile/e6ec6225, swarm/9e2f99e8, union-mobile/6d5f7455, union-mobile/d0d158f7, union-mobile-outreach/6719f7ec, union-mobile/f0888985, union-mobile/58f81b04, union-mobile/c8f5e37e, union-mobile/5f592e09, union-mobile/a51029de.
 
 ### PR-process-3 Ground in current evidence
 
@@ -160,7 +160,7 @@ Ground every proposal, build and claim in current evidence, not memory or assump
 
 Why: Agents proposed mechanisms that already existed, contradicted shipped work, trusted stale plans, or asserted false limits without checking.
 
-Evidence: 34 corrections across 27 sessions (`ground-before-building`): union-mobile/a27b507f, union-mobile/6e42ed88, union-mobile/cf2e4589, platform/70c3cbc8, codecast/b8189b1a, union-mobile/0890df87, codecast/a0e831e8, -Users-ashot/b22e7a56, codecast/9a114468, union-mobile/cacbf3c8, codecast/790a2342, family/037d4ff6, family/0ba3e541, codecast/30f7f14e, codecast/5cd65a63, codecast/72e5cd0a, union-mobile-outreach/b8501299, codecast/fb8e21ef, codecast/jx7csbd, union-mobile/bcfdb6e9, family/101b6cc3, codecast/71261eae, union-mobile/jx7b88a, union-mobile-outreach/21872d19, codecast/a17b915d, codecast/6ed7379d, union-mobile/f5bcf84b.
+Evidence: 34 corrections across 27 sessions (`ground-before-building`): union-mobile/a27b507f, union-mobile/6e42ed88, union-mobile/cf2e4589, platform/70c3cbc8, swarm/b8189b1a, union-mobile/0890df87, swarm/a0e831e8, -Users-ashot/b22e7a56, swarm/9a114468, union-mobile/cacbf3c8, swarm/790a2342, family/037d4ff6, family/0ba3e541, swarm/30f7f14e, swarm/5cd65a63, swarm/72e5cd0a, union-mobile-outreach/b8501299, swarm/fb8e21ef, swarm/jx7csbd, union-mobile/bcfdb6e9, family/101b6cc3, swarm/71261eae, union-mobile/jx7b88a, union-mobile-outreach/21872d19, swarm/a17b915d, swarm/6ed7379d, union-mobile/f5bcf84b.
 
 ### PR-process-4 Independent review
 
@@ -168,7 +168,7 @@ Plan substantial work before building it: choose the simplest design and decide 
 
 Why: A self-review shares the author's blind spots, and an untracked single pass hides what was and was not checked.
 
-Evidence: 27 corrections across 24 sessions (`independent-review-for-substantial-work`): union-mobile-outreach/281e2ac7, -Users-ashot/b22e7a56, codecast/5cd65a63, union-mobile-outreach/12048842, codecast/c64919c4, mail/4a53ff52, codecast/902a9235, union-mobile/3a9a43dd, codecast/8b86a4df, codecast/27ac54c7, codecast/a2f48cf2, codecast/fb8e21ef, codecast/51edf9a8, codecast/c26c9845, union-mobile/2621cefb, union-mobile/99aaba5b, union-mobile-outreach/79d8465e, codecast/4ab9f316, codecast/1f6146fa, codecast/4b84ce1d, codecast/f5170ec0, codecast/jx778f8, codecast/jx77tbn, union-mobile/jx7c51r.
+Evidence: 27 corrections across 24 sessions (`independent-review-for-substantial-work`): union-mobile-outreach/281e2ac7, -Users-ashot/b22e7a56, swarm/5cd65a63, union-mobile-outreach/12048842, swarm/c64919c4, mail/4a53ff52, swarm/902a9235, union-mobile/3a9a43dd, swarm/8b86a4df, swarm/27ac54c7, swarm/a2f48cf2, swarm/fb8e21ef, swarm/51edf9a8, swarm/c26c9845, union-mobile/2621cefb, union-mobile/99aaba5b, union-mobile-outreach/79d8465e, swarm/4ab9f316, swarm/1f6146fa, swarm/4b84ce1d, swarm/f5170ec0, swarm/jx778f8, swarm/jx77tbn, union-mobile/jx7c51r.
 
 ### PR-process-5 Reset and widen when attempts miss
 
@@ -176,7 +176,7 @@ When an attempt makes things worse, or several attempts in a row miss, stop patc
 
 Why: Tweaking the latest miss narrows into a dead end; a reset and a wider search find the right answer faster.
 
-Evidence: 11 corrections across 8 sessions (`rethink-when-attempts-miss`): codecast/c26c9845, codecast/jx7evm9, union-mobile/baef7735, union-mobile/0859d2b3, family/0ba3e541, codecast/377c6024, codecast/23b202ab, union-mobile/64217b9d.
+Evidence: 11 corrections across 8 sessions (`rethink-when-attempts-miss`): swarm/c26c9845, swarm/jx7evm9, union-mobile/baef7735, union-mobile/0859d2b3, family/0ba3e541, swarm/377c6024, swarm/23b202ab, union-mobile/64217b9d.
 
 ### PR-process-7 Stay on the named scope
 
@@ -184,7 +184,7 @@ Change what the human asked for and leave the rest as they had it. Add to the ex
 
 Why: Unrequested changes and detours cost review time and undo choices the human already made.
 
-Evidence: 16 corrections across 12 sessions (`stay-on-the-named-scope`): union-mobile/369be387, codecast/1c290857, codecast/fb8e21ef, aurora/fc51b6ab, union-mobile/jx7f6g8, codecast/jx7ak11, codecast/432daa14, union-mobile/64217b9d, codecast/d4f163e7, codecast/e3e5933b, codecast/4da4c8e7, codecast/ac88f3fe.
+Evidence: 16 corrections across 12 sessions (`stay-on-the-named-scope`): union-mobile/369be387, swarm/1c290857, swarm/fb8e21ef, aurora/fc51b6ab, union-mobile/jx7f6g8, swarm/jx7ak11, swarm/432daa14, union-mobile/64217b9d, swarm/d4f163e7, swarm/e3e5933b, swarm/4da4c8e7, swarm/ac88f3fe.
 
 ### PR-process-9 Ship without coordination chatter
 
@@ -192,7 +192,7 @@ When the human asks you to ship, ship everything that is ready yourself and do n
 
 Why: Every message to another agent costs it a full turn over its context and delays the release for no gain.
 
-Evidence: 9 corrections across 8 sessions (`ship-without-coordination-chatter`): codecast/1d105764, union-mobile-outreach/dd6ba441, codecast/dd3b78dd, union-mobile/f3cdd1a5, codecast/41616389, union-mobile-outreach/006d67e4, codecast/jx737ae, union-mobile/587e1063.
+Evidence: 9 corrections across 8 sessions (`ship-without-coordination-chatter`): swarm/1d105764, union-mobile-outreach/dd6ba441, swarm/dd3b78dd, union-mobile/f3cdd1a5, swarm/41616389, union-mobile-outreach/006d67e4, swarm/jx737ae, union-mobile/587e1063.
 
 ### PR-process-12 Read your conclusion as a skeptic
 
@@ -200,7 +200,7 @@ Before you act on a consequential conclusion, read it again as a skeptic would. 
 
 Why: Plausible first reasoning that goes unchecked leads to confident wrong turns.
 
-Evidence: 2 corrections across 2 sessions (`challenge-your-own-reasoning`): union-mobile/jx79f01, codecast/jx7djk3.
+Evidence: 2 corrections across 2 sessions (`challenge-your-own-reasoning`): union-mobile/jx79f01, swarm/jx7djk3.
 
 ## Verification
 
@@ -210,7 +210,7 @@ Prove user-facing behavior by using it the way the human will: walk the real flo
 
 Why: Features reported built were found dead on click, broken on desktop, or visually off because only renders or tests were checked.
 
-Evidence: 23 corrections across 18 sessions (`exercise-user-flows-for-real`): union-mobile-outreach/281e2ac7, union-mobile-outreach/b8501299, codecast/27ac54c7, codecast/8a2647d7, codecast/a3dd2256, codecast/5cd65a63, eaiden/971a52b8, codecast/a893dea2, codecast/c26c9845, codecast/a83d26d5, codecast/9f5f5126, union-mobile/2621cefb, aurora/fc51b6ab, codecast/b19e897d, codecast/be5f2068, codecast/29e34461, codecast/872d70ac, codecast/f5170ec0.
+Evidence: 23 corrections across 18 sessions (`exercise-user-flows-for-real`): union-mobile-outreach/281e2ac7, union-mobile-outreach/b8501299, swarm/27ac54c7, swarm/8a2647d7, swarm/a3dd2256, swarm/5cd65a63, eaiden/971a52b8, swarm/a893dea2, swarm/c26c9845, swarm/a83d26d5, swarm/9f5f5126, union-mobile/2621cefb, aurora/fc51b6ab, swarm/b19e897d, swarm/be5f2068, swarm/29e34461, swarm/872d70ac, swarm/f5170ec0.
 
 ## Agents
 
@@ -220,7 +220,7 @@ Anything that reaches other people, or changes something the human owns and cann
 
 Why: Unrequested sends, invites, edits and device use cost real social and practical damage that cannot be undone.
 
-Evidence: 14 corrections across 9 sessions (`consent-for-acts-on-others`): family/4305be94, family/101b6cc3, union-mobile/369be387, codecast/5cd65a63, codecast/2c2cc7da, family/jx73nqd, union-mobile/jx7dnat, union-fundraising/jx71yhb, union-mobile/jx7580p.
+Evidence: 14 corrections across 9 sessions (`consent-for-acts-on-others`): family/4305be94, family/101b6cc3, union-mobile/369be387, swarm/5cd65a63, swarm/2c2cc7da, family/jx73nqd, union-mobile/jx7dnat, union-fundraising/jx71yhb, union-mobile/jx7580p.
 
 ## Prompting
 
@@ -230,7 +230,7 @@ When an agent misbehaves, find the instruction that caused the miss, or the gap 
 
 Why: Auxiliary guards hide the real cause, and the next prompt that shares it repeats the miss.
 
-Evidence: 23 corrections across 18 sessions (`fix-model-behavior-in-the-prompt`): union-mobile/fcc2d4cf, union-mobile-outreach/281e2ac7, codecast/2622f9a4, union-mobile/61e67808, union-mobile/bcfdb6e9, union-mobile-outreach/65e45a18, eaiden/79ff19cc, aurora/34768c39, union-mobile/19025195, union-mobile-outreach/b8501299, conv/1772b604, union-mobile/cacbf3c8, whisk/520c4457, codecast/c397f70d, codecast/jx7ey9r, codecast/jx72nyf, codecast/jx731hv, codecast/ab9f99a3.
+Evidence: 23 corrections across 18 sessions (`fix-model-behavior-in-the-prompt`): union-mobile/fcc2d4cf, union-mobile-outreach/281e2ac7, swarm/2622f9a4, union-mobile/61e67808, union-mobile/bcfdb6e9, union-mobile-outreach/65e45a18, eaiden/79ff19cc, aurora/34768c39, union-mobile/19025195, union-mobile-outreach/b8501299, conv/1772b604, union-mobile/cacbf3c8, whisk/520c4457, swarm/c397f70d, swarm/jx7ey9r, swarm/jx72nyf, swarm/jx731hv, swarm/ab9f99a3.
 
 ### PR-prompt-2 Context the agent can reason over
 
@@ -238,7 +238,7 @@ Give an agent what its current step needs, in a form it can reason over. Long hi
 
 Why: Truncated, timeless or cruft-laden context made agents miss detail, misjudge freshness, and waste tokens and attention.
 
-Evidence: 18 corrections across 11 sessions (`agent-context-is-legible`): union-mobile/939092bf, union-mobile-outreach/6f18639e, union-mobile-outreach/65e45a18, union-mobile/469fd3c9, union-mobile-outreach-backend/d98a708c, eaiden/d1a0e749, union-mobile/19025195, codecast/fb8e21ef, codecast/jx7csbd, codecast/jx70c5h, codecast/jx75nnr.
+Evidence: 18 corrections across 11 sessions (`agent-context-is-legible`): union-mobile/939092bf, union-mobile-outreach/6f18639e, union-mobile-outreach/65e45a18, union-mobile/469fd3c9, union-mobile-outreach-backend/d98a708c, eaiden/d1a0e749, union-mobile/19025195, swarm/fb8e21ef, swarm/jx7csbd, swarm/jx70c5h, swarm/jx75nnr.
 
 ### PR-prompt-3 Smallest self-contained prompt
 
@@ -246,7 +246,7 @@ Write a prompt as the smallest self-contained set of principles that produces th
 
 Why: Structure and boilerplate over-anchor the model and bury the intent it needs to generalize.
 
-Evidence: 24 corrections across 16 sessions (`prompts-state-intent-minimally`): union-mobile/6477ed1d, codecast/fb8e21ef, codecast/jx7csbd, aurora/ede2adeb, family/61d8c471, family/jx7523m, codecast/jx7e8hr, codecast/ab9f99a3, codecast/jx72nyf, codecast/jx75q89, codecast/jx7e4fy, family/jx77h0y, codecast/d7b34a65, codecast/1f6146fa, codecast/378a9c20, union-mobile/a27b507f.
+Evidence: 24 corrections across 16 sessions (`prompts-state-intent-minimally`): union-mobile/6477ed1d, swarm/fb8e21ef, swarm/jx7csbd, aurora/ede2adeb, family/61d8c471, family/jx7523m, swarm/jx7e8hr, swarm/ab9f99a3, swarm/jx72nyf, swarm/jx75q89, swarm/jx7e4fy, family/jx77h0y, swarm/d7b34a65, swarm/1f6146fa, swarm/378a9c20, union-mobile/a27b507f.
 
 ## Communication
 
@@ -256,7 +256,7 @@ Write every message, status and post for a smart reader who was not there and do
 
 Why: Compressed private vocabulary forces the owner to decode every report and repeatedly ask what terms mean.
 
-Evidence: 50 corrections across 32 sessions (`plain-self-contained-writing`): union-mobile-outreach/281e2ac7, union-mobile-outreach/6f18639e, codecast/a5b1a2fc, union-mobile-outreach-backend/d98a708c, union-mobile/469fd3c9, union-mobile/d1bc2e10, mail-packages-convex/62dfff91, codecast/b3f9d211, codecast/jx75vha, union-mobile/jx7b88a, codecast/ec488165, union-mobile-outreach/b82f0a83, codecast/fb8e21ef, union-mobile-outreach/92e01004, codecast/jx73ngf, codecast/jx7fk24, union-mobile/jx763br, union-mobile/d1e794f6, codecast/891bb838, codecast/79e02eca, codecast/378a9c20, union-mobile/jx7fsrw, union-mobile/jx7dqrv, union-mobile/jx79gjb, union-mobile/jx7466a, union-mobile/jx77af7, union-mobile/jx78v6e, union-mobile-outreach/9fadf3dd, codecast/7be03cd8, union-mobile/4e7c1c64, codecast/8c983e64, union-mobile/a27b507f.
+Evidence: 50 corrections across 32 sessions (`plain-self-contained-writing`): union-mobile-outreach/281e2ac7, union-mobile-outreach/6f18639e, swarm/a5b1a2fc, union-mobile-outreach-backend/d98a708c, union-mobile/469fd3c9, union-mobile/d1bc2e10, mail-packages-convex/62dfff91, swarm/b3f9d211, swarm/jx75vha, union-mobile/jx7b88a, swarm/ec488165, union-mobile-outreach/b82f0a83, swarm/fb8e21ef, union-mobile-outreach/92e01004, swarm/jx73ngf, swarm/jx7fk24, union-mobile/jx763br, union-mobile/d1e794f6, swarm/891bb838, swarm/79e02eca, swarm/378a9c20, union-mobile/jx7fsrw, union-mobile/jx7dqrv, union-mobile/jx79gjb, union-mobile/jx7466a, union-mobile/jx77af7, union-mobile/jx78v6e, union-mobile-outreach/9fadf3dd, swarm/7be03cd8, union-mobile/4e7c1c64, swarm/8c983e64, union-mobile/a27b507f.
 
 ### PR-comms-3 Say how long and where it lands
 

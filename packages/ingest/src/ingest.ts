@@ -31,7 +31,7 @@ export const ADDABLE_SOURCE_PROVIDERS = [
   "http",
   "app",
 ] as const;
-/** Providers codecast creates and feeds itself: github is CI on a repository's default branch (X7). */
+/** Providers swarm creates and feeds itself: github is CI on a repository's default branch (X7). */
 export const SYSTEM_SOURCE_PROVIDERS = ["github"] as const;
 export const SOURCE_PROVIDERS = [
   ...ADDABLE_SOURCE_PROVIDERS,
@@ -507,7 +507,7 @@ export const WATCH_KINDS_BY_PROVIDER: Partial<
 > = {
   posthog: ["hogql", "insight"],
   app: ["reader"],
-  // What codecast counts itself (packages/ingest/src/volumeWatch): every source that sends errors, logs or runs.
+  // What swarm counts itself (packages/ingest/src/volumeWatch): every source that sends errors, logs or runs.
   sentry: ["volume"],
   sdk: ["volume"],
   http: ["volume"],

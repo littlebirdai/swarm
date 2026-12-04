@@ -745,7 +745,7 @@ export function personalListeners(
 
 /** Desktop apps and codecast's own processes listen too; they are not the person's services. */
 const APP_LISTENERS =
-  /^(swarm|cast|codecast|Codecast.*|Electron|Google|Chrome|Slack|Discord|Spotify|Dropbox|rapportd|ControlCe|ControlCenter|figma_age|Figma|Cursor|Code|Raycast|Notion|zoom|Linear|1Password|Tailscale|IPNExtension|Arc|Safari|WebKit|com\.apple.*|sharingd|identitys|AirPlayXP|Eaiden|Superhuman|Claude|ollama)/i;
+  /^(swarm|cast|codecast|Swarm.*|Electron|Google|Chrome|Slack|Discord|Spotify|Dropbox|rapportd|ControlCe|ControlCenter|figma_age|Figma|Cursor|Code|Raycast|Notion|zoom|Linear|1Password|Tailscale|IPNExtension|Arc|Safari|WebKit|com\.apple.*|sharingd|identitys|AirPlayXP|Eaiden|Superhuman|Claude|ollama)/i;
 
 export function runningContainers(run = defaultRun): string[] {
   const r = run("docker", ["ps", "--format", "{{.Names}} ({{.Image}})"], {

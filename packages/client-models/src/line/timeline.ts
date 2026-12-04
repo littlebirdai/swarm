@@ -103,7 +103,7 @@ export const cameBackCount = (
   offTopic?: ReadonlySet<number>,
 ): number => comebackTimes(h).filter((t) => !offTopic?.has(t)).length;
 
-/** A finding as the off-topic test reads it: when it was seen, and the expectation it cites (a codecast judge's `subject`). */
+/** A finding as the off-topic test reads it: when it was seen, and the expectation it cites (a swarm judge's `subject`). */
 export type TopicSignal = {
   observed_at?: number;
   created_at: number;

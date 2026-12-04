@@ -1,5 +1,5 @@
 /**
- * Message Reducer for Codecast
+ * Message Reducer for Swarm
  *
  * Transforms raw Convex messages into structured, deduplicated messages with
  * proper tool call lifecycle tracking.

@@ -2274,7 +2274,7 @@ function apiErrorView(error: ParsedApiError): {
   if (error.isThrottle)
     return {
       heading: "Rate limited",
-      hint: "Codecast retries it in about a minute. Send continue to retry now.",
+      hint: "Swarm retries it in about a minute. Send continue to retry now.",
       tone: "yellow",
     };
   if (error.isContext) return { heading: "Context full", tone: "orange" };
@@ -3196,7 +3196,7 @@ function SystemMessage({
     return <CompactionSummaryBlock content={message.content} />;
   }
 
-  // A cloud agent action's result (Create PR, Apply): codecast says it.
+  // A cloud agent action's result (Create PR, Apply): swarm says it.
   if (message.subtype === CLOUD_AGENT_ACTION_SUBTYPE && message.content) {
     return (
       <RNView

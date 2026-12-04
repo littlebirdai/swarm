@@ -659,7 +659,7 @@ export class CodexAppServer extends EventEmitter {
       {
         clientInfo: {
           name: "codecast",
-          title: "Codecast Daemon",
+          title: "Swarm Daemon",
           version: "1.0.0",
         },
         capabilities: { experimentalApi: true },

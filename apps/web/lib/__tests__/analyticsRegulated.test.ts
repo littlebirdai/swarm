@@ -36,9 +36,9 @@ describe("regulated health data", () => {
   test("the marker outlives the page so the next load starts quiet, and clears when no team holds it", () => {
     analytics.setRegulatedData(true);
     expect(analytics.isRegulatedData()).toBe(true);
-    expect(localStorage.getItem("codecast.regulated-data")).toBe("1");
+    expect(localStorage.getItem("swarm.regulated-data")).toBe("1");
     analytics.setRegulatedData(false);
     expect(analytics.isRegulatedData()).toBe(false);
-    expect(localStorage.getItem("codecast.regulated-data")).toBeNull();
+    expect(localStorage.getItem("swarm.regulated-data")).toBeNull();
   });
 });

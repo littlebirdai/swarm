@@ -7,7 +7,7 @@
 // the recommended answer and why, the answers, the one real conversation
 // that shows it, and the full proposal folded away for whoever reads it.
 //
-// A judge-review proposal (`tooling`) changes codecast's own review, not the
+// A judge-review proposal (`tooling`) changes swarm's own review, not the
 // product: its case reads as what the judge said, what it read and what was
 // really there.
 import type { ReactNode } from "react";

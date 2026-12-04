@@ -87,7 +87,7 @@ async function sendHandoff(
     // An extension from before handoffs passes the method on to Chrome, which does not know it.
     if (/wasn't found|not found|unknown method/i.test(msg))
       throw new Error(
-        "the Codecast extension in this Chrome predates handoffs; update it (or reload it from chrome://extensions)",
+        "the Swarm extension in this Chrome predates handoffs; update it (or reload it from chrome://extensions)",
       );
     throw err;
   } finally {
@@ -183,7 +183,7 @@ export function registerHandoffCommand(
             return;
           }
           console.log(
-            `Handed off on this tab: "${text}". The card waits ${o.timeout}${o.show ? "; the tab is in front" : "; nothing was raised (the human sees WAIT on the Codecast icon, or --show)"}.`,
+            `Handed off on this tab: "${text}". The card waits ${o.timeout}${o.show ? "; the tab is in front" : "; nothing was raised (the human sees WAIT on the Swarm icon, or --show)"}.`,
           );
           if (shown.shown === false)
             console.log(

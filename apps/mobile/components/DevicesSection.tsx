@@ -91,7 +91,7 @@ export function DevicesSection({
         {sorted.length === 0 ? (
           <RNView style={styles.setting}>
             <RNText style={styles.empty}>
-              No devices yet. Run the codecast daemon on a machine.
+              No devices yet. Run the swarm daemon on a machine.
             </RNText>
           </RNView>
         ) : (

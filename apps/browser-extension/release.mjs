@@ -235,7 +235,7 @@ async function main() {
   const zipPath = buildZip(version, path.join(extDir, "dist"));
   const bytes = fs.readFileSync(zipPath);
   const sha = crypto.createHash("sha256").update(bytes).digest("hex");
-  console.log(`codecast extension ${manifest.version} → ${version}`);
+  console.log(`swarm extension ${manifest.version} → ${version}`);
   console.log(`zip: ${zipPath} (${bytes.length} bytes, sha256 ${sha})`);
   execFileSync("unzip", ["-l", zipPath], { stdio: "inherit" });
   if (o.dryRun) {

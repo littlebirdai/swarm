@@ -35,10 +35,10 @@ const docSourceSig = makeCollectionSig<DocItem>(
 );
 
 /**
- * The codecast doc mirroring the open file, if there is one.
+ * The swarm doc mirroring the open file, if there is one.
  *
  * This is the cross-link between the two surfaces that confused people: a file
- * on disk and a doc in codecast can be the same writing, and until now nothing
+ * on disk and a doc in swarm can be the same writing, and until now nothing
  * on screen said so.
  */
 export function useDocForFile(

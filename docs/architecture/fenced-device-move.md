@@ -188,7 +188,7 @@ destination.
 After the stop proof and before the destination prepares, the move copies
 the files. The driver queues a `move_files` command on the source computer,
 which copies the session's checkout to the destination with
-`cast remote push-files` and reports the copied folder. The destination
+`swarm remote push-files` and reports the copied folder. The destination
 binding uses that folder. A failed copy, a result without a folder, or no
 result in 30 minutes fails the move, so the session stays parked and the
 owner picks a computer. Resuming on the same computer copies again; another
@@ -206,7 +206,7 @@ The `move_files` command lives as long as the copy may take (30 minutes), not
 the 5 minutes of other daemon commands. Its claim holds for that time, so a
 second daemon on the source computer cannot run it again. The source daemon
 runs it beside other commands. Each copy is one process group: the daemon
-starts `cast remote push-files --deadline` as the leader of a dedicated group
+starts `swarm remote push-files --deadline` as the leader of a dedicated group
 and says so with the `CAST_COPY_GROUP_LEADER` environment variable, and the
 copy work runs in that same group. At the deadline the leader stops its own
 group, so a copy that outlives its daemon still ends on time. Without that

@@ -122,7 +122,7 @@ export function waitsOnViewer(
 }
 
 /** What a pending decision's wait means for the person, in plain words: the consequence, never the mechanism. One held
- *  by someone else (passed, escalated, shared out) waits on them; a silent card was asked by codecast, not an agent. */
+ *  by someone else (passed, escalated, shared out) waits on them; a silent card was asked by swarm, not an agent. */
 export function decisionWaitLabel(
   d: Pick<
     SessionDecisionItem,

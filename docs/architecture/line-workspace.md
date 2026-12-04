@@ -9,7 +9,7 @@ onward.
 
 `/flows` is the app. A project is a filter on it, never a line of its own:
 every project's problems run through the same processes (the graphs that
-exist: codecast's line, and a product's own such as Union's AgentWatch).
+exist: swarm's line, and a product's own such as Union's AgentWatch).
 `/line/<project>` (an address from before) opens `/flows?project=<project>`, and a project's Flow tab
 draws the same app pinned to that project.
 
@@ -34,7 +34,7 @@ The left nav opens six views, on keys 1 to 6:
   run failed) and carries one action (`lib/line/lineInbox.ts`). A trial run paused where no answer can land
   (its step left the line, or no session asked its card) carries one act,
   Re-ask, which rides the store's `trialReask` to the run's own machine (the
-  daemon's `line_trial_reask`, the same re-ask `cast line trial rerun --reask`
+  daemon's `line_trial_reask`, the same re-ask `swarm line trial rerun --reask`
   does). Failed runs are the pipeline's health: one folded line, listed and
   never counted for the viewer, and one opened leads with what stopped it and
   what Retry does.
@@ -120,7 +120,7 @@ diff or a before/after table, live and actionable.
 
 - **Edit a prompt**: writes the prompt file the graph names, in the repo that
   holds the graph, through the machine that published it (the line edit path,
-  generalized from a repo's `<repo>/.codecast/line/` to any published graph). Every save is a
+  generalized from a repo's `<repo>/.swarm/line/` to any published graph). Every save is a
   version of the step.
 - **Try**: runs the edited step on chosen past cases in a sandbox that refuses
   writes, on the publishing machine: the case's recorded input with the edit
@@ -141,7 +141,7 @@ diff or a before/after table, live and actionable.
 ## LW5. A cause remembers its attempts
 
 A cause that comes back must not get the same fix twice. The history is read
-only from codecast's own records (the cause task, its signals, its runs, their
+only from swarm's own records (the cause task, its signals, its runs, their
 cards, ships and deploys), never from a product's own attempt or cause tables,
 which are duplicate records of the same work and are being retired. Every run on a cause
 receives the cause's history as context: each earlier attempt (what it found,
@@ -150,7 +150,7 @@ that shipped and when its deploy landed, every close without a change and whethe
 the problem came back after it ("Dissolved 3x as no fix needed; it came back
 each time"), and what happened after (the watch ended quiet, or occurrences
 came back, with examples). The stations that
-diagnose and propose (codecast's analyze, plan and implement; AgentWatch's
+diagnose and propose (swarm's analyze, plan and implement; AgentWatch's
 investigate, propose and build) start from that history: when an earlier fix
 shipped and the problem came back, the new attempt explains why that fix did
 not hold before proposing anything, and does not propose it again. A cause

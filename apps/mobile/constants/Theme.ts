@@ -21,7 +21,7 @@ export const Palettes: Record<ColorScheme, Palette> = {
 
 export { mixHex } from "@platform/design/palettes";
 
-/** Which palette and faces the app wears. `classic` is codecast's Solarized
+/** Which palette and faces the app wears. `classic` is swarm's Solarized
  *  and JetBrains Mono (shown as Mono); `modern` is the web's default Modern style: the
  *  default theme's palette (constants/modernPalette.ts) and Instrument Sans for the
  *  interface, with code-like text kept mono (constants/fonts.ts). Which one a

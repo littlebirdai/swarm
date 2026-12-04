@@ -196,7 +196,7 @@ const GROUPS: { label: string; sections: NavDef[] }[] = [
         id: "apps",
         label: "Apps",
         icon: MonitorSmartphone,
-        desc: "Codecast on your Mac, your iPhone and in Chrome",
+        desc: "Swarm on your Mac, your iPhone and in Chrome",
         keywords:
           "desktop mac macos download dmg ios iphone ipad app store mobile phone push chrome extension install",
       },
@@ -204,7 +204,7 @@ const GROUPS: { label: string; sections: NavDef[] }[] = [
         id: "connected-agents",
         label: "Connected agents",
         icon: Cable,
-        desc: "Claude, Cursor, Codex and other agents that read codecast as you",
+        desc: "Claude, Cursor, Codex and other agents that read swarm as you",
         keywords:
           "mcp claude cursor codex chatgpt connector oauth outside agent connect disconnect revoke address",
       },
@@ -224,7 +224,7 @@ const GROUPS: { label: string; sections: NavDef[] }[] = [
         id: "managed-devices",
         label: "Managed devices",
         icon: ShieldCheck,
-        desc: "Deploy codecast to your team's Macs with an MDM, and the policy they carry",
+        desc: "Deploy swarm to your team's Macs with an MDM, and the policy they carry",
         adminOnly: true,
         keywords:
           "mdm jamf kandji intune mosyle enrollment profile pkg installer policy restrictions fleet it admin",
@@ -286,7 +286,7 @@ const GROUPS: { label: string; sections: NavDef[] }[] = [
         href: "/agent-features",
         label: "Agent Features",
         icon: Blocks,
-        desc: "What codecast teaches your agents, per device",
+        desc: "What swarm teaches your agents, per device",
         keywords:
           "snippets skills capabilities device memory messaging tasks triggers browser",
       },
@@ -294,7 +294,7 @@ const GROUPS: { label: string; sections: NavDef[] }[] = [
         id: "harness",
         label: "Harness",
         icon: Unplug,
-        desc: "Codecast's hooks, and every change it made to your agent setup",
+        desc: "Swarm's hooks, and every change it made to your agent setup",
         keywords:
           "hooks claude.md agents.md settings.json statusline changes history harness automatic",
       },
@@ -340,7 +340,7 @@ const GROUPS: { label: string; sections: NavDef[] }[] = [
         id: "claude-accounts",
         label: "Claude Accounts",
         icon: UserCog,
-        desc: "Saved Claude sign-ins, and whether codecast continues stopped sessions",
+        desc: "Saved Claude sign-ins, and whether swarm continues stopped sessions",
         keywords:
           "usage limits switch profiles anthropic recovery auto continue resume retry revive crash",
       },

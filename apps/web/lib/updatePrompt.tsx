@@ -41,9 +41,7 @@ function showCard(
           </span>
         }
         title={
-          kind === "release"
-            ? "A new version is ready"
-            : "Codecast has moved on"
+          kind === "release" ? "A new version is ready" : "Swarm has moved on"
         }
         lines={[
           kind === "release" && served.promptMessage
@@ -66,7 +64,7 @@ function showCard(
 }
 
 const prompt = createUpdatePrompt({
-  appKey: "codecast",
+  appKey: "swarm",
   bakedGeneration: __SWARM_BUILD__.promptGeneration ?? 0,
   show: showCard,
 });

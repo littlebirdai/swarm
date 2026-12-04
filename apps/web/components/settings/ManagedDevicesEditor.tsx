@@ -158,7 +158,7 @@ export function ManagedDevicesPanel({
   return (
     <SettingsPanel>
       <SettingsSection title="Set up" icon={ShieldCheck}>
-        <Step n={1} done={enrolled > 0} label="Installer" value="Codecast.pkg">
+        <Step n={1} done={enrolled > 0} label="Installer" value="Swarm.pkg">
           <Button asChild variant="ghost" size="sm" className="h-7 gap-1 px-2">
             <a href={MDM_PKG_URL} data-mdm-pkg>
               <Download className="h-3.5 w-3.5" /> Download

@@ -15,7 +15,7 @@ import {
 } from "./repo-view";
 
 /**
- * The codecast page for a GitHub URL that names a place in a repository — the
+ * The swarm page for a GitHub URL that names a place in a repository — the
  * repository, a tree or file at a ref (with its line range), a commit list, a
  * compare range, or the branches, tags and pulls lists. Null for anything else,
  * including pull request and commit URLs, which are objects and render as

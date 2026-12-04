@@ -449,7 +449,7 @@ function BatchCard({
           {executors.length
             ? executors.map(deviceDisplayName).join(", ")
             : "the executor machine"}{" "}
-          — check that its codecast daemon is online and up to date (
+          — check that its swarm daemon is online and up to date (
           <code className="font-mono">swarm update</code>), then retry.
         </SettingsCallout>
       )}

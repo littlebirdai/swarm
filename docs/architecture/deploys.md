@@ -10,7 +10,7 @@ DP1 onward so code can cite them.
 
 Production deploys are paused. **Deploy Swarm backend** is a manual GitHub
 Actions workflow for `littlebirdai/swarm` on `main`. Pushes, pull requests,
-`cast ship`, the Line, and the dev watcher do not start it. Keep the
+`swarm ship`, the Line, and the dev watcher do not start it. Keep the
 `SWARM_CONVEX_DEPLOY_KEY` environment secret unset while deploys are paused.
 
 Before enabling deploys, configure the GitHub environment `swarm-production`
@@ -34,7 +34,7 @@ change. Remove the entry after the deploy that uses it.
 
 The Swarm watcher accepts only dev and local deployments. It also rejects
 the production deployment's name when it appears with a dev label. The
-inherited Codecast deploy and production-runner paths refuse in Swarm.
+inherited Swarm deploy and production-runner paths refuse in Swarm.
 
 Function path moves cut over in one change while Swarm has no users. When
 deploys resume, record the removed `fn:conversations:*` names that the gate
@@ -51,22 +51,22 @@ heartbeat.
 `deploys` (convex), one row per version that went live, or was asked to, on
 one target. Short id `dp-N`.
 
-| Field                                              | What it holds                                                                                                                                                                             |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `target`                                           | the surface or environment it went to: `backend`, `production`                                                                                                                            |
-| `status`                                           | `requested` (asked for, no machine has started it), `running`, `live`, `failed`, `cancelled`                                                                                              |
-| `trigger`                                          | `person` (Deploy on the Line page, `cast line deploy --go`), `role` (the profile's role, DP4), `schedule` / `count` (reserved), `outside` (the team's own path, recorded from its marker) |
-| `started_by`                                       | who or what started it: a person, the CLI, a source                                                                                                                                       |
-| `source`                                           | who reported it: `cast ship mark`, a source's name, `line`                                                                                                                                |
-| `sha`, `previous_sha`, `version`, `url`, `commits` | what went out, when the reporter knows                                                                                                                                                    |
-| `carries`                                          | the fixes it carried: problem, run, the card that shipped it, the merge, and how it is known (`sent`, `same commit`, `deployed after the merge`)                                          |
-| `event_ids`                                        | the markers that reported it                                                                                                                                                              |
-| `run_id`                                           | the line-deploy run that carries it through its steps (DP8); each step's state is that run's station, read from the run                                                                   |
+| Field                                              | What it holds                                                                                                                                                                              |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `target`                                           | the surface or environment it went to: `backend`, `production`                                                                                                                             |
+| `status`                                           | `requested` (asked for, no machine has started it), `running`, `live`, `failed`, `cancelled`                                                                                               |
+| `trigger`                                          | `person` (Deploy on the Line page, `swarm line deploy --go`), `role` (the profile's role, DP4), `schedule` / `count` (reserved), `outside` (the team's own path, recorded from its marker) |
+| `started_by`                                       | who or what started it: a person, the CLI, a source                                                                                                                                        |
+| `source`                                           | who reported it: `swarm ship mark`, a source's name, `line`                                                                                                                                |
+| `sha`, `previous_sha`, `version`, `url`, `commits` | what went out, when the reporter knows                                                                                                                                                     |
+| `carries`                                          | the fixes it carried: problem, run, the card that shipped it, the merge, and how it is known (`sent`, `same commit`, `deployed after the merge`)                                           |
+| `event_ids`                                        | the markers that reported it                                                                                                                                                               |
+| `run_id`                                           | the line-deploy run that carries it through its steps (DP8); each step's state is that run's station, read from the run                                                                    |
 
 A deploy marker stays an `external_events` row of kind `deploy` (the team's
 event stream, triggers, the Changes page); its `meta.deploy` names the deploy
 object. `deploys.recordDeployMarker` is the one writer from a marker, called by
-`changesDeploy.markDeploy` (`cast ship mark`) and by ingest's deploy items. In
+`changesDeploy.markDeploy` (`swarm ship mark`) and by ingest's deploy items. In
 order it:
 
 1. enriches the deploy this marker already recorded (same target and sha, or
@@ -104,10 +104,10 @@ deploy path, as one deploy.
   stops at Ship. The role and step keys ride the published profile only when
   set, so a profile that names none publishes the shape an older backend
   accepts.
-- When `target` names a target `.codecast/deploy.toml` declares (DP10), that
+- When `target` names a target `.swarm/deploy.toml` declares (DP10), that
   file is the command's one home: the line sends the target's `run`
-  (`lineDeploy.ts withDeclaredTarget`, read by publish, `cast line profile`,
-  `cast line deploy --go` and every deploy's steps). A `command` beside it is a
+  (`lineDeploy.ts withDeclaredTarget`, read by publish, `swarm line profile`,
+  `swarm line deploy --go` and every deploy's steps). A `command` beside it is a
   copy for CLIs that read only line.toml (1.1.211 and older), and a copy that
   drifted from the target warns. The daemon reads profiles without it, so the
   deploy files stay off its static graph.
@@ -117,9 +117,9 @@ deploy path, as one deploy.
   waiting fixes (`how: sent`), refusing while another is going out or nothing
   waits.
 - From the web, or from the role (DP4), the request queues `line_deploy` on
-  the machine that publishes the profile, which runs `cast line deploy run
+  the machine that publishes the profile, which runs `swarm line deploy run
 dp-N` in that checkout (the daemon gives it ten hours: CI and an eval gate
-  take hours). From a terminal, `cast line deploy` shows the stage and `--go`
+  take hours). From a terminal, `swarm line deploy` shows the stage and `--go`
   asks and runs here.
 - Either way the deploy's steps run as the stations of the line-deploy
   graph (DP8). The first step reports `running` with the sha of the default
@@ -169,7 +169,7 @@ band's "In production" and the deploy's own page all read the same rows.
 Two things start it, side by side.
 
 - **A person**: the Deploy button on the Line page's Deploys view (through
-  the shared confirm flow), or `cast line deploy --go`. Always available,
+  the shared confirm flow), or `swarm line deploy --go`. Always available,
   whatever the trigger, and counted against nothing.
 - **The line's role**, when the profile says `trigger = "role"` and
   `role = "<handle>"` (Union's Release Captain, `@release`). Every ten minutes
@@ -187,7 +187,7 @@ Two things start it, side by side.
 
 What lets the role deploy is a person's act: the role's `deploy` authority
 grant (org-hire.md H4: id `deploy`, kind `publish`, a `per_day` limit and an
-expiry), written through `cast role authority` or the role page like any
+expiry), written through `swarm role authority` or the role page like any
 grant, human only. `deployAllowance` (packages/deploys/src/lineDeploy.ts) reads
 it from the role row alone: the role active and starting work on its own,
 the grant live, a daily limit set, and room under it today. A grant with no
@@ -196,7 +196,7 @@ the grant live, a daily limit set, and room under it today. A grant with no
 Deploys view all read this one answer. Revoking the grant stops the role;
 the button stays.
 
-The eval gate is the team's, not codecast's: Union's runs inside its own
+The eval gate is the team's, not swarm's: Union's runs inside its own
 deploy path (deploy.yml's `gate` and `evals` jobs, on the deploy sha, with
 production's secrets), and the line's Gate station reads its verdict (DP8).
 A role never skips it: the role's send is the profile's command as written.
@@ -260,26 +260,26 @@ A deploy runs on the shipped `line-deploy` graph
 the deploy (dp-N) as its goal, so the runner keeps each step's state, its
 timeout and its resume, and the deploy's page shows them.
 
-| Station  | Runs                                                                                                                                                        | When it is left out  |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| CI       | `[line.deploy] ci`, before anything goes out                                                                                                                | passes with a note   |
-| Send     | `[line.deploy] command`, the team's deploy path                                                                                                             | (the stage needs it) |
-| Gate     | `[line.deploy] gate`, the eval gate's verdict                                                                                                               | passes with a note   |
-| Roll out | `[line.deploy] rollout`                                                                                                                                     | passes with a note   |
-| Live     | `[line.deploy] live`, production answering with `$sha`                                                                                                      | passes with a note   |
-| Finish   | a target's `finish` (DP15), once it is live: the deploy is reported live first, so a failure here only notes it and files the finding                       | passes with a note   |
-| Watch    | `cast line deploy watch`: the deploy is live, and every carried fix that shipped is watched for the profile's `watch_days` from now, never shortened (LE12) |                      |
+| Station  | Runs                                                                                                                                                         | When it is left out  |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------- |
+| CI       | `[line.deploy] ci`, before anything goes out                                                                                                                 | passes with a note   |
+| Send     | `[line.deploy] command`, the team's deploy path                                                                                                              | (the stage needs it) |
+| Gate     | `[line.deploy] gate`, the eval gate's verdict                                                                                                                | passes with a note   |
+| Roll out | `[line.deploy] rollout`                                                                                                                                      | passes with a note   |
+| Live     | `[line.deploy] live`, production answering with `$sha`                                                                                                       | passes with a note   |
+| Finish   | a target's `finish` (DP15), once it is live: the deploy is reported live first, so a failure here only notes it and files the finding                        | passes with a note   |
+| Watch    | `swarm line deploy watch`: the deploy is live, and every carried fix that shipped is watched for the profile's `watch_days` from now, never shortened (LE12) |                      |
 
-Each step station is `cast line deploy step <step> dp-N`. A team whose path
+Each step station is `swarm line deploy step <step> dp-N`. A team whose path
 does everything in one command names only `command`, and the graph is the
 old stage. A team whose path is one CI run with its own jobs (Union's
 deploy.yml: `ci-verdict`, `gate`, `evals`, `deploy`) sends it without waiting
 (`deploy.sh --no-watch`) and names helpers for the steps after:
 
-- `cast line deploy ci [--workflow ci.yml]` waits for CI's verdict on the
+- `swarm line deploy ci [--workflow ci.yml]` waits for CI's verdict on the
   deploy sha: the named workflow's newest finished run on the commit (a rerun
   in flight waits), or with none named, every check run on it.
-- `cast line deploy follow --jobs gate,evals` waits for those jobs of the run
+- `swarm line deploy follow --jobs gate,evals` waits for those jobs of the run
   the send named (`CAST_DEPLOY_URL`) and passes when every one succeeded; a
   failed, cancelled or skipped job fails the step with its failed log's tail.
 
@@ -298,12 +298,12 @@ live = "live=$(curl -sf --max-time 10 https://outreach-api.fly.dev/health | jq -
 ```
 
 `deploys.shapeView` reads the run's stations into the deploy's `steps`
-(derived at read, never stored), so the Deploys view and `cast line deploy
+(derived at read, never stored), so the Deploys view and `swarm line deploy
 show` draw them from the one home.
 
 ## DP9. A failed step comes back to the line
 
-Every step station's failure routes to Returned (`cast line deploy return
+Every step station's failure routes to Returned (`swarm line deploy return
 dp-N`), which reads the failed station from the run, reports the deploy
 `failed` ("Stopped at Gate." and the step's words), and files one finding:
 source `deploy`, kind `regression`, and an issue key per project, target and
@@ -318,16 +318,16 @@ problem runs on the line like any other.
 ## DP10. A repository's deploy targets
 
 Everything above is a line's deploy of fixes. A repository also has targets
-of its own, each a place its code goes live on its own clock. Codecast's are
+of its own, each a place its code goes live on its own clock. Swarm's are
 the backend (Convex), web (Railway), the CLI release, the mobile OTA and the
 desktop app. They are declared once, in the checkout:
 
-- A `[[target]]` table of `.codecast/deploy.toml` is one. `name` names it,
+- A `[[target]]` table of `.swarm/deploy.toml` is one. `name` names it,
   `run` is the command that sends it (from the checkout's root; `$sha`,
   `$deploy`, `$actor` expand), `when` the paths whose change it ships, `runs`
   where that happens (`here`, the publishing checkout, the default; `push`,
   the target deploys itself when main moves and has no command), `live` how
-  codecast reads what runs there (below), `rollback` the command that puts
+  swarm reads what runs there (below), `rollback` the command that puts
   the previous version back, and `policy` who starts it (`press`, a person's
   Deploy, the default; `auto`, it goes out by itself when CI on main's head
   is green; `release`, it goes out with every release, DP15). `after`,
@@ -342,19 +342,19 @@ desktop app. They are declared once, in the checkout:
   workspace.toml that sends it at a ship: the target takes that step's `run`
   and `when` (unless it gives its own), and the ship records a deploy of it.
   A target with no `ship` step is never sent by a ship: only a deploy from
-  codecast or a release script sends it.
+  swarm or a release script sends it.
 - A line profile's `[line.deploy]` (Union) is one more target, read the same
   way (`packages/deploys/src/deployTargets targetFromLineDeploy`).
 
 `live` readers: `marker` (the deploy path records each deploy: deploy.sh, a
-ship pass, a codecast run's watch station, a release script's `cast ship
+ship pass, a swarm run's watch station, a release script's `swarm ship
 mark`), `github-status:<context>` (a commit status or deployment on the
-default branch; Railway posts `codecast - web`), and `json:<url>#<sha
+default branch; Railway posts `swarm - web`), and `json:<url>#<sha
 field>[,<version field>]` (a document naming the commit it was built from,
 like the CLI release's latest.json `sourceCommit`).
 
 The targets are published per repository to `deploy_targets` (workspace key
-of the repository's team) by every line profile publish and by `cast line
+of the repository's team) by every line profile publish and by `swarm line
 deploy targets --publish`, with the machine and checkout that published
 them: where a deploy of a `here` target runs. A target the checkout stops
 declaring is retired, not deleted. Every reader (the CLI, the server, the
@@ -362,10 +362,10 @@ Deploys page) parses through `packages/deploys/src/deployTargets`.
 
 The targets have their own file because every released CLI validates
 workspace.toml strictly (an unknown key in `[[ship.deploy]]`, `[ship]` or at
-the top level refuses the whole manifest, and with it `cast ship` and
+the top level refuses the whole manifest, and with it `swarm ship` and
 workspace acquire). Keep workspace.toml to the keys the oldest CLI in use
 reads. deploy.toml is read past that: a target key this CLI does not know is
-ignored and named (`cast line deploy targets` prints it), so a file written
+ignored and named (`swarm line deploy targets` prints it), so a file written
 for a newer CLI still deploys. CLIs before 1.1.249 refuse an unknown target
 key instead, and a pressed deploy of that repository fails on them: raise
 `min_cli_version` to a release that knows a key before any repository writes
@@ -373,7 +373,7 @@ it (`gate` and `rollout` came after `ci` and `finish`, which 1.1.235 reads).
 
 ## DP11. Every way a target goes live leaves a dp-N
 
-- **A ship.** `cast ship checkout` posts its pass to `ship_passes`
+- **A ship.** `swarm ship checkout` posts its pass to `ship_passes`
   (`deployTargets.recordShipPass`): the commits with the session behind each,
   the groups held back, each deploy step's result. Every step a target names
   (`ship = "<step>"`) records a deploy of that target after the push with the sha the ship pushed (the
@@ -382,7 +382,7 @@ it (`gate` and `rollout` came after `ci` and `finish`, which 1.1.235 reads).
   ran are counted on the deploy (`dirty`), since they went out too.
   deploy.sh leaves the mark to the ship when it runs under one (`CAST_SHIP`).
 - **deploy.sh by hand** marks HEAD and its uncommitted file count
-  (`cast ship mark --dirty`). Run by a codecast deploy (`CAST_DEPLOY_ID`), it
+  (`swarm ship mark --dirty`). Run by a swarm deploy (`CAST_DEPLOY_ID`), it
   names the deploy (`--deploy dp-N`), and the mark finishes that deploy with
   the sha that actually went out.
 - **A target that deploys on push.** GitHub's `status` webhook on a commit of
@@ -405,7 +405,7 @@ it (`gate` and `rollout` came after `ci` and `finish`, which 1.1.235 reads).
   run's link in a message is a point lookup), and a marker from a run speaks
   only for that run's deploy: a second run queued behind the first is a deploy of its own, a
   rerun (attempt 2) another, and a run finishes an open deploy asked for from
-  codecast only when it ships that deploy's sha or the deploy names none yet.
+  swarm only when it ships that deploy's sha or the deploy names none yet.
   A later report of the same sha (the target's live reader) finds the same
   deploy. A failure fires `deploy_failed` like any other.
 - **A release document.** `deployTargets.pollLiveReaders` (every five
@@ -432,8 +432,8 @@ passed, a cancelled run saying nothing, a workflow's newest run speaking.
 millisecond apart from the push's time, and the backfill orders older ones
 from GitHub's history. A target's waiting queue is the commits after its live
 deploy's sha that touch its paths, each with its session (the
-`Codecast-Session` trailer), its tasks and its CI, grouped by session
-(`groupQueueBySession`). When the live sha is not on main as codecast knows
+`Swarm-Session` trailer), its tasks and its CI, grouped by session
+(`groupQueueBySession`). When the live sha is not on main as swarm knows
 it, the queue is unknown rather than empty.
 
 `deployTargets.view` (team, or repository) returns every target with its
@@ -441,7 +441,7 @@ live deploy, the deploy going out with its steps, its recent deploys (each
 naming the sessions whose commits it carried), and the queue: the newest 50
 commits whole and the total, main's head and its CI.
 
-## DP13. Deploying any target from codecast
+## DP13. Deploying any target from swarm
 
 `deployTargets.request` (team or repository, target, `action`) asks for a
 deploy: `deploy` sends main's head, or the commit `sha` names (a commit on
@@ -454,21 +454,21 @@ runs in cannot), `rollback` runs the target's rollback back to the live
 deploy before the current one, or the one named. It refuses a `push` target,
 a second deploy while one is going out, and a target no machine publishes.
 The row is `requested`, carries the commits it will send, and queues
-`line_deploy` on the publishing machine; `cast line deploy run dp-N` there
+`line_deploy` on the publishing machine; `swarm line deploy run dp-N` there
 runs the line-deploy graph with the target's commands
 (`lineDeploy.deployProfileFor`): the send is its command or rollback, and a
-target read from elsewhere gets a live step (`cast line deploy await-live`)
+target read from elsewhere gets a live step (`swarm line deploy await-live`)
 that waits for its reader to record the sha. Its other steps run the
 target's own commands (DP10), and a rollback runs none of them:
 
-- `ci` before the send: the sha's verdict (`cast line deploy ci`).
+- `ci` before the send: the sha's verdict (`swarm line deploy ci`).
 - `gate` after the send: the gate's verdict on what went out.
 - `rollout` after the gate: the rollout finishing.
 - `finish` once live: what follows (`$version` expands).
 
 A target whose send dispatches one GitHub Actions run that does CI, the gate
 and the rollout itself (Union's deploy.yml) mirrors that run's jobs as steps
-with `cast line deploy follow --jobs <names>`: the send's output names the
+with `swarm line deploy follow --jobs <names>`: the send's output names the
 run (`https://github.com/<repo>/actions/runs/<id>`), the deploy records it,
 and each later step reads it as `CAST_DEPLOY_URL`. A step passes when its
 jobs pass and fails when one fails or is cancelled. A job the workflow
@@ -479,7 +479,7 @@ failed, which means a job it needs did not pass, and then it fails.
 ci      = "cast line deploy follow --jobs ci-verdict"
 gate    = "cast line deploy follow --jobs gate,evals"
 rollout = "cast line deploy follow --jobs deploy"
-``` From a terminal: `cast line
+``` From a terminal: `swarm line
 deploy --target <name> [--redeploy dp-N | --rollback [dp-N]] --go`.
 
 A deploy that goes live fires `deploy_live`, one that fails `deploy_failed`
@@ -501,13 +501,13 @@ A team ships main many times a day; each push leaves some targets behind
 
 ````
 
-cast deploy every `release` target main moved past, and the push targets it waits on
-cast deploy cli mobile those targets, whatever their policy
-cast deploy --dry-run what it would send, wait for and leave alone, and why
-cast deploy --files "<paths>" --carrying <sha> [--except <targets>] only what one landed change touches, sending main's head
-cast deploy --sha <sha> every deploy of the release makes exactly that commit live (request sha), not main's head
-cast deploy pins origin's head as the release plans it for each target whose command takes $sha,
-so a push after planning never rides along; a commit codecast has not read from
+swarm deploy every `release` target main moved past, and the push targets it waits on
+swarm deploy cli mobile those targets, whatever their policy
+swarm deploy --dry-run what it would send, wait for and leave alone, and why
+swarm deploy --files "<paths>" --carrying <sha> [--except <targets>] only what one landed change touches, sending main's head
+swarm deploy --sha <sha> every deploy of the release makes exactly that commit live (request sha), not main's head
+swarm deploy pins origin's head as the release plans it for each target whose command takes $sha,
+so a push after planning never rides along; a commit swarm has not read from
 GitHub yet is asked for again for up to two minutes
 
 ```
@@ -536,8 +536,8 @@ script. They are read only by the CLI; the server's copy leaves them out
 |---|---|
 | `policy = "release"` | the target goes out with every release, and with a change flow's Deploy stage when the change touches it |
 | `after = ["backend"]` | sent only once those targets are live with this release; an `after` the release does not touch is not waited on; a cycle or an unknown name refuses the file |
-| `ci = "<command>"` | the line-deploy graph's CI station: the deploy sha's verdict before the send (`cast line deploy ci --workflow ci.yml`) |
-| `finish = "<command>"` | the Finish station once live; `$version` is what went out (`cast force-update $version` after a CLI release) |
+| `ci = "<command>"` | the line-deploy graph's CI station: the deploy sha's verdict before the send (`swarm line deploy ci --workflow ci.yml`) |
+| `finish = "<command>"` | the Finish station once live; `$version` is what went out (`swarm force-update $version` after a CLI release) |
 | `deadline = "45m"` | how long a change flow's Deploy stage waits for the target to go live, from when it can first go out, before it calls the deploy stuck; default a day for a target a person or a role sends, 60m for one it sends, 30m for one that deploys itself; at most 24h |
 
 Targets run side by side except where `after` orders them; a target whose
@@ -545,21 +545,21 @@ Targets run side by side except where `after` orders them; a target whose
 
 A release pushes commits of its own (the CLI release's Finalize step commits
 the version bump to main before it publishes `latest.json`), so once its
-targets are done `cast deploy` levels the checkout it ran in onto origin
+targets are done `swarm deploy` levels the checkout it ran in onto origin
 (`land/levelSweep.ts levelOne`, under the repository's `[ship] level` opt-in)
 and prints what it moved. The checkout ends a release level with what it
 released, rather than a commit behind until the daemon's sweep comes round.
 
 A change flow's Deploy stage is the same release narrowed to one change and
 held to a promise (`workflow/awaitDeploy.ts`, the `deploy` segment's station
-`cast flow await-deploy`): Live means every target the change's files touch
+`swarm flow await-deploy`): Live means every target the change's files touch
 carries it. It starts only from the commit the run merged: `$run_dir/
 merge.json`'s sha (Merge, or Land, FL4), else the merge recorded on the run
-(`run.merge.sha`, which `cast line merge` writes without a merge.json). With
+(`run.merge.sha`, which `swarm line merge` writes without a merge.json). With
 neither, or a sha that is not on origin's default branch, it stops at once at
 Not merged. Of the targets the change's files touch:
 
-- `release` targets that run here: it sends them, `cast deploy <targets>
+- `release` targets that run here: it sends them, `swarm deploy <targets>
   --carrying <merged sha>` in a process of its own, then waits for them. One with a `ci`
   step is sent only while main CI on main's head (the commit its deploy would
   send) is green by the verdict that step reads (the workflow `--workflow`
@@ -569,7 +569,7 @@ Not merged. Of the targets the change's files touch:
   the moment a fix or revert turns the head green. A send that went out at a
   head main moved to between the gate and the request, and failed there while
   that head was red or running, is held the same way and sent again at green.
-  One whose `after` target the run sends goes in the same `cast deploy`, which
+  One whose `after` target the run sends goes in the same `swarm deploy`, which
   orders them; one whose `after` target the run does not send (a person, a
   role, a push, the server, or a target held back with `except`) is held unsent,
   `mobile: held until backend is live with 1a2b3c4 (held 3m, then 60m)`, until that
@@ -619,8 +619,8 @@ Deploy targets have no owner of their own, so the task's blocker is the one
 card.
 
 The `cast-deploy` skill ships everything uncommitted in a shared checkout and
-ends with `cast deploy`, so what a project deploys, in what order and with what
-follow-ups lives in its `.codecast/deploy.toml`, not in the skill.
+ends with `swarm deploy`, so what a project deploys, in what order and with what
+follow-ups lives in its `.swarm/deploy.toml`, not in the skill.
 
 ## DP16. How far a change has gone
 

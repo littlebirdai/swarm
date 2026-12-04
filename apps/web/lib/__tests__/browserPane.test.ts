@@ -396,7 +396,7 @@ describe("embed mode", () => {
     expect(paneSrc("https://local.swarm.littlebird.ai/tasks?p=x")).toBe(
       "https://local.swarm.littlebird.ai/tasks?p=x&embed=1",
     );
-    // A prod link framed on a local checkout is still codecast inside codecast.
+    // A prod link framed on a local checkout is still swarm inside codecast.
     withWindow("http://localhost:3200", () => {
       expect(isAppOrigin("https://swarm.littlebird.ai/inbox")).toBe(true);
       expect(paneSrc("http://localhost:3200/docs")).toBe(
@@ -405,7 +405,7 @@ describe("embed mode", () => {
     });
   });
 
-  it("reads a codecast URL as the in-app path it names", () => {
+  it("reads a swarm URL as the in-app path it names", () => {
     expect(appPathOf("https://swarm.littlebird.ai/org?proposal=op-19")).toBe(
       "/org?proposal=op-19",
     );
@@ -485,7 +485,7 @@ describe("embed mode", () => {
 });
 
 describe("gestures from a pane's page", () => {
-  // A codecast page framed in a pane has no stage, so it posts its pane
+  // A swarm page framed in a pane has no stage, so it posts its pane
   // gestures up and the framing window places them. Both ends are pinned here:
   // what goes out and to whom, and what the framing window agrees to act on.
 
@@ -533,7 +533,7 @@ describe("gestures from a pane's page", () => {
     expect(posted[0].target).toBe("https://local.swarm.littlebird.ai");
   });
 
-  it("never addresses a foreign site that frames a codecast page", () => {
+  it("never addresses a foreign site that frames a swarm page", () => {
     const { win, posted } = framedWindow(
       "https://swarm.littlebird.ai",
       "https://evil.example",
@@ -623,10 +623,10 @@ describe("gestures from a pane's page", () => {
 describe("appDocumentTitle", () => {
   it("names the surface, then the thing the window shows", () => {
     expect(appDocumentTitle("Inbox", "Fix the auth race", false)).toBe(
-      "Codecast Inbox | Fix the auth race",
+      "Swarm Inbox | Fix the auth race",
     );
-    expect(appDocumentTitle("Tasks", null, false)).toBe("Codecast Tasks");
-    expect(appDocumentTitle("Tasks", "Tasks", false)).toBe("Codecast Tasks");
+    expect(appDocumentTitle("Tasks", null, false)).toBe("Swarm Tasks");
+    expect(appDocumentTitle("Tasks", "Tasks", false)).toBe("Swarm Tasks");
   });
 
   it("gives a pane's page the bare thing, for the strip that reads it", () => {

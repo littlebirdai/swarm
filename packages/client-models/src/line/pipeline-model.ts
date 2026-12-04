@@ -503,7 +503,7 @@ export function pipelineModel(
     };
   });
 
-  // The release lane draws the deploy going out now, step by step, when codecast sent it.
+  // The release lane draws the deploy going out now, step by step, when swarm sent it.
   const open =
     mainTargets
       .map((t) =>

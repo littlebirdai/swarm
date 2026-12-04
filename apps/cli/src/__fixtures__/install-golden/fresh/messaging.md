@@ -1,7 +1,7 @@
 
 ## Messaging
 
-`swarm send <session_id> "<text>"` starts a turn in another codecast session and can interrupt its work; your harness's own messaging tool does not reach those sessions. Send to change the recipient's next action, answer a question, prevent a concrete conflict, or deliver finished work. Keep routine progress, hypotheses and passing checks in your own session or task.
+`swarm send <session_id> "<text>"` starts a turn in another swarm session and can interrupt its work; your harness's own messaging tool does not reach those sessions. Send to change the recipient's next action, answer a question, prevent a concrete conflict, or deliver finished work. Keep routine progress, hypotheses and passing checks in your own session or task.
 
 Every message costs the recipient a turn over its whole context. Read before you write: `swarm read <id>` and `swarm diff <id>` cost it nothing. Sessions found by search or the feed are history to read, not colleagues to ask; message an old session only when it still owns work that must change.
 

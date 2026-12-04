@@ -16,7 +16,7 @@ export function BrowserExtensionSetup() {
       <ol className="space-y-5 text-sm">
         <li className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-sol-text">1. Add Codecast to Chrome</p>
+            <p className="text-sol-text">1. Add Swarm to Chrome</p>
             <p className="mt-1 text-xs text-sol-text-muted">
               Install in the Chrome profile you want your agents to use.
             </p>
@@ -44,8 +44,8 @@ export function BrowserExtensionSetup() {
         </li>
       </ol>
       <p className="mt-4 text-xs leading-relaxed text-sol-text-muted">
-        Requires desktop Chrome and codecast on the same computer. Repeat on
-        each computer you use. Chrome updates the extension automatically.{" "}
+        Requires desktop Chrome and swarm on the same computer. Repeat on each
+        computer you use. Chrome updates the extension automatically.{" "}
         <Link
           href="/documentation/browser"
           className="text-sol-cyan hover:underline"

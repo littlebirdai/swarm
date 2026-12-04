@@ -6,7 +6,7 @@ import { ACCENT, ShapeGlyph, type Shape } from "./parts";
 import { Whole } from "../kit";
 
 /**
- * "Which one do I want?" The rule codecast teaches its agents is ownership:
+ * "Which one do I want?" The rule swarm teaches its agents is ownership:
  * who reads the result. Each situation maps to where you start it in the app
  * (with its command as a footnote) and the three facts that decide it: what history the new session starts with, where it
  * shows up, and who hears back.

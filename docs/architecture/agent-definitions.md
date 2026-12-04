@@ -62,19 +62,19 @@ definition without editing it.
 
 | Surface                     | How the definition arrives                                               | Where its flags land                                        |
 | --------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------- |
-| `cast exec --as`            | `/cli/agents/resolve`                                                    | `buildPrintArgs` (`extraArgs`, `appendSystemPrompt`)        |
-| `cast exec --chain`         | `/cli/chains/resolve`                                                    | one print run per step, stdout captured and handed on       |
-| `cast exec -j N a b c`      | same `--as`                                                              | N print runs, `countingSemaphore(N)`                        |
-| `cast spawn --as`           | `/cli/spawn { definition }` → `resolveSpawnDefinition`                   | `enqueueStartSession({ definition })` → daemon              |
+| `swarm exec --as`           | `/cli/agents/resolve`                                                    | `buildPrintArgs` (`extraArgs`, `appendSystemPrompt`)        |
+| `swarm exec --chain`        | `/cli/chains/resolve`                                                    | one print run per step, stdout captured and handed on       |
+| `swarm exec -j N a b c`     | same `--as`                                                              | N print runs, `countingSemaphore(N)`                        |
+| `swarm spawn --as`          | `/cli/spawn { definition }` → `resolveSpawnDefinition`                   | `enqueueStartSession({ definition })` → daemon              |
 | web compose "as" pill       | `createSession { agent_definition }` → same server helper                | same daemon path                                            |
-| `cast trigger add --as`     | `agent_tasks.agent_definition`                                           | `buildRunLaunch(task, config, definition)` in the scheduler |
+| `swarm trigger add --as`    | `agent_tasks.agent_definition`                                           | `buildRunLaunch(task, config, definition)` in the scheduler |
 | workflow node `definition=` | `/cli/agents/resolve` (builtin) or `/cli/spawn { definition }` (session) | as above                                                    |
 
 The daemon's argv allowlist (`SAFE_ARG_RE`) drops any arg with quotes, parens
 or newlines, so tool deny rules and the prompt cannot ride `buildLaunchArgs`.
 `definitionLaunchFragment` appends them to the typed command after the
 allowlist: tool flags shell escaped, the prompt written to a 0600 file under
-`~/.codecast/agent-prompts/` and read with `$(cat …)`. That is the door grok's
+`~/.swarm/agent-prompts/` and read with `$(cat …)`. That is the door grok's
 stable rules already use. A client with no system prompt flag (codex, cursor,
 gemini, opencode, grok, muse) gets the prompt prefixed to the seeded first turn by
 `resolveSpawnDefinition` instead; a web compose create has no seeded turn, so
@@ -83,9 +83,9 @@ the prompt is dropped with a daemon log line.
 ## D4. The file form
 
 A definition travels as markdown with frontmatter, the shape pi's subagent
-extension and Claude Code's `~/.claude/agents/*.md` both read. `cast agent
+extension and Claude Code's `~/.claude/agents/*.md` both read. `swarm agent
 import` accepts either as is: `disallowedTools`, `isolation: worktree`,
-`model: id:effort` and `tools: a, b` all map. `cast agent show` and `export`
+`model: id:effort` and `tools: a, b` all map. `swarm agent show` and `export`
 print the same form. A chain file is a frontmatter with name and description
 and one `## <definition>` section per step. Parsers live in
 `@swarm/agents`; the YAML subset and the frontmatter splitter are
@@ -94,7 +94,7 @@ the vault's.
 ## D5. Chains vs workflows
 
 A chain is linear and prompt only, edited in the settings library, and runs
-headless through `cast exec`. A DOT workflow is a graph with gates and
+headless through `swarm exec`. A DOT workflow is a graph with gates and
 conditions and runs sessions. The runner gained three things so the two
 compose: a node may name `definition=<name>`; a prompt may read another node's
 result as `$<id>.output`; a `component` shaped fanout runs every branch
@@ -103,25 +103,25 @@ concurrently (four at once) and continues at the `tripleoctagon` fanin, whose
 
 ## D6. The subagent fleet and merge back
 
-A `cast spawn --subagent` worker takes a slot. Two limits bound the fleet:
+A `swarm spawn --subagent` worker takes a slot. Two limits bound the fleet:
 workers per session and per machine (no limit until configured; 0 means no limit), read from the
-spawning machine's config (`cast config set subagents.per_session 6`) and
+spawning machine's config (`swarm config set subagents.per_session 6`) and
 stamped on each row, so a queued row is judged by the limits it was spawned
 under. A spawn past either limit is not refused: the row is created queued,
 with its start held on the row, and the CLI prints it as queued. When a worker
-ends (it declares done or blocked with `cast state`, closes or hands off its
+ends (it declares done or blocked with `swarm state`, closes or hands off its
 task, or is killed) its slot frees and the queue drains first in, first out,
 skipping a row whose own session or machine is still full so it does not hold
 up another's. The row's `subagent_slot` field is the one home of this state;
 the web derives "queued, 2 ahead" from the queued rows in the store with the
 same pure function the server drains with (`packages/agent-clients/src/subagentFleet.ts`,
-`convex/subagentFleet.ts`). `cast plan orchestrate` and `autopilot` take the
+`convex/subagentFleet.ts`). `swarm plan orchestrate` and `autopilot` take the
 per session limit as their default `--max`.
 
 An isolated worker with merge back (`merge_back` on its definition, on by
-default for an isolated one, or `cast spawn --merge-back`) that ends done gets
+default for an isolated one, or `swarm spawn --merge-back`) that ends done gets
 a `merge_back` command on the machine holding its worktree.
-`cli/src/mergeBack.ts` measures the worker's own change the way `cast land`
+`cli/src/mergeBack.ts` measures the worker's own change the way `swarm land`
 does (from the commit its worktree was cut at to its working state, untracked
 files included) and judges each file against the parent's working copy: taken
 where the parent has not touched it, three way merged where both changed it.

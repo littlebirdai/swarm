@@ -114,7 +114,7 @@ export type OrgLogFields = {
   scope?: OrgScopeIds;
   caps?: OrgProposalCaps;
   trust?: string;
-  /** What the role may do outside codecast (org-hire.md H4); the list as stored. */
+  /** What the role may do outside swarm (org-hire.md H4); the list as stored. */
   authority?: unknown;
   /** A hire from a template (org-hire.md): the instance the role now runs on one project. Null before. */
   instance?: {

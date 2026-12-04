@@ -136,7 +136,7 @@ test("mobileconfig carries settings as profile keys and escapes values", () => {
   expect(xml).toMatch(/<key>PublicSharingDisabled<\/key>\s*<true\/>/);
   expect(xml).toMatch(/<key>AutoUpdate<\/key>\s*<false\/>/);
   expect(xml).toContain("<string>$EMAIL</string>");
-  expect(xml).toContain("Codecast for Little &amp; bird");
+  expect(xml).toContain("Swarm for Little &amp; bird");
   expect(xml).toContain("&quot;ai.littlebird.swarm.desktop&quot;");
   expect(xml).toContain("com.apple.TCC.configuration-profile-policy");
 });

@@ -111,7 +111,7 @@ export function mergeRecentProjectPaths(
 /**
  * The resting chip row next to the current project: the few folders the user
  * actually uses most, capped tight. A folder with count 0 never appears here:
- * a machine-root suggestion (never used through codecast) or a folder only
+ * a machine-root suggestion (never used through swarm) or a folder only
  * agents started sessions in (the server counts only sessions a person
  * started). Both live behind the full picker.
  */

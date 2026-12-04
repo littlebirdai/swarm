@@ -5,7 +5,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { wslCastArgs } from "./wsl";
 
-// Codecast session blame for VS Code / Cursor. A thin client over the `swarm`
+// Swarm session blame for VS Code / Cursor. A thin client over the `swarm`
 // CLI: it shells out to `swarm blame …` (which holds the auth token and does the
 // SHA→session resolution server-side) and surfaces the result as current-line
 // decorations + commands. No attribution logic lives here — the CLI is the one
@@ -250,8 +250,8 @@ function warnCastMissing(): void {
   vscode.window
     .showWarningMessage(
       process.platform === "win32"
-        ? "Codecast: couldn't run `swarm` inside WSL. Install it with `irm swarm.littlebird.ai/install.ps1 | iex` in PowerShell, or open this folder in WSL."
-        : "Codecast: couldn't run the `swarm` CLI. Install it from swarm.littlebird.ai, or set swarm.cliPath to the output of `which swarm`.",
+        ? "Swarm: couldn't run `swarm` inside WSL. Install it with `irm swarm.littlebird.ai/install.ps1 | iex` in PowerShell, or open this folder in WSL."
+        : "Swarm: couldn't run the `swarm` CLI. Install it from swarm.littlebird.ai, or set swarm.cliPath to the output of `which swarm`.",
       "Open Settings",
     )
     .then((choice) => {
@@ -352,16 +352,16 @@ async function openSession(): Promise<void> {
     );
     const url = out.trim().split("\n")[0];
     if (url.startsWith("http"))
-      vscode.window.setStatusBarMessage(`Codecast: opened ${url}`, 4000);
+      vscode.window.setStatusBarMessage(`Swarm: opened ${url}`, 4000);
     else
       vscode.window.showInformationMessage(
-        "Codecast: no session resolved for this line.",
+        "Swarm: no session resolved for this line.",
       );
   } catch (err: any) {
     if (err?.castMissing) warnCastMissing();
     else
       vscode.window.showInformationMessage(
-        "Codecast: no session resolved for this line.",
+        "Swarm: no session resolved for this line.",
       );
   }
 }
@@ -393,7 +393,7 @@ async function sessionLog(): Promise<void> {
   }
   if (rows.length === 0) {
     vscode.window.showInformationMessage(
-      "Codecast: no sessions resolved for this file.",
+      "Swarm: no sessions resolved for this file.",
     );
     return;
   }
@@ -416,17 +416,17 @@ async function sessionLog(): Promise<void> {
     );
     const url = out.trim().split("\n")[0];
     if (url.startsWith("http"))
-      vscode.window.setStatusBarMessage(`Codecast: opened ${url}`, 4000);
+      vscode.window.setStatusBarMessage(`Swarm: opened ${url}`, 4000);
   } catch {
     vscode.window.showInformationMessage(
-      "Codecast: couldn't open that conversation.",
+      "Swarm: couldn't open that conversation.",
     );
   }
 }
 
-// "Codecast: Run Diagnostics" — dumps everything needed to see why blame
+// "Swarm: Run Diagnostics" — dumps everything needed to see why blame
 // isn't resolving (resolved cli path, the PATH in use, and a live blame run on
-// the active file with the real error). Shown in the Codecast output panel.
+// the active file with the real error). Shown in the Swarm output panel.
 async function runDiagnostics(): Promise<void> {
   out.show(true);
   log("──────── codecast diagnostics ────────");
@@ -471,7 +471,7 @@ async function runDiagnostics(): Promise<void> {
 }
 
 export function activate(context: vscode.ExtensionContext): void {
-  out = vscode.window.createOutputChannel("Codecast");
+  out = vscode.window.createOutputChannel("Swarm");
   decoration = vscode.window.createTextEditorDecorationType({});
   statusItem = vscode.window.createStatusBarItem(
     vscode.StatusBarAlignment.Right,

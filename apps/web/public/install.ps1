@@ -1,6 +1,6 @@
-# Codecast installer script for Windows.
+# Swarm installer script for Windows.
 #
-# codecast runs inside WSL (Windows Subsystem for Linux) on Windows. This
+# swarm runs inside WSL (Windows Subsystem for Linux) on Windows. This
 # script gets WSL ready and runs the Linux installer inside it. It also
 # removes the pieces of an old native Windows install (binary, auto-start
 # task), which never worked correctly.
@@ -29,7 +29,7 @@ Write-Host ""
 # turns them into a script-killing throw (e.g. schtasks complaining the task
 # doesn't exist: the normal case for a fresh install).
 & cmd.exe /c "schtasks /Delete /TN CodecastDaemon /F >nul 2>&1"
-Get-Process codecast -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Get-Process swarm -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 
 $legacyDir = "$env:LOCALAPPDATA\codecast"
 if (Test-Path (Join-Path $legacyDir "codecast.exe")) {
@@ -53,7 +53,7 @@ $npm = Get-Command npm -ErrorAction SilentlyContinue
 if ($npm) {
     & cmd.exe /c "npm ls -g --depth=0 @swarm-sh/cli >nul 2>&1"
     if ($LASTEXITCODE -eq 0) {
-        Write-Host "Removing the npm install of codecast from Windows (it runs inside WSL instead)..."
+        Write-Host "Removing the npm install of swarm from Windows (it runs inside WSL instead)..."
         & cmd.exe /c "npm uninstall -g @swarm-sh/cli >nul 2>&1"
         if ($LASTEXITCODE -ne 0) {
             Write-Host "Could not remove it. Run this yourself:  npm uninstall -g @swarm-sh/cli" -ForegroundColor Yellow
@@ -136,7 +136,7 @@ if ($LASTEXITCODE -ne 0) {
     & wsl.exe -u root -- sh -c "apt-get update -qq >/dev/null 2>&1; apt-get install -y -qq curl >/dev/null 2>&1"
 }
 
-Write-Host "Installing codecast inside WSL..."
+Write-Host "Installing swarm inside WSL..."
 Write-Host ""
 
 if ($setupToken) {

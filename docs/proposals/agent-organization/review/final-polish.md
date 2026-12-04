@@ -17,7 +17,7 @@ These ten passes followed restoration, independent architecture/product critique
 
 ## Finishing criteria
 
-- Ten complete, consistent chapters, grounded in the reviewed Codecast primitives.
+- Ten complete, consistent chapters, grounded in the reviewed Swarm primitives.
 - Explicit observer-first scope and separate execution safety gates.
 - A useful human experience, not merely an organization chart.
 - Concrete data/API/runtime/replica contracts, failure tests and rollout decisions.

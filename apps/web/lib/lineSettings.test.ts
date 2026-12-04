@@ -189,7 +189,7 @@ describe("lineWriteGate", () => {
       lineWriteGate({ finders: [], changed_at: 1, root: "/r" }, []),
     ).toMatchObject({
       writable: false,
-      reason: expect.stringMatching(/older codecast/),
+      reason: expect.stringMatching(/older swarm/),
     });
     expect(lineWriteGate(null, [])).toMatchObject({
       writable: false,
@@ -204,7 +204,7 @@ describe("lineWriteGate", () => {
       lineWriteGate({ finders: [], changed_at: 1, root: "/r" }, [], "/r"),
     ).toMatchObject({
       writable: false,
-      reason: expect.stringMatching(/older codecast/),
+      reason: expect.stringMatching(/older swarm/),
     });
   });
 });

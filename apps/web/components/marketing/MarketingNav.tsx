@@ -120,7 +120,7 @@ export function MarketingNav({
         <div
           className={`${containerClassName} mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-2`}
         >
-          <Link href={EVERYONE_HREF} aria-label="Codecast for everyone">
+          <Link href={EVERYONE_HREF} aria-label="Swarm for everyone">
             <HostedWordmark size={20} className="text-[19px]" />
           </Link>
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
@@ -184,7 +184,7 @@ export function MarketingNav({
         className={`${containerClassName} mx-auto px-4 sm:px-6 ${crumb ? "py-3" : "py-4"} flex items-center justify-between gap-2`}
       >
         <div className="flex items-center gap-6 shrink-0">
-          <Link href="/" aria-label="Codecast home">
+          <Link href="/" aria-label="Swarm home">
             <Logo size="md" mono className="text-[#002b36]" />
           </Link>
           {crumb && (

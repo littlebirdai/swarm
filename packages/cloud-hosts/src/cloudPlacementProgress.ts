@@ -43,7 +43,7 @@ export interface CloudPlacementProgress {
   token: string;
   /** The registry id of the host being prepared (an EC2 instance id). */
   host_id: string;
-  /** Its codecast device, once known: the name and load the strip shows. */
+  /** Its swarm device, once known: the name and load the strip shows. */
   host_device_id?: string;
   /** The host the park asked for, when the placement went elsewhere, and why. */
   moved_from?: { host_id: string; host_device_id?: string; why: string };

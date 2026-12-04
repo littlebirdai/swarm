@@ -41,7 +41,7 @@ export function JudgesStage(
   const { workspace: ws, selection, select, href, projectId } = props;
   const st = useLineStages(projectId);
   const { rows } = useFinders(ws, { everyProcess: true });
-  // Each judge's finder row (its findings, marks and wrong rate): a codecast judge files as source `judge:<name>`, so a
+  // Each judge's finder row (its findings, marks and wrong rate): a swarm judge files as source `judge:<name>`, so a
   // product's own judge of the same name (AgentWatch's "comms") is never taken for it.
   const finders = useMemo(
     () => new Map(rows.map((r) => [r.row.source, { key: r.row.key, r }])),

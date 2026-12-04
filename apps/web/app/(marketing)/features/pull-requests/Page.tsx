@@ -44,10 +44,10 @@ export default function PullRequestsPage() {
               <b>Commits</b> and <b>Checks</b> tabs.
             </p>
             <p>
-              Codecast keeps the page current from GitHub&apos;s webhooks and
-              sends every act taken here back to GitHub. The page, an agent and
-              a script all go through one server layer, so nothing one of them
-              can do is missing from another.
+              Swarm keeps the page current from GitHub&apos;s webhooks and sends
+              every act taken here back to GitHub. The page, an agent and a
+              script all go through one server layer, so nothing one of them can
+              do is missing from another.
             </p>
           </>
         }
@@ -60,9 +60,8 @@ export default function PullRequestsPage() {
           className="mb-12"
           caption={
             <>
-              A pull request on codecast&apos;s own repository. The agent
-              session that opened it stays on as its shepherd and wakes on
-              changes.
+              A pull request on swarm&apos;s own repository. The agent session
+              that opened it stays on as its shepherd and wakes on changes.
             </>
           }
         />
@@ -111,8 +110,8 @@ export default function PullRequestsPage() {
         lede={
           <p>
             The <b>Shepherd</b> line in the header names the session that owns
-            the pull request. Agents that open one through codecast take the
-            role themselves; on a pull request without one, click{" "}
+            the pull request. Agents that open one through swarm take the role
+            themselves; on a pull request without one, click{" "}
             <b>Assign a shepherd session</b> and pick a session, and switch it
             between <b>Wakes on changes</b> and <b>Paused</b> on the same line.
             Only something the agent can act on wakes it, and each wake hands
@@ -154,7 +153,7 @@ export default function PullRequestsPage() {
         title="Which GitHub account each act uses"
         lede={
           <p>
-            Comments go out under the codecast GitHub app, a review verdict only
+            Comments go out under the swarm GitHub app, a review verdict only
             under your own GitHub account, and the rest under yours when it is
             connected, with the app as the fallback.
           </p>

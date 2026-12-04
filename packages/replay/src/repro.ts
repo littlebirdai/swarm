@@ -237,7 +237,7 @@ export function toRepro(
     "",
     `const BASE_URL = process.env.BASE_URL ?? ${lit(opts.baseUrl)};`,
     "",
-    `// Generated from a codecast replay. ${check.note}.`,
+    `// Generated from a swarm replay. ${check.note}.`,
     "// Typed values are placeholders: the recorder keeps only how many characters were typed.",
     `test(${lit(name)}, async ({ page }) => {`,
     "  const pageErrors: string[] = [];",

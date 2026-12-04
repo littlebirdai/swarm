@@ -253,7 +253,7 @@ function PagePill({
 }
 
 // ---------------------------------------------------------------------------
-// Published codecast pages (`swarm publish` output)
+// Published swarm pages (`swarm publish` output)
 // ---------------------------------------------------------------------------
 
 /** The page's agent, as a quiet chip: the publishing session's name and its
@@ -1100,7 +1100,7 @@ export function PublishedPagePill({
 const CLAUDE_TITLE = "Claude artifact";
 
 /** The artifact's identity mark: Claude's own glyph on a warm disc, so a
- *  reader tells it from a codecast page at a glance. */
+ *  reader tells it from a swarm page at a glance. */
 function ClaudeFavicon({ className = "h-3.5 w-3.5" }: { className?: string }) {
   return (
     <span
@@ -1119,10 +1119,10 @@ function useCanPaneClaude(): boolean {
 
 /** A Claude artifact in the thread is a page the reader cannot see in place.
  *  The fix is on their side: with the Publish feature on, their agents put
- *  deliverables on codecast pages, which the thread frames live. So the card
+ *  deliverables on swarm pages, which the thread frames live. So the card
  *  offers it (useFeatureOffer decides who sees the offer). */
 const PUBLISH_REASON =
-  "Turn on Publish and your agents put pages like this on codecast, where the thread shows them live.";
+  "Turn on Publish and your agents put pages like this on swarm, where the thread shows them live.";
 
 /** Block-level card for a Claude artifact URL standing alone on its line.
  *  claude.ai publishes no per-artifact title (its page metadata is the same

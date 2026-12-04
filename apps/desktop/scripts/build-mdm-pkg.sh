@@ -1,8 +1,8 @@
 #!/bin/bash
-# Build Codecast.pkg, the installer an IT admin uploads to their MDM (docs/mdm.md).
+# Build Swarm.pkg, the installer an IT admin uploads to their MDM (docs/mdm.md).
 #
 # It holds three things, installed for the whole Mac:
-#   /Applications/Codecast.app                       the desktop app
+#   /Applications/Swarm.app                       the desktop app
 #   /usr/local/bin/swarm      the CLI, owned by root
 #   /Library/LaunchAgents/ai.littlebird.swarm.enroll.plist   runs `swarm mdm enroll`
 #                                                    as each person who logs in
@@ -22,7 +22,7 @@
 # both prefer a signed one.
 #
 # Inputs (each overridable):
-#   APP=dist/mac-arm64/Codecast.app        from `npm run build` (signed + notarized)
+#   APP=dist/mac-arm64/Swarm.app        from `npm run build` (signed + notarized)
 #   CLI=../../apps/web/binaries/swarm-darwin-arm64  from apps/cli/scripts/build-binaries.sh
 #   OUT_DIR=dist/mdm
 # Usage: ./scripts/build-mdm-pkg.sh [--no-notarize]
@@ -31,7 +31,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 HERE="$(pwd)"
 
-APP="${APP:-$HERE/dist/mac-arm64/Codecast.app}"
+APP="${APP:-$HERE/dist/mac-arm64/Swarm.app}"
 CLI="${CLI:-$HERE/../../apps/web/binaries/swarm-darwin-arm64}"
 OUT_DIR="${OUT_DIR:-$HERE/dist/mdm}"
 INSTALLER_IDENTITY="${MDM_INSTALLER_IDENTITY:-Developer ID Installer: Ashot Petrosian (WRG9THCK9Q)}"
@@ -67,7 +67,7 @@ codesign --verify --deep --strict "$APP" || fail "$APP does not pass codesign --
 team_of() { codesign -dv "$1" 2>&1 | sed -n 's/^TeamIdentifier=//p'; }
 [ "$(team_of "$APP")" = "$TEAM_ID" ] || fail "$APP is not signed by team $TEAM_ID"
 [ "$(team_of "$CLI")" = "$TEAM_ID" ] || fail "$CLI is not signed by team $TEAM_ID"
-[ "$(lipo -archs "$APP/Contents/MacOS/Codecast")" = "arm64" ] || fail "expected an arm64 app"
+[ "$(lipo -archs "$APP/Contents/MacOS/Swarm")" = "arm64" ] || fail "expected an arm64 app"
 [ "$(lipo -archs "$CLI")" = "arm64" ] || fail "expected an arm64 CLI"
 
 APP_VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Contents/Info.plist")
@@ -78,7 +78,7 @@ CLI_VERSION=$(SWARM_NO_AUTO_UPDATE=1 "$CLI" --version | tr -d '[:space:]')
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/swarm-mdm-pkg.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$OUT_DIR"
-echo "Building Codecast.pkg: desktop $APP_VERSION, CLI $CLI_VERSION"
+echo "Building Swarm.pkg: desktop $APP_VERSION, CLI $CLI_VERSION"
 
 # 1. The app component. Not relocatable: Installer would otherwise follow the
 #    bundle id to any other copy on disk (a dmg in Downloads) and update that.
@@ -87,8 +87,8 @@ mkdir -p "$WORK/app-root"
 # lists ._ entries: that is pkgbuild encoding the kernel's com.apple.provenance
 # stamp, which cannot be removed; Installer folds them back into xattrs, so no
 # ._ file reaches the disk.)
-ditto --noextattr --noqtn "$APP" "$WORK/app-root/Codecast.app"
-codesign --verify --deep --strict "$WORK/app-root/Codecast.app" || fail "the copied app no longer verifies"
+ditto --noextattr --noqtn "$APP" "$WORK/app-root/Swarm.app"
+codesign --verify --deep --strict "$WORK/app-root/Swarm.app" || fail "the copied app no longer verifies"
 pkgbuild --analyze --root "$WORK/app-root" "$WORK/app-components.plist" >/dev/null
 # --analyze lists the nested helper apps and frameworks too; every one of them.
 n=$(/usr/libexec/PlistBuddy -c "Print" "$WORK/app-components.plist" | grep -c "BundleIsRelocatable")
@@ -138,7 +138,7 @@ pkgbuild --root "$CLI_ROOT" \
 cat > "$WORK/distribution.xml" <<EOF
 <?xml version="1.0" encoding="utf-8"?>
 <installer-gui-script minSpecVersion="2">
-  <title>Codecast</title>
+  <title>Swarm</title>
   <options customize="never" require-scripts="false" hostArchitectures="arm64"/>
   <domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="true"/>
   <volume-check>
@@ -155,11 +155,11 @@ cat > "$WORK/distribution.xml" <<EOF
 </installer-gui-script>
 EOF
 
-UNSIGNED="$WORK/Codecast-unsigned.pkg"
+UNSIGNED="$WORK/Swarm-unsigned.pkg"
 productbuild --distribution "$WORK/distribution.xml" --package-path "$WORK" \
   --version "$APP_VERSION" "$UNSIGNED"
 
-OUT="$OUT_DIR/Codecast-$APP_VERSION.pkg"
+OUT="$OUT_DIR/Swarm-$APP_VERSION.pkg"
 if [ "$SIGN_PKG" = 1 ]; then
   productsign --sign "$INSTALLER_IDENTITY" --timestamp "$UNSIGNED" "$OUT"
   pkgutil --check-signature "$OUT"

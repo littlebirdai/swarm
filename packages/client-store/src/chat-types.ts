@@ -19,7 +19,7 @@ export type ChatAuthor = {
   isAgent?: boolean;
   /** Handle used for @mentions, without the @. */
   handle?: string;
-  /** Present when a codecast SESSION typed the line while running as its human
+  /** Present when a swarm SESSION typed the line while running as its human
    *  (row origin "agent"): the message personifies the session — its agent's
    *  logo as the face, its title as the name — with the human as a dim "via"
    *  credit. `id` is the session id, for opening it where the client can. */
@@ -29,7 +29,7 @@ export type ChatAuthor = {
     via?: string;
     /** The session wears a character: its face replaces the agent logo. */ identity?: IdentityRow;
   };
-  /** A Slack person (or Slack app) with no codecast account: the row's author
+  /** A Slack person (or Slack app) with no swarm account: the row's author
    *  is the workspace's bridge identity and this is the snapshot of who really
    *  wrote it. Renders their face, never the bridge's, plus the Slack mark. */
   slack?: {

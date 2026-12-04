@@ -7,7 +7,7 @@
 // causeHistoryForTask), so the timeline a person reads and the brief a
 // station is handed never disagree. Pure.
 //
-// What codecast cannot know, it says. A deploy is known only when someone
+// What swarm cannot know, it says. A deploy is known only when someone
 // records it (`swarm ship mark`, which apps/server/deploy.sh runs, or a
 // source that reports deploys); a merge with no recorded deploy after it is
 // "merged, deploy not recorded", never assumed live. A regression is measured
@@ -241,7 +241,7 @@ export type OccurrenceRow = {
   capped: boolean;
 };
 
-/** A deploy codecast knows of for the project (lineWorkspace.deploys). */
+/** A deploy swarm knows of for the project (lineWorkspace.deploys). */
 export type DeployRow = {
   _id: string;
   /** The project the deploy was sent for; null when it ships the whole workspace's code (deploys.md DP1). */
@@ -519,7 +519,7 @@ export type HistoryRegression = {
   quote: string | null;
 };
 
-/** What codecast knows about the project's deploys: "unread" while the deploys have not arrived, "none" when nothing is recorded. */
+/** What swarm knows about the project's deploys: "unread" while the deploys have not arrived, "none" when nothing is recorded. */
 export type DeployCoverage = {
   state: "unread" | "none" | "known";
   targets: string[];

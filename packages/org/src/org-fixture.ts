@@ -75,7 +75,7 @@ const growth = Array.from({ length: 7 }, (_, i) =>
 );
 
 export const ORG_FIXTURE: OrgTree = {
-  workspace: { kind: "team", id: "fixture-team", name: "Codecast" },
+  workspace: { kind: "team", id: "fixture-team", name: "Swarm" },
   people: [
     {
       user_id: ME,
@@ -145,7 +145,7 @@ export const ORG_FIXTURE: OrgTree = {
   anchors: [
     {
       anchor_id: "fixture-anchor",
-      name: "Codecast anchor",
+      name: "Swarm anchor",
       bot_user_id: "fixture-bot",
       host_user_id: ME,
       scope_type: "team",

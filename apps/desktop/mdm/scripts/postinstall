@@ -1,6 +1,6 @@
 #!/bin/sh
-# Codecast.pkg postinstall. Runs as root after the payload is in place:
-#   /Applications/Codecast.app, /usr/local/bin/swarm , and
+# Swarm.pkg postinstall. Runs as root after the payload is in place:
+#   /Applications/Swarm.app, /usr/local/bin/swarm , and
 #   /Library/LaunchAgents/ai.littlebird.swarm.enroll.plist.
 #
 # launchd loads the enroll agent by itself at each person's next login. A

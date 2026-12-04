@@ -14,7 +14,7 @@
 #      look up a CLT tool called `python`, which doesn't exist), so the
 #      fallback wraps it in a script that keeps its own name.
 #   2) a stale /Volumes/Codecast mount left by a previous failed build makes
-#      core.py's mount step fail. Detach any leftover Codecast volume.
+#      core.py's mount step fail. Detach any leftover Swarm volume.
 #
 # DMG_BUILD_PATH puts /bin first (/usr/local/bin/ln doesn't support -s on this
 # system, and electron-builder runs `ln -s /Applications`) and the shim before

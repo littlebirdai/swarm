@@ -29,7 +29,7 @@ import {
 } from "../../hooks/useDashboardData";
 
 const GROUPS: Array<{ id: string; label: string }> = [
-  { id: "swarm", label: "Codecast" },
+  { id: "swarm", label: "Swarm" },
   { id: "metrics", label: "Metric watches" },
   { id: "product", label: "Product events" },
   { id: "connectors", label: "Connectors" },

@@ -1,6 +1,6 @@
 # Decisions as documents, with stacks (W2)
 
-`cast decide` today: a question, 2 to 9 options, markdown context, an optional
+`swarm decide` today: a question, 2 to 9 options, markdown context, an optional
 published report, blocking or advisory, one owner (the host), answered from the
 queue or the card. This workstream makes a decision a document with rich
 options, routes it through the org as a race, groups decisions into stacks with
@@ -49,7 +49,7 @@ Vocabulary: `approach`, `scope`, `priority`, `retry`, `review`, `allocation`,
 and the protected set `production`, `billing`, `data`, `access`, `external`,
 `product`, plus `limit` (raising a cap) and `unknown`. Protected, `limit` and
 `unknown` are always human held; the open six may be answered by a role under
-a grant. The asker's proposal (`cast decide --category`) stands, because only
+a grant. The asker's proposal (`swarm decide --category`) stands, because only
 the asker knows whose call the answer is: card text describes the situation,
 not who should answer it. No proposal is `review`, so a `review` grant covers
 every agent card asked without a category and the change flow's Ship cards,
@@ -79,8 +79,8 @@ unless the asker proposed another protected category.
   standing session's ladder starts at its parent role. Only the first role
   hears, through its needs-input trigger (`tellHearingRole`), and the
   decision waits for it before entering any person's queue. The role answers
-  under a grant, or hands the same card up (`handUp`): `cast decide recommend
-<sd> <n> [--note -]` favours an option, `cast decide pass <sd> [--note -]`
+  under a grant, or hands the same card up (`handUp`): `swarm decide recommend
+<sd> <n> [--note -]` favours an option, `swarm decide pass <sd> [--note -]`
   favours none (the hop records `passed_at` and the role gives up any hold),
   and either note shows on the role's ladder line. A role that does neither
   within the hop deadline of 5 minutes (`HOP_DEADLINE_MS`) hands it up by
@@ -90,7 +90,7 @@ unless the asker proposed another protected category.
   once.
 - Holder: the people, unless a role on the ladder holds a `decision_grants`
   row for (category, scope) that has not expired, in which case that role may
-  answer first with `cast decide answer <sd> <n>`. A human answer always wins
+  answer first with `swarm decide answer <sd> <n>`. A human answer always wins
   a race (the resolve mutation is idempotent, first writer wins).
 - Delivery of the answer: straight to the asking session.
 - Grants come from the card: when a person picks the option a role
@@ -104,7 +104,7 @@ unless the asker proposed another protected category.
 
 ## D3. Task and station binding
 
-- `cast decide --task ct-x [--station in_review]` sets `task_id` and
+- `swarm decide --task ct-x [--station in_review]` sets `task_id` and
   `station`. Inside a session bound to a task, `--task` defaults to the bound
   task. The task page shows open decisions as cards under the description; the
   task list shows a "decision" chip. The line (W4) treats a blocking decision
@@ -130,8 +130,8 @@ unless the asker proposed another protected category.
 ## D5. Stacks and policies
 
 - A stack is an ordered set of decisions one person clears in one sitting.
-  Created by an agent (`cast stack create "Launch checklist" --policy
-auto-default:24h`) or by the queue ("group into a stack"). `cast decide
+  Created by an agent (`swarm stack create "Launch checklist" --policy
+auto-default:24h`) or by the queue ("group into a stack"). `swarm decide
 --stack ds-N` appends. The queue groups by stack, then by role, then by
   scope; a stack renders as a checklist with next and previous, keyboard 1 to
   9, and "answer all defaults" for advisory members.
@@ -146,13 +146,13 @@ auto-default:24h`) or by the queue ("group into a stack"). `cast decide
 ## D6. CLI
 
 ```
-cast decide "<q>" -o .. -o .. [--task ct-x] [--station s] [--stack ds-N] [--category c] [--kind single|multi|rank|form] [--line <label>] [--to <who>] [--doc f] [--spec f] [--report f] [--card f] [--advisory --default n]
-cast decide recommend <sd> <n> [--note -]
-cast decide pass <sd> [--note -]
-cast decide answer <sd> <n|"1,3"|"2>1>3"|--form key=value...>
-cast decide show <sd> | edit | cancel
-cast decide ls [--stack ds-N] [--task ct-x] [--mine]
-cast stack create "<title>" [--policy auto-default:<dur>] [--delegate @handle] | ls | show ds-N | add ds-N sd-N | remove ds-N sd-N | reorder ds-N sd-a,sd-b | policy ds-N ... | delegate ds-N @handle
+swarm decide "<q>" -o .. -o .. [--task ct-x] [--station s] [--stack ds-N] [--category c] [--kind single|multi|rank|form] [--line <label>] [--to <who>] [--doc f] [--spec f] [--report f] [--card f] [--advisory --default n]
+swarm decide recommend <sd> <n> [--note -]
+swarm decide pass <sd> [--note -]
+swarm decide answer <sd> <n|"1,3"|"2>1>3"|--form key=value...>
+swarm decide show <sd> | edit | cancel
+swarm decide ls [--stack ds-N] [--task ct-x] [--mine]
+swarm stack create "<title>" [--policy auto-default:<dur>] [--delegate @handle] | ls | show ds-N | add ds-N sd-N | remove ds-N sd-N | reorder ds-N sd-a,sd-b | policy ds-N ... | delegate ds-N @handle
 ```
 
 `resolve` must accept a person who is in `asked_user_ids` (not only the host)

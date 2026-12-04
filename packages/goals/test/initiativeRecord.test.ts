@@ -71,9 +71,9 @@ describe("parseIntentSource", () => {
     });
   });
 
-  // One url reader (packages/entities/src parseEntityUrl) says what a codecast link
+  // One url reader (packages/entities/src parseEntityUrl) says what a swarm link
   // opens, so a pasted link and the short id name the same source.
-  test("a codecast link or path reads as the object it opens", () => {
+  test("a swarm link or path reads as the object it opens", () => {
     expect(
       parseIntentSource("https://codecast.sh/conversation/jx7abcd"),
     ).toEqual({ kind: "session", ref: "jx7abcd" });

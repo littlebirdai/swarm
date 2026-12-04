@@ -369,7 +369,7 @@ export async function fetchRateLimitsViaAppServer(
         params: {
           clientInfo: {
             name: "codecast",
-            title: "Codecast Daemon",
+            title: "Swarm Daemon",
             version: "1.0.0",
           },
         },

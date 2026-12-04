@@ -215,7 +215,7 @@ describe.skipIf(process.platform !== "darwin")("computer helper", () => {
     expect(stale.error.code).toBe("element_not_found");
   }, 120_000);
 
-  // Orca's helper exits on the last hang up. Codecast's CLI is a fresh process
+  // Orca's helper exits on the last hang up. Swarm's CLI is a fresh process
   // per command, so exiting there would empty the element cache before the
   // next command could use an index it just handed out.
   test("a hang up leaves the helper running and the session reclaimable", async () => {

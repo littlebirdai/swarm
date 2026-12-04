@@ -1,10 +1,10 @@
 // The shared Evals views read only --ev-* tokens, and @platform/evals'
 // tokens.css resolves each one to the host's --sol-* or --font-* value with a
-// fallback that is codecast's own look, for a host that has none. Codecast
+// fallback that is swarm's own look, for a host that has none. Swarm
 // owns that look (app/globals.css), so this holds the fallbacks to it: light
 // against the :root block, dark against .dark. When globals.css moves a
 // colour, the vendored fallbacks must move with it (edit ~/src/platform and
-// re-vendor), or a host without --sol-* drifts from codecast's look.
+// re-vendor), or a host without --sol-* drifts from swarm's look.
 
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";

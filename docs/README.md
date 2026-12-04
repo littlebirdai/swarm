@@ -1,10 +1,10 @@
-# Codecast docs
+# Swarm docs
 
 Start with the guides. The architecture docs explain how one part of the system works and why, and
 name the files that implement it. Proposals and the archive are a record of how the design got
 here: each one opens with a dated status line that says what shipped and what replaced it.
 
-![How codecast fits together: agents write history files, the cast daemon syncs them to the Convex backend, and every client reads live from there and sends messages back to the agent's terminal](diagrams/system-overview.svg)
+![How swarm fits together: agents write history files, the cast daemon syncs them to the Convex backend, and every client reads live from there and sends messages back to the agent's terminal](diagrams/system-overview.svg)
 
 ## Guides
 
@@ -13,14 +13,14 @@ here: each one opens with a dated status line that says what shipped and what re
 | [Getting started](GETTING-STARTED.md)         | Dev environment, env files, running from source, tests, cutting a release |
 | [Self-hosting](SELF-HOSTING.md)               | Convex, web, CLI, auth, mobile and desktop on your own infrastructure     |
 | [Contributing](../CONTRIBUTING.md)            | Code conventions and repo layout                                          |
-| [Orchestration guide](orchestration-guide.md) | Running a plan across agents with `cast plan orchestrate`                 |
+| [Orchestration guide](orchestration-guide.md) | Running a plan across agents with `swarm plan orchestrate`                |
 | [Multi-client](multi-client.md)               | How each agent client plugs in                                            |
-| [exec](exec.md)                               | `cast exec`: run a prompt on any harness and print the result             |
+| [exec](exec.md)                               | `swarm exec`: run a prompt on any harness and print the result            |
 | [Walkie](walkie-run.md)                       | A five minute script for testing walkie between two people                |
 | [Anchor runbook](anchor-runbook.md)           | Operating the workspace agent                                             |
 | [Browser branding](browser-branding.md)       | The Cast icon on the separate agent browser on macOS                      |
 | [Releasing mobile](RELEASING-MOBILE.md)       | iOS builds, TestFlight, App Store                                         |
-| [MDM deployment](mdm.md)                      | Rolling the app and `cast` out to managed Macs                            |
+| [MDM deployment](mdm.md)                      | Rolling the app and `swarm` out to managed Macs                           |
 | [Prompting](prompting.md)                     | The standard every shipped prompt follows                                 |
 | [Principles](principles.md)                   | How work is judged on every project's line                                |
 
@@ -91,7 +91,7 @@ here: each one opens with a dated status line that says what shipped and what re
 | ----------------------------------------------------------- | ----------------------------------------------------------------- |
 | [The line](architecture/the-line.md)                        | Stations, gates, evidence and runs                                |
 | [The line, end to end](architecture/the-line-end-to-end.md) | From a signal in the world to a shipped, watched change           |
-| [Line profile](architecture/line-profile.md)                | One line per project (`.codecast/line.toml`)                      |
+| [Line profile](architecture/line-profile.md)                | One line per project (`.swarm/line.toml`)                         |
 | [The line model](architecture/the-line-model.md)            | The line's objects and where they live                            |
 | [Line map](architecture/line-map.md)                        | See the whole line, trace one thing, change it in place           |
 | [Line workspace](architecture/line-workspace.md)            | One process, many projects                                        |
@@ -141,15 +141,15 @@ Each opens with its status. Shipped proposals stay as the record of why the desi
 | [The line end to end](proposals/the-line-end-to-end/index.html)                                                                                                     | Partly shipped                                  |
 | [Agent roles](proposals/agent-roles/index.html)                                                                                                                     | Superseded by the org proposal                  |
 | [Agent organization](proposals/agent-organization/README.md) (v1 and v2)                                                                                            | Superseded by the org proposal                  |
-| [Codecast for everyone](proposals/codecast-for-everyone.md)                                                                                                         | Not built                                       |
+| [Swarm for everyone](proposals/codecast-for-everyone.md)                                                                                                            | Not built                                       |
 
 ## Research notes
 
-| Note                                          |                                                                |
-| --------------------------------------------- | -------------------------------------------------------------- |
-| [Fabro analysis](fabro-analysis.md)           | Ideas taken from Fabro; most were adopted                      |
-| [Aivery on codecast](aivery-on-codecast.md)   | Mostly built in another shape (org roles)                      |
-| [HumanLayer analysis](humanlayer-analysis.md) | HumanLayer compared with codecast; the adopted items are built |
+| Note                                          |                                                             |
+| --------------------------------------------- | ----------------------------------------------------------- |
+| [Fabro analysis](fabro-analysis.md)           | Ideas taken from Fabro; most were adopted                   |
+| [Aivery on swarm](aivery-on-codecast.md)      | Mostly built in another shape (org roles)                   |
+| [HumanLayer analysis](humanlayer-analysis.md) | HumanLayer compared with swarm; the adopted items are built |
 
 ## Archive
 

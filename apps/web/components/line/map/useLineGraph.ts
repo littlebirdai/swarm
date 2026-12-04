@@ -1,6 +1,6 @@
 "use client";
 // Which of a project's graphs to draw, and that graph ready for the map
-// (lib/line/lineGraphs). Codecast's line comes from the project's own copy,
+// (lib/line/lineGraphs). Swarm's line comes from the project's own copy,
 // the repo's or the shipped one (useProjectStations); any other graph from
 // the row its newest run ran (workflow_runs.graphOfRun), or, when that row
 // cannot be read, from the stations its runs recorded. The map view and the
@@ -44,7 +44,7 @@ export function useLineGraph(
   );
   const source: { nodes: GraphNodeIn[]; edges: GraphEdgeIn[] } | null =
     useMemo(() => {
-      // Every project at once draws codecast's line as shipped: no one project's copy speaks for all.
+      // Every project at once draws swarm's line as shipped: no one project's copy speaks for all.
       if (ownLine)
         return projectId
           ? { nodes: stations.nodes, edges: stations.edges }

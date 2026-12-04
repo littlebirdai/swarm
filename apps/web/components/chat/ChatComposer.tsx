@@ -240,7 +240,7 @@ export const ChatComposer = memo(function ChatComposer({
                       muted={!canSendSlack || localOnly}
                     />
                   )}
-                  {onlyHere && <span>Only in Codecast</span>}
+                  {onlyHere && <span>Only in Swarm</span>}
                   {broadcast && <span>Also in #{channelName}</span>}
                   {handTo && offerHand && (
                     <span className="ch-composer-hand">

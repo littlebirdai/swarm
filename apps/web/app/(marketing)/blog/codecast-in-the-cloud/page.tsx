@@ -19,7 +19,7 @@ import {
 
 // Screenshots are single elements of the real app (Settings → Devices,
 // Settings → Migration, the conversation header's machine menu), captured
-// with scripts/app-element-shot.ts from the codecast team's own workspace on
+// with scripts/app-element-shot.ts from the swarm team's own workspace on
 // 2026-10-09. Nothing else from that workspace is in frame.
 
 const IMG = "/blog/codecast-in-the-cloud";
@@ -95,7 +95,7 @@ export default function CodecastInTheCloudPost() {
             className="text-4xl md:text-5xl font-bold leading-[1.12] tracking-tight font-mono"
             style={{ color: SOL.base03 }}
           >
-            Codecast in the cloud
+            Swarm in the cloud
           </h1>
           <p
             className="mt-5 text-xl leading-relaxed"
@@ -107,7 +107,7 @@ export default function CodecastInTheCloudPost() {
             className="mt-6 flex items-center gap-3 font-mono text-sm"
             style={{ color: SOL.base1 }}
           >
-            <span>{post?.author ?? "the codecast team"}</span>
+            <span>{post?.author ?? "the swarm team"}</span>
             <span aria-hidden>&middot;</span>
             <time dateTime={post?.date}>
               {post?.dateLabel ?? "October 2026"}
@@ -122,10 +122,10 @@ export default function CodecastInTheCloudPost() {
           in somebody else&apos;s sandbox. Your uncommitted change is not there,
           your <Code>.env.local</Code> is not there, your agent instructions and
           your logins are not there, and the agent spends its first ten minutes
-          rebuilding a world you already had. Codecast went the other way. A
-          cloud machine is a computer in your own AWS account that codecast sets
-          up to look like your laptop, and a session you send there starts from
-          the folder you are working in.
+          rebuilding a world you already had. Swarm went the other way. A cloud
+          machine is a computer in your own AWS account that swarm sets up to
+          look like your laptop, and a session you send there starts from the
+          folder you are working in.
         </P>
         <P>
           This post walks through all of it, in the order you meet it in the
@@ -134,7 +134,7 @@ export default function CodecastInTheCloudPost() {
           laptop as they happen, moving running sessions between machines,
           watching a cloud session&apos;s browser and screen, cloud Macs with
           iOS simulators, sleep and wake, and the other companies&apos; clouds
-          codecast also shows in your inbox. The limits are at the end, stated
+          swarm also shows in your inbox. The limits are at the end, stated
           plainly.
         </P>
 
@@ -153,14 +153,14 @@ export default function CodecastInTheCloudPost() {
           </strong>{" "}
           Files and sign-ins go from the laptop to the machine directly. When
           the machine needs something only the laptop has, such as a site&apos;s
-          login, it asks, and the laptop does the work. Codecast&apos;s servers
+          login, it asks, and the laptop does the work. Swarm&apos;s servers
           carry instructions and short-lived tokens, never your source.
         </P>
 
         <H2>Add a machine</H2>
         <P>
           Open <strong>Settings → Devices</strong>. It lists every machine
-          connected to codecast and whether it is online; under{" "}
+          connected to swarm and whether it is online; under{" "}
           <strong>Machines</strong>, <strong>Add a cloud machine</strong> sets
           up a Linux or Mac machine in your own AWS account. Pick Linux for
           general development (it sleeps when idle) or Mac for Xcode and iOS
@@ -171,7 +171,7 @@ export default function CodecastInTheCloudPost() {
         <Screenshot
           src={`${IMG}/add-cloud-machine.webp`}
           alt="The Add a cloud machine dialog: Linux or Mac, connect existing or create new, the instance details, and a Copy setup command button."
-          caption="Add a cloud machine. AWS bills you directly; codecast never runs machines on its own account."
+          caption="Add a cloud machine. AWS bills you directly; swarm never runs machines on its own account."
         />
 
         <P>
@@ -291,19 +291,18 @@ export default function CodecastInTheCloudPost() {
         </P>
         <P>
           When a repository needs more on the machine, a database or a system
-          package, ask an agent to add it to the repository&apos;s codecast
-          setup. Every machine applies it before the next session starts, and
-          skips it when it is already in step.
+          package, ask an agent to add it to the repository&apos;s swarm setup.
+          Every machine applies it before the next session starts, and skips it
+          when it is already in step.
         </P>
 
         <H2>Pushing code without leaving a key on the machine</H2>
         <P>
           A machine that runs agents unattended should not hold a long-lived
-          GitHub token. With the codecast GitHub app installed for a repository,
-          the machine asks for a token each time it pushes, and codecast hands
-          back one scoped to that one repository, after checking that you are
-          allowed to push. It expires within the hour and is never written to
-          disk.
+          GitHub token. With the swarm GitHub app installed for a repository,
+          the machine asks for a token each time it pushes, and swarm hands back
+          one scoped to that one repository, after checking that you are allowed
+          to push. It expires within the hour and is never written to disk.
         </P>
 
         <Figure
@@ -485,13 +484,12 @@ export default function CodecastInTheCloudPost() {
         <H2>Cloud Macs and iOS simulators</H2>
         <P>
           A cloud Mac is for work that needs Xcode. Add iOS simulators to the
-          repository&apos;s codecast setup (or ask an agent to), and the Mac
-          gets a copy of your laptop&apos;s Xcode, the iOS runtime and the tools
-          agents use to drive a simulator. From then on an agent on the Mac
-          installs its build in a simulator, taps through it and puts
-          screenshots in the conversation, exactly as it would on your laptop.
-          The first Xcode copy is slow, close to an hour for us; it happens
-          once.
+          repository&apos;s swarm setup (or ask an agent to), and the Mac gets a
+          copy of your laptop&apos;s Xcode, the iOS runtime and the tools agents
+          use to drive a simulator. From then on an agent on the Mac installs
+          its build in a simulator, taps through it and puts screenshots in the
+          conversation, exactly as it would on your laptop. The first Xcode copy
+          is slow, close to an hour for us; it happens once.
         </P>
 
         <H2>It sleeps when nothing is happening</H2>
@@ -524,7 +522,7 @@ export default function CodecastInTheCloudPost() {
         <P>
           Machines fail in boring ways, and most of the work here went into
           making the failures boring too. If an agent&apos;s process dies in the
-          middle of work, on a cloud machine or a laptop, codecast restarts the
+          middle of work, on a cloud machine or a laptop, swarm restarts the
           session with a note explaining what happened, at most three times in
           six hours, and never one you stopped yourself. A move that stops
           reporting for thirty minutes is failed, and the session stays where it
@@ -534,7 +532,7 @@ export default function CodecastInTheCloudPost() {
 
         <H2>The other clouds</H2>
         <P>
-          Your cloud machine is not the only cloud your agents run in. Codecast
+          Your cloud machine is not the only cloud your agents run in. Swarm
           also shows, and mostly drives, the cloud agents other companies run,
           in the same inbox and the same search as everything else. Add a Cursor
           key and your Cursor Cloud agents appear as sessions; the
@@ -577,7 +575,7 @@ export default function CodecastInTheCloudPost() {
           className="my-8 border-l-2 pl-5 text-xl leading-relaxed font-mono"
           style={{ borderColor: SOL.yellow, color: SOL.base03 }}
         >
-          Codecast is where your team sees, steers, and remembers every coding
+          Swarm is where your team sees, steers, and remembers every coding
           agent session, on any agent and any machine, including the ones you
           rent.
         </blockquote>
@@ -610,13 +608,13 @@ export default function CodecastInTheCloudPost() {
         >
           The screenshots of Add a cloud machine, the machine menu and Settings
           → Migration are single elements of the real app, captured from the
-          codecast team&apos;s own workspace on 2026-10-09 with nothing else in
+          swarm team&apos;s own workspace on 2026-10-09 with nothing else in
           frame; two unrelated offline machines are hidden from the menu and the
           destination list. The 60 second wake was measured on 2026-09-05. The
           figures are drawn from the code&apos;s own constants (tick rates,
           timeouts, idle minutes); the migration batch and the sync timeline are
           schematic. Three illustrations come from the field manual&apos;s cloud
-          chapter. If you script codecast, every action here also has a{" "}
+          chapter. If you script swarm, every action here also has a{" "}
           <Code>cast</Code> command; <Code>cast --help</Code> lists them.
         </p>
       </article>

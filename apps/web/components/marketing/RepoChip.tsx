@@ -1,4 +1,4 @@
-// The GitHub link in the marketing nav. It opens codecast's own repository
+// The GitHub link in the marketing nav. It opens swarm's own repository
 // page rather than GitHub, because that page is GitHub's view plus the
 // sessions that wrote every line, and its "GitHub" button is the way out.
 import Link from "next/link";
@@ -28,7 +28,7 @@ export function RepoChip({ className = "" }: { className?: string }) {
       href={repoSessionsHref(SITE_LINKS.repository, "standalone")}
       className={`h-9 w-9 shrink-0 items-center justify-center rounded-md text-[#657b83] transition-colors hover:bg-[#eee8d5] hover:text-[#002b36] ${className}`}
       title="Source, with the sessions that wrote it"
-      aria-label="Codecast's source, with the agent sessions that wrote it"
+      aria-label="Swarm's source, with the agent sessions that wrote it"
     >
       <GitHubIcon className="w-[18px] h-[18px]" />
     </Link>

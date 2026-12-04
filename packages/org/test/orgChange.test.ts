@@ -681,7 +681,7 @@ describe("the sentence is rendered from the row, by the proposal page's writers"
 
   test("a kind this build does not know still reads as a sentence", () => {
     expect(orgLogLine(row("rename" as any))).toBe(
-      'A change this version of codecast cannot show yet ("rename")',
+      'A change this version of swarm cannot show yet ("rename")',
     );
   });
 

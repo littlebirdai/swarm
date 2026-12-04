@@ -2,14 +2,14 @@
 
 ## 1. Goal and done bar
 
-**Goal.** Build an Evals area inside the codecast app. From the laptop that ran the evals, it should answer four questions:
+**Goal.** Build an Evals area inside the swarm app. From the laptop that ran the evals, it should answer four questions:
 
 1. Is any prompt surface getting worse over time, across models and prompt versions?
 2. What exactly happened in one run?
 3. Which source change caused a regression? Answer this from recorded runs for free where possible, and with a bounded, visible replay bisect where not.
 4. What did the multiplayer store simulator do: which interleaving broke which invariant, and what is the smallest delivery order that still breaks it?
 
-**Done bar.** All of these must be verified in the founder's Chrome through `cast browser`, against the real `EVALS_HOME`, with screenshots in the thread:
+**Done bar.** All of these must be verified in the founder's Chrome through `swarm browser`, against the real `EVALS_HOME`, with screenshots in the thread:
 
 - `/evals` lists all 13 surfaces with a 30-day trend, the latest verdict, staleness and spend. It loads in under 2 s once the index is warm.
 - Any run opens to a page that shows the frozen moment, the rendered prompt, the reply, every gate, the judge's reasoning, cost and tokens, and every call the guard caught. Nobody needs to open the run folder.
@@ -25,11 +25,11 @@
 
 - The multiplayer sim area shows run history per scenario and mode, and a failing run as swim lanes. It can shrink the failing order and copy the three replay lines.
 - No private freeze, run, moment or reply reaches Convex, IndexedDB, a published page, or a signal body beyond what signals carry today: the surface, freeze id prefixes, sha and bisect id.
-- `cast check` is green for `cli`, `web` and `convex`, and every new test file passes when run directly.
+- `swarm check` is green for `cli`, `web` and `convex`, and every new test file passes when run directly.
 
 ## 2. Hosting decision
 
-**Decision.** The Evals area lives in the codecast web app, in the full-width dashboard shell, registered the way the Memory page is. Its data comes only from the machine the browser runs on:
+**Decision.** The Evals area lives in the swarm web app, in the full-width dashboard shell, registered the way the Memory page is. Its data comes only from the machine the browser runs on:
 
 1. The page calls the daemon's existing loopback server, with the existing discovery, per-boot token and origin allowlist.
 2. The daemon gains one generic route, `/evals/*`. It forwards each request to a child process that starts on demand: `bun <checkout>/apps/evals/src/index.ts api --stdio`, speaking line-delimited JSON.
@@ -38,15 +38,15 @@
 
 **Reasoning.**
 
-- The founder's reuse rule is satisfied in full. The app already has DiffView, ChangeCardView's before/after pair, the ActivityCharts brush and axis helpers, HoverTip, useContainerWidth, MiniTrace, KeyCap, SegmentedToggle, LocalDaemonUnreachable, the sol tokens, the OrgHistory/OrgHistoryView split pattern, the command palette and `cast app goto`.
-- The investigation ends in places only the app can link to: the session that wrote a commit (its Codecast-Session trailer), the eval signal's cause task, and the Line page's Sense station.
+- The founder's reuse rule is satisfied in full. The app already has DiffView, ChangeCardView's before/after pair, the ActivityCharts brush and axis helpers, HoverTip, useContainerWidth, MiniTrace, KeyCap, SegmentedToggle, LocalDaemonUnreachable, the sol tokens, the OrgHistory/OrgHistoryView split pattern, the command palette and `swarm app goto`.
+- The investigation ends in places only the app can link to: the session that wrote a commit (its Swarm-Session trailer), the eval signal's cause task, and the Line page's Sense station.
 - The repo-root `evals` script promises that release binaries carry no eval code (`evals:2-3`), and `cli/package.json` has no eval dependency. A forwarding child keeps that promise. Every verdict, flip and separation is computed by the same `verdict.ts` and `stats.ts` the CLI uses, so the UI and `./evals check` cannot disagree, and arbitrary pair compares need no precomputation.
 - It keeps one port and one token, so the `localStorage.CAST_TERM_ENDPOINT` dev override (`lib/terminal/endpoint.ts:35-38`) still covers it.
 - Private data never enters Convex, IndexedDB or the sync host.
 
 **Alternatives rejected.**
 
-- **A separate `evals ui` server in `@platform/evals` (Preact, own skin).** It rebuilds in another stack every component listed above, cannot link into sessions, tasks or the Line page, couples a vendored package to `globals.css`, and routes core changes through the vendor mirror. That mirror is a known trap that breaks every `cast` command when an export is missing. It would help eaiden and union, but they did not ask for this, and codecast pays for it.
+- **A separate `evals ui` server in `@platform/evals` (Preact, own skin).** It rebuilds in another stack every component listed above, cannot link into sessions, tasks or the Line page, couples a vendored package to `globals.css`, and routes core changes through the vendor mirror. That mirror is a known trap that breaks every `swarm` command when an export is missing. It would help eaiden and union, but they did not ask for this, and swarm pays for it.
 - **A daemon route that only streams precomputed files** (a generic reader plus `batches.json`). This leaves no home for comparing any two batches unless the verdict logic is copied into web, which forks `majority()` and the flip logic. It also makes the precomputed attribution go stale whenever the index lags.
 - **Importing `@swarm/evals` into the daemon.** It breaks the release-binary promise.
 - **Static pages from `publish.ts`.** They cannot start or watch a bisect, cannot show private freezes, and cannot link into the store. They stay as they are, for public fixtures only.
@@ -54,13 +54,13 @@
 
 **FOUNDER SHOULD CONFIRM:**
 
-1. The daemon will exec a bun child that runs code from the codecast checkout named in `EVALS_HOME/checkout.json`. The mitigations are in 3.6.
+1. The daemon will exec a bun child that runs code from the swarm checkout named in `EVALS_HOME/checkout.json`. The mitigations are in 3.6.
 2. The Evals area appears only on a machine with a checkout that has run `./evals`. Opened elsewhere, it explains that the evals live on the laptop that ran them.
 
 ## 3. Architecture
 
 ```
-Chrome (codecast.sh or localhost:3200)
+Chrome (swarm.littlebird.ai or localhost:3200)
   /evals/* pages ── lib/evals/client.ts ── loopbackFetch (token, PNA hint)
         │
   daemon loopback server (daemon.ts chain, after handleMemoryHttp at :2449)
@@ -71,7 +71,7 @@ Chrome (codecast.sh or localhost:3200)
                           ├─ verdict.ts batchVerdict, history/{epochs,flips,attribution}
                           ├─ run folders, freezes, labels, state.json, git
                           ├─ spawns: ./evals bisect …, bun run sim … (in tmux)
-                          └─ sim history (~/.local/share/codecast/sim/sessions)
+                          └─ sim history (~/.local/share/swarm/sim/sessions)
 ```
 
 ### 3.1 Recording fixes (from now on)
@@ -185,7 +185,7 @@ All paths are relative to `/evals`.
   - `git -C <root> rev-parse --show-toplevel` equals root;
   - `<root>/apps/evals/src/index.ts` exists, and so does `apps/evals/src/commands/api.ts` (`EVALS_API_COMMAND`): a checkout from before the api command has the entry but answers `api --stdio` with its help and exit 1, so it is refused as `checkout-no-entry` before any exec.
 
-  `CODECAST_EVALS_REPO_ROOT` overrides the pointer for development. The daemon cannot import the eval tool, so it resolves `EVALS_HOME` itself (`evalsHomeDir`), and a test holds that to `paths.ts` `evalsHome()`.
+  `SWARM_EVALS_REPO_ROOT` overrides the pointer for development. The daemon cannot import the eval tool, so it resolves `EVALS_HOME` itself (`evalsHomeDir`), and a test holds that to `paths.ts` `evalsHome()`.
 
 - All work is async, to respect the loop budget guard (`daemon.ts:2426-2428`). The daemon computes nothing.
 
@@ -226,18 +226,18 @@ All paths are relative to `/evals`.
 
 - **Page structure.** Every page is a connected `pages/XPage.tsx` plus a props-only `XView.tsx`, with a fixture and a mount test, following OrgHistory and OrgHistoryView.
 - **Failure screen.** `LocalDaemonUnreachable` gains two reasons (`LocalUnreachableReason`):
-  - `no-checkout`, "No codecast checkout has run ./evals on this machine", with the specific checkout reason (or `no-bun`) as its detail line;
+  - `no-checkout`, "No swarm checkout has run ./evals on this machine", with the specific checkout reason (or `no-bun`) as its detail line;
   - `child-crashed`, "The evals process crashed", which shows its stderr (the `stderr` prop).
 
 ### 3.7 Multiplayer sim changes
 
-- **History** (`sim/history.ts`; details in multiplayer-sim-harness.md section 3.12). Every `bun run sim` that runs tests writes a session folder at `<home>/sessions/<stamp>/`, where `<home>` is `$CODECAST_SIM_HOME`, else `~/.local/share/codecast/sim`. `--list`, `--invariants`, `--help` and `--shrink` write none.
+- **History** (`sim/history.ts`; details in multiplayer-sim-harness.md section 3.12). Every `bun run sim` that runs tests writes a session folder at `<home>/sessions/<stamp>/`, where `<home>` is `$SWARM_SIM_HOME`, else `~/.local/share/swarm/sim`. `--list`, `--invariants`, `--help` and `--shrink` write none.
   - `session.json` holds `{id, argv, gitHead, dirty, treePatch, startedAt, finishedAt, exit}`. `treePatch` is the sha256 of the uncommitted edits under `apps/web`, `apps/server`, `packages` and `platform/packages` (untracked files included), stored gzipped at `<home>/trees/<sha>.patch.gz`; it is computed while the tests run, so it lands with `finishedAt`.
   - `runs.jsonl` gets one line per scenario run: `{scenario, mode, seed, passed, deliveries, ms, dir?}`.
   - Failure artifacts go into `<scenario>-<mode>-<seed>/` inside the session: the runner passes the folder as `SIM_SESSION`, and `artifactRoot` picks `SIM_OUT`, else `SIM_SESSION`, else the temp dir. The known check (a scenario's first run again with nothing left out) writes `<scenario>-<mode>-<seed>-known/`, so it never overwrites that run's folder.
   - Full artifacts for passes are written only with `--keep` (`SIM_KEEP=1`) or `SIM_OUT`, so a `--sweep` does not write a thousand folders. Artifacts sent to `--out` outside the session get no `dir`.
   - The 200 newest sessions are kept. Older sessions with no failed run and a zero exit are pruned, with the tree patches only they named. A session with no `finishedAt` is left alone for a day.
-  - Legacy `$TMPDIR/codecast-sim/*` folders, and a bare `bun test` run's, are shown read-only as "unsessioned".
+  - Legacy `$TMPDIR/swarm-sim/*` folders, and a bare `bun test` run's, are shown read-only as "unsessioned".
 - **result.json** gains `gitHead, dirty, startedAt, realMs`, and `minimalOrder` once a shrink has run.
 - **Step markers.** `events.jsonl` gains `{seq, kind:"step", verb, actor, label}` rows from `dsl.ts`. A verb's row sits where its `actor:` delivery ran and carries that delivery's seq; a settle or point check's row sits where it began, with `seq` 0, actor `world` and verb `settle`, `expect` or `inspect`. Delivery rows carry no `kind`, old and new alike, and read as `kind:"delivery"`.
 - **Shrink.** `bun run sim --shrink <artifactDir>` runs the pure ddmin in `sim/shrink.ts`.
@@ -562,7 +562,7 @@ Replay G and B under today's tool and judge, on the chosen freezes at r reps. If
 - **Each probe.**
   1. Build `prepareTreeAt(sha, patch?)` (with `git apply` for the patch candidate).
   2. Run `baseLoadErrors`. A load failure is a skip. A probe records the render class it replays (`BisectProbe.renderClass`); the ruler places a probe on its tile by sha and class together, which is the only way to tell the patch candidate from the bad end's own commit (they share a sha).
-  3. Run `check <surface> --freeze <set> --reps r --model <B model> --batch <id>~<sha8> --cadence bisect --budget <remaining> --stop-file <bisects/<id>/stop>` with `CODECAST_EVALS_REPO_ROOT=<wt>`, into the same `EVALS_HOME`.
+  3. Run `check <surface> --freeze <set> --reps r --model <B model> --batch <id>~<sha8> --cadence bisect --budget <remaining> --stop-file <bisects/<id>/stop>` with `SWARM_EVALS_REPO_ROOT=<wt>`, into the same `EVALS_HOME`.
   4. Drop the tree (`dropBaseTree`).
 
   Probe reps are ordinary runs. They link to their run pages, appear on the surface chart as bisect-cadence dots (hidden by default), and count as recorded evidence for later bisects.
@@ -611,7 +611,7 @@ usd  ≤ reps × perRep[model].usd (state.json, else meta.maxUsdPerRep) + reps �
 
 - **Ends.** Bad is the failure's commit (result.json `gitHead`, else its session's), plus the session's kept edits (`<sim home>/trees/<sha>.patch.gz`) when it ran dirty. Good is `--good`, else the newest clean session before the failure, on an ancestor of bad, in which the same scenario, mode and seed passed.
 - **Candidates.** `repoGit().path(good, bad, SIM_SOURCES)`, the eval bisect's ancestry walk limited to what the sim loads (`--all-commits` walks every commit), with the kept edits as a last candidate. The bound is the two ends plus `ceil(log2(C + 1))` probes.
-- **A probe.** A `prepareTreeAt(sha)` tree, the failing commit's harness (`store/__tests__/sim/` and `scripts/sim.ts`) checked in, and one `scripts/sim.ts <scenario> --seed N --order="<order>" --out <scratch>` with a scratch `CODECAST_SIM_HOME`, so probes never enter the sim history. The order is `minimalOrder` when a shrink ran, else the recorded one. The harness is the failing commit's, not the checkout's working copy: the order is that harness's recording, and the shared checkout's copy can carry other sessions' unsaved edits. A probe reads bad when the same invariant fails on the same row (the shrink's rule), good when it passes, and skip otherwise (another failure, an `order-mismatch`, no result).
+- **A probe.** A `prepareTreeAt(sha)` tree, the failing commit's harness (`store/__tests__/sim/` and `scripts/sim.ts`) checked in, and one `scripts/sim.ts <scenario> --seed N --order="<order>" --out <scratch>` with a scratch `SWARM_SIM_HOME`, so probes never enter the sim history. The order is `minimalOrder` when a shrink ran, else the recorded one. The harness is the failing commit's, not the checkout's working copy: the order is that harness's recording, and the shared checkout's copy can carry other sessions' unsaved edits. A probe reads bad when the same invariant fails on the same row (the shrink's rule), good when it passes, and skip otherwise (another failure, an `order-mismatch`, no result).
 - **Search.** Good must read good and bad must read bad, or the answer says why not (the break is older than good; the failure does not reproduce at bad; it ran on edits its session did not keep). Then a binary search with skips, as the eval runner's. The answer is a culprit commit, the kept edits, a range when skipped commits sit next to the break, or "the change lies outside SIM_SOURCES".
 - **Record.** The folder is a bisect folder (`EVALS_HOME/bisects/<id>/`, id `sim-<scenario>-<stamp>`) with `sim.json` in place of `state.json`, since `BisectState` describes an eval plan; `steps.jsonl`, `log.txt` and the stop file work as for an eval bisect, and the run holds the same one-bisect lock. `status`, `watch`, `stop`, `resume` and the text `ls` read it; `ls --json` and the api child read only `state.json`, so the Evals pages do not list it yet. A resume reuses every tree already probed. No signal is filed.
 
@@ -729,17 +729,17 @@ All paths are relative to the repository root unless they start with `~/src/plat
 
 ## 8. Work units and waves
 
-Every unit owns its files exclusively within its wave. Before editing, each unit scans `git status` and `git diff` on its shared files (`daemon.ts`, `App.tsx`, `RoutePane.tsx`, `routes.manifest.ts`, `main.ts`), because other sessions edit them. Typecheck with `cast check <project>` and run tests as `bun test <file>`.
+Every unit owns its files exclusively within its wave. Before editing, each unit scans `git status` and `git diff` on its shared files (`daemon.ts`, `App.tsx`, `RoutePane.tsx`, `routes.manifest.ts`, `main.ts`), because other sessions edit them. Typecheck with `swarm check <project>` and run tests as `bun test <file>`.
 
 ### Browser check recipe (web units)
 
 1. Dev server on `http://localhost:3200`.
-2. `cast browser open http://localhost:3200/evals…`.
-3. `cast browser eval "sessionStorage.EVALS_FIXTURE='1'"` (waves 1 and 2, and any check after them) or `'0'` (a real-data check), then reload. `'no-daemon'`, `'no-checkout'` and `'child-crashed'` show each failure screen. The per-tab sessionStorage flag wins over `localStorage.EVALS_FIXTURE`; use it, because localStorage is shared by every tab on the origin, so one unit setting or clearing it flips every other unit's tab between fixture and real data mid-check. Remove the flag when done (`sessionStorage.removeItem('EVALS_FIXTURE')`, and `localStorage.removeItem('EVALS_FIXTURE')` if you set that): it lives in the founder's Chrome and would keep their own `/evals` on fixture data. `cast app goto` may move the tab to the `local.codecast.sh` dev origin, whose storage is separate. `127.0.0.1:3200` is a separate origin too, but signed out.
-4. `cast browser shot` in light, then `.dark`, then minimal style. Post fixture-mode shots in the thread with `cast image`. `cast image` stores the file in Convex storage, so a real-data shot is posted only when it shows nothing private: public freezes, a failure screen, or chrome with no moment, reply, freeze name or full freeze id. Every other real-data shot stays on the laptop (`~/.codecast/tmp/shots`) and is described in words.
+2. `swarm browser open http://localhost:3200/evals…`.
+3. `swarm browser eval "sessionStorage.EVALS_FIXTURE='1'"` (waves 1 and 2, and any check after them) or `'0'` (a real-data check), then reload. `'no-daemon'`, `'no-checkout'` and `'child-crashed'` show each failure screen. The per-tab sessionStorage flag wins over `localStorage.EVALS_FIXTURE`; use it, because localStorage is shared by every tab on the origin, so one unit setting or clearing it flips every other unit's tab between fixture and real data mid-check. Remove the flag when done (`sessionStorage.removeItem('EVALS_FIXTURE')`, and `localStorage.removeItem('EVALS_FIXTURE')` if you set that): it lives in the founder's Chrome and would keep their own `/evals` on fixture data. `swarm app goto` may move the tab to the `local.swarm.littlebird.ai` dev origin, whose storage is separate. `127.0.0.1:3200` is a separate origin too, but signed out.
+4. `swarm browser shot` in light, then `.dark`, then minimal style. Post fixture-mode shots in the thread with `swarm image`. `swarm image` stores the file in Convex storage, so a real-data shot is posted only when it shows nothing private: public freezes, a failure screen, or chrome with no moment, reply, freeze name or full freeze id. Every other real-data shot stays on the laptop (`~/.swarm/tmp/shots`) and is described in words.
 5. Close the tab when done.
 
-Background-tab timers stall, so check end states, not mid-animation frames: run `document.getAnimations().forEach(a => { try { a.finish() } catch {} })` before a shot (the pulses loop forever, and `finish()` throws on an infinite animation, which aborts the loop), and never `await` a timer inside `cast browser eval`. Parallel units spawned by one workflow share one browser owner (`CLAUDE_CODE_SESSION_ID`), so one unit's `open` moves every unit's target tab; give each unit its own owner by suffixing that variable for its `cast browser` commands (`CLAUDE_CODE_SESSION_ID=$CLAUDE_CODE_SESSION_ID-u8`), and close that owner's tab with `cast browser stop` under the same suffix. If the dev server is unreachable under load, use the static `__harness` rig pattern with the props-only View and its fixture.
+Background-tab timers stall, so check end states, not mid-animation frames: run `document.getAnimations().forEach(a => { try { a.finish() } catch {} })` before a shot (the pulses loop forever, and `finish()` throws on an infinite animation, which aborts the loop), and never `await` a timer inside `swarm browser eval`. Parallel units spawned by one workflow share one browser owner (`CLAUDE_CODE_SESSION_ID`), so one unit's `open` moves every unit's target tab; give each unit its own owner by suffixing that variable for its `swarm browser` commands (`CLAUDE_CODE_SESSION_ID=$CLAUDE_CODE_SESSION_ID-u8`), and close that owner's tab with `swarm browser stop` under the same suffix. If the dev server is unreachable under load, use the static `__harness` rig pattern with the props-only View and its fixture.
 
 ### Wave 0 (first, small; U0 must land before anything else)
 
@@ -752,14 +752,14 @@ Background-tab timers stall, so check end states, not mid-animation frames: run 
   - `heads.json` has an entry for each of the 7 orphans (67fa6e7c5, 6420806e2, 64f5cff63, c0e2a7aed, a989429a0, bdedf4b4f, 830683c2f), each mapped or `null` with a reason;
   - `git push --dry-run` shows no `refs/evals`;
   - `checkout.json` is written;
-  - `cast check` is green.
+  - `swarm check` is green.
 
 **U0c Contract.**
 
 - Owns: `packages/evals-api/src/evalsApi.ts`, `packages/evals-api/test/evalsApi.test.ts`, `packages/evals-api/package.json`.
 - Accept:
-  - `cast check` is green for all three programs;
-  - `cast --help` still runs (the exports trap);
+  - `swarm check` is green for all three programs;
+  - `swarm --help` still runs (the exports trap);
   - the types cover every endpoint in 3.4 and the sim formats in 3.7.
 
 ### Wave 1 (parallel)
@@ -810,7 +810,7 @@ Background-tab timers stall, so check end states, not mid-animation frames: run 
 - Accept:
   - `bun test` in the platform package passes;
   - `scripts/vendor-platform.sh --check` is clean;
-  - `cast --help` runs.
+  - `swarm --help` runs.
 - Run the vendor script only when no other unit has a test or dev server mid-flight, because it purges caches.
 
 **U5 Daemon bridge.**
@@ -822,7 +822,7 @@ Background-tab timers stall, so check end states, not mid-animation frames: run 
   - a crashed child gets a 502 with its stderr;
   - the child is killed after idle;
   - the handler never blocks (async).
-- `cast check cli` is green.
+- `swarm check cli` is green.
 - As built: `evalsServer.test.ts` runs a fake api child (a scratch git checkout whose `index.ts` echoes requests and records each exec) behind a standalone loopback server, 32 tests. Beyond the list above it covers the 404 for a path outside the contract (no exec), the 400 for a non-JSON POST, one child for concurrent first requests, the crash backoff, the 504 timeout, a pointer moving under a running child (one restart for a burst), the fallback to the serving checkout when the pointer names one that cannot serve and the 30 s memo of that refusal, and the header and `EVALS_HOME` agreement with the eval tool. Run it with `ulimit -n 10240` or lower.
 
 **U6 Web foundation.**
@@ -830,7 +830,7 @@ Background-tab timers stall, so check end states, not mid-animation frames: run 
 - Owns: `lib/evals/*` (client, fixtureTransport, hooks), `store/evalsStore.ts` and its guard test, `app/evals/page.tsx`, `components/evals/{EvalsShell, EvalsNav, evalsPaths(+test), parts, evals.css, charts/*, __fixtures__/world.ts, __tests__/EvalsFoundation.mount.test.tsx}`, the first `pages/*.tsx` (stubs that each rendered a "not built yet" EmptyState until its view's unit replaced it; all are real pages now), all route registration files plus `routes.manifest.test.ts`, `LocalDaemonUnreachable.tsx`, `ChangeCardView.tsx`.
 - Accept:
   - `routes.manifest.test.ts` passes;
-  - `cast app goto evals` and `cast app goto evals/sim` open;
+  - `swarm app goto evals` and `swarm app goto evals/sim` open;
   - `/evals` opens in a tab and in a split pane;
   - the palette finds "Evals";
   - the guard test fails when an evals type is imported into inboxStore;
@@ -852,7 +852,7 @@ Background-tab timers stall, so check end states, not mid-animation frames: run 
 
 - Owns: `commands/publish.guard.test.ts`.
 - Accept: it builds the site into a temp dir and fails if any private freeze id from `EVALS_HOME/freezes` appears in the output; it passes today.
-- As built: `writeSite` always writes to `homePaths().site`, so the test points `CODECAST_EVALS_HOME` at a temp home that mirrors the real one (every other dir, `runs`, `freezes`, `snapshots`, `labels`, `trees`, `bisects` and `locks` among them, symlinked because nothing on `writeSite`'s path writes to them; small files and the `index` dir copied, because the index refresh rewrites it; `html` and `scratch` left out). Every freeze in `EVALS_HOME/freezes` counts as private, read without the publish code's `isPublicFreeze`. The scan matches the full id, the 8-character prefix every run folder name carries, and the freeze's name (which cites the real session or task). It reports only the prefix, so a failure never prints a private name. A second case builds a synthetic home with one private and one public run and checks that the public run renders, the private one does not, and a planted leak of each kind is caught. That case runs in CI; the real-home case skips where no `EVALS_HOME/freezes` exists. On 2026-10-04 both cases passed in 32 s at a load of 85 (the real build left out 240 private runs); the real-home build takes up to about 3 minutes at higher load. A mutation probe that mocked `isPublicFreeze` to call every freeze public failed both cases, and the real one listed three private freezes by prefix only.
+- As built: `writeSite` always writes to `homePaths().site`, so the test points `SWARM_EVALS_HOME` at a temp home that mirrors the real one (every other dir, `runs`, `freezes`, `snapshots`, `labels`, `trees`, `bisects` and `locks` among them, symlinked because nothing on `writeSite`'s path writes to them; small files and the `index` dir copied, because the index refresh rewrites it; `html` and `scratch` left out). Every freeze in `EVALS_HOME/freezes` counts as private, read without the publish code's `isPublicFreeze`. The scan matches the full id, the 8-character prefix every run folder name carries, and the freeze's name (which cites the real session or task). It reports only the prefix, so a failure never prints a private name. A second case builds a synthetic home with one private and one public run and checks that the public run renders, the private one does not, and a planted leak of each kind is caught. That case runs in CI; the real-home case skips where no `EVALS_HOME/freezes` exists. On 2026-10-04 both cases passed in 32 s at a load of 85 (the real build left out 240 private runs); the real-home build takes up to about 3 minutes at higher load. A mutation probe that mocked `isPublicFreeze` to call every freeze public failed both cases, and the real one listed three private freezes by prefix only.
 
 ### Wave 2 (parallel; needs wave 1)
 
@@ -869,7 +869,7 @@ Background-tab timers stall, so check end states, not mid-animation frames: run 
   - `api/handlers.ts` holds one handler per `EvalsRoutes` key, chosen by `matchEvalsRoute`, and every input check. `api/views.ts` builds the analysis answers from the index through `verdict.ts`, `history/*` and `diffRuns`. `api/files.ts` reads one run folder: calls through `readCallRun`, agents through `readAgentRun`, the guard log through roleWake's `callsByTurn`, and `runFile`'s realpath check. The folder's units and harness files are read through `layout.ts` (`unitDirs`, `thenFiles`, `harnessExit`, `harnessTookMs`), the same helpers `grade.ts` and the run writer use, so a missing `exit.txt` reads as failed everywhere. `api/git.ts` handles commits and the declared-path windows. `api/bisects.ts` sits over `bisect/state.ts` and adds the stall flag, the lock check and the argv. `api/simHistory.ts` reads sessions through the sim's own `history.ts` and runs `sim.ts --list/--invariants --json`, cached per HEAD and the mtimes of the scenario files. `NOT_COMPARED` is read from the source text, because `invariantCoverage.ts` imports the store registry. `api/spawn.ts` launches work in tmux. `api/staleWorker.ts` computes staleness in a Worker: `state.ts staleness()` runs git synchronously and took 2.7 s under load, so the first overview starts it before the index load and awaits it last.
   - What a polled page pays: `handlers.ts` `rows()` hands back the same `RunRow[]` until the index changes (its version is runs.jsonl's mtime and size, since every refresh that changes the index rewrites it, the per-surface ones `flipExamples` runs included). `views.ts` `onRows` keeps any answer computed from the index alone per array and key: the overview's analysis (per cadence and minute), `/attribution` and `/batches`; a rejected one is dropped. Requests that arrive together (a page and its `/changes` poller) join the one index load in flight, because `refreshRunIndex` runs its own sweep for each caller waiting behind a refresh once the index is past its 2 s age: a burst of five against a stale index cost about 1 s of CPU before the join and 0.3 s after it. The freeze list (5 s) and the staleness words (30 s) are `kept`: the first ask waits, later asks get the last answer while an older one is read again in the background. A bisect endpoint that looks like a sha passes git.ts `verifiedSha` (`rev-parse --verify <sha>^{commit}`) before anything spawns.
   - `simReplay` builds its lines with the sim's own `store/__tests__/sim/replay.ts`, a leaf with no runtime imports that holds `formatOrder`, `parseOrder` and `replayCommands`. `report.ts` (which imports the convex denylist the child cannot load), `net.ts` (which imports the store) and `scripts/sim.ts` take them from there, so the lines cannot drift.
-  - Test seams: `CODECAST_EVALS_API_TOOL` names the eval tool entry a spawn runs, and `tmux` comes from PATH. `api.test.ts` puts a recording fake of each first on PATH: 35 tests over the real protocol, the last of which fails unless every `EVALS_ROUTE_KEYS` route was answered 200 at least once, so a route added to the contract without a case fails there. A sweep filter may not start with a dash, so it can never reach `sim.ts` as a flag. Run it with `ulimit -n 10240` or lower: above that, bun's child spawns from a repo-root `bun test` exit 1 with no output. The bisect POSTs spawn `index.ts bisect …`, which U16 registered; the test now spawns the child the way the bridge does, `index.ts api --stdio`. A real `plan` run on settle, through a wrapper that ran U12's direct entry, answered in 7.9 s.
+  - Test seams: `SWARM_EVALS_API_TOOL` names the eval tool entry a spawn runs, and `tmux` comes from PATH. `api.test.ts` puts a recording fake of each first on PATH: 35 tests over the real protocol, the last of which fails unless every `EVALS_ROUTE_KEYS` route was answered 200 at least once, so a route added to the contract without a case fails there. A sweep filter may not start with a dash, so it can never reach `sim.ts` as a flag. Run it with `ulimit -n 10240` or lower: above that, bun's child spawns from a repo-root `bun test` exit 1 with no output. The bisect POSTs spawn `index.ts bisect …`, which U16 registered; the test now spawns the child the way the bridge does, `index.ts api --stdio`. A real `plan` run on settle, through a wrapper that ran U12's direct entry, answered in 7.9 s.
   - Timing on 2026-10-04, child CPU from `ps`. The echo check at load 110 to 120 answered in 1.8 to 2.5 s of wall time on 0.63 to 0.67 s user and 0.44 to 0.52 s system time; at load 300 the same CPU takes 25 s or more of wall. A fresh child's CPU goes to its imports (about 140 ms), the index's load and stat sweep (`runIndex.ts`, about 550 ms) and the overview's first build (about 200 ms). A running child answers a repeated `/overview` in 0.01 to 0.02 s of CPU (28 to 200 ms of wall at load 110 to 230); when the index is over 2 s old it first pays the stat sweep, about 0.2 s of CPU. Under load an answer takes more than 2 s of wall, so a page polling at 3 s pays the sweep on every poll, and while reps are landing every new row rebuilds the overview (0.6 to 0.9 s of CPU per repeat, measured during a live `suggest` batch). Rechecked later on 2026-10-04 at load 86 to 100: a fresh child answered the echo check on 0.99 to 1.03 s of CPU (5.7 to 8.3 s of wall); a repeat within the window took 0.01 s of CPU, and five at once 0.04 s. `/attribution` for settle costs 1.4 s of CPU once (its flip examples read every flipped rep's folder), then nothing until the index changes. Any landed rep changes the index, so during a live batch on another surface it is paid again. At load 220 to 330 (6,836 run folders): a fresh child answered the echo check on 0.96 to 1.9 s of CPU (6.5 to 10 s of wall), a repeat inside the window on 0.03 s; a `/changes` poll every 3 s cost 0.2 to 0.9 s each, the stat sweep alone 0.23 to 0.27 s, the rest the in-flight rep read again on each sweep and GC.
 
 **U12 Bisect engine.**
@@ -890,7 +890,7 @@ Background-tab timers stall, so check end states, not mid-animation frames: run 
 - Owns: `pages/HomePage.tsx`, `SurfaceWallView.tsx`, `WhatMoved.tsx`, plus its fixture and mount test.
 - Accept: the mount test passes; browser screenshots in fixture mode, in three themes, of 13 rows, a worse row sorted first with its magenta edge, the hover tooltip, and `j`/`k`/`Enter`/`b` working.
 - As built: the keys live in `SurfaceWallView` behind an `active` prop (the page passes `useTabActive()`), so the mount test drives them. `j`/`k`/`Enter` are the shortcut registry's `list` context; `b` is `evals.attribute` in a new `evals` context (`shortcuts/registry.ts`, `sections.ts`) that later views share for their own `b`. The staleness word sits under the surface name rather than in its own column, so it survives a split pane; styles are in `wall.css`. `b` takes the newest worse pair's red batch and the newest batch of its baseline; with nothing worse it opens the launcher for the selected surface, which picks its own red batch. `shortModel`/`shortRuler` joined `format.ts`. What moved is the right rail from 1,180px of pane width; below that it stacks under the foot, because a 300px rail beside a 1,135px pane (a 1,512px laptop with the app's right sidebar open) would leave the strips about 210px for 30 days. The verdict column is 188px so "vs 3 nights, 2 broke, 1 fixed" never ellipsizes away the fixed count, and the strip cell clips, so a pane resize that paints before the width observer fires cannot draw a strip over the pass rate. The strips stay on a linear 0 to 1 scale: on the real index nine of 13 surfaces have a batch median of 0, so any shared floor would be 0.
-- Re-verified 2026-10-04 in the founder's Chrome (fixture, own tab via the sessionStorage flag): 13 rows with settle first and its 3px `--sol-magenta` inset edge; the shared cursor drew in all 13 strips and the tip named the stamp, cadence, batch, median, reps, cost and heads; `j`, `j`, `k` selected settle, title, settle; `Enter` opened `/evals/s/settle?batch=<red>&compare=<baseline>`; `b` opened `/evals/bisect/new` with the same pair; light, dark and minimal, the stacked layout at 1,135px and the rail at 1,920px. `SurfaceWallView.mount.test.tsx` 11/11, `cast check web` 0 errors.
+- Re-verified 2026-10-04 in the founder's Chrome (fixture, own tab via the sessionStorage flag): 13 rows with settle first and its 3px `--sol-magenta` inset edge; the shared cursor drew in all 13 strips and the tip named the stamp, cadence, batch, median, reps, cost and heads; `j`, `j`, `k` selected settle, title, settle; `Enter` opened `/evals/s/settle?batch=<red>&compare=<baseline>`; `b` opened `/evals/bisect/new` with the same pair; light, dark and minimal, the stacked layout at 1,135px and the rail at 1,920px. `SurfaceWallView.mount.test.tsx` 11/11, `swarm check web` 0 errors.
 
 **U8 Surface.**
 
@@ -935,7 +935,7 @@ Background-tab timers stall, so check end states, not mid-animation frames: run 
 - As built:
   - `main.ts` registers `bisect` and `api`, and the two direct `import.meta.main` entries in `commands/api.ts` and `commands/bisect.ts` are gone: the bridge, `api.test.ts` and the bisect spawns all run `index.ts`. A fresh `./evals api --stdio` answers `/health` at a load of 800 in under 3 s of wall time.
   - `signals.ts`: a check's signals carry `/evals/s/<surface>?batch=<batch>` in their detail (`evalsSurfacePath`; `check` passes the batch it weighed), and `bisectSignal` files a finished bisect's answer (section 5, "Process and state"). `signals.test.ts` holds both to their paths and to no reply, freeze name or commit subject.
-  - The Line page's Sense row for the `evals` source opens the surface its newest signal names, else the wall (`evalsSenseHref` in `evalsPaths.ts`); other sources still open their cause task. `components/line/__tests__/LinePage.senseEvals.mount.test.tsx` mounts the real `LinePage` over a seeded store and holds the row's href to `/evals/s/<surface>`, `/evals` for a subject that is not a surface name, and a cause link for another finder; with `evalsSenseHref` stubbed it fails. The real evals signals sit in the codecast team's workspace, so a browser look at the row means switching the viewer's active workspace, which moves every window and the CLI with it; the re-verify on 2026-10-04 opened a real signal's in-app path instead (sg-109, `/evals/s/route?batch=2026-10-04T07:55:00.000Z` on codecast.sh), which landed on route's surface page over the real home with that batch pinned.
+  - The Line page's Sense row for the `evals` source opens the surface its newest signal names, else the wall (`evalsSenseHref` in `evalsPaths.ts`); other sources still open their cause task. `components/line/__tests__/LinePage.senseEvals.mount.test.tsx` mounts the real `LinePage` over a seeded store and holds the row's href to `/evals/s/<surface>`, `/evals` for a subject that is not a surface name, and a cause link for another finder; with `evalsSenseHref` stubbed it fails. The real evals signals sit in the swarm team's workspace, so a browser look at the row means switching the viewer's active workspace, which moves every window and the CLI with it; the re-verify on 2026-10-04 opened a real signal's in-app path instead (sg-109, `/evals/s/route?batch=2026-10-04T07:55:00.000Z` on swarm.littlebird.ai), which landed on route's surface page over the real home with that batch pinned.
   - A second design pass (2026-10-04) fixed what the critique of the fixture walk-through found:
     - Attribution: zero candidates answer `empty`, not `narrowed`, with `rangeCommits`; the page says how many commits sit in the range and offers "Search every commit", which re-asks `/attribution` with `allCommits=1` (the launcher's `all=1`) and prices the plan with `--all-commits`. The plan panel's own all-commits checkbox is gone: it could only show when nothing was searchable.
     - The launcher reads `GET /bisects`: bisects on the surface whose range overlaps good..bad are listed above the answer with their outcome (`bisectsOverRange` in `bisectModel.ts`; a batch-name end is a time, a sha end is placed only when it is one of this attribution's own ends), and the bisect holding the lock is named above Start, which stays disabled while it runs.
@@ -957,7 +957,7 @@ Background-tab timers stall, so check end states, not mid-animation frames: run 
 **U18 End-to-end in the founder's Chrome** (no file ownership).
 
 1. Restart the local daemon so it loads the handler.
-2. Set `EVALS_FIXTURE` to `0` and open `http://localhost:3200/evals`, then the same path on codecast.sh.
+2. Set `EVALS_FIXTURE` to `0` and open `http://localhost:3200/evals`, then the same path on swarm.littlebird.ai.
 3. Screenshot every view on real data, keeping each shot local unless it shows only public freezes or a failure screen (the browser check recipe, step 4):
    - the home wall with 13 surfaces;
    - settle's surface page;
@@ -967,13 +967,13 @@ Background-tab timers stall, so check end states, not mid-animation frames: run 
    - a `plan` with its cost;
    - the Multiplayer sim run page for a real memberRemovedMidTurn failure after a shrink.
 4. Confirm in DevTools (Application) that no evals data sits in IndexedDB or localStorage beyond the fixture flag.
-5. A paid bisect is spend: queue it through `cast decide` with the plan's bound, and run it only on the founder's answer. Without approval, prove the paid path with the fake-check unit tests and a `--dry-run`.
+5. A paid bisect is spend: queue it through `swarm decide` with the plan's bound, and run it only on the founder's answer. Without approval, prove the paid path with the fake-check unit tests and a `--dry-run`.
 
 - As built, 2026-10-04, in the founder's Chrome against the live daemon and the real home (6,936 to 7,058 runs), at a load of 450 to 980:
   - The daemon (started after the last bridge and contract edits) needed no restart; the api child was restarted after each eval-tool edit, since it runs the checkout's code until it idles out. The first page load showed "slow to answer" until Retry: the shared terminal discovery (a Convex command the daemon answers) ran out its 10 s window at that load, while `/evals/health` itself answered in 1.8 s.
-  - Every view was shot on codecast.sh and on localhost:3200, light and dark: the wall (title worse, p 0.039), settle and title's surface pages with title's red pair in the drawer, the broken freeze `jx7btyt:100`, a role-wake run's Guard tab (2 SERVED, 3 UNSERVED, 1 LIVE, 1 REFUSED), a failing title run's Verdict tab, both attributions, the plan, the live and finished bisect, the bisect list, the sim catalog, and the shrunk sim runs. In DevTools terms: no evals key in localStorage (794 keys) or sessionStorage, no evals store in IndexedDB, and a value scan of all 25,132 IndexedDB rows found a private freeze only in task ct-56777, which the nightly check's `prompt_miss` signal filed with the full freeze id in its text.
+  - Every view was shot on swarm.littlebird.ai and on localhost:3200, light and dark: the wall (title worse, p 0.039), settle and title's surface pages with title's red pair in the drawer, the broken freeze `jx7btyt:100`, a role-wake run's Guard tab (2 SERVED, 3 UNSERVED, 1 LIVE, 1 REFUSED), a failing title run's Verdict tab, both attributions, the plan, the live and finished bisect, the bisect list, the sim catalog, and the shrunk sim runs. In DevTools terms: no evals key in localStorage (794 keys) or sessionStorage, no evals store in IndexedDB, and a value scan of all 25,132 IndexedDB rows found a private freeze only in task ct-56777, which the nightly check's `prompt_miss` signal filed with the full freeze id in its text.
   - Real answers: title's red pair answers "freeze" (54f84f69 captured again); limited to `jx7btyt:100` it answers source, narrowed to 3 candidates, priced at 50 reps, about $0.56, budget $0.67. Bisect `title-20261004-222043`, started from the page under sd-388 (title bisects so far $0.142 of its $1.38), rendered 3 candidates into 2 classes (0775ece8 does not load; 859e334c folds with the kept edits), read both controls as expected, and answered a range of 3 candidates for $0.037 in 9 minutes. `killUndoRedoFollower` scripted seed 910557 still fails its known check (INV-followers, red for ct-56817); the page's Shrink took it from 63 recorded deliveries to 0 needed in 2 attempts (41 s), and the printed minimal line reproduced INV-followers at settle #2.
-  - Some of those real-data shots went up with `cast image`, which stores them in Convex storage, before the recipe kept such shots local (55152a35 and c029ffda show the private freeze `jx7btyt:100` with its moment and replies). Whether to delete them, and to rewrite the 32 cause tasks whose text carries a full freeze id, is the founder's call (sd-398).
+  - Some of those real-data shots went up with `swarm image`, which stores them in Convex storage, before the recipe kept such shots local (55152a35 and c029ffda show the private freeze `jx7btyt:100` with its moment and replies). Whether to delete them, and to rewrite the 32 cause tasks whose text carries a full freeze id, is the founder's call (sd-398).
   - Fixed on the way: flip examples led with a dissenting rep (`verdictFlips` now leads each side with reps that agree with its verdict); "Attribute this freeze" never reached Tier 0 (`/attribution?freeze=`); a shrink of a scenario the suite no longer holds started and died with no trace (now refused with the reason); the wall called a sim session that exited 1 with no run "none failed"; a range answer always said "render alike or would not separate" whatever the cause (`rangeWords`); a finished bisect still offered `tmux attach`; the bisect log tail showed its oldest lines; the check's `prompt_miss` signal text carried the full freeze id (now the prefix, and the fingerprint too, `evals:<surface>:<freeze prefix>`: the first nightly after the change files its prompt misses under the new key, and the cause judge attaches them by their unchanged titles); `usd()` groups thousands.
 
 ## 9. Risks
@@ -995,9 +995,9 @@ Background-tab timers stall, so check end states, not mid-animation frames: run 
 - **Shared-file churn.**
   - Route registration, `daemon.ts` and `main.ts` are edited by other sessions; scan before editing.
   - The vendor run purges bun and vite caches, so schedule it when nothing is mid-test.
-  - A new shared contract without its `exports` entry kills every `cast` command.
+  - A new shared contract without its `exports` entry kills every `swarm` command.
 - **Naming.** "Multiplayer sim" must never be shortened to "sim" in the UI, because `@platform/evals` has an unrelated persona `sim`.
-- **Sim history move.** Docs and habits that point at `$TMPDIR/codecast-sim` need the new path. Replay lines print the full path, and the UI still shows legacy folders read-only.
+- **Sim history move.** Docs and habits that point at `$TMPDIR/swarm-sim` need the new path. Replay lines print the full path, and the UI still shows legacy folders read-only.
 
 ## 10. Considered and left out of this build
 

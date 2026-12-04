@@ -1,4 +1,4 @@
-// "Codecast" in the share sheet. It saves the shared images into the app group
+// "Swarm" in the share sheet. It saves the shared images into the app group
 // (ShareInbox) and opens the app, which starts a new session with them
 // attached. Nothing is uploaded here: the app owns sign-in, the upload and the
 // choice of agent, machine and folder.

@@ -1,5 +1,5 @@
 // "Set up with an agent": a fresh session that walks the person through what
-// syncs to codecast and what each team sees, using `swarm sharing`. The
+// syncs to swarm and what each team sees, using `swarm sharing`. The
 // onboarding strip and the Sync & Privacy page both start it through here.
 import { toast } from "sonner";
 import { useInboxStore } from "../store/inboxStore";
@@ -7,7 +7,7 @@ import { defaultNewSessionPath } from "../store/inbox/utils/project-paths";
 import { spawnSessionWithPrompt } from "./spawnSession";
 import { openConversationBeside } from "../hooks/useOpenLinkedSession";
 
-export const SHARING_AGENT_PROMPT = `Help me decide what syncs to codecast and what my teams can see, then set it up.
+export const SHARING_AGENT_PROMPT = `Help me decide what syncs to swarm and what my teams can see, then set it up.
 
 \`swarm sharing\` shows the whole picture: my teams and how much each sees, and every folder with its session counts, whether it syncs, and who can open it. \`swarm sharing --help\` explains the model and every change, and \`swarm sharing sessions <folder>\` shows what a folder holds. If \`swarm sharing\` does not exist, run \`swarm update\` first.
 

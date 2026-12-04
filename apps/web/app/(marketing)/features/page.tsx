@@ -307,7 +307,7 @@ export default function FeaturesPage() {
           <Shot
             dark
             src="/landing/session-blame.webp"
-            alt="A file in codecast's repo view with Blame set to Sessions: each line names the session that wrote it"
+            alt="A file in swarm's repo view with Blame set to Sessions: each line names the session that wrote it"
             width={1848}
             height={700}
           />
@@ -380,7 +380,7 @@ export default function FeaturesPage() {
               For scripts and agents
             </h2>
             <p className="text-base" style={{ color: SOL.base00 }}>
-              Agents work in codecast through the{" "}
+              Agents work in swarm through the{" "}
               <code className="font-mono">cast</code> CLI, and you can script
               anything the app does with it. These are the commands agents reach
               for most; <code className="font-mono">cast --help</code> lists the
@@ -431,7 +431,7 @@ export default function FeaturesPage() {
             className="text-3xl font-bold mb-4 font-mono"
             style={{ color: SOL.base3 }}
           >
-            Get started with codecast
+            Get started with swarm
           </h2>
           <p
             className="text-lg mb-8 max-w-xl mx-auto"

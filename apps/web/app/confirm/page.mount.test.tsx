@@ -89,7 +89,7 @@ describe("/confirm", () => {
       label: undefined,
       options: {
         challenge: "Y2g",
-        rp: { id: "swarm.littlebird.ai", name: "Codecast" },
+        rp: { id: "swarm.littlebird.ai", name: "Swarm" },
         user: { id: "dQ", name: "a", displayName: "a" },
         pubKeyCredParams: [{ type: "public-key", alg: -7 }],
       },

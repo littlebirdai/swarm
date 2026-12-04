@@ -1,6 +1,6 @@
 // The line workspace's model (line-workspace.md LW2) on real runs: Union's
 // first two AgentWatch runs on the real AgentWatch graph, and ct-57659's runs
-// on codecast's own line.
+// on swarm's own line.
 import { describe, expect, test } from "bun:test";
 import {
   buildLineModel,
@@ -272,7 +272,7 @@ describe("buildLineModel on the AgentWatch graph", () => {
   });
 });
 
-describe("buildLineModel on codecast's line", () => {
+describe("buildLineModel on swarm's line", () => {
   const m = buildLineModel(rows({ graph: null }), "line");
 
   test("draws the shipped line and its runs, with the line's own step words", () => {

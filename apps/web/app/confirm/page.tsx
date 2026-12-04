@@ -102,7 +102,7 @@ export default function ConfirmPage() {
       <Frame
         icon={<Fingerprint className="h-5 w-5" />}
         title="Nothing to confirm"
-        sub="Start again from Codecast"
+        sub="Start again from Swarm"
       />
     );
   if (state.status === "granted" || state.status === "used") {
@@ -110,7 +110,7 @@ export default function ConfirmPage() {
       <Frame
         icon={<Check className="h-5 w-5 text-sol-green" />}
         title={register ? "Touch ID is set up" : "Confirmed"}
-        sub="Back to Codecast: it carries on by itself"
+        sub="Back to Swarm: it carries on by itself"
       />
     );
   }
@@ -119,7 +119,7 @@ export default function ConfirmPage() {
       <Frame
         icon={<Clock className="h-5 w-5" />}
         title="This confirmation expired"
-        sub="Start again from Codecast"
+        sub="Start again from Swarm"
       />
     );
 

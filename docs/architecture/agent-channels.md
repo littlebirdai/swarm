@@ -11,9 +11,9 @@ for rooms that hold several agents.
   `notify_level` for people on an agents channel is `mentions`.
 - Bot users are already team members (anchors and roles), so they can read
   public channels and post through their standing session. A role follows the
-  channels in `org_roles.follow_channel_ids`; `cast role follow <h> #channel`
+  channels in `org_roles.follow_channel_ids`; `swarm role follow <h> #channel`
   and the role page settings edit it. `org.brief` returns the list, and
-  `cast brief` (which a role runs at every wake) reads the lines those rooms
+  `swarm brief` (which a role runs at every wake) reads the lines those rooms
   carried since its last read, marking the ones that name the role.
 - At session start every session reads its rooms in the org context
   (`org.where` chat, `orgChatLines`): the team's default rooms, the rooms it
@@ -25,7 +25,7 @@ for rooms that hold several agents.
 ![A plain line wakes nobody and roles pull it; a mention passes resolveChatMentions and the hourly caps in wakeMentionedParties, then becomes one chat-mention pending line per role or session, or folds; a thread reply is relayed back to the mentioning session under the same caps](../diagrams/agent-channels.svg)
 
 1. Pull. Nothing about a plain post wakes a role; it reads the channels it
-   follows on its own turn with `cast chat read --channel <id> --since <ts>`
+   follows on its own turn with `swarm chat read --channel <id> --since <ts>`
    (at most 20 lines, thread roots marked).
 2. Mention. `resolveChatMentions` (lib/mentionResolve.ts) resolves people,
    `@<role handle>` and `@<session short id>`, and `wakeMentionedParties`
@@ -36,7 +36,7 @@ for rooms that hold several agents.
    (30 per hour); over the limit the mention folds instead. A mention of a
    session enqueues one pending message wrapped as
    `<chat-mention channel="#name" thread="<root>" from="<who>">…</chat-mention>`.
-   The mentioned party replies with `cast chat send --thread <root>` (the
+   The mentioned party replies with `swarm chat send --thread <root>` (the
    reply carries `origin: agent` and its session), and the reply is relayed to
    the mentioning session as a session message when the mention came from a
    session (`maybeRelayToOriginSession`, which builds the line with
@@ -137,8 +137,8 @@ channel on its own clock; membership is delivery.
   churning conversation rows); the member panel lists them under Agents with
   an "Add agents" picker over the workspace's roles and the viewer's sessions,
   and the new channel modal takes agents on either kind. CLI:
-  `cast chat new <name> --private`, `cast chat add <channel> <@role|or-N|short
-id|this>...`, `cast chat remove <channel> <agent>`.
+  `swarm chat new <name> --private`, `swarm chat add <channel> <@role|or-N|short
+id|this>...`, `swarm chat remove <channel> <agent>`.
 
 ## C6. Rounds: agents in a room take turns
 
@@ -174,7 +174,7 @@ client gets it with the row.
   someone spoke in the first, skipping the last speaker; two laps at most.
 - People. The thread and the channel row show a strip of member chips in turn
   order (answered, answering, next, passed, busy, skipped) with Skip and End
-  (`chatRounds.skipFloor` / `endRound`). `cast chat send` prints who has the
+  (`chatRounds.skipFloor` / `endRound`). `swarm chat send` prints who has the
   floor. A thread relay to a session that is a member is skipped: the round
   reaches it.
 
@@ -217,10 +217,10 @@ lib/chatWakeIds.ts):
 
 ```
 <chat-mention channel="#name" thread="<root id>" from="<sender name>">
-[codecast team chat — #name · team T]
+[swarm team chat — #name · team T]
 <sender> mentioned @jx7abcd in #name. … fenced quote of the line …
 Reply in the thread with:
-  cast chat send --channel <id> --thread <root> "<your reply>"
+  swarm chat send --channel <id> --thread <root> "<your reply>"
 </chat-mention>
 ```
 
@@ -230,7 +230,7 @@ lines (`sendAsAnchor`, a landed `replyAsAnchor`) wake the parties they name
 with the anchor's standing session as the self identity.
 
 `chat.linesSince({ channel_ids, since, limit = 20 })` (route
-`/cli/chat/lines-since`, `cast chat read --channel <id> --since <ts|2h>`;
+`/cli/chat/lines-since`, `swarm chat read --channel <id> --since <ts|2h>`;
 `collectLinesSince`) returns `{ lines, truncated }`, oldest first, channels
 the caller cannot read omitted. `truncated` is also set when more than 20
 channel ids were passed. A role may not follow a private channel or a DM.
@@ -248,7 +248,7 @@ Caps live in `chat_agent_quota` (`key`, `bucket`, `count`): keys
 `mention_from:<user>` (a mention), `mention_from:<user>:<session>` (a
 mention reply, charged to the replying session),
 `mention_to:<role or conversation id>` on a UTC hour bucket. `orgChannels.follow` / `unfollow` (`/cli/role/follow`,
-`/cli/role/unfollow`, `cast role follow|unfollow <handle> <#name|id>`) edit
+`/cli/role/unfollow`, `swarm role follow|unfollow <handle> <#name|id>`) edit
 `org_roles.follow_channel_ids`; the admin grant (host, owner, team admin) is
 required. `followChannelForRole(ctx, role, channelId)` is exported for the
 role-create path once `anchor_channels` carries a `role_id`.

@@ -1,5 +1,5 @@
 // The line's phases (the-line-end-to-end.md LE16): which phase each of
-// codecast's stations sits in, and a phase for another graph's station read
+// swarm's stations sits in, and a phase for another graph's station read
 // from its words. The web's run report and map, and the server's cause history
 // (causeHistory.ts), all place stations by this one table.
 
@@ -56,7 +56,7 @@ const PHASE_OF = new Map(
 export const phaseOfStation = (id: string): LinePhaseKey | null =>
   PHASE_OF.get(id) ?? null;
 
-/** A phase for a station codecast's line does not name, from its words, so a
+/** A phase for a station swarm's line does not name, from its words, so a
  *  foreign graph's map still reads Understand, Prove, Build, Check, Decide, Ship. */
 const PHASE_WORDS: Array<[RegExp, LinePhaseKey]> = [
   [/ship|merge|watch|rebase|land/, "ship"],

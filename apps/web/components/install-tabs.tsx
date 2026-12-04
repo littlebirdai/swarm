@@ -152,7 +152,7 @@ export function InstallTabs({
           className="px-4 pb-3 text-xs"
           style={{ backgroundColor: "#002b36", color: "#586e75" }}
         >
-          Also via <code>brew install codecast-sh/tap/codecast</code> or{" "}
+          Also via <code>brew install swarm-sh/tap/swarm</code> or{" "}
           <code>npm install -g @swarm-sh/cli</code>
         </div>
       )}
@@ -161,7 +161,7 @@ export function InstallTabs({
           className="px-4 pb-3 text-xs"
           style={{ backgroundColor: "#002b36", color: "#586e75" }}
         >
-          Runs in PowerShell. Installs codecast into WSL (Windows Subsystem for
+          Runs in PowerShell. Installs swarm into WSL (Windows Subsystem for
           Linux) and sets WSL up first if needed.
         </div>
       )}

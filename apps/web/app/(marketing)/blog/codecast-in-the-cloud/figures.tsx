@@ -5,7 +5,7 @@ import { SOL } from "../blogChrome";
 import { FigureStyles, PanelHead, Stage, t } from "../figureKit";
 
 /**
- * Illustrations for "Codecast in the cloud", built on the shared figure kit
+ * Illustrations for "Swarm in the cloud", built on the shared figure kit
  * (../figureKit.tsx): each plays once when it scrolls into view. The laptop is
  * always paper and the host is always night, so a reader can tell at a glance
  * which machine a thing lives on.
@@ -289,7 +289,7 @@ export function MapFigure() {
           className="bj-fade"
           style={t(3.1)}
         >
-          codecast
+          swarm
         </text>
         <text
           x={360}
@@ -351,8 +351,8 @@ export function MapFigure() {
           className="bj-fade"
           style={t(0)}
         >
-          files and logins ride SSH from the laptop; codecast carries commands
-          and short-lived tokens
+          files and logins ride SSH from the laptop; swarm carries commands and
+          short-lived tokens
         </text>
       </svg>
     </Stage>

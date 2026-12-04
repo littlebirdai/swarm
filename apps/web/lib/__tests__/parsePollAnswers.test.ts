@@ -13,14 +13,14 @@ const q = (question: string, ...labels: string[]) => ({
 describe("parsePollAnswers", () => {
   test("a question holding quotes still finds its answer", () => {
     const question = q(
-      'Does "deploy all" include Union production, or just codecast?',
-      "Codecast only",
-      "Codecast and Union",
+      'Does "deploy all" include Union production, or just swarm?',
+      "Swarm only",
+      "Swarm and Union",
     );
     const content =
-      'Your questions have been answered: "Does "deploy all" include Union production, or just codecast?"="Codecast only". You can now continue with these answers in mind.';
+      'Your questions have been answered: "Does "deploy all" include Union production, or just swarm?"="Swarm only". You can now continue with these answers in mind.';
     expect(parsePollAnswers([question], content)).toEqual({
-      [question.question]: "Codecast only",
+      [question.question]: "Swarm only",
     });
   });
 

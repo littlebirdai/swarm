@@ -35,10 +35,10 @@ export type Device = WorkerHealthFields & {
     snippets?: Record<string, boolean>;
     stable_mode?: "solo" | "team" | "off";
     stable_global?: boolean;
-    /** Codecast's Claude Code hooks installed here; absent from daemons that
+    /** Swarm's Claude Code hooks installed here; absent from daemons that
      *  predate the switch (their hooks are always installed). */
     hooks_enabled?: boolean;
-    /** May this machine update codecast without being asked each time? */
+    /** May this machine update swarm without being asked each time? */
     auto_update?: boolean;
     /** Does the session trailer hook add Swarm-Session to commits here?
      *  Absent from daemons that predate the setting. */

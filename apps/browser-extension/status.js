@@ -3,7 +3,7 @@
  * toolbar popup so the two never describe one state in two ways. The worker
  * reports a state name and the tabs it holds; this turns that into a class
  * for the dot, a title, a short line when one helps, and `pair` when the
- * next step is the Pair button (it opens codecast's setup page, which pairs
+ * next step is the Pair button (it opens swarm's setup page, which pairs
  * this profile through the Swarm app on this machine).
  */
 const SWARM_DEFAULT_PORT = 41729;
@@ -159,7 +159,7 @@ function renderBridgeStatus(root, s, port) {
   return d;
 }
 
-/** Pair: codecast's setup page pairs this profile through the Swarm app, no terminal. */
+/** Pair: swarm's setup page pairs this profile through the Swarm app, no terminal. */
 async function openSetupPage() {
   await askWorker({ op: "open-setup" });
 }

@@ -74,7 +74,7 @@ describe("template gallery", () => {
   });
 });
 
-// The roles codecast itself offers at the top of the gallery (org-staffing.md
+// The roles swarm itself offers at the top of the gallery (org-staffing.md
 // S6, S30): each until one stands, and never once it does.
 describe("built-in hires", () => {
   test("both offered in an empty org; each hidden once it stands; a retired one counts as gone", () => {

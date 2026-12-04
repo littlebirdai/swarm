@@ -30,9 +30,9 @@ Nothing new to learn. Ask for a typecheck the way you would anyway ("typecheck t
 
 ## Repositories with several projects
 
-A repository with more than one TypeScript program (a web app, a server and a command line tool, say) can list them by name in a small file in the repo, `.codecast/check.toml`. Agents can then check one by name ("typecheck the server") or all of them at once. Without the list, an agent checks the configuration closest to the folder it's working in, which may not be the program its change reaches.
+A repository with more than one TypeScript program (a web app, a server and a command line tool, say) can list them by name in a small file in the repo, `.swarm/check.toml`. Agents can then check one by name ("typecheck the server") or all of them at once. Without the list, an agent checks the configuration closest to the folder it's working in, which may not be the program its change reaches.
 
-You don't need to write the file yourself. Ask an agent: "set up codecast typecheck for every TypeScript project in this repo". Point each entry at the configuration the project's own typecheck script uses, and keep the file in git so every copy of the repo has it.
+You don't need to write the file yourself. Ask an agent: "set up swarm typecheck for every TypeScript project in this repo". Point each entry at the configuration the project's own typecheck script uses, and keep the file in git so every copy of the repo has it.
 
 ## Worktrees
 
@@ -50,4 +50,4 @@ Each separate copy of a repository (a worktree) gets its own shared typecheck, b
 
 ## For agents and scripts
 
-Agents ask the shared typecheck with `cast check` (all projects, or one by name) and restart a confused one with `cast check --fresh`. `cast guide check` covers `.codecast/check.toml`.
+Agents ask the shared typecheck with `swarm check` (all projects, or one by name) and restart a confused one with `swarm check --fresh`. `swarm guide check` covers `.swarm/check.toml`.

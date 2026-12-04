@@ -448,7 +448,7 @@ export function collapseMergeStateEvents(events: PrEventRow[]): PrEventRow[] {
   return kept;
 }
 
-/** One list, oldest first: what happened to the PR outside codecast (events),
+/** One list, oldest first: what happened to the PR outside swarm (events),
  *  what reviewers said, and what people said here. Replies hang off their
  *  parent instead of taking a place in the list. */
 export function buildPrTimeline(input: {

@@ -790,7 +790,7 @@ describe("a person's edits by hand", () => {
 });
 
 describe("citationFromInput", () => {
-  test("reads codecast ids and links", () => {
+  test("reads swarm ids and links", () => {
     expect(citationFromInput("ct-512")).toEqual({
       kind: "task",
       ref: "ct-512",

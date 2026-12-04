@@ -541,7 +541,7 @@ function SideMark({
 }) {
   const tone = slack ? " ch-roster-mark-slack" : "";
   if (side === "none") {
-    const why = slack ? "Not matched to a Slack person" : "No codecast account";
+    const why = slack ? "Not matched to a Slack person" : "No swarm account";
     return (
       <span className={`ch-roster-mark ch-roster-mark-none${tone}`} title={why}>
         –

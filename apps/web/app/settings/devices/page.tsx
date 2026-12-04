@@ -501,7 +501,7 @@ function removeMachines(gone: Device[]) {
 /**
  * Offered only once a machine is offline. The question says what removal costs:
  * nothing for a machine that is gone, and a cloud box keeps its instance, which
- * codecast never created and so never deletes.
+ * swarm never created and so never deletes.
  */
 function RemoveMachineButton({ d }: { d: Device }) {
   if (!canRemoveMachine(d)) return null;
@@ -792,7 +792,7 @@ export default function DevicesSettingsPage() {
         icon={MonitorSmartphone}
         description={
           <>
-            Machines running the codecast daemon. A session runs on exactly one
+            Machines running the swarm daemon. A session runs on exactly one
             device. New sessions and messages from your phone route to your
             most-recently-active laptop or desktop — a{" "}
             <span className="text-sol-violet">cloud box</span> only runs a

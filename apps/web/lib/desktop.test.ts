@@ -955,7 +955,7 @@ describe("isDesktopShell", () => {
 
   test("sees the shell through a dead preload", () => {
     setUserAgent(
-      "Mozilla/5.0 (Macintosh) Codecast/1.1.100 Chrome/140 Electron/38.0.0 Safari/537.36",
+      "Mozilla/5.0 (Macintosh) Swarm/1.1.100 Chrome/140 Electron/38.0.0 Safari/537.36",
     );
     try {
       expect((globalThis as any).window?.__SWARM_ELECTRON__).toBeUndefined();

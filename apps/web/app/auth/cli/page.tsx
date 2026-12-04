@@ -50,7 +50,7 @@ function CliAuthContent() {
   const provider = oauthProviderButton(searchParams.get("provider"));
   const device =
     searchParams.get("device") ||
-    (isDesktopMode ? "Codecast Desktop" : "CLI Device");
+    (isDesktopMode ? "Swarm Desktop" : "CLI Device");
   // What the server recorded when `swarm auth` registered this request: its
   // device, network and start time. Null for a request that was never
   // registered (an older CLI, the desktop app). The registered device name
@@ -190,7 +190,7 @@ function CliAuthContent() {
       setStatus("error");
       setErrorMessage(
         isDesktopMode
-          ? "Couldn't hand the sign-in to the desktop app. Go back to Codecast and try again."
+          ? "Couldn't hand the sign-in to the desktop app. Go back to Swarm and try again."
           : `Couldn't reach the cast CLI on 127.0.0.1:${port}. It may have stopped waiting.`,
       );
     }
@@ -363,8 +363,7 @@ function CliAuthContent() {
             )}
             <p className="text-sol-text-dim text-sm mt-4">
               Didn&apos;t request this from{" "}
-              {isDesktopMode ? "the Codecast app" : "swarm auth"}? Close this
-              page.
+              {isDesktopMode ? "the Swarm app" : "swarm auth"}? Close this page.
             </p>
           </div>
         </div>
@@ -418,7 +417,7 @@ function CliAuthContent() {
             <p className="text-sol-text-muted mb-5">{errorMessage}</p>
             {isDesktopMode ? (
               <p className="text-sol-text-muted text-sm">
-                Switch back to the Codecast app and start the sign-in again — it
+                Switch back to the Swarm app and start the sign-in again — it
                 will open a fresh page here.
               </p>
             ) : (
@@ -482,11 +481,11 @@ function CliAuthContent() {
           {isDesktopMode ? (
             <>
               <p className="text-sol-text-muted mb-6">
-                Codecast will finish signing in on its own in a moment — you can
+                Swarm will finish signing in on its own in a moment — you can
                 close this tab and switch back to it.
               </p>
               <Button asChild variant="amber" size="lg">
-                <a href={buildDesktopDeepLink("/inbox")}>Open Codecast</a>
+                <a href={buildDesktopDeepLink("/inbox")}>Open Swarm</a>
               </Button>
             </>
           ) : (

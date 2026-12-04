@@ -113,7 +113,7 @@ export function TourSection() {
     loadCastPlayer();
     const el = document.createElement("cast-player") as CastPlayerEl;
     el.setAttribute("poster", "/tour/poster.jpg");
-    el.setAttribute("title", "Codecast, the tour");
+    el.setAttribute("title", "Swarm, the tour");
     for (const c of TOUR_CHAPTERS) {
       const ch = document.createElement("cast-chapter");
       ch.setAttribute("src", MEDIA + c.file + ".mp4");

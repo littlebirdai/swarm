@@ -1,8 +1,8 @@
 # Shipping a shared checkout
 
 Many agents edit one checkout at once, and everything they leave uncommitted
-ships in one pass while they keep working. `cast ship checkout` is that pass;
-`cast land level` and the daemon's level sweep keep the checkout on top of its
+ships in one pass while they keep working. `swarm ship checkout` is that pass;
+`swarm land level` and the daemon's level sweep keep the checkout on top of its
 upstream between passes. The code is in `apps/cli/src/land/`.
 
 ## Why the usual tools do not work here
@@ -19,18 +19,18 @@ writes files nobody in the checkout has changed.
 
 ## The pass
 
-| Stage        | What happens                                                                                                                                                                                                                                                                                                                                                                                                                                               | Where                                |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| Freeze       | The whole working tree becomes one git tree through the turn snapshot's private index. What ships is this tree: an agent writing a second later ships next time.                                                                                                                                                                                                                                                                                           | `commitGroups.ts`, `treeSnapshot.ts` |
-| Attribute    | Each changed file goes to the session that wrote it last, read from the transcripts in the sync ledger (and workflow transcripts under their parent): Edit and Write calls, shell commands that write (sed -i, a python heredoc, a redirect, mv), Codex patches. Incremental: each transcript is read once, then only what it appended.                                                                                                                    | `attribute.ts`                       |
-| Plan         | One group per session, titled from the session, with its state, whether it is mid-turn and its last words. Files named or shaped like credentials are held, and so are stale copies: a file whose content is an older version of itself (it never caught up when HEAD moved), whose diff would revert the commits since. The plan is written to `.git/codecast/ship-plan.json` and pins the frozen tree.                                                   | `shipCheckout.ts` `makePlan`         |
-| Judge        | An agent (the `/deploy` flow, or a person) reads the plan: holds a group that is half done, splits or merges groups, rewrites messages. Optional: without it the default plan ships.                                                                                                                                                                                                                                                                       |                                      |
-| Commit       | Each shipping group becomes a commit built from the frozen tree in a private index, with the session trailer when the session is team visible.                                                                                                                                                                                                                                                                                                             | `buildCommits`                       |
-| Replay       | The checkout's own unlanded commits, then the new ones, are rebased onto upstream in the object store (`git merge-tree --write-tree --merge-base`). A commit upstream already holds is dropped.                                                                                                                                                                                                                                                            | `replay.ts`                          |
-| Import gap   | When groups are held, a shipped file that imports a held file stops the pass: the tree would typecheck and the commit would not.                                                                                                                                                                                                                                                                                                                           | `importGaps`                         |
-| Level        | The checkout moves to the result. Files equal to the result are only re-indexed; files nobody touched are rewritten; files edited since the freeze are merged three-way from their frozen content, so typing during a ship is kept, never overwritten.                                                                                                                                                                                                     | `level.ts`                           |
-| Check        | `[ship] check` runs in the checkout, then the test files the pass changed. `CAST_SHIP_BASE` names the upstream commit the pass replayed onto, so `cast check --changed-since $CAST_SHIP_BASE` checks only the programs holding a changed file. Errors only in files the pass left out are ignored. With more projects than the machine's watcher cap (6 here, 7 projects), a pass touching all of them cold-starts one or two programs, about two minutes. | `runPlan`                            |
-| Deploy, push | `before_push` deploy steps whose paths match, then the push. If upstream moved meanwhile, the commits replay onto it and the checkout levels again. Then `after_push` steps. The repository's lease on the server (`land/repoLease.ts`) is held from the first `before_push` step through the push, so a change flow's Merge station on any machine never deploys or merges in between (flows.md, Merge).                                                  | `runPlan`                            |
+| Stage        | What happens                                                                                                                                                                                                                                                                                                                                                                                                                                                | Where                                |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| Freeze       | The whole working tree becomes one git tree through the turn snapshot's private index. What ships is this tree: an agent writing a second later ships next time.                                                                                                                                                                                                                                                                                            | `commitGroups.ts`, `treeSnapshot.ts` |
+| Attribute    | Each changed file goes to the session that wrote it last, read from the transcripts in the sync ledger (and workflow transcripts under their parent): Edit and Write calls, shell commands that write (sed -i, a python heredoc, a redirect, mv), Codex patches. Incremental: each transcript is read once, then only what it appended.                                                                                                                     | `attribute.ts`                       |
+| Plan         | One group per session, titled from the session, with its state, whether it is mid-turn and its last words. Files named or shaped like credentials are held, and so are stale copies: a file whose content is an older version of itself (it never caught up when HEAD moved), whose diff would revert the commits since. The plan is written to `.git/codecast/ship-plan.json` and pins the frozen tree.                                                    | `shipCheckout.ts` `makePlan`         |
+| Judge        | An agent (the `/deploy` flow, or a person) reads the plan: holds a group that is half done, splits or merges groups, rewrites messages. Optional: without it the default plan ships.                                                                                                                                                                                                                                                                        |                                      |
+| Commit       | Each shipping group becomes a commit built from the frozen tree in a private index, with the session trailer when the session is team visible.                                                                                                                                                                                                                                                                                                              | `buildCommits`                       |
+| Replay       | The checkout's own unlanded commits, then the new ones, are rebased onto upstream in the object store (`git merge-tree --write-tree --merge-base`). A commit upstream already holds is dropped.                                                                                                                                                                                                                                                             | `replay.ts`                          |
+| Import gap   | When groups are held, a shipped file that imports a held file stops the pass: the tree would typecheck and the commit would not.                                                                                                                                                                                                                                                                                                                            | `importGaps`                         |
+| Level        | The checkout moves to the result. Files equal to the result are only re-indexed; files nobody touched are rewritten; files edited since the freeze are merged three-way from their frozen content, so typing during a ship is kept, never overwritten.                                                                                                                                                                                                      | `level.ts`                           |
+| Check        | `[ship] check` runs in the checkout, then the test files the pass changed. `CAST_SHIP_BASE` names the upstream commit the pass replayed onto, so `swarm check --changed-since $CAST_SHIP_BASE` checks only the programs holding a changed file. Errors only in files the pass left out are ignored. With more projects than the machine's watcher cap (6 here, 7 projects), a pass touching all of them cold-starts one or two programs, about two minutes. | `runPlan`                            |
+| Deploy, push | `before_push` deploy steps whose paths match, then the push. If upstream moved meanwhile, the commits replay onto it and the checkout levels again. Then `after_push` steps. The repository's lease on the server (`land/repoLease.ts`) is held from the first `before_push` step through the push, so a change flow's Merge station on any machine never deploys or merges in between (flows.md, Merge).                                                   | `runPlan`                            |
 
 On the real checkout (768 files, 43 sessions) a plan takes under a second warm
 and the pass about 6 seconds before the check and deploys.
@@ -71,7 +71,7 @@ once a person moves it to another group.
 
 ## Configuration
 
-`.codecast/workspace.toml`:
+`.swarm/workspace.toml`:
 
 ```toml
 [ship]
@@ -96,8 +96,8 @@ touches deployed paths therefore still reaches the backend.
 
 ### A pass through a flow
 
-With `flow` set, `cast ship checkout` neither pushes nor opens a pull request:
-it runs `cast flow run <flow> --checkout` and prints what that started. `flow`
+With `flow` set, `swarm ship checkout` neither pushes nor opens a pull request:
+it runs `swarm flow run <flow> --checkout` and prints what that started. `flow`
 always names its flow; shipping never takes a workspace's default flow, so
 `"default"` is refused. The flow freezes the checkout as its change, planned
 as above, a commit per writer on a branch of its own cut onto freshly fetched
@@ -116,10 +116,10 @@ hold.
 
 One checkout runs one such pass at a time. The pass that holds it is written
 to `.git/codecast/checkout-run.json` (`checkoutRunHold.ts`): the starting
-`cast flow run`'s pid and start time until its run exists, then the run's id
+`swarm flow run`'s pid and start time until its run exists, then the run's id
 (a `--foreground` run holds it by that pid while it runs here, and by its id
-when it stops at a person's gate). A second `cast flow run --checkout`, or
-`cast ship checkout` with `flow` set, is refused before it freezes anything
+when it stops at a person's gate). A second `swarm flow run --checkout`, or
+`swarm ship checkout` with `flow` set, is refused before it freezes anything
 while that run is pending, running or paused, naming it. A hold whose starter
 died, or whose pid now belongs to a process that started at another time, or
 whose run ended is stale and taken over, so nothing has to clear it. A stale hold is moved aside and
@@ -136,7 +136,7 @@ merge, off the upstream's branch, and when the checkout holds commits
 upstream lacks. A checkout whose own commits upstream already holds by
 content (pushed from a detached worktree) is levelled: `git cherry` marks
 them, and that state used to block every Convex deploy from the tree.
-`cast config level_checkouts_enabled false` turns the sweep off on a machine.
+`swarm config level_checkouts_enabled false` turns the sweep off on a machine.
 
 A level is all or nothing: one file changed here and upstream without a
 clean three-way merge holds the whole checkout where it is, because moving
@@ -169,7 +169,7 @@ sweep levels by itself and clears the merge files. The words are
 shares: sent from the page, with no list or merge files, it names every file
 and the `git show` of upstream's version of each.
 
-The brief is a machine wake from codecast's level sweep (origin
+The brief is a machine wake from swarm's level sweep (origin
 `scheduler`), so it leaves the writer's pinned state and a hidden stash
 alone, and it revives a killed writer. Its client id (`levelAskClientId`)
 comes from the device, the checkout, the episode and the writer. A retried
@@ -204,5 +204,5 @@ those files; the sweep prunes them a day after they were written.
 A pass checks only what is fast; CI runs the rest after the push. A standing
 `check_failed` trigger on the GitHub CI source wakes a session with the
 failing run, maps each commit in it to its session through the
-`Codecast-Session` trailer, and either hands the failure to that session or
+`Swarm-Session` trailer, and either hands the failure to that session or
 fixes it and ships again.

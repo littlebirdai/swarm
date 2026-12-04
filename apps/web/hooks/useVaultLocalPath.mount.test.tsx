@@ -201,7 +201,7 @@ test("an older daemon asks for an update rather than claiming the file is missin
   await update({ endpoint });
   const view = await mount();
   await answer(0, { error: "not found" }, 404);
-  expect(useVaultStore.getState().opError).toContain("Update Codecast");
+  expect(useVaultStore.getState().opError).toContain("Update Swarm");
   expect(view.routes).toEqual([]);
 });
 

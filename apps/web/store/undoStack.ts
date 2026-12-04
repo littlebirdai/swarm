@@ -1,4 +1,4 @@
-// Codecast's binding of the @platform/engine undo stack. The mechanics (the
+// Swarm's binding of the @platform/engine undo stack. The mechanics (the
 // stacks, the history, the guard, replay and redo) live in the engine; this
 // module installs sonner as the notifier and preserves the import path.
 //
@@ -110,7 +110,7 @@ onUndoReset(() => {
   liveEntryToasts.clear();
 });
 
-/** Codecast's notifier: sonner toasts, silent while the timeline is open. */
+/** Swarm's notifier: sonner toasts, silent while the timeline is open. */
 export const SWARM_UNDO_NOTIFIER: UndoNotifier = {
   notify: (message) => {
     if (undoTimeline.isOpen()) return;

@@ -373,7 +373,7 @@ export function Hero() {
                 className="font-semibold underline underline-offset-4"
                 style={{ color: SOL.base02, textDecorationColor: Y }}
               >
-                Install codecast
+                Install swarm
               </a>
               <Link
                 href="/documentation/decisions"

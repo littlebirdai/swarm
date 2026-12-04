@@ -192,7 +192,7 @@ function ProfileSignInDialog({
         <div className="space-y-3 text-xs leading-relaxed text-sol-text-muted">
           <ol className="space-y-2 rounded-md border border-sol-border bg-sol-bg-alt/60 p-3">
             <Step n={1} state={step1}>
-              Codecast runs{" "}
+              Swarm runs{" "}
               <code className="rounded bg-sol-bg px-1 py-px font-mono text-meta">
                 claude auth login
               </code>{" "}

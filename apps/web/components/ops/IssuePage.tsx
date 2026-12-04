@@ -1514,7 +1514,7 @@ function IssueLife({
   );
 }
 
-/** A release, linked to its commit's page when the release is a commit codecast holds. */
+/** A release, linked to its commit's page when the release is a commit swarm holds. */
 function ReleaseRef({ release }: { release: string }) {
   const sha = groupSha({ last_release: release });
   useSyncShaCommit(sha);

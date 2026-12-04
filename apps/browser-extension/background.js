@@ -788,7 +788,7 @@ chrome.runtime.onInstalled.addListener((details) => {
 
 /**
  * A fresh install from the Web Store lands nowhere on its own, and the next
- * step (pairing with the machine) is on codecast's setup page. If that page
+ * step (pairing with the machine) is on swarm's setup page. If that page
  * is already open (it sent the person to the store), it comes forward and
  * reloads so it reads the new install; otherwise it opens.
  */
@@ -839,7 +839,7 @@ async function tellSetupPage(tabId) {
       world: "MAIN",
       args: [JSON.stringify(state)],
       func: (json) => {
-        document.documentElement.dataset.codecastExtension = json;
+        document.documentElement.dataset.swarmExtension = json;
         window.dispatchEvent(
           new CustomEvent("swarm-extension", { detail: JSON.parse(json) }),
         );
@@ -1689,7 +1689,7 @@ const worlds = new Map(); // tabId → executionContextId of our isolated world 
 function borderSource(color) {
   return `(() => {
     if (window !== window.top) return;
-    // Tell the page an agent drives this tab. codecast's own pages read the
+    // Tell the page an agent drives this tab. swarm's own pages read the
     // key before deciding whether to hand the page to the desktop app, and a
     // page already parsing when we attached hears the event instead. Storage
     // and DOM events are shared with the page's world; nothing else here is.

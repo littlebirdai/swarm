@@ -195,7 +195,7 @@ const LIMITS: { q: string; a: ReactNode }[] = [
     q: "Does my laptop need to be on?",
     a: (
       <>
-        Yes. A run executes through the codecast daemon on the machine where the
+        Yes. A run executes through the swarm daemon on the machine where the
         trigger was set, in that checkout; the New trigger form says so under
         its fields. If the machine is asleep when a trigger comes due, the
         trigger waits and runs when the machine wakes. To keep things running
@@ -362,8 +362,8 @@ export function Cta() {
           Get started with triggers
         </h2>
         <p className="mt-5 text-[17px] leading-8" style={{ color: SOL.base1 }}>
-          Install codecast, open Triggers and set one for tomorrow morning, or
-          ask the session you are in to check back on its own work.
+          Install swarm, open Triggers and set one for tomorrow morning, or ask
+          the session you are in to check back on its own work.
         </p>
         <div className="mt-8 text-left">
           <InstallTabs location="feature-triggers" />

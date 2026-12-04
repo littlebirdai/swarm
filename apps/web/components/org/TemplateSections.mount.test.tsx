@@ -278,7 +278,7 @@ async function verifyTemplateSections() {
     text,
     /Waiting on you: Verify the domain \(unlocks seo-weekly\)/,
   );
-  assert.match(text, /Allowed outside codecast: write \(Ship pages\)/);
+  assert.match(text, /Allowed outside swarm: write \(Ship pages\)/);
   assert.doesNotMatch(text, /Expired/);
   // An answer the hire left blank is asked for on the step that needs it; Save sends it as the person's answer.
   const answerForm = document.querySelector<HTMLFormElement>(
@@ -375,10 +375,10 @@ async function verifyTemplateSections() {
     ].map((el) => el.textContent),
     ["gads", "ads-daily"],
   );
-  assert.match(text, /From Codecast's library/);
+  assert.match(text, /From Swarm's library/);
   assert.match(text, /Update available: 2\.1\.0/);
   // The learning switch (H12) says in one sentence what leaves and what comes back; off until a person turns it on.
-  assert.match(text, /Let Codecast learn from this workspace's template roles/);
+  assert.match(text, /Let Swarm learn from this workspace's template roles/);
   assert.match(text, /never transcripts, quotes, names, customer data or code/);
   const learning = () =>
     document.querySelector<HTMLElement>(
@@ -668,10 +668,10 @@ async function verifyTemplateSections() {
     bind_host: {
       device: null,
       dir: null,
-      reason: "No machine has run codecast for this workspace's host recently.",
+      reason: "No machine has run swarm for this workspace's host recently.",
     },
   });
-  assert.match(body, /No machine has run codecast/);
+  assert.match(body, /No machine has run swarm/);
   assert.equal(document.querySelector("[data-host-run]"), null);
   body = await rerender({
     phase: "awaiting_host",

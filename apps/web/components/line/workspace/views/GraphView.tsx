@@ -910,8 +910,8 @@ export function GraphView({
   if (!model.graph.nodes.length) {
     return (
       <div className="lw-empty" data-line-view="graph">
-        <b>No steps to draw yet</b>This graph names no steps codecast can read.
-        Its first run fills it in.
+        <b>No steps to draw yet</b>This graph names no steps swarm can read. Its
+        first run fills it in.
       </div>
     );
   }

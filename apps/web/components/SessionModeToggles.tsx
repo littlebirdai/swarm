@@ -59,7 +59,7 @@ export type SessionModeTogglesProps = {
   /**
    * Set when the agent runs on a cloud agent provider (Cursor: Cursor Cloud
    * Agents): "run in the cloud" means the provider's machines, on the repo's
-   * GitHub branch, instead of a codecast cloud host, and the host-only
+   * GitHub branch, instead of a swarm cloud host, and the host-only
    * controls step aside. `connected` is whether the machine that drives it
    * holds the provider's credentials.
    */
@@ -201,7 +201,7 @@ type CloudAgent = NonNullable<SessionModeTogglesProps["cloudAgent"]>;
 
 // Several ways to run on one vendor's machines (Codex: your ChatGPT plan or an
 // API key): the control names the vendor's cloud (never bare "the cloud",
-// which is a codecast cloud host's, and never just the vendor, which reads as
+// which is a swarm cloud host's, and never just the vendor, which reads as
 // its models), and the lane pills say how it is paid for.
 function cloudAgentLanes(cloudAgent: CloudAgent) {
   return (cloudAgent.lanes ?? []).filter((l) => l.lane);
@@ -387,7 +387,7 @@ export type SessionPlacement = "checkout" | "worktree" | "cloud";
 
 /**
  * Where the session runs, as one menu in the new-session composer foot: this
- * checkout, an isolated worktree, or the cloud (a codecast cloud host, or the
+ * checkout, an isolated worktree, or the cloud (a swarm cloud host, or the
  * agent's own cloud). Same state as SessionModeToggles; the owner maps a pick
  * onto its transitions (onPick). On a host, the workspace and start-from
  * choices sit in the menu; a cloud agent's options follow it in the row.

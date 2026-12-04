@@ -39,6 +39,6 @@ To see where one tap's time goes, run Metro with the probe on, add `TRACE=<secon
 
 ## Traps
 
-- A simulator build made with signing disabled has no `__TEXT,__entitlements` section; every keychain call fails and nobody can sign in. Check with `otool -s __TEXT __entitlements Codecast.app/Codecast`.
+- A simulator build made with signing disabled has no `__TEXT,__entitlements` section; every keychain call fails and nobody can sign in. Check with `otool -s __TEXT __entitlements Swarm.app/Swarm`.
 - Above a machine load of about 350 the simulator kills a slow launch by signal with no crash report. Wait for lower load and run again.
 - The pool shuts down a simulator whose lock went stale. Reacquire it (`swarm sim acquire`) after a session resume.

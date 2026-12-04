@@ -38,7 +38,7 @@ the card or its safety verdict is missing.
 
 Once the web pending-queue projection ships, run
 `internal.pageData.backfillSessionStarts` before setting
-`CODECAST_NARROW_PENDING_QUEUE_READS=1` so already-open sessions benefit. Older
+`SWARM_NARROW_PENDING_QUEUE_READS=1` so already-open sessions benefit. Older
 rows without `queue_access` continue to use the full conversation. The flag
 defaults off.
 
@@ -50,7 +50,7 @@ on transcript changes.
 
 ## CLI watch reads
 
-The unfiltered personal subscription used by `cast sessions -w` ranks waiting
+The unfiltered personal subscription used by `swarm sessions -w` ranks waiting
 and working sessions ahead of idle pins, leaves out killed rows, and returns
 at most 200 rows. It reports when the page or an inbox window was cut. The
 CLI prints one warning when a watch starts returning a partial result.

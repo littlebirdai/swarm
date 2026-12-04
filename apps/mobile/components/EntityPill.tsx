@@ -351,7 +351,7 @@ export function EntityPill({
   // transient state while resolveIdType is in flight.
   if (!type)
     return fallback !== undefined ? <>{fallback}</> : <RNText>{rawId}</RNText>;
-  // A GitHub Actions run is a deploy only once codecast says so; until then, and for every CI run, it stays its link.
+  // A GitHub Actions run is a deploy only once swarm says so; until then, and for every CI run, it stays its link.
   if (type === "deploy" && !entity && runRefKey(rawId)) return <>{fallback}</>;
 
   // A merged pull request is violet, as on the web.

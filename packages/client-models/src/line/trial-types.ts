@@ -52,7 +52,7 @@ export type TrialCardRow = {
   } | null;
   /** The problem's evidence now (convex lib/problemEvidence); a card on a problem left with no findings reads stale. */
   evidence?: TrialEvidence | null;
-  /** Set when the fix is codecast's own review machinery (a judge or an extractor), not the product: its card is not the executive's. */
+  /** Set when the fix is swarm's own review machinery (a judge or an extractor), not the product: its card is not the executive's. */
   tooling?: "judge" | "extractor" | null;
   /** The findings the card cites, as they stand now (convex lineTrial.CitedCase). */
   cited?: TrialCited[];

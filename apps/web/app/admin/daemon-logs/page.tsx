@@ -828,7 +828,7 @@ function AdminDaemonLogs() {
             Access Denied
           </h1>
           <p className="text-sol-text-muted text-sm">
-            This page is for Codecast staff.
+            This page is for Swarm staff.
           </p>
         </div>
       </div>

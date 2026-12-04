@@ -1,10 +1,10 @@
 # Claude SDK backend
 
-Codecast can run a Claude Code session through Anthropic's Agent SDK
+Swarm can run a Claude Code session through Anthropic's Agent SDK
 (`@anthropic-ai/claude-agent-sdk`) instead of typing into a tmux pane. It is a
 second backend beside tmux, chosen per session, and off by default.
 
-Typing into a pane causes a class of failures codecast keeps fixing: chunked
+Typing into a pane causes a class of failures swarm keeps fixing: chunked
 typing and paste wrappers, `send-keys` dropping a trailing `;`, delivery
 receipts that re-type messages, permission hook posts dropped by the launch
 token fence, and a Working status guessed from the pane. The SDK gives
@@ -17,7 +17,7 @@ version, account and models.
 `chooseClaudeBackend` (`apps/cli/src/claudeSdk/select.ts`), first match wins:
 
 1. `backend: "sdk" | "tmux"` on the start_session command.
-2. `CODECAST_CLAUDE_BACKEND=sdk` in the daemon's environment.
+2. `SWARM_CLAUDE_BACKEND=sdk` in the daemon's environment.
 3. Otherwise `DEFAULT_CLAUDE_BACKEND` (`packages/agent-clients/src/claudeBackend.ts`), tmux today. Flipping the product default to the SDK is that one constant.
 
 ## Fenced Claude sessions
@@ -94,7 +94,7 @@ error, and the next message runs the session in tmux.
 ## Shape
 
 ```
-daemon ──unix socket──▶ host process (`cast _claude-sdk-host <spec>`, its own launchd job)
+daemon ──unix socket──▶ host process (`swarm _claude-sdk-host <spec>`, its own launchd job)
                           └─ SDK query() ──stdio──▶ the user's claude (same binary and account as tmux)
                                                      └─ writes ~/.claude/projects/<cwd>/<session>.jsonl
 daemon's transcript watcher ◀── reads the same JSONL as for a tmux session
@@ -116,27 +116,27 @@ daemon's transcript watcher ◀── reads the same JSONL as for a tmux session
 An SDK session is meant to behave like the tmux session of the same account,
 model, effort, permission mode and cwd:
 
-- **Binary**: `pathToClaudeCodeExecutable` is the stable copy `launchBinary` picks for tmux. The SDK's bundled `claude` is never run. Claude is spawned behind the same `cast _disclaimed --` wrapper, so macOS privacy prompts name Claude.
+- **Binary**: `pathToClaudeCodeExecutable` is the stable copy `launchBinary` picks for tmux. The SDK's bundled `claude` is never run. Claude is spawned behind the same `swarm _disclaimed --` wrapper, so macOS privacy prompts name Claude.
 - **Account**: the host is started under the same shell prefix the tmux launch line starts with (`launchAccountPrefix` plus the provider key file), so it runs on the same login or pinned profile. A resume asks the server for the account (`pinForResume`), as the tmux resume does, so a session moved off a spent account after a usage limit comes back on the new one.
 - **Settings**: `settingSources` is left unset, so user, project and local settings load as in the terminal: CLAUDE.md files, hooks, skills, plugins, MCP servers. The system prompt is the `claude_code` preset; an agent definition's prompt is appended to it (or replaces it with `--system-prompt`), as on tmux.
-- **Context injection**: codecast's stable context arrives through its SessionStart hook, which runs in SDK sessions. The launch env carries the same `CODECAST_STABLE_*`, launch token, worktree ports and cloud-host variables as the launch line.
+- **Context injection**: swarm's stable context arrives through its SessionStart hook, which runs in SDK sessions. The launch env carries the same `SWARM_STABLE_*`, launch token, worktree ports and cloud-host variables as the launch line.
 - **Model, effort, permission mode, tool policy, session id**: parsed from the tmux argv (`parseClaudeArgs`), so the two cannot drift. Flags the parser does not know ride `extraArgs` unchanged.
 
 ### Launch hygiene (both backends)
 
 - `MCP_TOOL_TIMEOUT` is unset on every Claude launch (`AGENT_LAUNCH_UNSET_ENV`, `agentEnv.ts`). It caps every MCP call and fails cast's long tools and a permission prompt waiting on a person.
-- `CLAUDE_CODE_EFFORT_LEVEL` is unset whenever codecast passes `--effort`, on start and resume, since it would beat the flag.
-- `CODECAST_CLAUDE_BACKEND` (the daemon's selector) and `CODECAST_SDK_SESSION` (the in-session marker the status hook reads) are unset on every launch, and the daemon's own start scrubs the marker too. Only an SDK host's Claude gets the marker, and never the selector, so nothing a session runs can switch a daemon it starts to the SDK backend, and a tmux pane never silences its own status hook.
+- `CLAUDE_CODE_EFFORT_LEVEL` is unset whenever swarm passes `--effort`, on start and resume, since it would beat the flag.
+- `SWARM_CLAUDE_BACKEND` (the daemon's selector) and `SWARM_SDK_SESSION` (the in-session marker the status hook reads) are unset on every launch, and the daemon's own start scrubs the marker too. Only an SDK host's Claude gets the marker, and never the selector, so nothing a session runs can switch a daemon it starts to the SDK backend, and a tmux pane never silences its own status hook.
 - The nested session markers (`CLAUDECODE`, `CLAUDE_CODE_CHILD_SESSION`, …) are dropped and transcript persistence is pinned on, as for tmux.
 
 ## The host process
 
 One per Claude session, started as an Interactive launchd job
-(`sh.codecast.claude-sdk.<session id>.<launch>`, a label of its own per
+(`sh.swarm.claude-sdk.<session id>.<launch>`, a label of its own per
 launch so a dying host's unload of its own job never reaches the host that
 replaces it; via `launchdJob.ts`), or as a detached
 child where launchd cannot take a job. Its files live in
-`~/.codecast/claude-sdk/`:
+`~/.swarm/claude-sdk/`:
 
 | File                 | Holds                                                                                                                                                                                                  |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -158,15 +158,15 @@ update and reconnects.
 
 One JSON object per line. Daemon to host (`ClientFrame`):
 
-| op                                    | Does                                                                                                                                                                                                            |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `hello`                               | Replies with the full state. Sent on every connect.                                                                                                                                                             |
-| `send {id, messageId, text, images?}` | Queues a user message. `messageId` is the codecast message id; a repeat of the same messageId is acknowledged as a duplicate and not sent again. While a turn runs the message goes in with `priority: "next"`. |
-| `interrupt`                           | Interrupts the running turn and replies once its result is written.                                                                                                                                             |
-| `answer {requestId, answer}`          | Answers a pending prompt. Refused when it is no longer pending.                                                                                                                                                 |
-| `annotate {requestId, cardId}`        | Records the web card opened for a prompt, so a reattached daemon binds to it instead of opening another.                                                                                                        |
-| `set_model`, `set_permission_mode`    | The SDK's live controls.                                                                                                                                                                                        |
-| `stop`                                | Interrupts, closes the input, lets Claude flush and exit.                                                                                                                                                       |
+| op                                    | Does                                                                                                                                                                                                         |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `hello`                               | Replies with the full state. Sent on every connect.                                                                                                                                                          |
+| `send {id, messageId, text, images?}` | Queues a user message. `messageId` is the swarm message id; a repeat of the same messageId is acknowledged as a duplicate and not sent again. While a turn runs the message goes in with `priority: "next"`. |
+| `interrupt`                           | Interrupts the running turn and replies once its result is written.                                                                                                                                          |
+| `answer {requestId, answer}`          | Answers a pending prompt. Refused when it is no longer pending.                                                                                                                                              |
+| `annotate {requestId, cardId}`        | Records the web card opened for a prompt, so a reattached daemon binds to it instead of opening another.                                                                                                     |
+| `set_model`, `set_permission_mode`    | The SDK's live controls.                                                                                                                                                                                     |
+| `stop`                                | Interrupts, closes the input, lets Claude flush and exit.                                                                                                                                                    |
 
 Host to daemon (`HostFrame`): `state` (full snapshot), `reply`, `permission`
 (a prompt Claude is blocked on), `permission_settled` (answered, or aborted by
@@ -191,7 +191,7 @@ the state, and carries on.
 - **Startup timeout**: a host that does not answer within 90s is killed (its launchd job is unloaded, or its process group killed) and the start drops its binding, so neither a late host nor a delivery queued behind the start keeps running beside the tmux fallback (the job's unload is asynchronous, so for a moment the two can overlap).
 - **The resume gate** is applied inside the backend at the moment it decides to launch a new host, under the conversation's lock, so a message that queued behind a kill cannot bring the session back. A session Claude never wrote a transcript for (started, never messaged) starts fresh under the same id instead of failing to resume.
 
-## How each codecast path treats an SDK session
+## How each swarm path treats an SDK session
 
 ### Delivery
 
@@ -226,8 +226,8 @@ shape `canUseTool` returns, so allow, deny, deny with a reason, and "remember"
 opens before the `permission_blocked` activity reaches the status sink, so the
 sink's own card path stands down (`permissionRecordPending`).
 
-The status hook (`codecast-status.sh`) exits at once when
-`CODECAST_SDK_SESSION` is set, so no PermissionRequest hook prompts twice.
+The status hook (`swarm-status.sh`) exits at once when
+`SWARM_SDK_SESSION` is set, so no PermissionRequest hook prompts twice.
 
 EnterPlanMode and the task-list tools (TaskCreate, TaskUpdate, TaskList,
 TaskGet) have no web card on either backend; tmux answers their ask through
@@ -355,7 +355,7 @@ sent with `verbatimPrompts`, so Claude dispatches commands):
 | Command queue during a slow SDK start                                       | Gap: start_session waits for the host and Claude's initialize (seconds normally; up to about five minutes when Claude hangs at startup), and commands in the same batch wait behind it.                                                                                                                                                                                                                                                                                                           |
 | Hibernation (`max_live_sessions`)                                           | Gap: SDK hosts are not counted toward the cap or parked; an idle host lives until stopped. The "Runs in" SDK row says it is never parked.                                                                                                                                                                                                                                                                                                                                                         |
 | Turn snapshots                                                              | Works: requested from `turn_completed_at` in the status sink, which SDK activity carries.                                                                                                                                                                                                                                                                                                                                                                                                         |
-| Bash edit capture and other codecast hooks besides the status hook          | Works: they load with the user's settings.                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Bash edit capture and other swarm hooks besides the status hook             | Works: they load with the user's settings.                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Terminal attach (watching the pane)                                         | Gap by design: there is no pane. The header's SDK pill offers the switch to a terminal instead.                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 ## Grok on the direct backend
@@ -377,7 +377,7 @@ is on; the same predicate gates Convex's `switchBackend`.
 | Interrupt                   | SDK interrupt                          | `session/cancel`; the running prompt ends `cancelled`                                                                              |
 | Permissions                 | `canUseTool`                           | `session/request_permission`, answered with grok's `allow_once` / `allow_always` / `reject_once`; an aborted card cancels the call |
 | Echo of a delivered message | the uuid it was sent under             | the words, as from its pane (grok records no client id)                                                                            |
-| Status hook                 | silenced by `CODECAST_SDK_SESSION`     | the same: grok runs Claude's hooks and the marker silences them                                                                    |
+| Status hook                 | silenced by `SWARM_SDK_SESSION`        | the same: grok runs Claude's hooks and the marker silences them                                                                    |
 | Shell prefix                | account pin and provider keys          | grok's provider keys only                                                                                                          |
 
 A fresh Grok start still opens a pane; the direct backend takes over an
@@ -406,7 +406,7 @@ subscription faster than interactive use. What can be measured here:
 - opencode's recording of 2026-10-17 shows Claude Code rejecting an SDK turn
   with "API Error: 400 Third-party apps now draw from your extra usage, not
   your plan limits." That was a third-party product with its own entrypoint
-  and isolation settings. Codecast's SDK sessions run the user's own `claude`
+  and isolation settings. Swarm's SDK sessions run the user's own `claude`
   with `entrypoint: "sdk-ts"` and were billed to the plan in every recorded
   turn, but the policy can change; a turn rejected this way surfaces as the
   turn's error (`turnError`) and in the transcript.
@@ -442,7 +442,7 @@ sink, reattach on a real daemon restart) is covered by unit and process tests
 and by the e2e run of the backend, not by a live daemon: the e2e run drives
 `ClaudeSdkBackend` directly so it never touches the running daemon. The first
 live check after deploy: start a session with `backend: "sdk"` (or
-`CODECAST_CLAUDE_BACKEND=sdk` on the daemon), send a message, approve a
+`SWARM_CLAUDE_BACKEND=sdk` on the daemon), send a message, approve a
 permission card from the web, answer an AskUserQuestion, press Escape mid-turn,
 restart the daemon mid-prompt, and confirm the transcript and status in the web.
 Also check `set_permission_mode` (the mode shown and the next step of the

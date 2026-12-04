@@ -111,8 +111,8 @@ export default function CliSettingsPage() {
             </p>
             {os === "windows" && (
               <p className="text-xs text-sol-text-dim">
-                Runs in PowerShell. Installs codecast into WSL (Windows
-                Subsystem for Linux) and sets WSL up first if needed.
+                Runs in PowerShell. Installs swarm into WSL (Windows Subsystem
+                for Linux) and sets WSL up first if needed.
               </p>
             )}
             <div className="relative">

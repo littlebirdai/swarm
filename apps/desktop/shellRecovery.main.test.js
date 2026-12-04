@@ -38,7 +38,7 @@ test("when every load retry fails, the window shows the recovery page pointed ba
     if (isRecoveryUrl(win.last("loadURL")[0])) break;
   }
   const html = pageOf(win.last("loadURL")[0]);
-  assert.match(html, /Codecast couldn’t load/);
+  assert.match(html, /Swarm couldn’t load/);
   assert.match(html, /<button id="reload"/);
   assert.ok(
     html.includes(JSON.stringify(appUrl)),

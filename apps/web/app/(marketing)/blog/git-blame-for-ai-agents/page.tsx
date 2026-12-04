@@ -7,7 +7,7 @@ import { useRouteMeta } from "../../pageMeta";
 import { getPost } from "../posts";
 import { KeyCap } from "@/components/KeyCap";
 
-// The screenshot is the codecast web app's file page with Blame set to
+// The screenshot is the swarm web app's file page with Blame set to
 // Sessions, captured from this repository on 2026-10-09.
 
 export default function GitBlameForAiAgentsPost() {
@@ -55,14 +55,14 @@ export default function GitBlameForAiAgentsPost() {
             style={{ color: SOL.base00 }}
           >
             When an agent writes the line, the author column goes blank.
-            Codecast&apos;s blame fills it back in, with the conversation that
+            Swarm&apos;s blame fills it back in, with the conversation that
             wrote it.
           </p>
           <div
             className="mt-6 flex items-center gap-3 font-mono text-sm"
             style={{ color: SOL.base1 }}
           >
-            <span>{post?.author ?? "the codecast team"}</span>
+            <span>{post?.author ?? "the swarm team"}</span>
             <span aria-hidden>&middot;</span>
             <time dateTime={post?.date}>{post?.dateLabel ?? "July 2026"}</time>
             <span aria-hidden>&middot;</span>
@@ -114,16 +114,16 @@ export default function GitBlameForAiAgentsPost() {
         <P>
           <Code>git blame</Code> answers who wrote this. For agent-written code
           the useful answer is not a person; it is the conversation. So
-          codecast&apos;s blame swaps that column: the author of each line is
-          the codecast session that produced it. Nothing about your workflow
-          changes. You still run agents in a terminal and still commit under
-          your own name. The daemon watches the sessions as they happen and
-          keeps the mapping from line to conversation, so the attribution is
-          there when you go looking for it.
+          swarm&apos;s blame swaps that column: the author of each line is the
+          swarm session that produced it. Nothing about your workflow changes.
+          You still run agents in a terminal and still commit under your own
+          name. The daemon watches the sessions as they happen and keeps the
+          mapping from line to conversation, so the attribution is there when
+          you go looking for it.
         </P>
         <P>
-          You find it where you read code. Open a repository in codecast, open
-          any file from the <em>Code</em> tab (or from a pull request&apos;s{" "}
+          You find it where you read code. Open a repository in swarm, open any
+          file from the <em>Code</em> tab (or from a pull request&apos;s{" "}
           <em>Files</em> tab, or a commit), and the file&apos;s toolbar has a{" "}
           <em>Blame</em> switch with three positions: <em>Off</em>, <em>Git</em>{" "}
           and <em>Sessions</em>. The <KeyCap size="xs">b</KeyCap> key cycles
@@ -133,7 +133,7 @@ export default function GitBlameForAiAgentsPost() {
         <Screenshot
           wide
           src="/blog/git-blame-for-ai-agents/blame-sessions.png"
-          alt="The codecast file page for packages/convex/convex/notifications.ts with Blame set to Sessions: a strip reading 70% by 41 sessions with a chip per session and its line count, and a gutter naming the session behind each block of lines, such as Cross-device session sync, Production deployment and Codecast ownership model refactor, with plain author names where no session wrote the line"
+          alt="The swarm file page for packages/convex/convex/notifications.ts with Blame set to Sessions: a strip reading 70% by 41 sessions with a chip per session and its line count, and a gutter naming the session behind each block of lines, such as Cross-device session sync, Production deployment and Swarm ownership model refactor, with plain author names where no session wrote the line"
           caption="notifications.ts with Blame on Sessions. The gutter names the conversation behind each block of lines."
         />
 
@@ -141,7 +141,7 @@ export default function GitBlameForAiAgentsPost() {
           Read the gutter. Each block of lines carries a session&apos;s title
           and age: <em>Cross-device session sync</em>,{" "}
           <em>Production deployment</em>,{" "}
-          <em>Codecast ownership model refactor</em>. Rows that show only{" "}
+          <em>Swarm ownership model refactor</em>. Rows that show only{" "}
           <em>Ashot Petrosian</em> predate the record or came from an ordinary
           hand edit; blame does not invent an author it does not have. The strip
           above the code steps back from lines to sessions:{" "}
@@ -156,16 +156,16 @@ export default function GitBlameForAiAgentsPost() {
         <P>
           The point is not the label. The point is that the label is a link.
           Take line 18, which imports <Code>listSessionOwnerIds</Code>. Blame
-          says it came from <em>Codecast ownership model refactor</em>. Open
-          that session and you see why the import is here at all: the refactor
-          made ownership an independent set, so notifications had to resolve a
-          list of owners instead of a single author. That reason is one click
-          from the line. Not guessed from a commit summary, but the actual
+          says it came from <em>Swarm ownership model refactor</em>. Open that
+          session and you see why the import is here at all: the refactor made
+          ownership an independent set, so notifications had to resolve a list
+          of owners instead of a single author. That reason is one click from
+          the line. Not guessed from a commit summary, but the actual
           conversation, prompt and dead ends included.
         </P>
         <P>
           The same attribution reaches the places code is read outside the app.
-          In VS Code and Cursor, the codecast extension shows the session that
+          In VS Code and Cursor, the swarm extension shows the session that
           wrote the current line at the end of the line, the way GitLens shows
           the commit, and opens the conversation behind it. In a terminal,{" "}
           <Code>cast blame</Code> is a drop-in for <Code>git blame</Code> with
@@ -203,7 +203,7 @@ export default function GitBlameForAiAgentsPost() {
           className="my-8 border-l-2 pl-5 text-xl leading-relaxed font-mono"
           style={{ borderColor: SOL.yellow, color: SOL.base03 }}
         >
-          Codecast is where your team sees, steers, and remembers every coding
+          Swarm is where your team sees, steers, and remembers every coding
           agent session — any agent, any machine.
         </blockquote>
 
@@ -268,8 +268,8 @@ export default function GitBlameForAiAgentsPost() {
             a controlled study of a large enterprise command-line agent rollout
             (Microsoft, 2026)
           </a>
-          ; Simon Willison on parallel agents. The screenshot is the codecast
-          web app&apos;s file page for{" "}
+          ; Simon Willison on parallel agents. The screenshot is the swarm web
+          app&apos;s file page for{" "}
           <Code>packages/convex/convex/notifications.ts</Code> in this
           repository, captured 2026-10-09 with Blame set to Sessions and cropped
           to the content column.

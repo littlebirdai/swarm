@@ -33,7 +33,7 @@
 //
 // It is deliberately NOT the app's default session. A pane holds arbitrary
 // third-party pages, and they must never see the cookies, the storage or the
-// permission grants that belong to codecast itself.
+// permission grants that belong to swarm itself.
 const PANE_PARTITION = "persist:browser-pane";
 
 // The one channel name, in both directions: the renderer invokes it with a
@@ -190,7 +190,7 @@ function isEmptyBounds(b) {
  * can be exercised without an Electron process (browserPanes.test.js).
  *
  * `isTrusted(webContents)` is the shell's own origin policy, passed in rather
- * than restated here: only a first-party codecast page may open a view, or any
+ * than restated here: only a first-party swarm page may open a view, or any
  * site could ask the shell to browse for it.
  */
 function createBrowserPanes({
@@ -268,7 +268,7 @@ function createBrowserPanes({
   /**
    * The pane session, made once. Its permission policy is a flat no: the pages
    * in here are third-party by definition, and the shell's baseline grants
-   * (main.js, BASELINE_PERMISSIONS) exist for first-party codecast origins —
+   * (main.js, BASELINE_PERMISSIONS) exist for first-party swarm origins —
    * a third-party origin is denied by that same policy. Saying it here, at the
    * session that only ever holds third-party pages, keeps the answer true even
    * if the baseline grows.

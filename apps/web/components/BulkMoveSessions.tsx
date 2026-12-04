@@ -79,7 +79,7 @@ export function MoveToDeviceItems({
   if (rows.length === 0)
     return (
       <CtxItem disabled>
-        No machines — run the codecast daemon on one first
+        No machines — run the swarm daemon on one first
       </CtxItem>
     );
   return (

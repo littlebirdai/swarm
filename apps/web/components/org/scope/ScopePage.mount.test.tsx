@@ -72,7 +72,7 @@ function world() {
       store.setMessages(id, [fixtures.message.build()]);
     }
     store.syncTable("clientState", { ui: { active_team_id: TEAM } });
-    store.syncTable("teams", [{ _id: TEAM, name: "Codecast" }]);
+    store.syncTable("teams", [{ _id: TEAM, name: "Swarm" }]);
     store.syncTable("orgTree", {
       ...env.tree,
       workspace: { ...env.tree.workspace, id: TEAM },

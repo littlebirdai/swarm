@@ -1,7 +1,7 @@
 "use client";
 // The frame every setup flow page shares (/start, Create team, Join team,
 // team feature setup):
-// full screen, no dashboard around it, the Codecast mark in the corner. There
+// full screen, no dashboard around it, the Swarm mark in the corner. There
 // is no shell here, so the store's feeders and write wiring mount on their
 // own: the account, teams, machines, and the dispatch that creates the team.
 // A corner card that rose before the person got here (a theme intro, a
@@ -25,7 +25,7 @@ export function SetupScreen({ children }: { children: ReactNode }) {
       <DashboardSyncEffects windowEffects={false} />
       <main className="min-h-screen overflow-x-hidden bg-sol-bg">
         <div className="px-5 pt-5 sm:px-8">
-          <a href="/inbox" aria-label="Codecast home" className="inline-block">
+          <a href="/inbox" aria-label="Swarm home" className="inline-block">
             <Logo size="sm" className="text-sol-text-muted" />
           </a>
         </div>

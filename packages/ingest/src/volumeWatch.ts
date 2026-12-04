@@ -1,4 +1,4 @@
-// Volume watches (X7): numbers codecast already holds about a source, watched
+// Volume watches (X7): numbers swarm already holds about a source, watched
 // like any polled metric. A source that sends errors, logs or CI runs gets a
 // series without asking anything outside: its events per hour (the door's
 // hour counter), one named event per hour, issues first seen in the last day,

@@ -4,7 +4,7 @@
 // names, and every plan number lives in the one PLANS catalog below so a
 // pricing change is one edit here. The shape of a plan and the lookup are
 // @platform/assistant's (the storage-free half of the assistant, shared with
-// Averil); the values are codecast's product and stay here.
+// Averil); the values are swarm's product and stay here.
 import {
   planIn,
   type PlanCatalog,
@@ -50,7 +50,7 @@ export type TurnReason = (typeof TURN_REASONS)[number];
  *  that is not the person's month (their address's Free allowance is in use
  *  on another account, or Free turns are paused for the day). `vendor` is a
  *  regulated team's turn refused because the model's vendor has no BAA with
- *  Codecast yet (packages/policy/src/vendorCoverage); nobody in the team can lift it. */
+ *  Swarm yet (packages/policy/src/vendorCoverage); nobody in the team can lift it. */
 export const NOTICE_KINDS = [
   "error",
   "unavailable",
@@ -401,7 +401,7 @@ export function billingReturnOutcome(
     : null;
 }
 
-/** Codecast's plans as the wallet reads them (@platform/assistant walletRules). */
+/** Swarm's plans as the wallet reads them (@platform/assistant walletRules). */
 export const PLAN_CATALOG: PlanCatalog<PlanId> = { plans: PLANS, free: "free" };
 
 /** The plan for a stored id; anything unknown or absent is the free plan. */

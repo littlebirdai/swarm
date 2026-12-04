@@ -84,7 +84,7 @@ const { forkShippedLine } = await import("../../../../lib/line/lineStations");
 const { LineStations } = await import("../LineStations");
 
 const ME = "u1";
-const project = { _id: "p1", short_id: "pr-1", title: "Codecast" };
+const project = { _id: "p1", short_id: "pr-1", title: "Swarm" };
 const SLUG = "line-pr-1";
 const role = (over: Record<string, unknown> = {}) => ({
   _id: "r1",

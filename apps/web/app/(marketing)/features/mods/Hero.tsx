@@ -222,8 +222,8 @@ export function Hero() {
               className="md-in mt-6 text-[17px] sm:text-[18px] leading-8 max-w-xl"
               style={at(0.16, { color: SOL.base01 })}
             >
-              Codecast already draws its own objects as live references: a task,
-              a pull request, a decision. A mod adds yours, like incidents,
+              Swarm already draws its own objects as live references: a task, a
+              pull request, a decision. A mod adds yours, like incidents,
               customers, deploys or rows in your own product. An agent writes a
               short id, and you see the object with its current state, a card on
               hover and a page one click away.
@@ -237,7 +237,7 @@ export function Hero() {
                 className="font-semibold underline underline-offset-4"
                 style={{ color: SOL.base02, textDecorationColor: V }}
               >
-                Install codecast
+                Install swarm
               </a>
               <a
                 href="#your-kinds"

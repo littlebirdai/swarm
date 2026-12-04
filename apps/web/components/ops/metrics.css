@@ -1105,7 +1105,7 @@ button.mx-noline:hover span:first-child {
 button.mx-noline:hover span + span {
   display: inline;
 }
-/* Series codecast counts for a source: name, spark, value, Watch. */
+/* Series swarm counts for a source: name, spark, value, Watch. */
 .mx-volume-list {
   list-style: none;
   margin: 0;

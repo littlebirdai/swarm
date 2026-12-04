@@ -151,7 +151,7 @@ function DesktopVersionRow() {
 
   return (
     <SettingsRow
-      label="Codecast Desktop"
+      label="Swarm Desktop"
       description={current ? `Version ${current} — ${statusLine}` : statusLine}
     >
       {ready ? (
@@ -182,7 +182,7 @@ function DesktopVersionRow() {
   );
 }
 
-// Every OS-level permission this Mac has decided about Codecast, with the
+// Every OS-level permission this Mac has decided about Swarm, with the
 // fix in reach. Hidden on shells too old to report them (all unknown).
 function PermissionsSection() {
   const { permissions, refresh } = useOsPermissions();
@@ -192,7 +192,7 @@ function PermissionsSection() {
     <SettingsSection
       title="Permissions"
       icon={ShieldCheck}
-      description="What macOS lets Codecast do on this Mac. Changes made in System Settings show up here on their own."
+      description="What macOS lets Swarm do on this Mac. Changes made in System Settings show up here on their own."
       actions={
         <Button size="sm" variant="outline" onClick={openDeviceSetup}>
           Run setup again
@@ -234,7 +234,7 @@ export default function DesktopSettingsPage() {
   if (!isElectron()) {
     return (
       <div className="text-sol-text-dim text-sm py-8 text-center">
-        Desktop settings are only available in the Codecast desktop app.
+        Desktop settings are only available in the Swarm desktop app.
       </div>
     );
   }
@@ -257,7 +257,7 @@ export default function DesktopSettingsPage() {
       <SettingsSection
         title="Keyboard shortcuts"
         icon={Keyboard}
-        description="Global shortcuts work from anywhere on your system, even when Codecast is in the background."
+        description="Global shortcuts work from anywhere on your system, even when Swarm is in the background."
       >
         {cfg &&
           DESKTOP_SHORTCUTS.map(({ key, label, description }) => {

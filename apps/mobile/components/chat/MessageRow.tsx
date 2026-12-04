@@ -110,7 +110,7 @@ export type ChatAuthorLite = {
   name: string;
   avatarUrl?: string;
   isAgent?: boolean;
-  /** A codecast session typed the line while running as its human: the row
+  /** A swarm session typed the line while running as its human: the row
    *  personifies the session (name is the session title, agent identity for the
    *  face) and credits the human in a dim "via". Mirrors web's ChatAuthor. */
   session?: {

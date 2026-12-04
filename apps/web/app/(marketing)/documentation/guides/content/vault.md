@@ -85,7 +85,7 @@ An agent that opens a site with a saved sign-in starts signed in, and when the s
 
 ## Projects
 
-A repository can say which secrets it uses, by name, so agents run its tests and dev servers with those variables filled in and nobody keeps a `.env` file on disk. Ask an agent to "set up the Vault map for this repo" and it writes the list into `.codecast/workspace.toml`. A name the Vault doesn't hold yet shows up as a request to fill.
+A repository can say which secrets it uses, by name, so agents run its tests and dev servers with those variables filled in and nobody keeps a `.env` file on disk. Ask an agent to "set up the Vault map for this repo" and it writes the list into `.swarm/workspace.toml`. A name the Vault doesn't hold yet shows up as a request to fill.
 
 A project that keeps a `.env` file can commit one that names secrets instead of holding them: a line like `STRIPE_SECRET_KEY=vault://stripe-test` is filled from the Vault when an agent runs a command with that file.
 
@@ -98,4 +98,4 @@ A project that keeps a `.env` file can commit one that names secrets instead of 
 
 ## For agents and scripts
 
-`cast vault` is the same Vault from a terminal: list, add from a hidden prompt, run a command with secrets in its environment, print a 2FA code, file a request, save a sign-in, restore a previous value. `cast vault --help` lists every command, and `cast guide vault` prints the reference agents use.
+`swarm vault` is the same Vault from a terminal: list, add from a hidden prompt, run a command with secrets in its environment, print a 2FA code, file a request, save a sign-in, restore a previous value. `swarm vault --help` lists every command, and `swarm guide vault` prints the reference agents use.

@@ -359,7 +359,7 @@ export function lineWriteGate(
       device: null,
       file,
       reason:
-        "An older codecast uploaded these settings without saying which machine holds the file, so edits have nowhere to go. They become editable here once that machine runs the current codecast and uploads them again.",
+        "An older swarm uploaded these settings without saying which machine holds the file, so edits have nowhere to go. They become editable here once that machine runs the current swarm and uploads them again.",
     };
   }
   if (lp.default === false)

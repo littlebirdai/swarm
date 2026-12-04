@@ -246,10 +246,7 @@ export function registerHostCreateCommand(hosts: Command): void {
       "--dry-run",
       "Print the launch plan without creating or changing anything",
     )
-    .option(
-      "--no-provision",
-      "Register the instance without installing Codecast",
-    )
+    .option("--no-provision", "Register the instance without installing Swarm")
     .addOption(
       new Option(
         "--autoscaled",

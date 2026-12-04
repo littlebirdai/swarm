@@ -112,7 +112,7 @@ const GROUPS: Array<Omit<WorktreeGroup, "worktrees">> = [
   },
   {
     key: "codecast",
-    label: "Codecast worktrees",
+    label: "Swarm worktrees",
     hint: "Under .swarm/worktrees. swarm ws gives the ones it made their own env files, ports and setup",
   },
   {

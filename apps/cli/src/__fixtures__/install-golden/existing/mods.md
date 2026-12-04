@@ -28,7 +28,7 @@ block by "everything to end of file" destroys this paragraph.
 
 ## Mods
 
-A mod extends the codecast app itself: panes, palette commands, sidebar sections, new kinds of tracked objects (`bug-14`) with their own pages and live pills, fenced blocks that render richly wherever markdown does, and optionally a local half on the person's own machines. It is one small sandboxed module that reads their sessions, tasks, plans and pull requests from the app's local store. When someone wants a view, tracker or control inside codecast, or some output to render as more than code, build it as a mod, in small steps with them watching:
+A mod extends the swarm app itself: panes, palette commands, sidebar sections, new kinds of tracked objects (`bug-14`) with their own pages and live pills, fenced blocks that render richly wherever markdown does, and optionally a local half on the person's own machines. It is one small sandboxed module that reads their sessions, tasks, plans and pull requests from the app's local store. When someone wants a view, tracker or control inside swarm, or some output to render as more than code, build it as a mod, in small steps with them watching:
 
 ```bash
 swarm mod new <name>            # a working scaffold; read swarm-mod.d.ts beside it first

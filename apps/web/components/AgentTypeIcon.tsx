@@ -110,7 +110,7 @@ export function AgentTypeIcon({
       </svg>
     );
   } else if (isHostedAgentType(agentType)) {
-    // The hosted Cast agent wears the codecast mark knocked out of a
+    // The hosted Cast agent wears the swarm mark knocked out of a
     // solid disc: the bare mark's open ring read as a loading spinner at row
     // size, so an idle conversation looked busy.
     return (

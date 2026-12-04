@@ -180,7 +180,7 @@ test("release updates a download pointer behind the package version", () => {
       (line) => line.startsWith("sed -i") && line.includes('"$WEB_SERVER"'),
     );
   let text =
-    'const MAC_DMG_URL = "https://dl.swarm.littlebird.ai/desktop/Codecast-1.1.111-arm64.dmg";\nconst MAC_DMG_VERSION = "1.1.111";\n';
+    'const MAC_DMG_URL = "https://dl.swarm.littlebird.ai/desktop/Swarm-1.1.111-arm64.dmg";\nconst MAC_DMG_VERSION = "1.1.111";\n';
   for (const edit of edits) {
     const command = edit
       .replace("sed -i ''", "sed")
@@ -191,7 +191,7 @@ test("release updates a download pointer behind the package version", () => {
       encoding: "utf8",
     });
   }
-  assert.ok(text.includes("Codecast-1.1.113-arm64.dmg"));
+  assert.ok(text.includes("Swarm-1.1.113-arm64.dmg"));
   assert.ok(text.includes('MAC_DMG_VERSION = "1.1.113"'));
   assert.ok(!text.includes("1.1.111"));
 });

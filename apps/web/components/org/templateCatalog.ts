@@ -11,7 +11,7 @@ import {
   isHeadOfPeopleRole,
 } from "@swarm/org/orgLead";
 
-/** A role codecast itself offers at the top of the gallery (org-staffing.md
+/** A role swarm itself offers at the top of the gallery (org-staffing.md
  *  S6, S30): hired through its own path, never a template, and offered only
  *  while none stands. */
 export type BuiltinHire = {
@@ -121,7 +121,7 @@ export function cadenceWords(every: string): string {
 }
 
 /** The catalog a person picks from: one entry per template, the workspace's own
- *  copy over Codecast's, the same row the server's visibleTemplate reads. */
+ *  copy over Swarm's, the same row the server's visibleTemplate reads. */
 export function visibleCatalog(
   templates: CatalogTemplate[],
 ): CatalogTemplate[] {

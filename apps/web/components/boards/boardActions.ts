@@ -242,7 +242,7 @@ const REF_RE = /^(ct-\d+|pl-\d+|jx[a-z0-9]{5,}|doc:[a-z0-9]+|#\d+|tr-\d+)$/i;
 
 /**
  * Ops for pasted clipboard text: board elements copied from a board, a
- * codecast reference (a live card), or plain lines (a sticky each, in a grid).
+ * swarm reference (a live card), or plain lines (a sticky each, in a grid).
  */
 export function pasteOps(
   text: string,

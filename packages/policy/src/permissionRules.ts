@@ -1,5 +1,5 @@
 import { permissionActionKeys } from "./approval-action-keys";
-// Codecast's own permission rules: what a tool call asks for, what "always"
+// Swarm's own permission rules: what a tool call asks for, what "always"
 // keeps, and how kept rules settle the next call. One module for every
 // harness, so a rule saved from a Claude card settles the same command from
 // Codex. Pure: the daemon derives requests here, convex evaluates them here.

@@ -21,7 +21,7 @@ for arg in "$@"; do
   esac
 done
 
-echo "=== Codecast Full Deployment ==="
+echo "=== Swarm Full Deployment ==="
 if $PREVIEW_ONLY; then
   echo "    (preview OTA only -- skipping production OTA)"
 fi

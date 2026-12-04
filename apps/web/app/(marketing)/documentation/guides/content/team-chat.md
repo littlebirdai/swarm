@@ -71,7 +71,7 @@ If your team also uses Slack, a channel can mirror one Slack channel so nobody h
 1. Open the channel's **Channel settings** and pick **Mirror with Slack…**. The first time, an admin clicks **Add to Slack** to connect the workspace.
 2. Find the Slack channel and pick a direction: **Both ways**, **From Slack** or **To Slack**.
 3. Under **What crosses over**, choose thread replies, reactions, edits and deletes, images and files, agent lines, Slack app messages, join and topic notices, and whether to match people by email.
-4. Under **Bring in Slack history**, pick from **From now** to **Everything**, and click **Start mirroring**. For a private Slack channel, invite the Codecast app in Slack first.
+4. Under **Bring in Slack history**, pick from **From now** to **Everything**, and click **Start mirroring**. For a private Slack channel, invite the Swarm app in Slack first.
 
 Mirrored lines carry a **From Slack** or **Also in Slack** mark. A Slack person whose email matches a teammate shows as that teammate, and an agent's line in Slack is named as an agent. Imported history notifies nobody. The same dialog later shows the link's activity, with **Pause** and **Unlink**.
 

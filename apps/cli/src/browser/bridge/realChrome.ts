@@ -203,7 +203,7 @@ export function takeWake(outage: string, now = Date.now()): Promise<boolean> {
  * priority 4, attach failed after 23 s at load 750, while the active tab's
  * renderer answered at once). This switch is Chrome's own way to keep
  * background renderers at normal priority; every browser automation tool
- * passes it. The second switch drops the "Codecast started debugging this
+ * passes it. The second switch drops the "Swarm started debugging this
  * browser" bar Chrome pins on every tab the extension attaches to; it holds for
  * every extension using chrome.debugger in that Chrome. Both apply only to a
  * Chrome this command starts: a Chrome the human opened from the Dock keeps
@@ -309,7 +309,7 @@ export async function wakeExtension(outage: string): Promise<boolean> {
 import * as os from "node:os";
 import { spawnSync } from "../../proc.js";
 
-export const CHROME_LAUNCHER_NAME = "Google Chrome for Codecast";
+export const CHROME_LAUNCHER_NAME = "Google Chrome for Swarm";
 
 /**
  * Quit Chrome the way its own menu does (tabs are saved for restore), wait
@@ -371,7 +371,7 @@ export function installChromeLauncher(
   fs.mkdirSync(path.join(contents, "Resources"), { recursive: true });
   const script = `#!/bin/bash
 # Opens Google Chrome with the switches that keep background tabs and the
-# Codecast extension's worker at normal priority and drop the debugging
+# Swarm extension's worker at normal priority and drop the debugging
 # bar (see codecast: apps/browser-extension/README.md). Made by
 # \`swarm browser chrome launcher\`.
 # The human's Chrome, when it runs, is brought forward rather than given a new

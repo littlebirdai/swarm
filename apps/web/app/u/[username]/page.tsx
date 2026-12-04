@@ -419,7 +419,7 @@ function ProfileShell({ children }: { children: React.ReactNode }) {
         <Link href="/" className="flex items-center gap-2 group text-sol-text">
           <LogoMark monochrome className="w-6 h-6" />
           <span className="font-semibold tracking-tight group-hover:text-sol-cyan transition-colors">
-            codecast
+            swarm
           </span>
         </Link>
         <div className="flex items-center gap-3 text-sm">
@@ -443,7 +443,7 @@ function ProfileShell({ children }: { children: React.ReactNode }) {
                 href="/signup"
                 className="rounded-lg bg-sol-cyan/15 text-sol-cyan border border-sol-cyan/30 px-3 py-1.5 font-medium hover:bg-sol-cyan/25 transition-colors"
               >
-                Get codecast
+                Get swarm
               </Link>
             </>
           )}
@@ -463,13 +463,13 @@ function NotFound({ username }: { username: string }) {
       </h1>
       <p className="mt-2 text-sm text-sol-text-muted">
         <span className="font-mono text-sol-text-secondary">@{username}</span>{" "}
-        hasn’t set up a public codecast profile, or the handle doesn’t exist.
+        hasn’t set up a public swarm profile, or the handle doesn’t exist.
       </p>
       <Link
         href="/"
         className="mt-6 inline-block text-sm text-sol-cyan hover:underline"
       >
-        ← Back to codecast
+        ← Back to swarm
       </Link>
     </div>
   );

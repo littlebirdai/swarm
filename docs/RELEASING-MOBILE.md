@@ -25,14 +25,14 @@ This creates a project in your Expo account and updates `app.json` with your `pr
 
 ### 2. Update app.json
 
-The checked-in values are Codecast's own (`owner: "ashotp"`, `com.ashotp.codecast`). A fork sets its own:
+The checked-in values are Swarm's own (`owner: "ashotp"`, `ai.littlebird.swarm`). A fork sets its own:
 
 ```json
 {
   "expo": {
     "owner": "your-expo-username",
     "ios": {
-      "bundleIdentifier": "com.yourdomain.codecast"
+      "bundleIdentifier": "com.yourdomain.swarm"
     },
     "extra": {
       "eas": {
@@ -49,10 +49,10 @@ The checked-in values are Codecast's own (`owner: "ashotp"`, `com.ashotp.codecas
 2. Click "Apps" > "+" > "New App"
 3. Fill in:
    - Platform: iOS
-   - Name: Codecast (or your chosen name)
+   - Name: Swarm (or your chosen name)
    - Primary Language: English (U.S.)
-   - Bundle ID: `com.yourdomain.codecast`
-   - SKU: `codecast-ios-001`
+   - Bundle ID: `com.yourdomain.swarm`
+   - SKU: `swarm-ios-001`
    - User Access: Full Access
 4. Copy the **Apple ID** (10-digit number from app page URL)
 5. Put it in `eas.json` under `submit.production.ios.ascAppId`
@@ -67,7 +67,7 @@ npx eas credentials
 Choose "iOS" > "production" and follow prompts to generate:
 
 - Distribution Certificate
-- Provisioning Profiles, one for the app and one for the `CodecastWidget` target (`apps/mobile/targets/widget`, bundle id `<app bundle id>.widget`)
+- Provisioning Profiles, one for the app and one for the `SwarmWidget` target (`apps/mobile/targets/widget`, bundle id `<app bundle id>.widget`)
 
 EAS manages these automatically with your Apple Team ID (`ios.appleTeamId` in `app.json`).
 
@@ -191,7 +191,7 @@ A `--non-interactive` build never creates or changes credentials. A new native t
 
 ### Build Failures
 
-Check build logs at your Expo dashboard: `https://expo.dev/accounts/<your-username>/projects/codecast/builds`
+Check build logs at your Expo dashboard: `https://expo.dev/accounts/<your-username>/projects/swarm/builds`
 
 Every build profile in `eas.json` pins `"bun"`. Keep it equal to the local bun version: EAS otherwise installs with its own older bun, whose hoisted layout breaks `metro.config.js`.
 

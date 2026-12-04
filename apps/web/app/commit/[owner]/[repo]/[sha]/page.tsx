@@ -1,7 +1,7 @@
 // One commit.
 //
 // The page answers two questions at once: what changed, and who inside
-// codecast made it happen. The diff is the body; the header carries the join
+// swarm made it happen. The diff is the body; the header carries the join
 // (the session that wrote it, the tasks it names, the pull request it belongs
 // to) so a commit is never just a stranger's sha.
 //

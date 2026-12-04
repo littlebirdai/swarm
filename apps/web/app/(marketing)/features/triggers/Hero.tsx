@@ -36,9 +36,9 @@ export function Hero() {
               style={{ color: SOL.base00, animationDelay: "0.12s" }}
             >
               A trigger is a prompt with a clock or an event attached. When it
-              fires, codecast runs a real agent session: back in the
-              conversation that asked for it, or in a fresh one. Most runs
-              finish quietly. The ones that need a person land in your inbox.
+              fires, swarm runs a real agent session: back in the conversation
+              that asked for it, or in a fresh one. Most runs finish quietly.
+              The ones that need a person land in your inbox.
             </p>
           </div>
           <div
@@ -63,7 +63,7 @@ export function Hero() {
                 className="rounded-lg px-4 py-2 font-medium transition-transform hover:-translate-y-0.5"
                 style={{ backgroundColor: ACCENT, color: SOL.base3 }}
               >
-                Install codecast
+                Install swarm
               </a>
               <Link
                 href="/documentation/triggers"

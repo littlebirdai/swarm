@@ -4,7 +4,7 @@ A coding agent starts every session knowing nothing about the work that came bef
 
 ## Turn it on
 
-Memory is on by default when you connect a computer to codecast ([Getting started](/documentation#getting-started) covers connecting one). To check it or switch it off:
+Memory is on by default when you connect a computer to swarm ([Getting started](/documentation#getting-started) covers connecting one). To check it or switch it off:
 
 1. Open **Settings** (**⌘,**), then **Agent Features** under _Machines_, and pick the computer.
 2. Find **Memory** under _Context_. The switch on its card turns it on or off for that computer.
@@ -44,9 +44,9 @@ You can run the same search yourself: press **⌘K** anywhere in the app and typ
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | The agent rediscovers something you know was settled | Check that **Memory** is on for that computer, then ask it to look the decision up                 |
 | A teammate's session never comes up                  | It may not be shared with the team. Ask them, or see [Team sessions](/documentation/team-sessions) |
-| Work from another computer is missing                | That computer needs codecast running and signed in to the same account                             |
+| Work from another computer is missing                | That computer needs swarm running and signed in to the same account                                |
 | An answer quotes a decision that was later reversed  | Ask the agent to check for anything newer; it can read the later session too                       |
 
 ## For agents and scripts
 
-Agents do this with `cast search` and `cast read`. You can run the same commands in a terminal, but the search page gives you the same results with filters.
+Agents do this with `swarm search` and `swarm read`. You can run the same commands in a terminal, but the search page gives you the same results with filters.

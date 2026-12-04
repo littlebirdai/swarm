@@ -84,7 +84,7 @@ describe("seoRoutes", () => {
       expect(images.has(image), `two routes share card ${image}`).toBe(false);
       images.add(image);
       expect(cardHeading(entry)).not.toMatch(
-        /—\s*Codecast|which coding agent tool fits/,
+        /—\s*Swarm|which coding agent tool fits/,
       );
     }
   });

@@ -1,7 +1,7 @@
 // Settings > Mail and calendar on the phone (web components/integrations/
 // WhiskCard.tsx): the person's mail and calendar, connected through Whisk,
 // what each part lets the assistant do, and connect, disconnect or open
-// Whisk. Whisk's approval comes back to codecast in the browser that started
+// Whisk. Whisk's approval comes back to swarm in the browser that started
 // it, where the signed-in session finishes the connection; so Connect opens
 // the web's Integrations page, and this screen updates when the connection
 // lands.

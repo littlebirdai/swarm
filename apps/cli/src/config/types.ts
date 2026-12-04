@@ -132,7 +132,7 @@ export interface Config extends CloudSessionSyncSettings {
   desktop_auto_update?: boolean;
 
   // --- Harness ---
-  // Codecast's Claude Code hooks (HARNESS_HOOKS in @swarm/agent-clients/harnessHooks).
+  // Swarm's Claude Code hooks (HARNESS_HOOKS in @swarm/agent-clients/harnessHooks).
   // Unset means on. False removes them and keeps every refresh from putting
   // them back (harnessHooksInstall.ts).
   hooks_enabled?: boolean;

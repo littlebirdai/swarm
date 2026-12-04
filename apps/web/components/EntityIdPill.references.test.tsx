@@ -73,7 +73,7 @@ const FAKE_SESSION = {
   is_own: true,
 };
 
-// A pull request codecast has synced. `union-ai/union-mobile#3263` below is
+// A pull request swarm has synced. `union-ai/union-mobile#3263` below is
 // one it has not: no installation covers that repository.
 const FAKE_PR = {
   _id: "sx72qtvpbmmrmwcjqmhzawejsx8bq9gm",
@@ -697,7 +697,7 @@ describe("pull request references", () => {
     expect(html).not.toContain('href="https://github.com');
   });
 
-  test("a GitHub link to a pull request codecast has not synced still pills and opens the app page", () => {
+  test("a GitHub link to a pull request swarm has not synced still pills and opens the app page", () => {
     // No installation covers union-mobile, so the row is unknown. The link
     // named a pull request beyond doubt, so it is a reference, not an external
     // link; the page it opens offers GitHub when it has nothing to show.
@@ -803,7 +803,7 @@ describe("pull request references", () => {
   });
 });
 
-// A codecast URL for a route with no entity pill (/org?proposal=…) is still a
+// A swarm URL for a route with no entity pill (/org?proposal=…) is still a
 // place in this app. As a new tab it left the desktop app for the system browser.
 describe("codecast route links", () => {
   test("an app route opens in this window at its path", () => {

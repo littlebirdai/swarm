@@ -114,7 +114,7 @@ struct Badge: View {
 }
 
 // The agent's two-letter mark with the status dot on its shoulder. Empty
-// strips ("All clear") draw the codecast mark instead.
+// strips ("All clear") draw the swarm mark instead.
 struct Mark: View {
     let session: CodecastActivitySession?
     let status: StripStatus

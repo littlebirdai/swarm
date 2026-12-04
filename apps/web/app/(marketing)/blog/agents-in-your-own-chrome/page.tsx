@@ -6,11 +6,11 @@ import { BlogNav, Screenshot, SOL, H2, P, Code } from "../blogChrome";
 import { useRouteMeta } from "../../pageMeta";
 import { getPost } from "../posts";
 
-// Three genuine screenshots of the Codecast web app (a local dev build of this
+// Three genuine screenshots of the Swarm web app (a local dev build of this
 // repo, signed in to the founder's account) in Chrome on 2026-11-11. The
 // conversation pictured is session jx7ck79: a plain Claude Code session started
 // in a terminal with the prompt shown, nothing else typed into it. Its findings
-// (the stale service worker on codecast.sh, the HTTP 500 on the dev server) are
+// (the stale service worker on swarm.littlebird.ai, the HTTP 500 on the dev server) are
 // quoted from its reply. The dev server failed because this post's route was
 // registered in src/App.tsx a few minutes before its page file existed; the
 // session found that on its own. A second run of the same prompt fifteen
@@ -72,7 +72,7 @@ export default function AgentsInYourOwnChromePost() {
             className="mt-6 flex items-center gap-3 font-mono text-sm"
             style={{ color: SOL.base1 }}
           >
-            <span>{post?.author ?? "the codecast team"}</span>
+            <span>{post?.author ?? "the swarm team"}</span>
             <span aria-hidden>&middot;</span>
             <time dateTime={post?.date}>
               {post?.dateLabel ?? "November 2026"}
@@ -85,15 +85,15 @@ export default function AgentsInYourOwnChromePost() {
         <H2>A check we ran today</H2>
         <P>
           On November 11 we started Claude Code in a terminal and typed one
-          request: check that the pricing page renders on codecast.sh and on a
-          local dev server, screenshot both, and report any console errors.
-          Nothing else was typed into the session. Codecast showed the
+          request: check that the pricing page renders on swarm.littlebird.ai
+          and on a local dev server, screenshot both, and report any console
+          errors. Nothing else was typed into the session. Swarm showed the
           conversation as it ran, and this is the top of Claude&apos;s answer.
         </P>
 
         <Screenshot
           src={`${DIR}/pricing-reply.png`}
-          alt="A Codecast conversation titled Pricing page render check. The request to check the pricing page on codecast.sh and on localhost:3201 is pinned at the top. Claude's reply says the prod pricing page renders correctly only after its tab picked up the new build, shows a screenshot of the codecast.sh pricing page inline, and quotes the console error TypeError: Failed to fetch dynamically imported module from the first load."
+          alt="A Swarm conversation titled Pricing page render check. The request to check the pricing page on swarm.littlebird.ai and on localhost:3201 is pinned at the top. Claude's reply says the prod pricing page renders correctly only after its tab picked up the new build, shows a screenshot of the swarm.littlebird.ai pricing page inline, and quotes the console error TypeError: Failed to fetch dynamically imported module from the first load."
           caption="The request, and the start of Claude's answer with its screenshot of codecast.sh/pricing inline."
         />
 
@@ -140,11 +140,11 @@ export default function AgentsInYourOwnChromePost() {
         </P>
         <P>
           A tab being driven wears a thin frame and a pointer follows the
-          agent&apos;s clicks. If you pin the Codecast icon in Chrome&apos;s
+          agent&apos;s clicks. If you pin the Swarm icon in Chrome&apos;s
           toolbar, its badge reads RUN while you look at a tab an agent is
-          driving. Chrome also shows its own notice that Codecast is debugging
-          the browser. The frame and pointer are hidden while a screenshot is
-          taken, so they never end up in the picture.
+          driving. Chrome also shows its own notice that Swarm is debugging the
+          browser. The frame and pointer are hidden while a screenshot is taken,
+          so they never end up in the picture.
         </P>
         <P>
           A session can only touch tabs it opened. It cannot read, close or
@@ -175,14 +175,14 @@ export default function AgentsInYourOwnChromePost() {
           Open <strong>Agent features</strong> from your account menu, pick the
           computer your agents run on, and switch on <strong>Browser</strong>{" "}
           under <em>Hands on the machine</em>. The card asks for two steps:{" "}
-          <strong>Install extension</strong> adds Codecast from the Chrome Web
+          <strong>Install extension</strong> adds Swarm from the Chrome Web
           Store, and <strong>Pair</strong> connects it to that computer. When
           both are done the card reads <em>Chrome connected</em>.
         </P>
 
         <Screenshot
           src={`${DIR}/browser-card.png`}
-          alt="The Browser card in Codecast's Agent features, switched on, reading Agents check their own UI work in your Chrome, with your sign-ins, with a green Chrome connected line and a How it works link"
+          alt="The Browser card in Swarm's Agent features, switched on, reading Agents check their own UI work in your Chrome, with your sign-ins, with a green Chrome connected line and a How it works link"
           caption="The Browser card once the extension is paired."
         />
 
@@ -231,11 +231,11 @@ export default function AgentsInYourOwnChromePost() {
 
         <H2>What you need</H2>
         <P>
-          Desktop Chrome, the Codecast app on the computer where your agents
-          run, and the extension paired from Agent features. You don&apos;t need
-          a team for any of it. Ask in plain words (&ldquo;open the settings
-          page and show me a screenshot&rdquo;), and agents that change a web
-          app also use it to check their own work. The{" "}
+          Desktop Chrome, the Swarm app on the computer where your agents run,
+          and the extension paired from Agent features. You don&apos;t need a
+          team for any of it. Ask in plain words (&ldquo;open the settings page
+          and show me a screenshot&rdquo;), and agents that change a web app
+          also use it to check their own work. The{" "}
           <Link
             href="/documentation/browser"
             className="underline"
@@ -256,9 +256,9 @@ export default function AgentsInYourOwnChromePost() {
           className="my-8 border-l-2 pl-5 text-xl leading-relaxed font-mono"
           style={{ borderColor: SOL.yellow, color: SOL.base03 }}
         >
-          Codecast records every coding agent session you run, on any machine,
-          and gives you one place to see them, steer them and answer them, on
-          your own or with your team.
+          Swarm records every coding agent session you run, on any machine, and
+          gives you one place to see them, steer them and answer them, on your
+          own or with your team.
         </blockquote>
 
         <div className="mt-10 flex flex-col sm:flex-row gap-4">
@@ -287,14 +287,14 @@ export default function AgentsInYourOwnChromePost() {
           className="mt-10 text-sm leading-relaxed"
           style={{ color: SOL.base1 }}
         >
-          All three screenshots are the Codecast web app in Chrome on
-          2026-11-11, signed in to the founder&apos;s account, from a local
-          build of the app. The first two are crops of one conversation, a
-          Claude Code session started in a terminal with the request shown; its
-          findings are quoted as it wrote them. The third is the Browser card on
-          the Agent features page. Each image is cropped to the conversation or
-          the card, leaving out the sidebars and other sessions. Nothing was
-          composited or retouched.
+          All three screenshots are the Swarm web app in Chrome on 2026-11-11,
+          signed in to the founder&apos;s account, from a local build of the
+          app. The first two are crops of one conversation, a Claude Code
+          session started in a terminal with the request shown; its findings are
+          quoted as it wrote them. The third is the Browser card on the Agent
+          features page. Each image is cropped to the conversation or the card,
+          leaving out the sidebars and other sessions. Nothing was composited or
+          retouched.
         </p>
       </article>
     </main>

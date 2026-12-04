@@ -198,7 +198,7 @@ describe("approvals", () => {
 });
 
 // The step wording itself is tested in @platform/assistant (steps.test.ts);
-// this checks it covers every tool codecast's assistant offers.
+// this checks it covers every tool swarm's assistant offers.
 describe("tool steps", () => {
   /** A step that came back fine. */
   const DONE = { content: "ok" };

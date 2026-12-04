@@ -10,7 +10,7 @@ export const RELEASES_2026_AUG_SEP: Release[] = [
     tag: "Latest",
     headline: "The org, pull requests, and sessions in the cloud",
     summary:
-      "This month codecast got a shape for standing work. A role sits in an org tree and holds a responsibility after any one session ends, so a task or a mention goes to the role and not to whoever happens to be running. Pull requests and issues became objects that a session owns and answers. Sessions start on a cloud host with one flag, idle ones hibernate, and `cast browser` moved into your own Chrome.",
+      "This month swarm got a shape for standing work. A role sits in an org tree and holds a responsibility after any one session ends, so a task or a mention goes to the role and not to whoever happens to be running. Pull requests and issues became objects that a session owns and answers. Sessions start on a cloud host with one flag, idle ones hibernate, and `cast browser` moved into your own Chrome.",
     sections: [
       {
         title: "The org: roles that outlive sessions",
@@ -31,7 +31,7 @@ export const RELEASES_2026_AUG_SEP: Release[] = [
         icon: "GitPullRequest",
         when: "Sep 4 to 14",
         items: [
-          "A pull request is now a codecast object. It carries its checks, its reviews and open threads, and the session that owns it until it merges.",
+          "A pull request is now a swarm object. It carries its checks, its reviews and open threads, and the session that owns it until it merges.",
           "`cast pr shepherd on` binds a session to a pull request. A review, a failing check or a merge conflict wakes it, and a submitted review arrives as one message.",
           "Review from the shell: hold a note on each line with `cast pr comment --hold`, then send the batch as one review with one verdict.",
           "Linear teams and GitHub repos import as projects, and their issues become tasks. The sync runs both ways: a task comment posts to the issue, and `cast task done` closes it.",
@@ -68,7 +68,7 @@ export const RELEASES_2026_AUG_SEP: Release[] = [
         icon: "Chrome",
         when: "Sep 2 to 18",
         items: [
-          "Once the codecast extension is paired, `cast browser` drives your own Chrome and uses the logins you already have. A separate agent browser needs your explicit permission.",
+          "Once the swarm extension is paired, `cast browser` drives your own Chrome and uses the logins you already have. A separate agent browser needs your explicit permission.",
           "Each session owns one background tab inside a `Cast` tab group, with a colored frame and a pointer that follows the agent's mouse.",
           "An agent can offer a page as a pane beside the conversation with `cast browser pane`. The desktop app shows pages that refuse to be framed in a native pane.",
           "A failing step prints console errors, failed requests and a screenshot into the thread, and a step that runs long says what it waits on.",
@@ -122,7 +122,7 @@ export const RELEASES_2026_AUG_SEP: Release[] = [
         icon: "Hourglass",
         when: "Sep 1 to 18",
         items: [
-          "Save more than one Claude account and run a session on any of them. When a usage limit lands, codecast recommends the saved account with the most headroom and switches when you approve, or on its own if you turn that on.",
+          "Save more than one Claude account and run a session on any of them. When a usage limit lands, swarm recommends the saved account with the most headroom and switches when you approve, or on its own if you turn that on.",
           "A session parked on a limit gets its own card, and continues when the window resets.",
           "Switch a session's agent or model in place, without a new thread. One control panel holds model, switch agent, fork and hand off.",
           "`cast handoff --to` starts a linked session from a short brief of the current one.",
@@ -137,7 +137,7 @@ export const RELEASES_2026_AUG_SEP: Release[] = [
         items: [
           "23 `cast-*` skills ship inside the CLI and install as one catalog: pickup, handoff, verify, ship, review, triage, standup and more. Each is a fixed sequence of ordinary `cast` commands.",
           "An agent definition binds a client, a model, an effort, a tool policy and a system prompt under one name. Every launch surface resolves it by name, and definitions appear in the model picker.",
-          "Workflow stations run as codecast sessions, and workflow templates ship inside the binary.",
+          "Workflow stations run as swarm sessions, and workflow templates ship inside the binary.",
           "A task that a role works needs an independent review to close, and `cast task handoff` carries the evidence to the reviewer.",
         ],
         docs: [

@@ -295,7 +295,7 @@ export function useCloudAgentLogin(provider: string, device: Device | null) {
   else if (checkCmd.unanswered)
     view = {
       state: "failed",
-      error: `${device?.label ?? "Your computer"} didn't answer. Check that codecast is running there, then check again.`,
+      error: `${device?.label ?? "Your computer"} didn't answer. Check that swarm is running there, then check again.`,
     };
   else if (!check || check.state === "pending") view = { state: "checking" };
   else if (check.state === "failed")
@@ -379,7 +379,7 @@ export function useCloudAgentAction(
       report.current({
         action,
         ok: false,
-        text: "The machine that hosts this session did not answer: it may be offline, or its codecast too old for this",
+        text: "The machine that hosts this session did not answer: it may be offline, or its swarm too old for this",
       });
     else if (outcome?.state === "done")
       report.current({

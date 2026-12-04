@@ -191,7 +191,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   // The color theme (lib/theme): the default (Verdigris light, Fjord dark) unless the person chose another,
   // its variables inline on the root for the mode on screen. A lock keeps
-  // Classic's, so it shows codecast's own palette. Until a mod's theme is in the store the root keeps what
+  // Classic's, so it shows swarm's own palette. Until a mod's theme is in the store the root keeps what
   // index.html replayed from the cache, so a cold load never flashes the
   // default; once mods are known and the theme is gone, the default takes over.
   // A choice whose mod is gone falls back to the default theme.

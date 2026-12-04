@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  Installed by Codecast.pkg to /Library/LaunchAgents. launchd loads it into
+  Installed by Swarm.pkg to /Library/LaunchAgents. launchd loads it into
   every person's login session and runs `swarm mdm enroll` as that person:
   at login, and again whenever the configuration profile lands or changes
   (an MDM often delivers the profile after the pkg). Enrollment is idempotent,

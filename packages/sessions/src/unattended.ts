@@ -5,7 +5,7 @@
 // It says only what is true of all of them. What one kind of run may do (its
 // branch, its ending command) belongs to that run's own brief.
 export function unattendedOpening(
-  startedBy = "an automated codecast run",
+  startedBy = "an automated swarm run",
 ): string {
   return [
     `You are running unattended: ${startedBy} started this session, and no person is watching it.`,

@@ -81,7 +81,7 @@ struct AgentMark {
         case "opencode": self = .init(letters: "oc", tint: Palette.magenta)
         case "pi": self = .init(letters: "pi", tint: Palette.amber)
         case "grok": self = .init(letters: "gk", tint: Palette.text)
-        case "swarm": self = .init(letters: "cc", tint: Palette.amber)
+        case "swarm": self = .init(letters: "sw", tint: Palette.amber)
         default: self = .init(letters: String(agent.prefix(2)), tint: Palette.muted)
         }
     }

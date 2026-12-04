@@ -1,8 +1,8 @@
 // A session's goal (task ct-87437): a person gives a session an objective and
-// codecast keeps the agent working toward it. Each time a turn ends, a judge
+// swarm keeps the agent working toward it. Each time a turn ends, a judge
 // reads the objective and what the turn's tools showed and answers done,
 // continue (with the next step), blocked (with what is needed) or paused.
-// Continue delivers the next step into the session as a codecast message;
+// Continue delivers the next step into the session as a swarm message;
 // done and blocked stop the loop and surface to the person.
 //
 // PURE isomorphic code, shared by Convex (the loop and the judge), the web
@@ -130,7 +130,7 @@ const OBJECTIVE_CLOSE = "</goal-objective>";
 function frameBody(f: GoalFrame): string {
   const objective = `${OBJECTIVE_OPEN}\n${f.objective.trim()}\n${OBJECTIVE_CLOSE}`;
   const review =
-    "When you end a turn, codecast reviews the work against this goal and either asks you to continue or stops. " +
+    "When you end a turn, swarm reviews the work against this goal and either asks you to continue or stops. " +
     "The review trusts what your tools showed (command output, test results, file contents), not what you say about it, so verify the result and let the output show it before you stop. " +
     "If only the person can unblock you (a decision, a credential, access, a manual step), say exactly what you need and stop.";
   if (f.kind === "start") {

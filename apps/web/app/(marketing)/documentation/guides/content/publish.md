@@ -34,7 +34,7 @@ Hover the page for its toolbar: pin a note or select text to comment, **Copy lin
 Everyone who opens the link sees the page with a thin bar at the top: the title, the session that published it, when it was updated, whether the agent is working on it, the version, and the discussion. A reader can hide the bar.
 
 - **Versions.** Click the version to see the history. Any older version can be viewed, and **diff** shows what changed between two. When a newer version lands while you read, the page offers to reload.
-- **Discussion.** Anyone with the link can comment: **Pin on page** drops a note on a spot, selecting text lets you comment on that passage, and **General note** comments on the whole page. Teammates signed in to codecast comment as themselves; anyone else types a name.
+- **Discussion.** Anyone with the link can comment: **Pin on page** drops a note on a spot, selecting text lets you comment on that passage, and **General note** comments on the whole page. Teammates signed in to swarm comment as themselves; anyone else types a name.
 - **The menu** has **Copy link**, **View source**, **Edit this page** when you may edit, and, for you, **Manage sharing…**.
 
 ## Comments come back to the agent
@@ -89,4 +89,4 @@ Each page's menu offers **Open**, **Copy link**, **Manage**, **Edit** and **Dele
 
 ## For agents and scripts
 
-Agents publish with `cast publish <file>`, and `cast publish set` changes a page's gates and expiry from a terminal.
+Agents publish with `swarm publish <file>`, and `swarm publish set` changes a page's gates and expiry from a terminal.

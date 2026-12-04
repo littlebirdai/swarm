@@ -178,7 +178,7 @@ test("Always allow names the saved rule and answers with it", async () => {
   }
 }, 120_000);
 
-test("Always allow names codecast's own rules, one chip each, and nothing for a call it cannot keep", async () => {
+test("Always allow names swarm's own rules, one chip each, and nothing for a call it cannot keep", async () => {
   const { React, render, done } = await dom();
   try {
     const { PermissionStackView } = await import("../permission-card");

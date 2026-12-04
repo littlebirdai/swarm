@@ -229,7 +229,7 @@ type SeatMachine = {
   is_remote: boolean;
 };
 
-/** The seat's account is parked on a usage limit (R7): what codecast does
+/** The seat's account is parked on a usage limit (R7): what swarm does
  *  about it on that machine, in the sentence `swarm usage` prints there, and
  *  what a person can do. The roster carries only the viewer's machines, so a
  *  seat on someone else's machine gets the general sentence. */
@@ -270,7 +270,7 @@ function SeatLimitNote({
           mode: device.ask_first ? "ask" : undefined,
         },
       })
-    : "Codecast switches the machine to a saved account with room when it may, or continues the session when the limit resets.";
+    : "Swarm switches the machine to a saved account with room when it may, or continues the session when the limit resets.";
   return (
     <p
       className="mt-3 rounded-lg border px-3 py-2 text-[12px] leading-relaxed"

@@ -64,7 +64,7 @@ export const GUIDES: Guide[] = [
     slug: "connect-agents",
     published: "2026-11-17",
     title: "Let Claude, Cursor and Codex read your codecast",
-    dek: "Add codecast.sh/mcp to an agent that runs outside codecast, sign in once, and it reads your docs, tasks, plans, pages and sessions as you, read only.",
+    dek: "Add codecast.sh/mcp to an agent that runs outside swarm, sign in once, and it reads your docs, tasks, plans, pages and sessions as you, read only.",
     category: "Recall",
   },
   {
@@ -107,15 +107,15 @@ export const GUIDES: Guide[] = [
   {
     slug: "t3-code",
     published: "2026-10-12",
-    title: "Use Codecast with T3 Code",
-    dek: "Threads you start in T3 Code appear in Codecast with no setup, beside every session you run anywhere else, ready to search, steer and share. What you get on top, and what stays in T3 Code.",
+    title: "Use Swarm with T3 Code",
+    dek: "Threads you start in T3 Code appear in Swarm with no setup, beside every session you run anywhere else, ready to search, steer and share. What you get on top, and what stays in T3 Code.",
     category: "Working together",
   },
   {
     slug: "opencode",
     published: "2026-11-09",
-    title: "Use Codecast with OpenCode",
-    dek: "Sessions you run in the OpenCode TUI appear in Codecast within seconds, with no plugin. Reply to them from the app, start new OpenCode sessions there, and search them beside every other agent you use.",
+    title: "Use Swarm with OpenCode",
+    dek: "Sessions you run in the OpenCode TUI appear in Swarm within seconds, with no plugin. Reply to them from the app, start new OpenCode sessions there, and search them beside every other agent you use.",
     category: "Working together",
   },
   {
@@ -291,7 +291,7 @@ export const GUIDES: Guide[] = [
   {
     slug: "sync-engine",
     published: "2026-09-20",
-    title: "Why codecast feels instant, even offline",
+    title: "Why swarm feels instant, even offline",
     dek: "Everything you see comes from a copy on your device that the server keeps current, so screens open at once, your edits show immediately, and nothing is lost offline.",
     category: "Under the hood",
   },

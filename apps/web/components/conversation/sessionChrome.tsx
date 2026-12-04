@@ -683,8 +683,8 @@ export function ApiErrorCard({
     hint = (
       <p className="mt-1.5 text-xs text-sol-text-dim">
         A burst of requests hit the account&apos;s per-minute cap, not a usage
-        window — codecast continues throttled sessions a few at a time after
-        about a minute. Send{" "}
+        window — swarm continues throttled sessions a few at a time after about
+        a minute. Send{" "}
         <code className="px-1 py-0.5 rounded bg-sol-bg-alt/60 text-sol-text-secondary font-mono">
           continue
         </code>{" "}

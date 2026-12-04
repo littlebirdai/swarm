@@ -77,7 +77,7 @@ function isUrlLabel(text: string, href: string): boolean {
 /**
  * A page URL standing alone on its own line becomes a block-level embed — the
  * page renders inline in the conversation, the way the decision queue frames
- * an attached report. Two kinds of page qualify: a published codecast page
+ * an attached report. Two kinds of page qualify: a published swarm page
  * (swarm.littlebird.ai/a/<slug>, payload `artifact:<slug>`) and a public Claude
  * artifact (claude.ai/public/artifacts/<id>, payload `claude:<id>`). Link text
  * the author wrote (`[caption](url)`) rides along as the caption, image-style;

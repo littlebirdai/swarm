@@ -25,7 +25,7 @@ function hasCloudAgentKey(keyProvider: string): ConnectedCheck {
 
 /**
  * A machine is signed in to Codex when its daemon reports the Codex login's
- * account (the accounts feed) and that login has not run out: codecast never
+ * account (the accounts feed) and that login has not run out: swarm never
  * refreshes it, so past its expiry the daemon stops reading Codex Cloud.
  */
 function useCodexSignIn(): SignInCheck {

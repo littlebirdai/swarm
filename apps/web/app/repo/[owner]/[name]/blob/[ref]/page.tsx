@@ -2,7 +2,7 @@
 //
 // The reading surface: highlighted source, line numbers that are anchors, an
 // optional blame gutter, and comments written straight onto a line. A comment
-// here is a codecast object first, so it carries the session the reader came
+// here is a swarm object first, so it carries the session the reader came
 // from and shows up beside the code without a pull request existing.
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";

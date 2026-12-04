@@ -252,8 +252,7 @@ export async function startRecording(convex: ConvexReactClient): Promise<void> {
     if (!granted) {
       set({
         phase: "error",
-        error:
-          "Codecast needs the microphone to record. Turn it on in Settings.",
+        error: "Swarm needs the microphone to record. Turn it on in Settings.",
       });
       return;
     }

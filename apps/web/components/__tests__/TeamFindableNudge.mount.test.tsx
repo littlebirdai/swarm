@@ -39,7 +39,7 @@ test("an admin sees how many coworkers are outside and opens the team in one cli
     { name: "teamDiscovery:discoveryNudge", args: { team_id: teamId } },
   ]);
   expect(container.textContent).toContain(
-    "7 people with @littlebird.ai addresses use codecast but aren't on Littlebird.",
+    "7 people with @littlebird.ai addresses use swarm but aren't on Littlebird.",
   );
   const notices = testToasts();
   await click(container, "Let them find it");

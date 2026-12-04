@@ -1,4 +1,4 @@
-// Codecast's binding of the @platform/keys action catalog. The mechanics —
+// Swarm's binding of the @platform/keys action catalog. The mechanics —
 // chord matching (incl. the mac Option dead-key fallback), input/modal guards,
 // keycap formatting — live in the package. The action ids and their default
 // bindings live in @swarm/keyboard/shortcutCatalog, where the CLI

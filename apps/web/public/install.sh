@@ -162,7 +162,7 @@ add_to_path() {
   fi
   # 2>/dev/null before >> : redirections apply left to right, so the shell's own
   # "Permission denied" message for a failed append lands in /dev/null, not the terminal
-  if printf '\n# Added by codecast installer\n%s\n' "${line}" 2>/dev/null >> "${profile}"; then
+  if printf '\n# Added by swarm installer\n%s\n' "${line}" 2>/dev/null >> "${profile}"; then
     echo "  Added ${INSTALL_DIR} to PATH in ${profile}"
     CONFIGURED_PROFILE="${profile}"
   else

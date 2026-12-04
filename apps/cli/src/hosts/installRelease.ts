@@ -286,14 +286,14 @@ export function installHostRelease(
   pinned?: CastRelease,
 ): string {
   log(
-    `installing ${pinned ? `Codecast ${pinned.version}` : "the published Codecast release"} and verifying its checksum…`,
+    `installing ${pinned ? `Swarm ${pinned.version}` : "the published Swarm release"} and verifying its checksum…`,
   );
   // Resolved here, where the signature is checked, so the host installs
   // exactly the verified manifest.
   const release = pinned ?? latestRelease();
   if (!release)
     throw new Error(
-      "The published Codecast release could not be read or carries no valid signature; the host's CLI is unchanged",
+      "The published Swarm release could not be read or carries no valid signature; the host's CLI is unchanged",
     );
   const output = execFileSync(
     "ssh",

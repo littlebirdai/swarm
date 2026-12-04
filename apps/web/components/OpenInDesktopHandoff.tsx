@@ -21,7 +21,7 @@ import { useTrackedStore } from "../store/inboxStore";
  * When a swarm.littlebird.ai page is opened in a foreground browser tab and the user
  * owns the desktop app, hand the page off to the app (swarm://open/<path>)
  * — the Figma/Slack flavor: open immediately, then show the static "Opened in
- * Codecast desktop" screen from index.html (close this tab, or use the browser
+ * Swarm desktop" screen from index.html (close this tab, or use the browser
  * for this page, or a sticky "always open in browser"). Pure gating lives in
  * `shouldAttemptHandoff`; this collects the context and re-checks on focus for
  * background-opened tabs.

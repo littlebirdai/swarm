@@ -32,7 +32,7 @@ import {
 } from "../../../components/cloudAgents/providerUi";
 
 /**
- * "Provider keys" — manage the optional LLM API keys codecast injects into
+ * "Provider keys" — manage the optional LLM API keys swarm injects into
  * opencode/pi launches. Keys are additive: by default a client uses whatever auth is
  * already on the machine; a managed key just adds the provider's env var. Keys stay
  * on your devices — sealed to the device's public key in the browser, so Convex only

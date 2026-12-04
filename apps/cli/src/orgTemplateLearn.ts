@@ -11,7 +11,7 @@ export type PassResult = {
   remaining: number;
 };
 /**
- * The learning pass for one template (H12), Codecast's publishers only: the
+ * The learning pass for one template (H12), Swarm's publishers only: the
  * server reads each opted-in instance, asks a model and files what passes the
  * leak check. It reads a few instances per call, so this asks again while any
  * remain and the last call got somewhere.

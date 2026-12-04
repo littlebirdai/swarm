@@ -8,7 +8,7 @@ const ROWS: { what: string; items: string; how: string; never: string }[] = [
   {
     what: "Instructions and agent config",
     items:
-      ".claude, .codex, .gemini, .grok, .opencode, .agents, repo instruction files, git preferences, your codecast switches",
+      ".claude, .codex, .gemini, .grok, .opencode, .agents, repo instruction files, git preferences, your swarm switches",
     how: "Home mirror, written atomically with mode 0600. Rescans a minute after each pass; bytes re-verified every 30 minutes.",
     never:
       "Credentials, transcripts, databases, caches, media, native binaries. Never wakes a sleeping host.",
@@ -26,7 +26,7 @@ const ROWS: { what: string; items: string; how: string; never: string }[] = [
     items: "Claude, Codex, Grok, Gemini, opencode, pi, provider keys",
     how: "One bundle over SSH stdin. Each file ships only while its token is live.",
     never:
-      "Never through codecast's servers. ANTHROPIC_API_KEY never travels. A bundle for a different user is refused whole.",
+      "Never through swarm's servers. ANTHROPIC_API_KEY never travels. A bundle for a different user is refused whole.",
   },
   {
     what: "Tool logins",

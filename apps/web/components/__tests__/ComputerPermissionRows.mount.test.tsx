@@ -86,7 +86,7 @@ test("the rows report the helper's grants, and only a click takes the screen", a
   await land({ computerAccessibility: "off", computerScreen: "granted" });
   expect(container.textContent).toContain("Computer control");
   expect(container.textContent).toContain("Computer screenshots");
-  // The missing one names the helper, not Codecast, and offers the only
+  // The missing one names the helper, not Swarm, and offers the only
   // gesture that fixes it.
   expect(container.textContent).toContain(
     "swarm computer is not turned on in the Accessibility list yet.",

@@ -29,7 +29,7 @@ export type CloseFacts = {
   role: boolean;
   /** Armed triggers that inject into it. */
   triggers: number;
-  /** A codecast flow run it started, with station sessions of its own, that
+  /** A swarm flow run it started, with station sessions of its own, that
    *  has not reported yet. */
   waitingOnRun: boolean;
 };

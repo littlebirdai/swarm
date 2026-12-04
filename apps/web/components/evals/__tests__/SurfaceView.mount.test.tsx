@@ -557,7 +557,7 @@ describe("the connected page", () => {
     )
       await act(async () => void (await new Promise((r) => setTimeout(r, 20))));
     expect(missing.container.textContent).toContain("No surface named nope");
-    // Codecast's own words through the host's words slot, as before the shared views.
+    // Swarm's own words through the host's words slot, as before the shared views.
     expect(missing.container.textContent).toContain(
       "The wall lists every surface this checkout's registry knows.",
     );

@@ -586,7 +586,7 @@ export function ProjectSwitcher({
   // rides at the end so ANY folder is reachable, not just previously-used ones:
   // an explicit path (absolute or ~/…) always offers it; a bare name resolves
   // against the project base and offers it only when nothing in recents matches
-  // (so plain filtering — "co" → codecast — stays clean). The daemon's
+  // (so plain filtering — "co" → swarm — stays clean). The daemon's
   // start_session takes the cwd verbatim, so the fully-resolved path is all it
   // needs, and the chip shows that path so a wrong base guess is visible first.
   const pickList = useMemo<(ProjectPathOption & { extra?: boolean })[]>(() => {
@@ -1948,7 +1948,7 @@ export function NewSessionView({
     return () => window.removeEventListener("keydown", onChord, true);
   });
 
-  // The hosted assistant runs in codecast's backend: no folder, machine,
+  // The hosted assistant runs in swarm's backend: no folder, machine,
   // cloud placement or stable context to pick, so only the agent row shows.
   const hosted = isHostedAgentType(
     useNewSessionAgent(conversation).currentAgent,
@@ -2155,7 +2155,7 @@ function GuestJoinCTA() {
         >
           <LogoIcon size={20} />
           <span className="font-mono font-bold text-sol-text-muted tracking-tight">
-            codecast
+            swarm
           </span>
           <span className="opacity-50">|</span>
           <span>AI session sharing</span>

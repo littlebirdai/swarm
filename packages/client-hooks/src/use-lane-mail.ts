@@ -2,7 +2,7 @@
 // through Whisk (convex/whisk.ts), what the grant lets the assistant do, the
 // mailboxes it reaches, and the connect and disconnect gestures. Connections,
 // /welcome and home all read it, so they never disagree about whether mail is
-// connected or what it allows. Codecast holds no Google token for mail: the
+// connected or what it allows. Swarm holds no Google token for mail: the
 // connect goes to Whisk and comes back through /connect/whisk.
 import { useState } from "react";
 import { useAction } from "convex/react";

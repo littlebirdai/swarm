@@ -4,7 +4,7 @@ import { getLabelColor } from "../lib/labelColors";
 
 /**
  * The chip row popover's project-axis lists, each under its heading: folders
- * (where a session ran), projects (Codecast projects, store/workProjects) and
+ * (where a session ran), projects (Swarm projects, store/workProjects) and
  * machines (the device running it, owner_device_id). A row filters on click
  * (⌥ hides, ⇧ adds) and opens the chip menu on right-click.
  */

@@ -87,7 +87,7 @@ const lineProfile = {
 
 const project = builders.project.build({
   short_id: "pr-1",
-  title: "Codecast",
+  title: "Swarm",
   workspace: WS,
 });
 const task = builders.task.build({

@@ -5,9 +5,9 @@ import { PermissionRow } from "./PermissionRow";
 
 // The two grants that let an agent drive the other apps on this Mac. They sit
 // beside the microphone and the camera because the human decides them in the
-// same sitting — but they are not Codecast's grants. They belong to codecast
+// same sitting — but they are not Swarm's grants. They belong to swarm
 // computer, a separate small signed app, which is what keeps the answer alive
-// across Codecast updates and keeps the desktop app out of the accessibility
+// across Swarm updates and keeps the desktop app out of the accessibility
 // tree entirely.
 //
 // Mounting this is what asks for the state, and the answer takes seconds to
@@ -50,7 +50,7 @@ export function ComputerPermissionRows() {
         </div>
         <p className="mt-0.5 max-w-prose text-xs leading-relaxed text-sol-text-muted">
           These two belong to swarm computer, a small helper app installed with
-          Codecast, so Codecast itself never holds them.
+          Swarm, so Swarm itself never holds them.
         </p>
       </div>
       {COMPUTER_PERMISSION_KINDS.map((kind) => (

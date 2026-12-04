@@ -323,7 +323,7 @@ export function JumpsFigure() {
 
 // ─── Figure 2: a real session's shape ──────────────────────────────────────
 
-/** Message indexes from two codecast sessions, read on 2026-10-04. A prompt
+/** Message indexes from two swarm sessions, read on 2026-10-04. A prompt
  *  is a message the human typed with real direction in it; a nudge is a bare
  *  "continue" after a pause. */
 const TRACES = [

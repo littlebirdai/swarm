@@ -3,7 +3,7 @@ Pod::Spec.new do |s|
   s.version        = '1.0.0'
   s.summary        = 'Hands the app the images shared to it from the iOS share sheet'
   s.description    = 'Reads the images the share extension left in the app group and moves them into the app for a new session to attach.'
-  s.author         = 'Codecast'
+  s.author         = 'Swarm'
   s.homepage       = 'https://swarm.littlebird.ai'
   s.license        = 'MIT'
   s.platforms      = { :ios => '16.0' }

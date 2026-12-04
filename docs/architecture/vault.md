@@ -8,11 +8,11 @@ is known to be missing.
 
 ## Naming
 
-The product is **Vault**: the web page at `/vault`, the CLI `cast vault`, one
+The product is **Vault**: the web page at `/vault`, the CLI `swarm vault`, one
 item in it a **secret**. Code uses the `secrets` namespace (`secrets` table,
 `convex/secrets.ts`, `cli/src/secrets/`), because the Files surface keeps its
 older internal `vault_*` names (`vault_notes`, `lib/vault`, the daemon's vault
-routes). The Files CLI moves to `cast files`; `cast vault` with a Files verb
+routes). The Files CLI moves to `swarm files`; `swarm vault` with a Files verb
 (`open`, `search`, `mirror`, a directory path) names the new command instead of
 failing silently. `/vault?f=…` and `/vault?graph…` deep links, already written
 into notes and transcripts, still land on Files; the bare `/vault` is the Vault.
@@ -28,7 +28,7 @@ transcript, sent to a model provider. That changes what "best" means.
 1. **A value should never enter a model's context.** Whatever a command
    prints, the model reads and the transcript records. So the default way to
    use a secret is to have it substituted where it is needed, never printed:
-   `cast vault run` puts values into a child process's env; references
+   `swarm vault run` puts values into a child process's env; references
    (`vault://name` in a `.env` or `[vault]` in workspace.toml) let a repo
    name its secrets without holding them; saved sign-ins load into the
    browser without passing through the agent. `get` exists for pipes and
@@ -74,15 +74,15 @@ value ever entering a transcript.
 Four jobs, in the order people meet them:
 
 1. **An agent needs a credential it does not have.** It asks with
-   `cast vault request`. The person gets a card with a masked field, right
+   `swarm vault request`. The person gets a card with a masked field, right
    in the conversation and in the inbox. They paste the value there, never in
    chat; the session wakes and continues.
 2. **A person shares a credential with the team.** Web: Vault page, Add.
-   CLI: `cast vault add`. One name, the value, optionally the env var it
+   CLI: `swarm vault add`. One name, the value, optionally the env var it
    belongs in and the sites it is for.
-3. **An agent uses a credential.** `cast vault run -- <cmd>` injects keys as
-   env vars for one process; `cast vault get` prints one value for a pipe;
-   `cast vault otp` prints the current 2FA code; `cast browser open` signs
+3. **An agent uses a credential.** `swarm vault run -- <cmd>` injects keys as
+   env vars for one process; `swarm vault get` prints one value for a pipe;
+   `swarm vault otp` prints the current 2FA code; `swarm browser open` signs
    in by itself where the team saved a sign-in.
 4. **A person signs in to a site once, for every agent.** "Save sign-in" takes
    the cookies of a site the person is already signed in to (their own Chrome,
@@ -123,7 +123,7 @@ withdrawn is the asking session taking its question back), restored,
 and redaction_sync (a value's first copy to a user through the redaction
 feed, once per secret, user and value; a refetch of a value already sent
 records nothing, so the activity window keeps the approvals and reads). Events carry the secret's short id, so `events` still answers after a
-delete. The detail panel and `cast vault show` read it.
+delete. The detail panel and `swarm vault show` read it.
 
 Three more tables hang off a secret, and a delete removes all three:
 
@@ -144,7 +144,7 @@ Three more tables hang off a secret, and a delete removes all three:
 ## Encryption and where values travel
 
 - At rest: `encryptRefreshToken` (googleOAuth.ts) under the deployment's
-  `CONNECTION_SECRETS_KEY`, HKDF info `codecast-secret-v1:<workspace>`. The
+  `CONNECTION_SECRETS_KEY`, HKDF info `swarm-secret-v1:<workspace>`. The
   workspace in the info binds a ciphertext to its workspace: a row copied or
   re-keyed into another workspace fails to decrypt rather than leaking.
 - Queries return metadata only. Values leave the backend through three
@@ -195,7 +195,7 @@ CLI's planners: the repo profile's workspace when the CLI sends it as
 refusal that lists each row's short id. It is never silently the personal
 one. A `[vault]` line or a `vault://` reference names a secret only by name,
 so there the refusal asks for a rename instead, and it stops the command even
-when the line is not `required`. `cast vault request` looks for the name in
+when the line is not `required`. `swarm vault request` looks for the name in
 every workspace the caller reads before asking: a ready secret anywhere is
 named with its workspace and nothing is filed.
 
@@ -236,19 +236,19 @@ item; no path reads `team_id` for access.
 - **Mobile.** Settings, then Vault: the list with open requests on top, each
   fillable in place. A vault-ready message renders as a compact system line,
   as on web.
-- **Transcript cards.** `cast vault request` renders as a fillable card,
+- **Transcript cards.** `swarm vault request` renders as a fillable card,
   found by the short id the command printed in any of the viewer's
   workspaces; once that row is gone (declined anywhere, or deleted) the card
   rests as a line saying so, never as another secret with the same name;
   `get`/`run`/`otp` render as a compact "used stripe-test" card that never
   shows a value.
-- **CLI.** `cast vault` (list), `add`, `rotate`, `fill`, `get`, `run`, `env`,
+- **CLI.** `swarm vault` (list), `add`, `rotate`, `fill`, `get`, `run`, `env`,
   `otp`, `request`, `rm`, `show`, `save-signin`, `restore`, `ask-first`. JSON
   with `--json` on every verb. `ls` and `show` print the health state, `+2fa`,
   `ask-first` and how many earlier values are kept.
-- **Browser.** `cast browser open` injects a matching saved sign-in into the
+- **Browser.** `swarm browser open` injects a matching saved sign-in into the
   Chrome the session drives (the human's own through the extension, or the
-  agent browser) before navigating; `cast vault save-signin <site>` (and the
+  agent browser) before navigating; `swarm vault save-signin <site>` (and the
   web's Save sign-in) captures one.
 - **Agent guidance.** The `vault` snippet (`VAULT_SNIPPET` in
   `snippets/src/snippets.ts`), a `## Vault` section in the agent's
@@ -256,7 +256,7 @@ item; no path reads `team_id` for access.
   (`run`, `vault://` in an `--env-file`, or stdin as
   `< <(cast vault get …)`, never `$(…)` in an argument, which `ps` shows to
   every local user) rather than reading them, never write one to a tracked file, and
-  end the turn dormant on a request or an Ask first decision. `cast guide
+  end the turn dormant on a request or an Ask first decision. `swarm guide
 vault` serves the flags and rare paths. The user guide is
   `apps/web/app/(marketing)/documentation/guides/content/vault.md`.
 
@@ -269,13 +269,13 @@ A `signin` secret holds, for one site, the cookies of its host keys
   (a `vault_capture_signin` daemon command, like `cloud_browser_sync`) to read
   that site's cookies out of the person's own Chrome (`localCookiesForHost`),
   then store them. One click for any site the person is already signed in to.
-- **From the agent browser.** `cast vault save-signin <site>` reads the managed
+- **From the agent browser.** `swarm vault save-signin <site>` reads the managed
   browser's cookies (`Storage.getCookies`) and the origin's localStorage after
   a person signed in through the live tab.
 - **Fill a request.** An agent that hits a sign-in wall runs
-  `cast vault request <name> --kind signin --site <host>`; the card offers both of the above.
+  `swarm vault request <name> --kind signin --site <host>`; the card offers both of the above.
 
-Out: `cast browser open <url>` matches the URL's host against `signin` secrets
+Out: `swarm browser open <url>` matches the URL's host against `signin` secrets
 the session can read, and when the browser it drives lacks that site's cookies
 it injects the saved ones (`Storage.setCookies`, localStorage before first
 paint) and logs a `signed-in` event. That is the human's own Chrome as often
@@ -292,12 +292,12 @@ Either Chrome is shared by every session on the machine, so an Ask first
 sign-in one session was approved for sits in a jar the others could read. The
 machine's sign-in memory (`vault-signins.json`) records, for an Ask first row,
 its sites and each session whose read the backend approved (`askFirstMemory`,
-capped at `SECRET_APPROVAL_TTL_MS` from first sight), and `cast browser`
+capped at `SECRET_APPROVAL_TTL_MS` from first sight), and `swarm browser`
 refuses `cookies`, `storage` and `state save` reads, `raw` included, that
 would reach such a sign-in for any other session (`vaultJarRefusal` in
 `browser/siteGuard.ts`). Page script (`eval`) still reads the non-httpOnly
 part. In either browser `refuseNavigation` refuses the Vault page itself
-(`/vault` on codecast.sh, www.codecast.sh, local.codecast.sh and the
+(`/vault` on swarm.littlebird.ai, www.swarm.littlebird.ai, local.swarm.littlebird.ai and the
 configured web_url), for every command that loads a URL (`urlsLoadedBy`:
 `open`, `read`, `tab new`, `diff url`, `raw pushstate`), since its clicks
 pass for the person's. The dev server's `/vault` (localhost:3200) stays open
@@ -337,7 +337,7 @@ agent with `get` and `otp`. Only when nothing works does a person get the
 
 ## Projects
 
-`.codecast/workspace.toml` may map env vars to secrets:
+`.swarm/workspace.toml` may map env vars to secrets:
 
 ```toml
 [vault]
@@ -345,8 +345,8 @@ STRIPE_SECRET_KEY = "stripe-test"
 DATABASE_URL = "staging-db"
 ```
 
-`cast vault run -- <cmd>` (and `env`) with no names injects that set, and
-`cast dev` starts a project's servers with it, so a repo needs no `.env` on
+`swarm vault run -- <cmd>` (and `env`) with no names injects that set, and
+`swarm dev` starts a project's servers with it, so a repo needs no `.env` on
 disk. Each reads only the mapped secrets that hold a value: a gap prints its
 fix, and only a `required = true` line stops the command. Names given on the
 command line replace the map's set rather than add to it.
@@ -356,7 +356,7 @@ command line replace the map's set rather than add to it.
 An env file may hold `vault://<name>` or `vault://<name>/<field>` as a value
 (`cli/src/secrets/envFile.ts`, parsed with `parseDotenv`). Without a field a
 reference is a key's value, a login's password or a file secret's 0600 temp
-path; the fields are value, username, password and content. `cast vault run
+path; the fields are value, username, password and content. `swarm vault run
 --env-file <path>` (repeatable, a later line or file wins a var) checks every
 reference against one `/cli/vault/list` call first, so each unresolved one
 (absent, still a request, a sign-in, a field the kind lacks) stops the run
@@ -366,7 +366,7 @@ through. A file of references holds no value, so it is safe to commit.
 
 ## Ask first
 
-A person marks a secret Ask first (the detail panel's switch, or `cast vault
+A person marks a secret Ask first (the detail panel's switch, or `swarm vault
 ask-first <name> on`). Turning it off removes a guard, so only a person
 signed in to the app can (the web, through the consequential confirm):
 `setAskFirst` refuses an off that comes with an api token, since the token is
@@ -379,7 +379,7 @@ write-back (`refresh`) from a token lands only while one of the user's own
 sessions holds an approval to read it. Declining an open request stays open
 to anyone, since a request holds no value.
 
-An agent's read (`secrets.cliRead`, so `get`, `run`, `env`, `otp`, `cast dev`
+An agent's read (`secrets.cliRead`, so `get`, `run`, `env`, `otp`, `swarm dev`
 and the browser's sign-in alike) that includes an Ask first secret this
 conversation has no approval for returns no values. It files a decision
 through `askCore` on the asking conversation, "<asker> asks to use <name>"
@@ -402,10 +402,10 @@ session or one of its owners (a session a bot account runs is answered by the
 person who owns it); a teammate who only views it is refused. A signed-in
 person's Approve marks the row approved for the rest of that conversation; Deny or dismiss marks it denied
 and the next read asks again. The asking session withdrawing its question
-(`cast decide cancel`) drops the approval row and records `withdrawn`, since
+(`swarm decide cancel`) drops the approval row and records `withdrawn`, since
 no person denied anything. Only the web and phone answer one (the `resolve`
 mutation and the dispatch rail stamp `signed_in` on the answer):
-`answerRefusal` turns away `cast decide answer` in every form, `--for-human`
+`answerRefusal` turns away `swarm decide answer` in every form, `--for-human`
 included, a role, a policy and a stack default, since an agent can run the
 CLI from its own shell.
 
@@ -424,7 +424,7 @@ notified or blamed by them.
 ### Touch ID
 
 Signed in is not enough for the presses that open a guarded secret, because
-an agent can drive the person's own signed-in Chrome (`cast browser`) and the
+an agent can drive the person's own signed-in Chrome (`swarm browser`) and the
 server cannot tell its clicks from theirs. Revealing an Ask first secret,
 approving an Ask first decision and switching Ask first off each take a
 passkey assertion (Touch ID, Face ID or a security key), which a script cannot
@@ -438,7 +438,7 @@ Deny and dismiss stay one press, and switching Ask first on needs nothing.
   the web host (`rpIdFor` in `passkeys.ts`). Ceremonies run only on
   `passkeyOrigins()` (`lib/siteUrl.ts`): the web's own origin, since the
   local dev origins serve code an agent can edit and could show any words
-  over a real codecast.sh prompt. A dev deployment opts them in with
+  over a real swarm.littlebird.ai prompt. A dev deployment opts them in with
   `PASSKEY_DEV_ORIGINS=1`; elsewhere a begin naming another origin is
   refused, and a passkey made for a relying party outside that set confirms
   nothing. User verification is required, attestation is none, ES256 or
@@ -474,9 +474,9 @@ Deny and dismiss stay one press, and switching Ask first on needs nothing.
   recognise (`isPresenceRequired`) to run the ceremony and retry.
 - An approve challenge opens only for a decision with a pending Ask first
   approval, and its label is the Vault's words (`<secret> for <session short
-id>`), never the decision's question. `cast decide edit` refuses such a
+id>`), never the decision's question. `swarm decide edit` refuses such a
   decision, so the asking agent cannot rewrite what the person confirms.
-- Finishing needs no codecast session: the challenge id opens the ceremony
+- Finishing needs no swarm session: the challenge id opens the ceremony
   and only that person's passkey verifies. That lets the desktop app
   (Electron has no platform passkeys) and the phone open the web origin's
   `/confirm?c=<id>` page in a browser and watch `passkeys.challenge` until it
@@ -512,8 +512,8 @@ Rotate, and a fill over a stored value, moves the old ciphertext into
 (when, by whom, fingerprint, when it goes); `secrets.restore` swaps a chosen
 one back, so the value it replaces becomes a version and a wrong restore is
 undone the same way. Web: "Previous values" in the detail panel, shown when
-`version_count > 0`, Restore through the confirm. CLI: `cast vault restore
-<name>` lists them, `cast vault restore <name> <n> --yes` restores (a
+`version_count > 0`, Restore through the confirm. CLI: `swarm vault restore
+<name>` lists them, `swarm vault restore <name> <n> --yes` restores (a
 positional, because the root program owns `--version`).
 
 ## Composer catch
@@ -522,7 +522,7 @@ On send, never per keystroke (the typing budget), `MessageInput.handleSubmit`
 checks the text with `findSecrets` (`secrets/src/secretShapes.ts`, the
 one list of credential shapes: transcript redaction builds its patterns from
 it, the server's `redact.ts` takes its vendor tokens from it, and the cloud
-mirror and `cast ship checkout` scan files with its `VENDOR_TOKEN_RE`;
+mirror and `swarm ship checkout` scan files with its `VENDOR_TOKEN_RE`;
 `secretPatterns.test.ts` checks all of them on one sample per shape). A match holds the
 send and shows `components/secrets/ComposerCatch.tsx` above the composer: what
 it found with its first and last 4 characters, a suggested name, the scope
@@ -536,7 +536,7 @@ goes out with the value replaced by a reference to the secret's name
 `secretHealth` (`secrets/src/secrets.ts`) works the state out at render
 from metadata: expired, expiring (a sign-in within 3 days), unused (no read a
 day after it was added) and stale (last read over 90 days ago). The web list,
-the detail header, the Needs attention filter and `cast vault ls|show` all
+the detail header, the Needs attention filter and `swarm vault ls|show` all
 use it.
 
 ## Open edges
@@ -561,7 +561,7 @@ use it.
   send, since that text is the shared state. The old server copy
   `conversations.draft_message`, written only by older mobile builds, is not
   scrubbed when the catch fires.
-- `cast dev` resolves only the `[vault]` map. A dev server that reads `.env`
+- `swarm dev` resolves only the `[vault]` map. A dev server that reads `.env`
   itself sees a `vault://` reference as a literal string.
 - A token-scoped sign-in (`sites_by_token`) carries no mark on the Vault page
   or in `SecretMeta`: a teammate learns it from the refusal their browser

@@ -37,7 +37,7 @@ describe("parseSideQuestion", () => {
 });
 
 describe("the composer's slash list", () => {
-  test("where /btw is a side question, codecast's command replaces the agent's, once", () => {
+  test("where /btw is a side question, swarm's command replaces the agent's, once", () => {
     const skills = withSideQuestionCommand(
       resolveSessionSkills({ agentType: "claude_code" }),
     );

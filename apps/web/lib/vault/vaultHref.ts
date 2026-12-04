@@ -3,7 +3,7 @@
 //
 // ROUTE HISTORY: Files was first called "Vault" and lived at /vault. The CLI's
 // `open` printed /vault?f=… deep links into sessions and notes, and entity-link
-// authoring writes real codecast URLs into users' markdown files on disk, so
+// authoring writes real swarm URLs into users' markdown files on disk, so
 // those links are out there for good. /files is what we mint. /vault now
 // belongs to the team Vault (secrets), split by query: a /vault URL carrying
 // anything filesHref mints (`f`, `path`, `l`, `view`) is an old Files link and

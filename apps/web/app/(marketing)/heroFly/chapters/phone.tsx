@@ -2,7 +2,7 @@
 
 /**
  * Chapter 4, Chat: the API worker's question at the foot of its own pane,
- * and on the phone the codecast app's session screen, where Alex answers it:
+ * and on the phone the swarm app's session screen, where Alex answers it:
  * the question arrives, the field takes focus, the answer is typed and sent,
  * and the worker turns back to Working and streams its reply. The screen is
  * the app's own (components/PhoneSession.tsx, drawn from the session screen's

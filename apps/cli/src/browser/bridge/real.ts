@@ -306,7 +306,7 @@ const PROFILE_VERBS = new Set(["sync", "login", "grant"]);
 
 /**
  * On a cloud host whose sessions use its own Chrome: bring that Chrome up
- * with the Codecast extension loaded and paired, so the verb runs through the
+ * with the Swarm extension loaded and paired, so the verb runs through the
  * bridge like it does on a laptop (handoff cards, the session's tab group).
  * Anything that stops that leaves this verb on CDP alone, said once.
  * `SWARM_BROWSER_HOST_EXTENSION=0` keeps a host on CDP alone.
@@ -340,10 +340,10 @@ export async function prepareHostChrome(
   if (!r.ok) {
     hostChromeReason = r.reason;
     note(
-      `  this host's Chrome runs without the Codecast extension for now: ${r.reason}`,
+      `  this host's Chrome runs without the Swarm extension for now: ${r.reason}`,
     );
   } else if (r.paired)
-    note("  paired the Codecast extension in this host's Chrome");
+    note("  paired the Swarm extension in this host's Chrome");
 }
 
 /** What prepareHostChrome found, for status: driven through the extension, or why not. */
@@ -461,7 +461,7 @@ export function realModeHint(sessionKey: string | null): string | null {
   if (extensionPaired()) {
     return `your real Chrome holds this login, but the codecast extension is not connected right now: open Chrome (or reload the extension), then \`swarm browser target real\`. If it is no longer installed, \`swarm browser target real\` puts the setup card in front of the person`;
   }
-  return `your real Chrome holds this login: \`swarm browser target real\` puts the setup card for the Codecast extension in front of the person`;
+  return `your real Chrome holds this login: \`swarm browser target real\` puts the setup card for the Swarm extension in front of the person`;
 }
 
 /**
@@ -513,7 +513,7 @@ export function requireBridgeConfigured(): BridgeState {
   const state = activeBridgeState();
   if (!state?.token) {
     throw new Error(
-      `the extension bridge is not set up (the Codecast extension: ${BRIDGE_STORE_URL}). No separate browser was started.\n${agentSetupLines("browser").join("\n")}`,
+      `the extension bridge is not set up (the Swarm extension: ${BRIDGE_STORE_URL}). No separate browser was started.\n${agentSetupLines("browser").join("\n")}`,
     );
   }
   return state;
@@ -724,7 +724,7 @@ export async function connectRealBridge(
     const r = await readyHostChrome(note);
     if (!r.ok)
       throw new Error(
-        `this host's Chrome lost its Codecast extension: ${r.reason}`,
+        `this host's Chrome lost its Swarm extension: ${r.reason}`,
       );
     return { bridge: { ...r.bridge, started: false }, status: r.status };
   }
@@ -792,7 +792,7 @@ export async function requireRealBridge(
           "  Chrome's extension system is not answering: reload the extension at chrome://extensions, or restart Chrome.\n" +
           "  (The wake opens the extension's options page as a tab once per outage; it closes itself.)\n"
         : "the swarm bridge extension has not been paired with this machine's bridge host.\n") +
-        `  The extension is Codecast (${BRIDGE_STORE_URL}). No separate browser was started.\n` +
+        `  The extension is Swarm (${BRIDGE_STORE_URL}). No separate browser was started.\n` +
         agentSetupLines("browser").join("\n"),
     );
   }

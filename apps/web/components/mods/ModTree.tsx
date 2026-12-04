@@ -1,4 +1,4 @@
-// Draws a mod's element tree with codecast's own components (contract:
+// Draws a mod's element tree with swarm's own components (contract:
 // packages/mods/src/mods.ts, author types: @swarm/mods/authoring.d.ts). The tree
 // is plain data from the sandbox; a handler in it is a { $fn } id, and pressing
 // the control sends that id back to the mod's runtime. Nothing the mod sends is
@@ -68,7 +68,7 @@ const surfaceBg = (bg: unknown) =>
       : bg === "none"
         ? "transparent"
         : soft(bg);
-/** The hairline every quiet surface in codecast draws (a canvas block, a panel). */
+/** The hairline every quiet surface in swarm draws (a canvas block, a panel). */
 const HAIRLINE = "color-mix(in srgb, var(--sol-border) 40%, transparent)";
 const space = (n: unknown) =>
   typeof n === "number" ? `${n * 4}px` : undefined;

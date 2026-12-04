@@ -1,6 +1,6 @@
-name: Build MDM installer (Codecast.pkg)
+name: Build MDM installer (Swarm.pkg)
 
-# Builds Codecast.pkg, the one installer an IT admin uploads to their MDM
+# Builds Swarm.pkg, the one installer an IT admin uploads to their MDM
 # (docs/mdm.md), from what is already live: the desktop app named by
 # dl.swarm.littlebird.ai/desktop/latest-mac.yml and the darwin-arm64 CLI named by
 # dl.swarm.littlebird.ai/latest.json, each checked against the digest its manifest
@@ -20,7 +20,7 @@ name: Build MDM installer (Codecast.pkg)
 # a workflow artifact, and a real run refuses to upload it.
 #
 # Uploads go to R2 under desktop/mdm/ (dl.swarm.littlebird.ai/desktop/mdm/...): the
-# versioned pkg, immutable, and Codecast.pkg, the stable name admins point at.
+# versioned pkg, immutable, and Swarm.pkg, the stable name admins point at.
 
 on:
   workflow_dispatch:
@@ -82,7 +82,7 @@ jobs:
           echo "$cli_sha  $in/swarm" | shasum -a 256 -c -
           chmod 755 "$in/swarm"
 
-          echo "APP=$in/app/Codecast.app" >> "$GITHUB_ENV"
+          echo "APP=$in/app/Swarm.app" >> "$GITHUB_ENV"
           echo "CLI=$in/swarm" >> "$GITHUB_ENV"
           echo "Desktop: $zip_name; CLI: $(jq -r .version "$in/latest.json")"
 
@@ -128,13 +128,13 @@ jobs:
             exit 1
           fi
 
-      - name: Build Codecast.pkg
+      - name: Build Swarm.pkg
         shell: bash
         run: |
           set -euo pipefail
           cd apps/desktop
           OUT_DIR="$RUNNER_TEMP/out" MDM_INSTALLER_IDENTITY="$INSTALLER_IDENTITY" ./scripts/build-mdm-pkg.sh
-          pkg=$(ls "$RUNNER_TEMP"/out/Codecast-*.pkg)
+          pkg=$(ls "$RUNNER_TEMP"/out/Swarm-*.pkg)
           echo "PKG=$pkg" >> "$GITHUB_ENV"
           if pkgutil --check-signature "$pkg" >/dev/null 2>&1; then echo "PKG_SIGNED=1" >> "$GITHUB_ENV"; fi
 
@@ -142,7 +142,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          pkgutil --payload-files "$PKG" | grep -E '^\./(usr/local/bin/swarm|Library/LaunchAgents/ai\.littlebird\.swarm\.enroll\.plist|Codecast\.app/Contents/MacOS/Codecast)$'
+          pkgutil --payload-files "$PKG" | grep -E '^\./(usr/local/bin/swarm|Library/LaunchAgents/ai\.littlebird\.swarm\.enroll\.plist|Swarm\.app/Contents/MacOS/Swarm)$'
           pkgutil --check-signature "$PKG" || true
           spctl -a -vv -t install "$PKG" || true
           {
@@ -185,6 +185,6 @@ jobs:
           name=$(basename "$PKG")
           aws s3 cp "$PKG" "s3://$R2_BUCKET/desktop/mdm/$name" --endpoint-url "$R2_ENDPOINT" \
             --content-type application/octet-stream --cache-control "public, max-age=31536000, immutable" --no-progress
-          aws s3 cp "$PKG" "s3://$R2_BUCKET/desktop/mdm/Codecast.pkg" --endpoint-url "$R2_ENDPOINT" \
+          aws s3 cp "$PKG" "s3://$R2_BUCKET/desktop/mdm/Swarm.pkg" --endpoint-url "$R2_ENDPOINT" \
             --content-type application/octet-stream --cache-control "no-cache" --no-progress
-          echo "- Published https://dl.swarm.littlebird.ai/desktop/mdm/$name and /desktop/mdm/Codecast.pkg" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Published https://dl.swarm.littlebird.ai/desktop/mdm/$name and /desktop/mdm/Swarm.pkg" >> "$GITHUB_STEP_SUMMARY"

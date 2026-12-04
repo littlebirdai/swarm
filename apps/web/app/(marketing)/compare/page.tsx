@@ -19,7 +19,7 @@ export default function CompareIndexPage() {
           className="font-mono text-3xl sm:text-4xl font-bold leading-tight mb-4"
           style={{ color: SOL.base03 }}
         >
-          Codecast vs the alternatives
+          Swarm vs the alternatives
         </h1>
         <p
           className="text-lg leading-relaxed mb-12"

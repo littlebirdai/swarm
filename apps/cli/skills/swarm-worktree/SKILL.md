@@ -5,7 +5,7 @@ argument-hint: "<name> [destroy]"
 ---
 
 Two sessions in one checkout race on the index and on every shared file.
-A worktree gives each its own tree; codecast's version also copies the
+A worktree gives each its own tree; swarm's version also copies the
 gitignored env files, runs the project's setup, and allocates ports so two
 dev servers do not fight.
 

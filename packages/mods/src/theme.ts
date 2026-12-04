@@ -1,4 +1,4 @@
-// Color themes: the public surface people restyle codecast through, declared
+// Color themes: the public surface people restyle swarm through, declared
 // by a mod's manifest (`themes`) and applied by the web app's ThemeProvider.
 //
 // A theme is data, never CSS: a value per named token, for light and dark.
@@ -37,7 +37,7 @@ export type ThemeFontToken = (typeof THEME_FONT_TOKENS)[number];
 export type ThemeToken = ThemeColorToken | ThemeFontToken;
 export type ThemeMode = "light" | "dark";
 
-/** Every token is optional: what a theme leaves out keeps codecast's own value. */
+/** Every token is optional: what a theme leaves out keeps swarm's own value. */
 export type ThemePalette = Partial<Record<ThemeToken, string>>;
 
 /**
@@ -50,7 +50,7 @@ export type ThemePalette = Partial<Record<ThemeToken, string>>;
  */
 export type ThemeBackdrop = { tint?: number; glass?: number };
 
-/** A mode the theme leaves out shows codecast's own look in that mode. */
+/** A mode the theme leaves out shows swarm's own look in that mode. */
 export type ModTheme = {
   id: string;
   title: string;

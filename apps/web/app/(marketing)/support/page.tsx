@@ -115,7 +115,7 @@ const PROBLEMS: { symptom: string; fix: ReactNode }[] = [
     ),
   },
   {
-    symptom: "Remove Codecast from a machine",
+    symptom: "Remove Swarm from a machine",
     fix: (
       <>
         Run <Code>cast uninstall</Code>. It removes the CLI, the daemon, and its
@@ -136,7 +136,7 @@ const REPORT_ITEMS = [
 
 const FAQ: { q: string; a: ReactNode }[] = [
   {
-    q: "Which agents does Codecast capture?",
+    q: "Which agents does Swarm capture?",
     a: "Claude Code, Codex, Cursor, Gemini, OpenCode, Pi, and Grok. The daemon watches each agent's own session files, so there is nothing to change in how you run them.",
   },
   {
@@ -407,7 +407,7 @@ export default function SupportPage() {
               <Cmd>cast doctor</Cmd>
               {"\n"}
               <span style={{ color: SOL.base01 }}>
-                {"  Codecast Doctor  (v1.1.132)"}
+                {"  Swarm Doctor  (v1.1.132)"}
               </span>
               {"\n"}
               {"\n"}
@@ -430,9 +430,7 @@ export default function SupportPage() {
               {" end-to-end    round trip 1.4s"}
               {"\n"}
               {"\n"}
-              <span style={{ color: SOL.green }}>
-                {"  ✓ codecast is healthy"}
-              </span>
+              <span style={{ color: SOL.green }}>{"  ✓ swarm is healthy"}</span>
             </Terminal>
           </Reveal>
         </div>

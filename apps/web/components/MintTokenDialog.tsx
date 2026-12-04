@@ -466,10 +466,10 @@ export function MintTokenDialog({
             </div>
             <p>
               Anthropic issues a token only through a sign in on claude.ai.
-              Codecast never sees your password. The browser page must be signed
-              in as <span className="text-sol-text">{who}</span>. If it is
-              signed into another Claude account, sign out there first or use a
-              private window, then press Authorize.
+              Swarm never sees your password. The browser page must be signed in
+              as <span className="text-sol-text">{who}</span>. If it is signed
+              into another Claude account, sign out there first or use a private
+              window, then press Authorize.
             </p>
           </div>
           <div>
@@ -486,7 +486,7 @@ export function MintTokenDialog({
 
           <ol className="space-y-2 rounded-md border border-sol-border bg-sol-bg-alt/60 p-3">
             <Step n={1} state={step1}>
-              Codecast runs{" "}
+              Swarm runs{" "}
               <code className="rounded bg-sol-bg px-1 py-px font-mono text-meta">
                 claude setup-token
               </code>{" "}
@@ -523,9 +523,9 @@ export function MintTokenDialog({
               )}
             </Step>
             <Step n={3} state={step3}>
-              Codecast checks the token belongs to {who} and stores it here. If
-              the browser approved another saved account, the token is stored
-              with that account and the result names it.
+              Swarm checks the token belongs to {who} and stores it here. If the
+              browser approved another saved account, the token is stored with
+              that account and the result names it.
               {reporting && (
                 <Spinner
                   label={`saving on ${device.label ?? "this machine"}`}
@@ -570,8 +570,8 @@ export function MintTokenDialog({
                 </form>
               ) : (
                 <p>
-                  Update Codecast on {device.label ?? "this machine"} to send
-                  the code here.
+                  Update Swarm on {device.label ?? "this machine"} to send the
+                  code here.
                 </p>
               )}
             </div>

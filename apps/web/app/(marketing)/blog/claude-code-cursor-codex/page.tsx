@@ -15,7 +15,7 @@ import {
 import { useRouteMeta } from "../../pageMeta";
 import { getPost } from "../posts";
 
-// Seven genuine screenshots of the codecast web app on a local build of this
+// Seven genuine screenshots of the swarm web app on a local build of this
 // checkout, in Chrome on 2026-10-30. The sessions in them were run for this post
 // in a throwaway repository (/tmp/slugs): one Cursor CLI session and one Claude
 // Code session, each started by hand in a terminal, one after the other. The
@@ -72,16 +72,16 @@ export default function AgentsTogetherPost() {
           >
             Plenty of people run more than one coding agent on a project: Cursor
             for one piece, Claude Code for another, Codex for a second look.
-            Each keeps its own sessions in its own place. Codecast puts them in
-            one list, shows what each one said and did, and can move a
-            conversation from Claude Code to Codex so the second agent picks up
-            with the whole history.
+            Each keeps its own sessions in its own place. Swarm puts them in one
+            list, shows what each one said and did, and can move a conversation
+            from Claude Code to Codex so the second agent picks up with the
+            whole history.
           </p>
           <div
             className="mt-6 flex items-center gap-3 font-mono text-sm"
             style={{ color: SOL.base1 }}
           >
-            <span>{post?.author ?? "the codecast team"}</span>
+            <span>{post?.author ?? "the swarm team"}</span>
             <span aria-hidden>&middot;</span>
             <time dateTime={post?.date}>
               {post?.dateLabel ?? "October 2026"}
@@ -115,12 +115,12 @@ export default function AgentsTogetherPost() {
           test_slugify.py and update the README.
         </Prompt>
         <P>
-          Neither was started from Codecast. Both showed up in the list on their
-          own, because the Codecast app on the laptop picks up sessions from
-          Claude Code, Codex, Cursor and other agents as they run. Each card
-          carries the agent&apos;s mark, so you can tell them apart at a glance,
-          and clicking the project&apos;s chip at the top of the list narrows it
-          to that repository. We renamed both sessions in the app to keep the
+          Neither was started from Swarm. Both showed up in the list on their
+          own, because the Swarm app on the laptop picks up sessions from Claude
+          Code, Codex, Cursor and other agents as they run. Each card carries
+          the agent&apos;s mark, so you can tell them apart at a glance, and
+          clicking the project&apos;s chip at the top of the list narrows it to
+          that repository. We renamed both sessions in the app to keep the
           titles short:
         </P>
 
@@ -190,7 +190,7 @@ export default function AgentsTogetherPost() {
         <P>
           Cursor and Muse Spark are greyed out because they can&apos;t take over
           a conversation another agent started. The other agents can, so we
-          picked Codex. Codecast stopped the Claude Code process that was still
+          picked Codex. Swarm stopped the Claude Code process that was still
           open in the terminal, and a divider landed in the conversation:
         </P>
 
@@ -233,7 +233,7 @@ export default function AgentsTogetherPost() {
         <P>
           It answered without opening a file. The request it describes was sent
           to Claude Code, and the work it calls its own was Claude&apos;s,
-          because Codecast rewrote the whole conversation in Codex&apos;s format
+          because Swarm rewrote the whole conversation in Codex&apos;s format
           before starting it. Our field manual chapter on{" "}
           <Link
             href="/blog/field-manual/switching-agents"
@@ -249,19 +249,19 @@ export default function AgentsTogetherPost() {
 
         <H2>What you need</H2>
         <P>
-          An account and the Codecast app on each computer you code on; your
-          empty inbox shows the one-line install command. Keep starting Claude
-          Code, Cursor and Codex the way you already do, and their sessions
-          arrive in the same list. You do not need a team for any of this.
+          An account and the Swarm app on each computer you code on; your empty
+          inbox shows the one-line install command. Keep starting Claude Code,
+          Cursor and Codex the way you already do, and their sessions arrive in
+          the same list. You do not need a team for any of this.
         </P>
 
         <blockquote
           className="my-8 border-l-2 pl-5 text-xl leading-relaxed font-mono"
           style={{ borderColor: SOL.yellow, color: SOL.base03 }}
         >
-          Codecast records every coding agent session you run, on any machine,
-          and gives you one place to see them, steer them and answer them, on
-          your own or with your team.
+          Swarm records every coding agent session you run, on any machine, and
+          gives you one place to see them, steer them and answer them, on your
+          own or with your team.
         </blockquote>
 
         <div className="mt-10 flex flex-col sm:flex-row gap-4">
@@ -290,14 +290,14 @@ export default function AgentsTogetherPost() {
           className="mt-10 text-sm leading-relaxed"
           style={{ color: SOL.base1 }}
         >
-          All seven screenshots are the Codecast web app on a local build in
-          Chrome on 2026-10-30. The sessions were run for this post in a
-          throwaway repository, Cursor first and then Claude Code, each started
-          by hand in a terminal; the follow-ups were sent from the app. The
-          account&apos;s other sessions, people and projects are outside every
-          crop. Prompts are quoted in the text rather than pictured, the Cursor
-          transcript starts below its prompt, and the diff is cut off at the
-          edges shown. Nothing was composited or retouched.
+          All seven screenshots are the Swarm web app on a local build in Chrome
+          on 2026-10-30. The sessions were run for this post in a throwaway
+          repository, Cursor first and then Claude Code, each started by hand in
+          a terminal; the follow-ups were sent from the app. The account&apos;s
+          other sessions, people and projects are outside every crop. Prompts
+          are quoted in the text rather than pictured, the Cursor transcript
+          starts below its prompt, and the diff is cut off at the edges shown.
+          Nothing was composited or retouched.
         </p>
       </article>
     </main>

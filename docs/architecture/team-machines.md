@@ -38,7 +38,7 @@ the machine is the member row's `device_id`; nothing is copied onto the device.
 
 ## The marker is the machine's identity
 
-`/etc/codecast/shared-host` holds `key=<host_key>`, `admin=<linux user>` and
+`/etc/swarm/shared-host` holds `key=<host_key>`, `admin=<linux user>` and
 `team=<team id>` lines once the machine is registered (an empty marker is a
 shared host that is not registered). Every daemon on the box reads it and
 sends `team_host: { key, linux_user }` on its heartbeat. The server finds the
@@ -50,7 +50,7 @@ rows.
 ## Joining
 
 1. The member presses Join (web: Settings → Team → Machines, or the composer's
-   machine menu; CLI: `cast hosts team join <machine>`). The confirm names
+   machine menu; CLI: `swarm hosts team join <machine>`). The confirm names
    the Linux user, that the admin has root on the box, and that sessions run
    on the member's own Claude account.
 2. `teamHosts.join` checks team membership, picks the Linux user (GitHub login
@@ -59,8 +59,8 @@ rows.
    for the admin device.
 3. The admin daemon claims the row (`teamHosts.claimMember`: admin device
    only, returns the voucher once), then runs the same scripts
-   `cast hosts provision --add-user` runs (sharedHost.ts), locally: user and
-   keys, the member's own tools, Claude's first-run answers, `cast login` with
+   `swarm hosts provision --add-user` runs (sharedHost.ts), locally: user and
+   keys, the member's own tools, Claude's first-run answers, `swarm login` with
    the voucher, the path unit. It reports each step (`teamHosts.reportMember`).
 4. The member's daemon starts and beats; the row turns `ready`.
 5. The member signs in to Claude on that device from the browser
@@ -79,10 +79,10 @@ the machine is removed.
 
 Runbook for machines that missed a removal before this: removals made before
 2026-11-11 left the member's row, keys and daemon in place. For each machine,
-compare `cast hosts team ls` with the team roster, and for every member no
-longer on the team run `cast hosts team remove <machine> <linux-user>` as the
+compare `swarm hosts team ls` with the team roster, and for every member no
+longer on the team run `swarm hosts team remove <machine> <linux-user>` as the
 machine's admin. That queues the same lock-out (daemon stopped, login locked,
-`authorized_keys` and codecast login removed, home kept). If a row is already
+`authorized_keys` and swarm login removed, home kept). If a row is already
 gone but the account is still live on the box, run `removeUserRootScript`'s
 steps by hand as root (`apps/cli/src/browser/sharedHost.ts`).
 
@@ -116,9 +116,9 @@ follows its updates; otherwise each member gets the published release.
 
 ## Starting and stopping your own daemon
 
-The per-user units key on `~/.codecast/daemon.wanted`, a file the member owns:
+The per-user units key on `~/.swarm/daemon.wanted`, a file the member owns:
 the path unit starts the daemon when it appears, and the service will not run
-without it. `cast start` creates it, `cast stop` removes it and stops the
+without it. `swarm start` creates it, `swarm stop` removes it and stops the
 daemon, and Restart= then leaves the unit down. Nobody but the admin needs
 sudo.
 
@@ -126,7 +126,7 @@ sudo.
 
 A Graviton type (`--type r8g.4xlarge`, `t4g.large`) launches Canonical's arm64
 Ubuntu and provisions like any host, minus Chrome: Google ships it for x86_64
-Linux only, so `cast browser` is unavailable there. A headless team machine
+Linux only, so `swarm browser` is unavailable there. A headless team machine
 loses nothing it uses, and Graviton costs less for the same memory.
 
 ## Placement

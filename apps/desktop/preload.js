@@ -1,10 +1,10 @@
-// The preload every Codecast window loads.
+// The preload every Swarm window loads.
 //
 // The shared half of the bridge — versions, deep links, update status,
 // notifications and window roles, shortcuts, the palette and compose popup,
 // screen-share sources, the host policy, detached tab windows — is
 // @platform/desktop's `createBridge`, so it is one implementation across every
-// app on that shell, buffering rules included. Codecast's own half is spread
+// app on that shell, buffering rules included. Swarm's own half is spread
 // over it below: the OS permission surface, the people window, the voice
 // window and its shapes, the popped out face row, and meeting detection with
 // its offer window. None of those exist in the package, and each is described

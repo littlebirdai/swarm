@@ -141,7 +141,7 @@ export const COMPUTER_HELPER_PAYLOAD = path.join(
 );
 
 /**
- * Where the Codecast Chrome extension waits to be bundled, the same tracked
+ * Where the Swarm Chrome extension waits to be bundled, the same tracked
  * empty file pattern as the helper above. A cloud host has no human to
  * install the extension from the Web Store, so its Chrome loads the copy its
  * own CLI carries (src/browser/hostExtension.ts), which always matches the

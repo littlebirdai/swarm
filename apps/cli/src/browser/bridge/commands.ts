@@ -153,16 +153,16 @@ function printHostBrowser(): void {
   const state = readBridgeState();
   if (ext.live)
     console.log(
-      `${OK} Codecast extension connected in this host's Chrome${state?.port ? fmt.muted(` (bridge on 127.0.0.1:${state.port})`) : ""}: handoff cards and the session's tab group work here`,
+      `${OK} Swarm extension connected in this host's Chrome${state?.port ? fmt.muted(` (bridge on 127.0.0.1:${state.port})`) : ""}: handoff cards and the session's tab group work here`,
     );
   else if (ext.reason)
     console.log(
-      `${WARN} driving this host's Chrome without the Codecast extension: ${ext.reason}`,
+      `${WARN} driving this host's Chrome without the Swarm extension: ${ext.reason}`,
     );
   else
     console.log(
       fmt.muted(
-        "  Codecast extension: not running yet; the next `swarm browser open <url>` starts this host's Chrome with it, already paired",
+        "  Swarm extension: not running yet; the next `swarm browser open <url>` starts this host's Chrome with it, already paired",
       ),
     );
   console.log(
@@ -370,7 +370,7 @@ export function registerBridgeCommands(
           `${WARN} the bridge is not set up yet — run \`swarm browser extension setup\``,
         );
         console.log(
-          `  Install Codecast from ${fmt.highlight(BRIDGE_STORE_URL)} first.`,
+          `  Install Swarm from ${fmt.highlight(BRIDGE_STORE_URL)} first.`,
         );
       }
     });
@@ -437,7 +437,7 @@ export function registerBridgeCommands(
             where ? [`--profile-directory=${where.dir}`] : [],
           );
           console.log(
-            `${WARN} Codecast is not installed in ${chosen ? `Chrome profile ${describeProfile(chosen)}` : "any Chrome profile"}`,
+            `${WARN} Swarm is not installed in ${chosen ? `Chrome profile ${describeProfile(chosen)}` : "any Chrome profile"}`,
           );
           console.log(
             `  ${opened ? "Opened" : "Open"} ${fmt.highlight(page)}${opened && where ? ` in ${describeProfile(where)}` : ""} and click ${fmt.highlight("Add to Chrome")}`,
@@ -615,7 +615,7 @@ export function registerBridgeCommands(
               : "  Install the extension (one time):",
         );
         console.log(
-          `    1. Install Codecast from the Chrome Web Store: ${fmt.highlight(BRIDGE_STORE_URL)}`,
+          `    1. Install Swarm from the Chrome Web Store: ${fmt.highlight(BRIDGE_STORE_URL)}`,
         );
         console.log(
           `    2. ${chosen ? `Install it in ${describeProfile(chosen)}, the profile this pairs.` : "Use the same Chrome profile you want your agents to work in."} Chrome keeps the extension up to date.`,
@@ -697,7 +697,7 @@ export function registerBridgeCommands(
           `${fmt.muted(icons.dot)} not set up — \`swarm browser extension setup\``,
         );
         console.log(
-          `  Install Codecast from ${fmt.highlight(BRIDGE_STORE_URL)} first.`,
+          `  Install Swarm from ${fmt.highlight(BRIDGE_STORE_URL)} first.`,
         );
         printSetupCard();
         return;
@@ -750,7 +750,7 @@ export function registerBridgeCommands(
       }
       if (!s.extensionConnected) {
         console.log(
-          `  Install Codecast from ${fmt.highlight(BRIDGE_STORE_URL)} if it is not installed yet.`,
+          `  Install Swarm from ${fmt.highlight(BRIDGE_STORE_URL)} if it is not installed yet.`,
         );
         printSetupCard();
       }

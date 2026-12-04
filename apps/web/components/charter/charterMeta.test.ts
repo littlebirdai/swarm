@@ -153,8 +153,8 @@ describe("roles from the org tree", () => {
 
 describe("the ask to the head of people", () => {
   it("opens /org with the composer prefilled for this title", () => {
-    expect(composeCharterHref("Codecast: Product")).toBe(
-      `/org?compose=${encodeURIComponent("draft a charter for Codecast: Product")}`,
+    expect(composeCharterHref("Swarm: Product")).toBe(
+      `/org?compose=${encodeURIComponent("draft a charter for Swarm: Product")}`,
     );
   });
 });

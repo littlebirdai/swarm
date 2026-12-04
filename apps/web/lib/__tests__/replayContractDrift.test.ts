@@ -23,7 +23,7 @@ import {
   type IngestItem,
 } from "@swarm/ingest/ingest";
 
-// @platform/analytics may not import codecast, so its recorder and sink spell
+// @platform/analytics may not import swarm, so its recorder and sink spell
 // the replay event types, the ingest item types, the batch caps and the
 // grouped log levels themselves. This holds the two
 // spellings to each other: the type lines fail `swarm check web`, the
@@ -32,7 +32,7 @@ type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 const sameEvents: Same<platform.ReplayEvent, shared.ReplayEvent> = true;
 const sameItems: Same<SwarmIngestItem, IngestItem> = true;
 
-describe("the platform recorder speaks codecast's replay contract", () => {
+describe("the platform recorder speaks swarm's replay contract", () => {
   test("event types, keys, console levels and limits match", () => {
     expect(sameEvents && sameItems).toBe(true);
     expect([...platform.REPLAY_KEYS]).toEqual([...shared.REPLAY_KEYS]);
@@ -95,7 +95,7 @@ describe("the platform recorder speaks codecast's replay contract", () => {
   });
 });
 
-describe("the platform sink speaks codecast's ingest contract", () => {
+describe("the platform sink speaks swarm's ingest contract", () => {
   test("batch caps and the log levels it reports match the door", () => {
     expect(SWARM_BATCH_LIMITS).toEqual({
       max_items: INGEST_LIMITS.max_items,

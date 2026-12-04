@@ -253,7 +253,7 @@ async function verifyHireFlow() {
     "Asks 1 answer · 1 secret · 1 permission · 1 setup step",
   );
   assert.match(growth.textContent!, /Weekly\s*weekly/);
-  assert.doesNotMatch(growth.textContent!, /by Codecast|under the lead/);
+  assert.doesNotMatch(growth.textContent!, /by Swarm|under the lead/);
   const draft = document.querySelector<HTMLElement>(
     '[data-template-card="draft"]',
   )!;
@@ -370,7 +370,7 @@ async function verifyHireFlow() {
   );
   assert.match(
     document.body.textContent!,
-    /Authority outside codecast: write \(Ship pages\)/,
+    /Authority outside swarm: write \(Ship pages\)/,
   );
   assert.equal(button("Propose the hire").disabled, false);
   await act(async () =>

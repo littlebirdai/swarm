@@ -135,7 +135,7 @@ export function AgentToolSetupPanel({
         className={`${className} border-l-2 border-sol-cyan/40 pl-2.5 text-[12px] text-sol-text-muted`}
       >
         {tool === "browser"
-          ? "The agent needs the Codecast Chrome extension"
+          ? "The agent needs the Swarm Chrome extension"
           : "The agent needs macOS permissions for swarm computer"}
         {machineName ? ` on ${machineName}` : ""}. Whoever runs this session can
         set it up from here.

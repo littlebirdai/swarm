@@ -296,7 +296,7 @@ describe("helper extraction from hook commands, shebangs and skill text", () => 
     expect(script).not.toContain("chmod +x");
   });
 
-  test("Codecast-owned hooks are installed by the host and their embedded code is not a portable tool requirement", () => {
+  test("Swarm-owned hooks are installed by the host and their embedded code is not a portable tool requirement", () => {
     write(
       home,
       ".claude/settings.json",

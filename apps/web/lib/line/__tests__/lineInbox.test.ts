@@ -152,7 +152,7 @@ describe("the line's inbox", () => {
           created_at: now - H,
         },
       ],
-      projects: [{ _id: "p1", title: "Codecast" }],
+      projects: [{ _id: "p1", title: "Swarm" }],
       rollups: [
         rollup({
           causes: 3,
@@ -188,7 +188,7 @@ describe("the line's inbox", () => {
       detail: "prove timed out",
     });
     expect(by.stuck[0]).toMatchObject({
-      title: "Codecast",
+      title: "Swarm",
       detail: "Flow off",
       waiting: 3,
       switchOff: true,

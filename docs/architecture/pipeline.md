@@ -2,7 +2,7 @@
 
 A project's pipeline is the path every change in it takes to production: the
 flow each change runs through, main, and the flow each release runs through.
-Codecast already has every piece: flows and segments (flows.md), backbones and
+Swarm already has every piece: flows and segments (flows.md), backbones and
 slots (FL8), deploy targets and deploys (deploys.md), the Ship press
 (ship.md). This document makes them one object a person can read at a glance,
 watch live, and change in a sentence. Sections are PL0 onward so code can
@@ -13,7 +13,7 @@ cite them.
 Before this, a person asking "what happens to my change?" had to read four
 places: the flow library on /flows (a list of flows, none marked as the one
 this project's changes take), the run card, /deploys, and GitHub Actions for
-whatever a deploy workflow runs. Release had no shape in codecast at all.
+whatever a deploy workflow runs. Release had no shape in swarm at all.
 Changing the path meant editing DOT: adding one check after Check meant
 re-writing every edge out of Check, its failure route included. So nobody did,
 and repos copied whole graphs instead of saying how they differ.
@@ -72,7 +72,7 @@ digraph change {
 - `skip=true` takes a station off the path and joins its neighbours.
 
 Each is one line in one file, reads as what it does, and diffs as what it
-does. `cast flow edit` writes them (PL5); a person never has to.
+does. `swarm flow edit` writes them (PL5); a person never has to.
 
 An edit is checked against what the runner does, not only against the graph:
 stations inside a fan-out (the branches that run side by side, and the join
@@ -85,7 +85,7 @@ so no older machine runs a different graph from the one the page draws.
 
 ## PL4. Release is a flow
 
-A release already is one: every deploy a codecast press sends (dp-N) runs
+A release already is one: every deploy a swarm press sends (dp-N) runs
 `line-deploy.cast` (deploys.md DP8), CI, Send, Gate, Roll out, Live, Watch,
 each step a command of the target it sends (`targetDeployProfile`, DP13; the
 profile's `[line.deploy]` only for a line deploy with no target action). Where
@@ -94,7 +94,7 @@ each target's command. The pipeline draws
 that flow as the release lane, as the repo resolves it, so a project edits it
 the way it edits its change flow (PL3). A step with no command says so ("no
 command: passes") rather than passing silently, and a deploy sent outside
-codecast (a GitHub workflow run, `cast ship mark`) says its steps were not
+swarm (a GitHub workflow run, `swarm ship mark`) says its steps were not
 followed here rather than drawing them as passed.
 
 What runs a release (a person's press, a role's grant, a train on green main)
@@ -106,7 +106,7 @@ stations of this lane when they exist.
 
 The same five edits, three ways in, one path out:
 
-- **A sentence in a conversation.** An agent runs `cast flow edit <flow> add
+- **A sentence in a conversation.** An agent runs `swarm flow edit <flow> add
 lint --after pr --fix brief --run "bun run lint"` (or `guide`, `prompt`, `skip`,
   `when`). It writes the project's flow file, validates the result, and prints
   an edit object that draws inline: the pipeline with the new or changed
@@ -152,7 +152,7 @@ mid-edit, a worktree a session finished in, a laptop that stopped levelling.
 The pipeline shows it under the release lane, per repository: each machine's
 checkouts with the commits main lacks, how far behind main each is, its
 uncommitted work grouped by the session that wrote it (attribution as `cast
-ship checkout` reads it, plus the files a `cast` command wrote for a session,
+ship checkout` reads it, plus the files a `swarm` command wrote for a session,
 `land/writeLedger.ts`), and its level state in words. A finished session's work
 offers Ship, which asks that session to run its change through the flow.
 
@@ -169,8 +169,8 @@ filed on the repository's project. A refusal is logged when it changes, not ever
 The first real edit made from the page (Union's Review guidance, Nov 21) ran
 end to end and found what the tests had not:
 
-- **An edit is the session's change.** Files a `cast` command writes for a
-  session are attributed to it (`writeLedger`), so `cast flow run` after `cast
+- **An edit is the session's change.** Files a `swarm` command writes for a
+  session are attributed to it (`writeLedger`), so `swarm flow run` after `cast
 flow edit` ships them without a workaround.
 - **A release ships the commit it names.** A deploy request pins its sha, and a
   target whose command sends the tree it runs in refuses any sha but main's

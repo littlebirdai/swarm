@@ -32,7 +32,7 @@ const PERMISSION_ICONS: Record<OsPermissionKind, LucideIcon> = {
   computerScreen: Image,
 };
 
-// One permission as a settings-style row: what it is, why Codecast wants it
+// One permission as a settings-style row: what it is, why Swarm wants it
 // (or what is wrong), and the one gesture that fixes it. The same row serves
 // the first-run dialog, the desktop settings page and the notifications
 // page, so every surface says the same thing.
@@ -79,7 +79,7 @@ export function PermissionRow({
 
   const description = awaitingPrompt ? (
     desktop ? (
-      `Answer the macOS prompt to finish.${kind === "screen" ? " Codecast may need a restart afterwards." : ""}`
+      `Answer the macOS prompt to finish.${kind === "screen" ? " Swarm may need a restart afterwards." : ""}`
     ) : (
       "Answer the browser's permission prompt to finish."
     )

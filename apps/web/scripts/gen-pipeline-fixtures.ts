@@ -1,5 +1,5 @@
 // Writes lib/line/__tests__/pipelines.fixture.generated.ts: two pipelines in the
-// contract's shape, parsed with the CLI's own parser. Codecast's own repo runs
+// contract's shape, parsed with the CLI's own parser. Swarm's own repo runs
 // the shipped `change` as is; an example repo runs a change flow it wrote whole.
 // Both release through the shipped line-deploy graph with their deploy targets.
 // The model tests read them.

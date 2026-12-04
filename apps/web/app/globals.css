@@ -4541,7 +4541,7 @@ diffs-container {
   border-bottom-color: var(--sol-blue);
   background: color-mix(in srgb, var(--sol-blue) 10%, transparent);
 }
-/* A link to a codecast object (task, session, plan, doc, person): the reading
+/* A link to a swarm object (task, session, plan, doc, person): the reading
    view draws the app's entity pill there, so the editor draws the same shape.
    The accent arrives per span as --entity-accent, from the one palette both
    views read (ENTITY_REF_ACCENT). */

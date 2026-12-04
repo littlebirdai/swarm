@@ -697,7 +697,7 @@ export function SharedMessageView({
                 fill="none"
               />
             </svg>
-            Powered by Codecast
+            Powered by Swarm
           </Link>
         </div>
       </div>

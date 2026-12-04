@@ -168,7 +168,7 @@ describe("foreignTaskSource", () => {
     );
   });
 
-  test("a task filed in codecast names itself", () => {
+  test("a task filed in swarm names itself", () => {
     expect(foreignTaskSource({ short_id: "ct-7" })).toBe("task ct-7");
   });
 });

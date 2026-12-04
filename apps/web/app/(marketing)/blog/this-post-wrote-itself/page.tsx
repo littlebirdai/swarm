@@ -54,15 +54,15 @@ export default function ThisPostWroteItselfPost() {
             className="mt-5 text-xl leading-relaxed"
             style={{ color: SOL.base00 }}
           >
-            Codecast triggers run full agent sessions on a timer. The proof is
-            this blog: last week&apos;s post and this one were both written,
+            Swarm triggers run full agent sessions on a timer. The proof is this
+            blog: last week&apos;s post and this one were both written,
             unattended, by runs of the same weekly trigger.
           </p>
           <div
             className="mt-6 flex items-center gap-3 font-mono text-sm"
             style={{ color: SOL.base1 }}
           >
-            <span>{post?.author ?? "the codecast team"}</span>
+            <span>{post?.author ?? "the swarm team"}</span>
             <span aria-hidden>&middot;</span>
             <time dateTime={post?.date}>
               {post?.dateLabel ?? "August 2026"}
@@ -84,23 +84,23 @@ export default function ThisPostWroteItselfPost() {
           The classic answer is cron, and cron runs scripts. A script can check
           a number and send an alert. It cannot read yesterday&apos;s campaign
           performance and decide which keywords to adjust, or notice that a
-          verification failed and investigate why. A codecast trigger is cron
-          for agents: on schedule, it starts a real agent session — tools,
-          judgment, the full CLI — pointed at a briefing you wrote once.
+          verification failed and investigate why. A swarm trigger is cron for
+          agents: on schedule, it starts a real agent session — tools, judgment,
+          the full CLI — pointed at a briefing you wrote once.
         </P>
 
         <H2>The trigger that wrote this post</H2>
         <P>
-          On August 8th we gave codecast a standing instruction: every seven
-          days, write a blog post that shows off one feature, with real
-          captures, and escalate if anything fails verification. Here is that
-          trigger in the dashboard, photographed mid-run by the run that wrote
-          it, a few minutes before these words were written:
+          On August 8th we gave swarm a standing instruction: every seven days,
+          write a blog post that shows off one feature, with real captures, and
+          escalate if anything fails verification. Here is that trigger in the
+          dashboard, photographed mid-run by the run that wrote it, a few
+          minutes before these words were written:
         </P>
 
         <Screenshot
           src="/blog/this-post-wrote-itself/trigger-card.png"
-          alt="The Weekly blog post trigger card in the codecast Triggers page, showing its every-7-days cadence, next run time, two past runs, and the prompt briefing with numbered steps"
+          alt="The Weekly blog post trigger card in the swarm Triggers page, showing its every-7-days cadence, next run time, two past runs, and the prompt briefing with numbered steps"
           caption="Trigger tr-39. Run #1 wrote last week's post. Run #2, six minutes old, is taking the screenshot."
         />
 
@@ -122,7 +122,7 @@ export default function ThisPostWroteItselfPost() {
 
         <Screenshot
           src="/blog/this-post-wrote-itself/new-trigger.png"
-          alt="The New trigger form on the codecast Triggers page: a Prompt box, an optional Title, When with the choices now, in, every and on event, an Agent choice of claude or codex with a read-only checkbox, an optional Project path, and a Set trigger button"
+          alt="The New trigger form on the swarm Triggers page: a Prompt box, an optional Title, When with the choices now, in, every and on event, an Agent choice of claude or codex with a read-only checkbox, an optional Project path, and a Set trigger button"
           caption="New trigger: what the agent should do, when, with which agent, and whether it may change anything."
         />
 
@@ -204,7 +204,7 @@ export default function ThisPostWroteItselfPost() {
           className="my-8 border-l-2 pl-5 text-xl leading-relaxed font-mono"
           style={{ borderColor: SOL.yellow, color: SOL.base03 }}
         >
-          Codecast is where your team sees, steers, and remembers every coding
+          Swarm is where your team sees, steers, and remembers every coding
           agent session — any agent, any machine.
         </blockquote>
 
@@ -243,7 +243,7 @@ export default function ThisPostWroteItselfPost() {
           that wrote this post, minutes after it started; the card is cropped,
           and its prompt continues past the crop. In the run history, #2 is the
           capturing run itself, listed mid-flight at six minutes old. The roster
-          described above is the codecast repository&apos;s share of the trigger
+          described above is the swarm repository&apos;s share of the trigger
           list that day. The New trigger form was captured empty on 2026-10-09
           and cancelled.
         </p>

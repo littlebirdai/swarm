@@ -82,7 +82,7 @@ export type LineSignal = {
   judge?: string;
   judge_version?: string;
   severity?: number;
-  /** The moment a codecast judge read (learning-loop.md LL8). */
+  /** The moment a swarm judge read (learning-loop.md LL8). */
   moment?: string;
   /**
    * A judge's finding found wrong, and what diagnosing it found (LL11): the
@@ -1524,6 +1524,6 @@ export type RollupRow = {
   ready: number;
   /** The waiting causes that are not ready to start, by task id. */
   notReadyIds: string[];
-  /** The hold is automatic starting switched off (the role's switch or codecast's own), which the Causes switch answers. */
+  /** The hold is automatic starting switched off (the role's switch or swarm's own), which the Causes switch answers. */
   startingOff: boolean;
 };

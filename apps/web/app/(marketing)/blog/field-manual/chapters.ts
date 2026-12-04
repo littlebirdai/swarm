@@ -9,7 +9,7 @@
 import type { SOL } from "../blogChrome";
 
 export const SERIES_SLUG = "field-manual";
-export const SERIES_TITLE = "The codecast field manual";
+export const SERIES_TITLE = "The swarm field manual";
 
 export type ChapterPart = "operating-model" | "features";
 
@@ -24,7 +24,7 @@ export const PARTS: Record<
   },
   features: {
     label: "Part two",
-    title: "Ten things only codecast does",
+    title: "Ten things only swarm does",
     dek: "Each one exists because running agents at volume broke something.",
   },
 };
@@ -171,7 +171,7 @@ export const CHAPTERS: Chapter[] = [
     slug: "mods",
     part: "features",
     kicker: "Mods",
-    title: "Mods: agents extend the codecast app itself",
+    title: "Mods: agents extend the swarm app itself",
     dek: "Panes, palette commands, new kinds of objects and rich fenced blocks, built by an agent in the thread while you watch.",
     readingMinutes: 5,
     color: "green",

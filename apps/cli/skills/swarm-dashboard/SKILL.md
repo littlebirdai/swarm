@@ -6,7 +6,7 @@ argument-hint: "[the question the dashboard should answer]"
 
 A dashboard is worth building only around a question someone keeps asking:
 is the launch working, where does the spend go, are bugs closing faster than
-they arrive. Codecast's edge over a generic BI tool is that the product's
+they arrive. Swarm's edge over a generic BI tool is that the product's
 numbers and the work behind them sit on one page, so look for the join: a
 spike in errors beside the sessions and pull requests that answered it, a
 signup metric beside what shipped that week.
@@ -34,7 +34,7 @@ interval while anyone has the page open.
 Lead with the few numbers that answer the question (`<cast-stat>`), then
 the trends that explain them (`<cast-chart>` lines, areas, bars), then the
 detail someone drills into (tables). Give each a plain title that says what
-it measures. The page carries the codecast theme tokens, so style the layout
+it measures. The page carries the swarm theme tokens, so style the layout
 with them and let the elements inherit; keep the page itself quiet, since
 the data is the point.
 

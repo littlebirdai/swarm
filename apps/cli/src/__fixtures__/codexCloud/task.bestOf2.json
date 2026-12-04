@@ -57,7 +57,7 @@
           "mergeable": false,
           "draft": true,
           "title": "docs: add codecast spike marker",
-          "body": "### Motivation\n- Add a simple Codecast spike marker to the repository README so the presence of the spike is recorded in the project documentation.\n\n### Description\n- Appended the HTML comment `<!-- codecast spike -->` to the end of `README\u2026",
+          "body": "### Motivation\n- Add a simple Swarm spike marker to the repository README so the presence of the spike is recorded in the project documentation.\n\n### Description\n- Appended the HTML comment `<!-- codecast spike -->` to the end of `README\u2026",
           "base": "main",
           "head": "codex/add-codecast-spike-comment-to-readme.md",
           "base_sha": "665c3aa023f2217806d0261adbaa14031c69bf79",
@@ -119,7 +119,7 @@
         "content": [
           {
             "content_type": "text",
-            "text": "### Summary\n\n* Appended the requested Codecast spike comment to the end of `README.md`. "
+            "text": "### Summary\n\n* Appended the requested Swarm spike comment to the end of `README.md`. "
           },
           {
             "content_type": "repo_file_citation",
@@ -154,7 +154,7 @@
       {
         "type": "pr",
         "pr_title": "docs: add codecast spike marker",
-        "pr_message": "### Motivation\n- Add a simple Codecast spike marker to the repository README so the presence of the spike is recorded in the project documentation.\n\n### Description\n- Appended the HTML comment `<!-- codecast spike -->` to the end of `README\u2026",
+        "pr_message": "### Motivation\n- Add a simple Swarm spike marker to the repository README so the presence of the spike is recorded in the project documentation.\n\n### Description\n- Appended the HTML comment `<!-- codecast spike -->` to the end of `README\u2026",
         "output_diff": {
           "type": "output_diff",
           "repo_id": "acme/example",
@@ -473,7 +473,7 @@
             "item": {
               "call_id": "call_7NY81OIp6YgArWgLHI58TEbf",
               "id": "ctc_002a1f09118d189c016abc474f54e887d1b76249338e124012",
-              "input": "const r = await tools.mcp__make_pr__make_pr({\n  title: \"docs: add codecast spike marker\",\n  body: \"## Summary\\n- append the requested Codecast spike HTML comment to `README.md`\\n\\n## Testing\\n- not run (documentation-only change)\"\n});\nfor (\u2026",
+              "input": "const r = await tools.mcp__make_pr__make_pr({\n  title: \"docs: add codecast spike marker\",\n  body: \"## Summary\\n- append the requested Swarm spike HTML comment to `README.md`\\n\\n## Testing\\n- not run (documentation-only change)\"\n});\nfor (\u2026",
               "internal_chat_message_metadata_passthrough": {
                 "turn_id": "01a0ef76-481e-73a0-9f77-d33e1bd2eedd"
               },
@@ -494,7 +494,7 @@
               "appContext": null,
               "arguments": {
                 "title": "docs: add codecast spike marker",
-                "body": "## Summary\n- append the requested Codecast spike HTML comment to `README.md`\n\n## Testing\n- not run (documentation-only change)"
+                "body": "## Summary\n- append the requested Swarm spike HTML comment to `README.md`\n\n## Testing\n- not run (documentation-only change)"
               },
               "durationMs": 6,
               "error": null,
@@ -507,12 +507,12 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "{\n  \"title\": \"docs: add codecast spike marker\",\n  \"body\": \"## Summary\\n- append the requested Codecast spike HTML comment to `README.md`\\n\\n## Testing\\n- not run (documentation-only change)\"\n}"
+                    "text": "{\n  \"title\": \"docs: add codecast spike marker\",\n  \"body\": \"## Summary\\n- append the requested Swarm spike HTML comment to `README.md`\\n\\n## Testing\\n- not run (documentation-only change)\"\n}"
                   }
                 ],
                 "structuredContent": {
                   "title": "docs: add codecast spike marker",
-                  "body": "## Summary\n- append the requested Codecast spike HTML comment to `README.md`\n\n## Testing\n- not run (documentation-only change)"
+                  "body": "## Summary\n- append the requested Swarm spike HTML comment to `README.md`\n\n## Testing\n- not run (documentation-only change)"
                 }
               },
               "server": "make_pr",
@@ -541,7 +541,7 @@
                     "type": "input_text"
                   },
                   {
-                    "text": "{\n  \"title\": \"docs: add codecast spike marker\",\n  \"body\": \"## Summary\\n- append the requested Codecast spike HTML comment to `README.md`\\n\\n## Testing\\n- not run (documentation-only change)\"\n}",
+                    "text": "{\n  \"title\": \"docs: add codecast spike marker\",\n  \"body\": \"## Summary\\n- append the requested Swarm spike HTML comment to `README.md`\\n\\n## Testing\\n- not run (documentation-only change)\"\n}",
                     "type": "input_text"
                   }
                 ],
@@ -670,7 +670,7 @@
             "item": {
               "id": "msg_002a1f09118d189c016abc4756dbf487d1aedc95d610147462",
               "phase": "final_answer",
-              "text": "### Summary\n\n* Appended the requested Codecast spike comment to the end of `README.md`. \u3010F:README.md\u2020L99\u3011\n* Committed the change as `5bb50ba` and created the pull request metadata.\n\n**Testing**\n\n* \u2705 `git diff --check HEAD^ HEAD -- README.md\u2026",
+              "text": "### Summary\n\n* Appended the requested Swarm spike comment to the end of `README.md`. \u3010F:README.md\u2020L99\u3011\n* Committed the change as `5bb50ba` and created the pull request metadata.\n\n**Testing**\n\n* \u2705 `git diff --check HEAD^ HEAD -- README.md\u2026",
               "type": "agentMessage"
             },
             "threadId": "01a0ef76-478d-7b50-bc0e-da1864175d5e",
@@ -683,7 +683,7 @@
             "item": {
               "content": [
                 {
-                  "text": "### Summary\n\n* Appended the requested Codecast spike comment to the end of `README.md`. \u3010F:README.md\u2020L99\u3011\n* Committed the change as `5bb50ba` and created the pull request metadata.\n\n**Testing**\n\n* \u2705 `git diff --check HEAD^ HEAD -- README.md\u2026",
+                  "text": "### Summary\n\n* Appended the requested Swarm spike comment to the end of `README.md`. \u3010F:README.md\u2020L99\u3011\n* Committed the change as `5bb50ba` and created the pull request metadata.\n\n**Testing**\n\n* \u2705 `git diff --check HEAD^ HEAD -- README.md\u2026",
                   "type": "output_text"
                 }
               ],
@@ -738,7 +738,7 @@
       "mergeable": false,
       "draft": true,
       "title": "docs: add codecast spike marker",
-      "body": "### Motivation\n- Add a simple Codecast spike marker to the repository README so the presence of the spike is recorded in the project documentation.\n\n### Description\n- Appended the HTML comment `<!-- codecast spike -->` to the end of `README\u2026",
+      "body": "### Motivation\n- Add a simple Swarm spike marker to the repository README so the presence of the spike is recorded in the project documentation.\n\n### Description\n- Appended the HTML comment `<!-- codecast spike -->` to the end of `README\u2026",
       "base": "main",
       "head": "codex/add-codecast-spike-comment-to-readme.md",
       "base_sha": "665c3aa023f2217806d0261adbaa14031c69bf79",
@@ -972,7 +972,7 @@
         "content": [
           {
             "content_type": "text",
-            "text": "### Summary\n\n* Appended the requested Codecast spike comment to the end of `README.md`. "
+            "text": "### Summary\n\n* Appended the requested Swarm spike comment to the end of `README.md`. "
           },
           {
             "content_type": "repo_file_citation",
@@ -1007,7 +1007,7 @@
       {
         "type": "pr",
         "pr_title": "docs: add codecast spike marker",
-        "pr_message": "### Motivation\n- Add a simple Codecast spike marker to the repository README so the presence of the spike is recorded in the project documentation.\n\n### Description\n- Appended the HTML comment `<!-- codecast spike -->` to the end of `README\u2026",
+        "pr_message": "### Motivation\n- Add a simple Swarm spike marker to the repository README so the presence of the spike is recorded in the project documentation.\n\n### Description\n- Appended the HTML comment `<!-- codecast spike -->` to the end of `README\u2026",
         "output_diff": {
           "type": "output_diff",
           "repo_id": "acme/example",
@@ -1326,7 +1326,7 @@
             "item": {
               "call_id": "call_7NY81OIp6YgArWgLHI58TEbf",
               "id": "ctc_002a1f09118d189c016abc474f54e887d1b76249338e124012",
-              "input": "const r = await tools.mcp__make_pr__make_pr({\n  title: \"docs: add codecast spike marker\",\n  body: \"## Summary\\n- append the requested Codecast spike HTML comment to `README.md`\\n\\n## Testing\\n- not run (documentation-only change)\"\n});\nfor (\u2026",
+              "input": "const r = await tools.mcp__make_pr__make_pr({\n  title: \"docs: add codecast spike marker\",\n  body: \"## Summary\\n- append the requested Swarm spike HTML comment to `README.md`\\n\\n## Testing\\n- not run (documentation-only change)\"\n});\nfor (\u2026",
               "internal_chat_message_metadata_passthrough": {
                 "turn_id": "01a0ef76-481e-73a0-9f77-d33e1bd2eedd"
               },
@@ -1347,7 +1347,7 @@
               "appContext": null,
               "arguments": {
                 "title": "docs: add codecast spike marker",
-                "body": "## Summary\n- append the requested Codecast spike HTML comment to `README.md`\n\n## Testing\n- not run (documentation-only change)"
+                "body": "## Summary\n- append the requested Swarm spike HTML comment to `README.md`\n\n## Testing\n- not run (documentation-only change)"
               },
               "durationMs": 6,
               "error": null,
@@ -1360,12 +1360,12 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "{\n  \"title\": \"docs: add codecast spike marker\",\n  \"body\": \"## Summary\\n- append the requested Codecast spike HTML comment to `README.md`\\n\\n## Testing\\n- not run (documentation-only change)\"\n}"
+                    "text": "{\n  \"title\": \"docs: add codecast spike marker\",\n  \"body\": \"## Summary\\n- append the requested Swarm spike HTML comment to `README.md`\\n\\n## Testing\\n- not run (documentation-only change)\"\n}"
                   }
                 ],
                 "structuredContent": {
                   "title": "docs: add codecast spike marker",
-                  "body": "## Summary\n- append the requested Codecast spike HTML comment to `README.md`\n\n## Testing\n- not run (documentation-only change)"
+                  "body": "## Summary\n- append the requested Swarm spike HTML comment to `README.md`\n\n## Testing\n- not run (documentation-only change)"
                 }
               },
               "server": "make_pr",
@@ -1394,7 +1394,7 @@
                     "type": "input_text"
                   },
                   {
-                    "text": "{\n  \"title\": \"docs: add codecast spike marker\",\n  \"body\": \"## Summary\\n- append the requested Codecast spike HTML comment to `README.md`\\n\\n## Testing\\n- not run (documentation-only change)\"\n}",
+                    "text": "{\n  \"title\": \"docs: add codecast spike marker\",\n  \"body\": \"## Summary\\n- append the requested Swarm spike HTML comment to `README.md`\\n\\n## Testing\\n- not run (documentation-only change)\"\n}",
                     "type": "input_text"
                   }
                 ],
@@ -1523,7 +1523,7 @@
             "item": {
               "id": "msg_002a1f09118d189c016abc4756dbf487d1aedc95d610147462",
               "phase": "final_answer",
-              "text": "### Summary\n\n* Appended the requested Codecast spike comment to the end of `README.md`. \u3010F:README.md\u2020L99\u3011\n* Committed the change as `5bb50ba` and created the pull request metadata.\n\n**Testing**\n\n* \u2705 `git diff --check HEAD^ HEAD -- README.md\u2026",
+              "text": "### Summary\n\n* Appended the requested Swarm spike comment to the end of `README.md`. \u3010F:README.md\u2020L99\u3011\n* Committed the change as `5bb50ba` and created the pull request metadata.\n\n**Testing**\n\n* \u2705 `git diff --check HEAD^ HEAD -- README.md\u2026",
               "type": "agentMessage"
             },
             "threadId": "01a0ef76-478d-7b50-bc0e-da1864175d5e",
@@ -1536,7 +1536,7 @@
             "item": {
               "content": [
                 {
-                  "text": "### Summary\n\n* Appended the requested Codecast spike comment to the end of `README.md`. \u3010F:README.md\u2020L99\u3011\n* Committed the change as `5bb50ba` and created the pull request metadata.\n\n**Testing**\n\n* \u2705 `git diff --check HEAD^ HEAD -- README.md\u2026",
+                  "text": "### Summary\n\n* Appended the requested Swarm spike comment to the end of `README.md`. \u3010F:README.md\u2020L99\u3011\n* Committed the change as `5bb50ba` and created the pull request metadata.\n\n**Testing**\n\n* \u2705 `git diff --check HEAD^ HEAD -- README.md\u2026",
                   "type": "output_text"
                 }
               ],
@@ -1591,7 +1591,7 @@
       "mergeable": false,
       "draft": true,
       "title": "docs: add codecast spike marker",
-      "body": "### Motivation\n- Add a simple Codecast spike marker to the repository README so the presence of the spike is recorded in the project documentation.\n\n### Description\n- Appended the HTML comment `<!-- codecast spike -->` to the end of `README\u2026",
+      "body": "### Motivation\n- Add a simple Swarm spike marker to the repository README so the presence of the spike is recorded in the project documentation.\n\n### Description\n- Appended the HTML comment `<!-- codecast spike -->` to the end of `README\u2026",
       "base": "main",
       "head": "codex/add-codecast-spike-comment-to-readme.md",
       "base_sha": "665c3aa023f2217806d0261adbaa14031c69bf79",

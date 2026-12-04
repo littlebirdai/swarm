@@ -114,7 +114,7 @@ export default function IntegrationsPage() {
           actions={
             <TeamSwitcher teamsOnly value={activeTeamId ?? team?.id ?? null} />
           }
-          description="Shared by everyone on the team picked here, for their work inside it. The keys stay with Codecast: your agents ask Codecast to act and never hold them."
+          description="Shared by everyone on the team picked here, for their work inside it. The keys stay with Swarm: your agents ask Swarm to act and never hold them."
         >
           {errorCallout}
           {teamKnown && !team ? (

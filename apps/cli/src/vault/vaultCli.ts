@@ -75,7 +75,7 @@ export class VaultCliError extends Error {
  * The vault a command runs against, in order: `--vault <id|name|dir>`, then the
  * vault the current directory is inside, then the only registered vault.
  *
- * Defaulting matters more than it looks, and the cwd rule is why. Codecast
+ * Defaulting matters more than it looks, and the cwd rule is why. Swarm
  * registers a vault per project, so an agent in a repo has a hundred vaults
  * visible and exactly one it means — the one it is standing in. Falling back to
  * "the only vault" still covers the person with a single notes folder. What is
@@ -512,7 +512,7 @@ export interface NoteLinkReport {
   backlinks: Backlink[];
   /** This note's own links that answer to no file. */
   unresolved: string[];
-  /** Codecast objects this note points at — tasks, sessions, plans, docs,
+  /** Swarm objects this note points at — tasks, sessions, plans, docs,
    *  people. They are ordinary markdown links to codecast URLs, so they read as
    *  links everywhere else; here they are named, because an agent asking what a
    *  note connects to wants the work items as much as the other notes. */

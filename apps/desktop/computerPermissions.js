@@ -1,10 +1,10 @@
 // The two macOS grants that let an agent drive other apps on this Mac —
 // Accessibility and Screen Recording — read and opened through the cast CLI.
 //
-// They do not belong to Codecast. macOS keys a TCC grant to a code signature
+// They do not belong to Swarm. macOS keys a TCC grant to a code signature
 // and a path together, so the grant is asked for by one small signed app with
 // a fixed identity, `swarm computer` (ai.littlebird.swarm.computer), and survives
-// every Codecast release. The desktop app's job is only to show the human what
+// every Swarm release. The desktop app's job is only to show the human what
 // that app is granted and to open the right System Settings pane when they ask.
 //
 // Nothing here calls an accessibility or a screen API. If the shell asked,

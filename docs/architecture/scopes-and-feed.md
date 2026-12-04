@@ -21,7 +21,7 @@ Large: several projects. The root anchor's scope is the workspace.
   role's, unless the role names no area, and a template hire beside a project's
   lead that has it on is refused. Sibling overlap is allowed and shown as a
   warning on the org page and the scope page (two roles watch the same project).
-- Scope changes are human only (scope page settings, `cast role scope <h>
+- Scope changes are human only (scope page settings, `swarm role scope <h>
 --add project:<ref> --remove plan:<ref>`), logged as a charter doc entry, and
   wake the role immediately.
 - A role created from a project page ("Add a lead") starts with that project.
@@ -80,7 +80,7 @@ above both.
 
 ## F4. The scope is a conversation (W3 F4)
 
-Written 2026-09-17, after the founder asked what codecast should take from
+Written 2026-09-17, after the founder asked what swarm should take from
 Claude's projects becoming conversations. The research is in
 `/tmp/projvid/claude-projects-report.md`; what follows is the part of it that
 is ours to take, and the part that is not.
@@ -136,7 +136,7 @@ template (`ROLE_RULES`, convex/orgRoles.ts), which rides every restart frame.
 The card is derived from rows, never from the prose: `org.handsStartedBy`
 reads the hands the standing session spawned (`by_spawned_by`, `org_role_id`
 set) with their live state, the view cuts them to the turn's window (this wake
-until the next turn boundary) and reads `cast send <id>` targets off the turn's
+until the next turn boundary) and reads `swarm send <id>` targets off the turn's
 tool calls (`useTimelineTurns.ts` `sentToRef`). The wake card that rendered
 this went with the wake rail (org-staffing.md S25); a message to a role is a
 plain message, and where its turn went reads off the turn itself.
@@ -165,7 +165,7 @@ how the people here want the role to work) and what does not (status, a log,
 anything a task or plan holds), and that remember and forget are brief writes
 made in the same turn and said in the reply; forgetting removes the line rather
 than noting that it was forgotten. The write path is the existing
-`cast brief edit -` (orgRoles.performBriefEdit). Dry runs against the old and
+`swarm brief edit -` (orgRoles.performBriefEdit). Dry runs against the old and
 new text live in /tmp/scopeconv/dryrun.
 
 ### F4.5 What we are not taking
@@ -214,7 +214,7 @@ line per project, the project before the colon (matched by title or short
 id), the day the role wrote it in parentheses at the end of the line or
 right after the project's name (the dry runs wrote both), and the words a
 surface shows for a project with no line (`noWordYet`). A line's age comes
-only from that date; a line with no date has no age. `cast brief` reads the
+only from that date; a line with no date has no age. `swarm brief` reads the
 lines back beside the counts; it never fills a line in. The standing text
 carries the principle as one bullet of `bootstrapMessage` (`anchors.ts`) and
 rule 8 of `ROLE_RULES`.

@@ -13,7 +13,7 @@
 //
 // The world holds records, not answers. Its rows, freezes, prompt files, git,
 // bisects and sim are handed to the shared handler (@platform/evals/query) as
-// codecast's api child hands over its real homes (world/sources.ts), so every
+// swarm's api child hands over its real homes (world/sources.ts), so every
 // verdict, flip, epoch, ledger and attribution a page shows is computed by the
 // code that computes it in production. A story holds because the records tell
 // it, never because an answer was written by hand.
@@ -21,7 +21,7 @@
 // The world is split by what it holds: world/model.ts (the swarm and the
 // state), world/sources.ts (the state as the handler's sources),
 // world/runText.ts, world/git.ts, world/bisects.ts and world/multiplayer.ts;
-// this file builds the state and answers codecast's own routes.
+// this file builds the state and answers swarm's own routes.
 
 import {
   matchEvalsRoute,
@@ -387,8 +387,8 @@ function build(
   return { st, sources };
 }
 
-// ── Codecast's own routes ───────────────────────────────────────────────────
-// The routes only codecast has, answered from the world as apps/evals/src/api/handlers.ts answers them from the real homes.
+// ── Swarm's own routes ───────────────────────────────────────────────────
+// The routes only swarm has, answered from the world as apps/evals/src/api/handlers.ts answers them from the real homes.
 
 /** A kept tree patch: the edits a dirty rep ran on top of its head (any treePatch a row names). */
 function patch(st: FixtureState, sha: string): PatchResponse {
@@ -452,7 +452,7 @@ export interface EvalsFixtureWorld {
   readonly now: number;
   /** Every run in the world, newest first. */
   readonly rows: readonly RunRow[];
-  /** One bridge request answered as the api child answers it: the shared routes by @platform/evals/query over the world's records, codecast's own from the world. Never throws. */
+  /** One bridge request answered as the api child answers it: the shared routes by @platform/evals/query over the world's records, swarm's own from the world. Never throws. */
   handle(req: EvalsBridgeRequest): Promise<EvalsBridgeResponse>;
   /** The answer to one route, as a page's client gets it; a status other than 200 throws the client's EvalsRequestError. */
   answer<K extends EvalsRouteKey>(

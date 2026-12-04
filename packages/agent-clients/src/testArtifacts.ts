@@ -26,7 +26,7 @@ const TEST_PATH_MARKERS = [
 ];
 
 /**
- * A path produced by codecast's own test suites, in any of its spellings: the
+ * A path produced by swarm's own test suites, in any of its spellings: the
  * recorded cwd, the encoded dir name under ~/.claude/projects, or the decoded
  * dir name. Never user data, so no gate may let one through — a synced one is a
  * phantom conversation in the user's inbox (2026-06-03 for the scratch marker,

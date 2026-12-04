@@ -36,7 +36,7 @@ export interface IndexedNote {
   title: string;
   /** Only markdown files carry a parse; assets are indexed for embeds alone. */
   parsed: ParsedNote | null;
-  /** Codecast objects this note links to. Kept beside the parse rather than
+  /** Swarm objects this note links to. Kept beside the parse rather than
    *  inside it because the reference grammar is markdown links to app URLs,
    *  which the indexing parser strips to their display text. */
   entityRefs: VaultEntityOccurrence[];
@@ -347,7 +347,7 @@ export class VaultIndex {
     );
   }
 
-  /** The codecast objects this note links, in document order. */
+  /** The swarm objects this note links, in document order. */
   entityRefs(path: string): VaultEntityOccurrence[] {
     return this.notes.get(path)?.entityRefs ?? [];
   }
@@ -484,7 +484,7 @@ export class VaultIndex {
       touched.add(key);
     }
     for (const tag of this.tagsOf(note)) addTo(this.tagIndex, tag, note.path);
-    // Entity keys are NOT added to `touched`: they name codecast objects, not
+    // Entity keys are NOT added to `touched`: they name swarm objects, not
     // vault files, so no wiki link's resolution can depend on them.
     for (const key of entityKeysOf(note))
       addTo(this.entityIndex, key, note.path);

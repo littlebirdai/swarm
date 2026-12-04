@@ -175,7 +175,7 @@ describe("the leak check", () => {
   test("the template's and the platform's words are not the workspace's; plain answers are not names", () => {
     const own = workspaceTerms(
       {
-        team: "Codecast",
+        team: "Swarm",
         projects: ["Growth", "CMO"],
         config: { branch: "main", budget: "300", "product.name": "weekly" },
       },

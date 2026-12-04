@@ -92,7 +92,7 @@ export interface VaultChoice {
   noteCount?: number;
   /** Opt-in one-way mirror to codecast. Carried through grouping because it is
    *  half of what a row's provenance badge says: a mirrored local vault is on
-   *  this machine AND in codecast, which reads differently from either alone. */
+   *  this machine AND in swarm, which reads differently from either alone. */
   mirror?: boolean;
 }
 
@@ -109,7 +109,7 @@ const GROUP_LABELS: Record<VaultSourceKind, string> = {
 };
 
 /**
- * The picker's contents: vaults the user registered, then the projects codecast
+ * The picker's contents: vaults the user registered, then the projects swarm
  * already knew about, then anything mirrored from another machine. Empty groups
  * are dropped, so someone with no registered vaults sees a plain list of their
  * projects rather than an empty heading above it.

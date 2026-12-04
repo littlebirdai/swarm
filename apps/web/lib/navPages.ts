@@ -65,7 +65,7 @@ export const NAV_PAGES: ReadonlyArray<{
     label: "Community",
     path: "/community",
     icon: "message",
-    keywords: "public rooms codecast users support questions",
+    keywords: "public rooms swarm users support questions",
   },
   {
     label: "Tasks",

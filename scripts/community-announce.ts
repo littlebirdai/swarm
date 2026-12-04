@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 // Mirror the site's release notes and blog posts into the public #announcements
-// room (swarm.littlebird.ai/community) as the Codecast anchor.
+// room (swarm.littlebird.ai/community) as the Swarm anchor.
 //
 // Idempotent: the room itself is the ledger. A line is identified by the public
 // URL it carries (changelog anchor or blog post URL); anything the room already
@@ -96,7 +96,7 @@ async function existingKeys(): Promise<Set<string>> {
 }
 
 // A live line: the team's agent speaks (swarm anchor say), and when the team
-// has no seated agent (every Codecast anchor was decommissioned in the org
+// has no seated agent (every Swarm anchor was decommissioned in the org
 // rework of September 2026), the same internal write the backdated seeds use
 // posts as the Anchor's bot user, dated now. Either way the room shows one
 // author for every announcement.
@@ -107,7 +107,7 @@ async function say(content: string): Promise<void> {
       "anchor",
       "say",
       "--team",
-      "Codecast",
+      "Swarm",
       "--chat",
       ANNOUNCEMENTS,
       content,

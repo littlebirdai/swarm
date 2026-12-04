@@ -505,7 +505,7 @@ export function explainSyncFailure(error: string): {
   if (/Unknown command/.test(error)) {
     return {
       message: "your laptop's swarm is older than this host's",
-      hint: `ask your person, then rerun the sync: ${askToRun("Update codecast on your laptop?", "swarm update", RUN_ON_LAPTOP)}`,
+      hint: `ask your person, then rerun the sync: ${askToRun("Update swarm on your laptop?", "swarm update", RUN_ON_LAPTOP)}`,
     };
   }
   if (/no entry for device/.test(error)) {

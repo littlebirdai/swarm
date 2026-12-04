@@ -5,7 +5,7 @@ import { BROWSER_EXTENSION_STORE_URL } from "@swarm/browser/browserExtension";
  * and the support mailboxes. One place to change an invite or a handle.
  */
 export const SITE_LINKS = {
-  // The public community chat: codecast's own channels, readable by anyone
+  // The public community chat: swarm's own channels, readable by anyone
   // and open to every signed-in user (app/chat in community scope).
   community: "/community",
   githubOrg: "https://github.com/codecast-sh",
@@ -31,5 +31,5 @@ export function supportMailto(subject: string): string {
 
 /** A mail to support asking for early access to one part of the product ("Team", "Org"). */
 export function earlyAccessMailto(what: string): string {
-  return supportMailto(`Codecast ${what} early access`);
+  return supportMailto(`Swarm ${what} early access`);
 }

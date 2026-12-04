@@ -110,8 +110,8 @@ export default function WhiskReturn() {
     <main className="min-h-screen bg-sol-bg flex items-center justify-center p-8">
       <div className="w-full max-w-sm text-center">
         <p className="text-sm leading-relaxed text-sol-text-muted">
-          Sign in to codecast in this browser, then connect your mail and
-          calendar again.
+          Sign in to swarm in this browser, then connect your mail and calendar
+          again.
         </p>
         <Link
           to="/login"

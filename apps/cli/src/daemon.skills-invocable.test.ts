@@ -1,4 +1,4 @@
-// Regression guard for project skills vanishing from Codecast's `/` autocomplete.
+// Regression guard for project skills vanishing from Swarm's `/` autocomplete.
 //
 // A project skill at <project>/.claude/skills/<name>/SKILL.md with only `name`
 // + `description` frontmatter (e.g. mac-remote) shows in the native Claude Code

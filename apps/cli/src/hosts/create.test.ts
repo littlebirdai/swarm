@@ -102,7 +102,7 @@ describe("remote machine launch", () => {
     expect(() => macDaemonScript({ user: "bad'user" })).toThrow("unsupported");
     expect(() => macLoginScript("bad'user")).toThrow("username");
     expect(macLoginScript("codecast")).toContain(
-      "already exists and is not managed by Codecast",
+      "already exists and is not managed by Swarm",
     );
   });
   test("the desktop login's kcpassword is the bytes loginwindow decodes", () => {

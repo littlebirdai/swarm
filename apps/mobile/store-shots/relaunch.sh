@@ -6,7 +6,7 @@ set -e
 # This session's simulator (swarm sim acquire), never "booted": with two
 # simulators up, "booted" picks either.
 SIM=${SIM:?set SIM to the UDID swarm sim acquire printed}
-APP=${APP:-/tmp/shots-dd/Build/Products/Debug-iphonesimulator/Codecast.app}
+APP=${APP:-/tmp/shots-dd/Build/Products/Debug-iphonesimulator/Swarm.app}
 # Refuse a bundle without the flag: this pool simulator's keychain may hold a
 # real sign-in, and without store shots mode the app would open that account.
 curl -s "http://localhost:${PORT:-8095}/apps/mobile/index.bundle?platform=ios&dev=true" \

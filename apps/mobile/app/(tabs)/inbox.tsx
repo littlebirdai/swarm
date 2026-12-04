@@ -753,7 +753,7 @@ export function InboxView({
               <FontAwesome name="inbox" size={32} color={Theme.textMuted0} />
               <RNText style={styles.emptyText}>No sessions yet</RNText>
               <RNText style={styles.emptySubtext}>
-                Sessions you run with the codecast CLI will appear here
+                Sessions you run with the swarm CLI will appear here
               </RNText>
             </RNView>
           ),

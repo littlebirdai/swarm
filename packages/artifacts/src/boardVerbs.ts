@@ -661,7 +661,7 @@ const group: ArtifactVerb = {
 
 const card: ArtifactVerb = {
   summary:
-    "Place a live codecast object (task, plan, session, PR, doc) as a card, or turn an element into one",
+    "Place a live swarm object (task, plan, session, PR, doc) as a card, or turn an element into one",
   usage:
     "card <doc> <ref> [--at x,y] [--replace <key>]   ref: ct-123, pl-9, jx7abcd, doc:<id>, #42",
   run(view, args) {

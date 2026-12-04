@@ -582,11 +582,11 @@ describe("ghostsFor", () => {
       [projects._id, "+ Platform, Old into Platform"],
       [
         unknown._id,
-        'A change this version of codecast cannot show yet ("rename")',
+        'A change this version of swarm cannot show yet ("rename")',
       ],
     ]);
     expect(ghosts.chips[ME]![1].line).toBe(
-      'A change this version of codecast cannot show yet ("rename")',
+      'A change this version of swarm cannot show yet ("rename")',
     );
   });
 

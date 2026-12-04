@@ -373,7 +373,7 @@ export function OpsNotFound({
       <div className="ops-notfound-title">
         {kind !== "page" && <span>{KIND_WORD[kind]}</span>}
         <span className="ops-mono">{id}</span>
-        {/* No verdict until the other workspaces answer: "not in Union" first and "is in Codecast" a while later would be wrong first. */}
+        {/* No verdict until the other workspaces answer: "not in Union" first and "is in Swarm" a while later would be wrong first. */}
         {ws ? (
           <span>
             is in <b>{ws.name}</b>
