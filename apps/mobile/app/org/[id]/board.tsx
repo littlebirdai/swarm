@@ -61,7 +61,7 @@ import {
   FEED_KIND_META,
   type FeedKind,
   type FeedRow,
-} from "@codecast/web/components/org/scope/scopeTypes";
+} from "@codecast/org/scope-types";
 import type { OrgRole, OrgTree } from "@codecast/org/org-types";
 import {
   parseStandingSection,

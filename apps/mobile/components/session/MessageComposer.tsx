@@ -48,7 +48,7 @@ import { awaitUpload, releaseUpload } from "@codecast/chat/pending-uploads";
 import {
   insertImagePlaceholder,
   dropImagePlaceholder,
-} from "@codecast/web/lib/imagePlaceholder";
+} from "@codecast/render/image-placeholder";
 import {
   startUpload,
   forgetUpload,

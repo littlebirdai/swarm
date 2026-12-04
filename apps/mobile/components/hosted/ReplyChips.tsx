@@ -12,7 +12,7 @@ import { openWebPage } from "@/lib/links";
 import {
   offersMailConnect,
   routineOffer,
-} from "@codecast/web/lib/hostedOffers";
+} from "@codecast/hosted-assistant/hosted-offers";
 import { sendToSession } from "@codecast/web/lib/sendToSession";
 import { LANE_COPY } from "@codecast/web/components/simple/lane";
 import {

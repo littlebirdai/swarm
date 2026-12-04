@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ORG_FIXTURE } from "@codecast/web/components/org/orgFixture";
+import { ORG_FIXTURE } from "@codecast/org/org-fixture";
 import type {
   OrgChange,
   OrgProposalChange,
