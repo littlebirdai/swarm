@@ -12,7 +12,7 @@
 #
 # SWARM_BIN and REAL_GIT are baked in by `swarm blame --install-fugitive` so the
 # shim doesn't depend on fugitive's PATH.
-SWARM_BIN="${SWARM_BIN:-cast}"
+SWARM_BIN="${SWARM_BIN:-swarm}"
 REAL_GIT="${REAL_GIT:-git}"
 
 # Find the git subcommand: the first bare argument that isn't a global flag or

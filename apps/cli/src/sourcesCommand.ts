@@ -412,7 +412,7 @@ export function registerSourcesCommand(
           if (result.ingest_key)
             return `${formatNewKey(source, result.ingest_key, siteUrl)}${tail}`;
           if (source.provider === "app" && body.base_url) {
-            return `${fmt.success(source.short_id)} ${source.name} (app, signed: no secret)${tail}\n${fmt.muted("  Deploy the app with codecast.json and verify the signature (@platform/analytics/swarm-verify), then: swarm connector refresh " + source.name)}`;
+            return `${fmt.success(source.short_id)} ${source.name} (app, signed: no secret)${tail}\n${fmt.muted("  Deploy the app with codecast.json and verify the signature (@platform/analytics/codecast-verify), then: swarm connector refresh " + source.name)}`;
           }
           // The connect command names the same workspace the source landed in.
           const where = source.workspace?.startsWith("user:")

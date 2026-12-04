@@ -342,7 +342,7 @@ describe("sourceSnippets", () => {
     expect(JSON.parse(s.config)).toEqual({
       sources: { union: { id: "src-6", workspace: "team:t1" } },
     });
-    expect(s.verify).toContain("@platform/analytics/swarm-verify");
+    expect(s.verify).toContain("@platform/analytics/codecast-verify");
   });
 });
 
