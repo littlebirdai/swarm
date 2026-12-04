@@ -16,7 +16,7 @@ mock.module("expo-haptics", () => ({
   impactAsync: async () => void haptics++,
   ImpactFeedbackStyle: { Light: "light" },
 }));
-mock.module("@codecast/web/lib/calls/recordingPress", () => ({
+mock.module("@codecast/client-hooks/recording-press", () => ({
   pressRoomRecording: async (roomKey: string, on: boolean) =>
     void presses.push({ roomKey, on }),
   useRoomRecordingMark: () => ({ status: null, live: null }),
@@ -26,12 +26,12 @@ mock.module("@codecast/client-store/inbox-store", () => ({
 }));
 
 let useConfirmStopRecording: typeof import("./recordingMark").useConfirmStopRecording;
-let STOP_RECORDING_ASK: typeof import("@codecast/web/lib/calls/roomRecordingEnd").STOP_RECORDING_ASK;
+let STOP_RECORDING_ASK: typeof import("@codecast/client-hooks/room-recording-end").STOP_RECORDING_ASK;
 
 beforeAll(async () => {
   ({ useConfirmStopRecording } = await import("./recordingMark"));
   ({ STOP_RECORDING_ASK } =
-    await import("@codecast/web/lib/calls/roomRecordingEnd"));
+    await import("@codecast/client-hooks/room-recording-end"));
 }, 120_000);
 
 beforeEach(() => {

@@ -45,8 +45,10 @@ const triggers = [
     mode: "propose",
   },
 ];
-const realTriggers = { ...(await import("../../hooks/useSyncTriggers")) };
-mock.module("../../hooks/useSyncTriggers", () => ({
+const realTriggers = {
+  ...(await import("@codecast/client-hooks/use-sync-triggers")),
+};
+mock.module("@codecast/client-hooks/use-sync-triggers", () => ({
   ...realTriggers,
   useTriggers: () => ({ tasks: triggers, ready: true }),
 }));

@@ -4,7 +4,10 @@ import {
   LABEL_HUE_HEX,
   SEMANTIC_LABEL_HUES,
 } from "@platform/design/palettes";
-import { DEFAULT_LABELS, peekLabelColor } from "@codecast/web/lib/labelColors";
+import {
+  DEFAULT_LABELS,
+  peekLabelColor,
+} from "@codecast/client-hooks/label-colors";
 import { labelHexColor } from "./labelColors";
 
 describe("labelHexColor", () => {

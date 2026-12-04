@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { pickRoster, shouldQueryOwners } from "./useOwners";
+import { pickRoster, shouldQueryOwners } from "../src/use-owners";
 
 // listOwners requires auth on the server: it throws for an anonymous caller,
 // and a thrown Convex query error crashes the subscribing view. A logged-out

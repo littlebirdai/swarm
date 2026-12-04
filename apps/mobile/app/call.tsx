@@ -34,12 +34,12 @@ import {
   useRoomRecordingEnded,
   watchRoomRun,
   type StopNoticeCard,
-} from "@codecast/web/lib/calls/roomRecordingEnd";
+} from "@codecast/client-hooks/room-recording-end";
 import {
   pressRoomRecording,
   pressedRunOf,
   useRecordingCooling,
-} from "@codecast/web/lib/calls/recordingPress";
+} from "@codecast/client-hooks/recording-press";
 import {
   useRoomTranscribeOff,
   useRoomWordsPublic,

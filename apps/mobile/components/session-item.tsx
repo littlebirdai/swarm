@@ -25,7 +25,7 @@ import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { showsBlockedBadge } from "@codecast/client-store/inbox/utils/session-classify";
 import { apiErrorBadge } from "@codecast/agent-clients/api-error-badge";
 import { resolveImageThumbs } from "@codecast/inbox/ui-pref-defaults";
-import { useAckAssignment } from "@codecast/web/hooks/useAckAssignment";
+import { useAckAssignment } from "@codecast/client-hooks/use-ack-assignment";
 import { threadStateView } from "@codecast/sessions/thread-state-view";
 import { gestureHandler } from "@/lib/gestureHandler";
 import { sessionRowPropsEqual } from "@/lib/session-row-equal";

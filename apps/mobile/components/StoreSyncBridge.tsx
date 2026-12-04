@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { AppState } from "react-native";
 import { useSyncCore } from "@codecast/web/hooks/useSyncCore";
-import { usePendingMessageCoverage } from "@codecast/web/hooks/usePendingMessageCoverage";
+import { usePendingMessageCoverage } from "@codecast/client-hooks/use-pending-message-coverage";
 import { useAdoptTimezone } from "@codecast/client-hooks/use-adopt-timezone";
 import { useSessionCommandResults } from "@codecast/web/hooks/useSessionCommands";
 import { useSyncLandedReach } from "@codecast/web/hooks/useSessionShipState";
@@ -10,12 +10,12 @@ import { useRecentProjectsFeed } from "@codecast/client-hooks/use-recent-project
 import {
   setTriggerFeedArgs,
   useSyncTriggers,
-} from "@codecast/web/hooks/useSyncTriggers";
+} from "@codecast/client-hooks/use-sync-triggers";
 import { useSyncTeams } from "@codecast/client-hooks/use-sync-teams";
 import { useSyncTeamMembers } from "@codecast/client-hooks/use-sync-team-members";
 import { useChatChannelsSync } from "@codecast/web/hooks/useChatSync";
 import { ChatPrefetchFeeder } from "@codecast/web/hooks/useChatPrefetch";
-import { useCallBaseFeeds } from "@codecast/web/hooks/useCallBaseFeeds";
+import { useCallBaseFeeds } from "@codecast/client-hooks/use-call-base-feeds";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { activeTeamIdOf } from "@codecast/team/active-team";
 import { useSyncWorkspaceData } from "@/hooks/useSyncWorkspaceData";

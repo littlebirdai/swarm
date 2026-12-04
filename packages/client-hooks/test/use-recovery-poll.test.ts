@@ -1,5 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { shouldRecover, createRecoveryController } from "../useRecoveryPoll";
+import {
+  shouldRecover,
+  createRecoveryController,
+} from "../src/use-recovery-poll";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

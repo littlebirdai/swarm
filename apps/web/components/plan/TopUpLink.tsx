@@ -6,11 +6,12 @@
 // held line always has one way forward.
 import { useInboxStore } from "../../store/inboxStore";
 import { useBilling } from "../simple/billing";
+import { leaveForBillingPage } from "../../lib/leave-for-billing-page";
 import { usePlanMeter } from "../simple/usePlanFigures";
 import { TOPUP_AMOUNTS_USD, topupLabel } from "../simple/lane";
 
 export function TopUpLink({ className }: { className?: string }) {
-  const billing = useBilling();
+  const billing = useBilling(leaveForBillingPage);
   const { plan } = usePlanMeter(false);
   const linkClass = `shrink-0 font-medium text-sol-orange underline-offset-2 hover:underline disabled:opacity-60 ${className ?? ""}`;
   if (!billing.topup) {

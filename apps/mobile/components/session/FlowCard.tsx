@@ -70,7 +70,7 @@ import {
   spanWords,
   type PipelineLane,
 } from "@codecast/web/lib/line/pipelineModel";
-import { useJourneyViewer } from "@codecast/web/hooks/useJourneyViewer";
+import { useJourneyViewer } from "@codecast/client-hooks/use-journey-viewer";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import { ageShort } from "@codecast/web/lib/lineFlow";
 

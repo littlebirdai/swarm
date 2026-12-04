@@ -360,7 +360,7 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
     shared:
       "split-query transport memory of a server that rejects the split form; set only by React feeders, which the sim does not mount",
   },
-  "hooks/reconcileCrawl.ts:states": "window",
+  "../../packages/client-hooks/src/reconcile-crawl.ts:states": "window",
   "../../packages/client-hooks/src/use-bootstrap-collection.ts:done": "window",
   "../../packages/client-hooks/src/sync-wake.ts:listeners": NO_REACT,
   "../../packages/client-hooks/src/runtime.tsx:configuredRuntime": {
@@ -422,15 +422,15 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
     shared:
       "whether a site allows framing is decided by its own headers, the same answer for every window; the sim asks none",
   },
-  "lib/calls/recordingPress.ts:presses": {
+  "../../packages/client-hooks/src/recording-press.ts:presses": {
     shared:
       "a Record press's own dispatch state, written only by a press; the sim presses no Record, so it stays empty",
   },
-  "lib/calls/recordingPress.ts:pressedRuns": {
+  "../../packages/client-hooks/src/recording-press.ts:pressedRuns": {
     shared:
       "the recording runs a press started, written only by a press; the sim presses no Record, so it stays empty",
   },
-  "lib/calls/recordingPress.ts:pressListeners": NO_REACT,
+  "../../packages/client-hooks/src/recording-press.ts:pressListeners": NO_REACT,
   "../../packages/sessions/src/follow-view.ts:surfaces": NO_REACT,
   "../../packages/sessions/src/follow-view.ts:surfaceListeners": NO_REACT,
   ...Object.fromEntries(
@@ -447,7 +447,7 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
     shared:
       "the store's optimistic message writer, bound once as the store module loads",
   },
-  "lib/calls/recordingPress.ts:abandoned": {
+  "../../packages/client-hooks/src/recording-press.ts:abandoned": {
     shared:
       "Record presses a person was told did not happen, written only by useRoomRecording; the sim presses no Record, so it stays empty",
   },
@@ -648,9 +648,9 @@ const SEAMS: Record<string, () => SlotSeam> = {
     load<typeof import("../../persistence/shared-outbox")>(
       "../../persistence/shared-outbox",
     ).sharedOutboxWindowSlots() as SlotSeam,
-  "hooks/reconcileCrawl.ts": () =>
-    load<typeof import("../../../hooks/reconcileCrawl")>(
-      "../../../hooks/reconcileCrawl",
+  "../../packages/client-hooks/src/reconcile-crawl.ts": () =>
+    load<typeof import("@codecast/client-hooks/reconcile-crawl")>(
+      "@codecast/client-hooks/reconcile-crawl",
     ).__reconcileCrawlSimSlots() as SlotSeam,
 };
 

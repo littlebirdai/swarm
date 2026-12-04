@@ -6,7 +6,7 @@ import {
   RECORDING_STARTED_TITLE,
   startedWords,
   STOP_RECORDING_ASK,
-} from "@codecast/web/lib/calls/roomRecordingEnd";
+} from "@codecast/client-hooks/room-recording-end";
 import { Text } from "@/components/Themed";
 // A call surface is always dark (Solarized base03), whatever the app scheme.
 import { SolarizedLight as Theme } from "@/constants/Theme";

@@ -13,7 +13,7 @@ import Feather from "@expo/vector-icons/Feather";
 import { Text } from "@/components/Themed";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { useTriggers } from "@codecast/web/hooks/useSyncTriggers";
+import { useTriggers } from "@codecast/client-hooks/use-sync-triggers";
 import {
   ARMED_STATUSES,
   compareTriggerRoster,
