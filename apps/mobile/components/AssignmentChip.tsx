@@ -19,7 +19,7 @@ import {
   useOwnerCandidates,
   pickRoster,
   type OwnersApi,
-} from "@codecast/web/hooks/useOwners";
+} from "@codecast/client-hooks/use-owners";
 import {
   useStoreOwnersEnv,
   useSessionRoleFacts,

@@ -8,7 +8,7 @@ import {
   findEntityInStore,
   entityTypeInStore,
 } from "@codecast/web/lib/liveEntities";
-import { useSyncOrgProposal } from "@codecast/web/hooks/useSyncOrgProposals";
+import { useSyncOrgProposal } from "@codecast/client-hooks/use-sync-org-proposals";
 import { useRouter } from "expo-router";
 import Feather from "@expo/vector-icons/Feather";
 import { Theme, useTheme, type Palette } from "@/constants/Theme";

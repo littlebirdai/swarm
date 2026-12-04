@@ -20,7 +20,7 @@ import {
 } from "@/components/settings/SettingsPages";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { LANE_COPY, meterWords } from "@codecast/client-models/simple/lane";
-import { usePlanMeter } from "@codecast/web/components/simple/usePlanFigures";
+import { usePlanMeter } from "@codecast/client-hooks/use-plan-figures";
 import { useLaneMailAbilities } from "@codecast/web/components/simple/useLaneMail";
 import { useSecrets } from "@codecast/web/hooks/useSyncSecrets";
 import { appAlert } from "@/lib/popups";

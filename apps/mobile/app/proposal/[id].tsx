@@ -43,7 +43,7 @@ import {
   batchSendWords,
   takeProposalAnswers,
 } from "@codecast/web/lib/reviewActions";
-import { useSyncOrgProposal } from "@codecast/web/hooks/useSyncOrgProposals";
+import { useSyncOrgProposal } from "@codecast/client-hooks/use-sync-org-proposals";
 import { useOrgScope } from "@codecast/client-hooks/use-sync-org-tree";
 import { useActiveWorkspaceKey } from "@codecast/client-hooks/use-workspace-collection";
 import { proposalWorkspace } from "@codecast/client-models/org/staffing-model";

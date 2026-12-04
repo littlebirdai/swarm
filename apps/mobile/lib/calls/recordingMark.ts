@@ -10,12 +10,12 @@
 import * as Haptics from "expo-haptics";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
 import type { RoomRecordingFields } from "@codecast/calls/room-recording-fields";
-import { STOP_RECORDING_ASK } from "@codecast/web/lib/calls/roomRecordingEnd";
-import { pressRoomRecording } from "@codecast/web/lib/calls/recordingPress";
+import { STOP_RECORDING_ASK } from "@codecast/client-hooks/room-recording-end";
+import { pressRoomRecording } from "@codecast/client-hooks/recording-press";
 import { appAlert } from "@/lib/popups";
 // The mark itself is the web's own hook (Metro-safe), so the pill, the badge
 // and the notice read it exactly as every web surface does.
-export { useRoomRecordingMark } from "@codecast/web/lib/calls/recordingPress";
+export { useRoomRecordingMark } from "@codecast/client-hooks/recording-press";
 
 /** One recording field of the room's row, as a scalar the store compares
  *  (a whole row changes ref with every flag on it). Absent on a server that

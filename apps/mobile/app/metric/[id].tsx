@@ -100,9 +100,9 @@ import {
   intervalLabel,
   parseThreshold,
 } from "@codecast/ingest/metric-editing";
-import { useWatchEpisodes } from "@codecast/web/components/ops/useWatchEpisodes";
+import { useWatchEpisodes } from "@codecast/client-hooks/use-watch-episodes";
 import { useIssueFix } from "@codecast/web/components/ops/useIssueFix";
-import { useReadNow } from "@codecast/web/components/ops/useReadNow";
+import { useReadNow } from "@codecast/client-hooks/use-read-now";
 import {
   fixActionLabel,
   fixClose,
