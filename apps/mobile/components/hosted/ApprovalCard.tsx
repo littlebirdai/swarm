@@ -35,7 +35,7 @@ import {
 import {
   APPROVAL_REFUSED,
   useOneAnswer,
-} from "@codecast/web/hooks/useOneAnswer";
+} from "@codecast/client-hooks/use-one-answer";
 import {
   APPROVAL_ANSWERS,
   approvalButtonLabel,

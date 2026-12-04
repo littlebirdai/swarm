@@ -55,8 +55,8 @@ import {
   useSyncOpsGroupTransitions,
   useSyncOpsSources,
   useSyncOpsWatches,
-} from "@codecast/web/hooks/useSyncOps";
-import { useWatchSeriesLive } from "@codecast/web/hooks/useSyncOpsMetrics";
+} from "@codecast/client-hooks/use-sync-ops";
+import { useWatchSeriesLive } from "@codecast/client-hooks/use-sync-ops-metrics";
 import {
   HEALTH_LOOK,
   KIND_LABEL,

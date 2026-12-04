@@ -41,7 +41,7 @@ import {
 } from "@codecast/usage/weeklyCard";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { useCollectionRows } from "@codecast/client-hooks/use-collection-rows";
-import { useSyncWeeklyCards } from "@codecast/web/hooks/useSyncWeeklyCards";
+import { useSyncWeeklyCards } from "@codecast/client-hooks/use-sync-weekly-cards";
 import { useMountEffect } from "@codecast/client-hooks/use-mount-effect";
 import { weekCardLedger } from "@codecast/team/week-card-ledger";
 import { ledgerLines } from "@codecast/team/role-online";

@@ -44,7 +44,7 @@ import {
   takeProposalAnswers,
 } from "@codecast/web/lib/reviewActions";
 import { useSyncOrgProposal } from "@codecast/web/hooks/useSyncOrgProposals";
-import { useOrgScope } from "@codecast/web/hooks/useSyncOrgTree";
+import { useOrgScope } from "@codecast/client-hooks/use-sync-org-tree";
 import { useActiveWorkspaceKey } from "@codecast/client-hooks/use-workspace-collection";
 import { proposalWorkspace } from "@codecast/web/components/org/staffingModel";
 import {

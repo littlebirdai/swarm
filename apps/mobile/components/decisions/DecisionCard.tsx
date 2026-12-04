@@ -40,7 +40,7 @@ import { useDecisionDraft } from "@codecast/web/hooks/useDecisionDraft";
 import {
   useSyncDecisionDetail,
   useDecisionDetail,
-} from "@codecast/web/hooks/useSyncDecisionDetail";
+} from "@codecast/client-hooks/use-sync-decision-detail";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import type { AnswerDraft } from "@codecast/web/lib/decisionAnswer";
 import { decisionAnswerLabel } from "@codecast/decisions/decisionAnswers";

@@ -641,7 +641,6 @@ apps/web/hooks/useBottomAnchoredList.ts 900
 apps/web/hooks/useChatSync.ts 1000
 apps/web/hooks/useLineWorkspace.ts 1650
 apps/web/hooks/useRepoBrowse.ts 950
-apps/web/hooks/useSyncOps.ts 1150
 apps/web/hooks/useWalkie.ts 1100
 apps/web/lib/__tests__/callSeams.test.ts 900
 apps/web/lib/__tests__/messageNavigator.test.ts 1050
@@ -721,6 +720,7 @@ packages/calls/test/callRecordings.test.ts 850
 packages/capabilities/src/capabilities.ts 950
 packages/capabilities/src/fleetDiff.ts 900
 packages/capabilities/test/fleetDiff.test.ts 1200
+packages/client-hooks/src/use-sync-ops.ts 1150
 packages/client-store/src/chat-slice.ts 2050
 packages/client-store/src/client-sync-registry.ts 2850
 packages/client-store/src/inbox-store.ts 2750

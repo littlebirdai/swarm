@@ -12,7 +12,7 @@ import {
   sessionRowFor,
   switchSessionAgent,
 } from "@codecast/web/lib/sessionAgentActions";
-import { usePinnedAgentIds } from "@codecast/web/hooks/usePinnedAgents";
+import { usePinnedAgentIds } from "@codecast/client-hooks/use-pinned-agents";
 import { AccountRecoveryBanner } from "@/components/AccountRecoveryBanner";
 import {
   ConversationSlideOut,
@@ -168,7 +168,7 @@ import { useStorageImageUrl } from "@codecast/client-hooks/use-storage-image-url
 import {
   usePendingMessageStatus,
   usePendingPermissions,
-} from "@codecast/web/hooks/useSyncPendingPermissions";
+} from "@codecast/client-hooks/use-sync-pending-permissions";
 import { pendingMessageHoldReason } from "@codecast/messages/pending-banner";
 import { HeldSendRow } from "@/components/HeldSendRow";
 import { TerminalOfferBar } from "@/components/terminal/TerminalOfferBar";
@@ -182,14 +182,14 @@ import {
 import {
   useForkTree,
   type FlatForkNode,
-} from "@codecast/web/hooks/useForkTree";
+} from "@codecast/client-hooks/use-fork-tree";
 import {
   useConversationCommentsSync,
   useConversationCommentRows,
 } from "@codecast/web/hooks/useConversationCommentsSync";
-import { useManagedSessionFields } from "@codecast/web/hooks/useManagedSessionFields";
+import { useManagedSessionFields } from "@codecast/client-hooks/use-managed-session-fields";
 import { beginLocalFork } from "@codecast/client-store/begin-local-fork";
-import { useMissingSessionLookup } from "@codecast/web/hooks/useMissingSessionRow";
+import { useMissingSessionLookup } from "@codecast/client-hooks/use-missing-session-row";
 import { useAckActiveSession } from "@/hooks/useAckActiveSession";
 import { PermissionCard } from "@/components/PermissionCard";
 import { ApprovalElicitationCard } from "@/components/approval-elicitation-card";
@@ -238,7 +238,7 @@ import {
 import { DecisionCard } from "@/components/decisions/DecisionCard";
 import { PermissionRecordLine } from "@/components/decisions/PermissionRecord";
 import { permissionRecord } from "@codecast/decisions/commandRun";
-import { useRunningPermission } from "@codecast/web/hooks/useRunningPermission";
+import { useRunningPermission } from "@codecast/client-hooks/use-running-permission";
 import { ProposalBatchContext } from "@/components/org/ProposalCard";
 import { usePendingDecisionItems } from "@codecast/web/hooks/useDecisionQueue";
 import { attachReviewToMessage } from "@codecast/web/lib/reviewActions";

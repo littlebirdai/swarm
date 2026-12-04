@@ -341,7 +341,7 @@ const ROWS_READ = new RegExp(
 // entity or team (read in the file), so they never list a workspace.
 const ROWS_ALLOWED = new Map<string, string>([
   [
-    "hooks/useSyncWorkflows.ts",
+    "../../packages/client-hooks/src/use-sync-workflows.ts",
     "the viewer's own workflows, one workflow's runs, one run by id, one conversation's flow runs",
   ],
   [

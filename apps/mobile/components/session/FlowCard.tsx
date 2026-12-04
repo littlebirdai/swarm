@@ -12,7 +12,7 @@ import { Text as RNText } from "@/components/Themed";
 import { CHROME_FONT_CAP, useTheme } from "@/constants/Theme";
 import { codeFont } from "@/constants/fonts";
 import { CodeRuns } from "@/components/CodeRuns";
-import { useWorkflowRun } from "@codecast/web/hooks/useSyncWorkflows";
+import { useWorkflowRun } from "@codecast/client-hooks/use-sync-workflows";
 import {
   useNamedFlow,
   useRunFlow,
@@ -57,7 +57,7 @@ import {
   type EditMark,
 } from "@codecast/web/lib/line/flowEditCard";
 import { CastDiff } from "@/components/CastDiff";
-import { useSessionFlowRuns } from "@codecast/web/hooks/useSyncWorkflows";
+import { useSessionFlowRuns } from "@codecast/client-hooks/use-sync-workflows";
 import { MessageIdentity } from "@codecast/web/lib/conversationBlockContexts";
 import { runShip } from "@codecast/web/lib/ship/sessionShip";
 import {

@@ -1,4 +1,4 @@
-import { useSyncPlansWithArgs } from "@codecast/web/hooks/useSyncPlans";
+import { useSyncPlansWithArgs } from "@codecast/client-hooks/use-sync-plans";
 import { useWorkspaceArgs } from "./useWorkspaceArgs";
 
 export function useSyncPlans(statusFilter?: string) {

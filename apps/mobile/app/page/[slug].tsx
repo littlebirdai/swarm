@@ -41,7 +41,7 @@ import {
   pageGateKeys,
   usePageEmbedQuery,
   type PageInfo,
-} from "@codecast/web/hooks/pageEmbedQuery";
+} from "@codecast/client-hooks/page-embed-query";
 import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
 import { useConvexSync } from "@codecast/client-hooks/use-convex-sync";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";

@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, TouchableOpacity } from "react-native";
 import { Text as RNText } from "@/components/Themed";
 import { themedStyles } from "@/constants/Theme";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { useUserSkills } from "@codecast/web/hooks/useSyncUserSkills";
+import { useUserSkills } from "@codecast/client-hooks/use-sync-user-skills";
 import {
   applySlashSkill,
   matchSlashSkills,

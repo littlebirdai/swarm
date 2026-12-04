@@ -19,7 +19,7 @@ import {
   resolveImageThumbs,
   resolveShowCharacters,
 } from "@codecast/inbox/ui-pref-defaults";
-import { useSettingsData } from "@codecast/web/hooks/useSyncSettings";
+import { useSettingsData } from "@codecast/client-hooks/use-sync-settings";
 import { LANE_COPY } from "@codecast/web/components/simple/lane";
 import { PlanPage } from "@/components/hosted/PlanPage";
 import { MailPage } from "@/components/hosted/MailPage";

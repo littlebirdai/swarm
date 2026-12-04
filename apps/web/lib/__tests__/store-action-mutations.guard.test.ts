@@ -172,7 +172,13 @@ describe("surfaces write through the store action that owns the write", () => {
   test("no component, page, hook or lib calls a mutation a classified store action owns", () => {
     const hits: string[] = [];
     const seenAllowed = new Set<string>();
-    for (const dir of ["app", "components", "hooks", "lib"]) {
+    for (const dir of [
+      "app",
+      "components",
+      "hooks",
+      "lib",
+      "../../packages/client-hooks/src",
+    ]) {
       for (const f of new Bun.Glob("**/*.{ts,tsx}").scanSync({
         cwd: join(WEB, dir),
       })) {
@@ -255,7 +261,13 @@ const ownedByAction = ownedMutations();
 const directSyncedWrites = checkRatchet({
   name: "direct mutation of a synced collection's module, owned by no store action",
   root: WEB,
-  dirs: ["app", "components", "hooks", "lib"],
+  dirs: [
+    "app",
+    "components",
+    "hooks",
+    "lib",
+    "../../packages/client-hooks/src",
+  ],
   ignoreDirs: ["__tests__", "__fixtures__"],
   // The guest call page (/meet/<token>) runs signed out: a guest is not a
   // user and has no store to draft into, and every write there names the
