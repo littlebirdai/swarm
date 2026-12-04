@@ -2,7 +2,7 @@ import { StyleSheet, TouchableOpacity } from "react-native";
 import { useRouter } from "expo-router";
 import { Text } from "@/components/Themed";
 import { useTheme, CHROME_FONT_CAP } from "@/constants/Theme";
-import { useDecisionQueue } from "@codecast/web/hooks/useDecisionQueue";
+import { useDecisionQueue } from "@codecast/client-hooks/use-decision-queue";
 
 // The decisions waiting on you, beside the inbox title: the same queue count
 // web's sidebar, inbox panel and pager show. Nothing renders at zero.

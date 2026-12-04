@@ -1,6 +1,6 @@
 import { useState } from "react";
 import * as Haptics from "expo-haptics";
-import { useAskAnswerRoute } from "@codecast/web/hooks/use-ask-answer-route";
+import { useAskAnswerRoute } from "@codecast/client-hooks/use-ask-answer-route";
 import { submitApprovalAnswer } from "@codecast/client-store/approval-card-actions";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
 

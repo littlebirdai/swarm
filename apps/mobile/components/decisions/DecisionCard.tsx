@@ -36,7 +36,7 @@ import type {
   SessionDecisionItem,
 } from "@codecast/client-store/slices/decisions-slice";
 import { decisionQueueItems } from "@codecast/client-store/decision-queue";
-import { useDecisionDraft } from "@codecast/web/hooks/useDecisionDraft";
+import { useDecisionDraft } from "@codecast/client-hooks/use-decision-draft";
 import {
   useSyncDecisionDetail,
   useDecisionDetail,

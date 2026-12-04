@@ -29,13 +29,13 @@ import {
   useUniversalSearch,
   type SearchFilters,
   type SearchRange,
-} from "@codecast/web/hooks/useUniversalSearch";
+} from "@codecast/client-hooks/use-universal-search";
 import {
   objectKindLabel,
   type ObjectHit as ObjectHitRow,
   type ObjectKind,
-} from "@codecast/web/hooks/useObjectSearch";
-import type { SessionSearchRow } from "@codecast/web/lib/instantSessionSearch";
+} from "@codecast/client-hooks/use-object-search";
+import type { SessionSearchRow } from "@codecast/client-hooks/instant-session-search";
 import {
   memberAvatarUrl,
   memberDisplayName,

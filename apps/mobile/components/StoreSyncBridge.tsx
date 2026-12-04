@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { AppState } from "react-native";
-import { useSyncCore } from "@codecast/web/hooks/useSyncCore";
+import { useSyncCore } from "@codecast/client-hooks/use-sync-core";
 import { usePendingMessageCoverage } from "@codecast/client-hooks/use-pending-message-coverage";
 import { useAdoptTimezone } from "@codecast/client-hooks/use-adopt-timezone";
-import { useSessionCommandResults } from "@codecast/web/hooks/useSessionCommands";
-import { useSyncLandedReach } from "@codecast/web/hooks/useSessionShipState";
+import { useSessionCommandResults } from "@codecast/client-hooks/use-session-commands";
+import { useSyncLandedReach } from "@codecast/client-hooks/use-session-ship-state";
 import { useSyncDevices } from "@codecast/client-hooks/use-sync-devices";
 import { useRecentProjectsFeed } from "@codecast/client-hooks/use-recent-projects-feed";
 import {
@@ -13,13 +13,13 @@ import {
 } from "@codecast/client-hooks/use-sync-triggers";
 import { useSyncTeams } from "@codecast/client-hooks/use-sync-teams";
 import { useSyncTeamMembers } from "@codecast/client-hooks/use-sync-team-members";
-import { useChatChannelsSync } from "@codecast/web/hooks/useChatSync";
-import { ChatPrefetchFeeder } from "@codecast/web/hooks/useChatPrefetch";
+import { useChatChannelsSync } from "@codecast/client-hooks/use-chat-sync";
+import { ChatPrefetchFeeder } from "@codecast/client-hooks/use-chat-prefetch";
 import { useCallBaseFeeds } from "@codecast/client-hooks/use-call-base-feeds";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { activeTeamIdOf } from "@codecast/team/active-team";
 import { useSyncWorkspaceData } from "@/hooks/useSyncWorkspaceData";
-import { useSyncSecrets } from "@codecast/web/hooks/useSyncSecrets";
+import { useSyncSecrets } from "@codecast/client-hooks/use-sync-secrets";
 import { useFetchUserSkillsOnce } from "@codecast/client-hooks/use-sync-user-skills";
 import { emitSyncWake } from "@codecast/client-hooks/sync-wake";
 import {

@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text as RNText } from "@/components/Themed";
 import Feather from "@expo/vector-icons/Feather";
 import * as Haptics from "expo-haptics";
-import { useTypingReporter } from "@codecast/web/hooks/useChatTyping";
+import { useTypingReporter } from "@codecast/client-hooks/use-chat-typing";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import { MentionStrip, type MentionCandidate } from "./MentionStrip";

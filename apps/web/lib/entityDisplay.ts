@@ -199,7 +199,9 @@ export type EntityResolution = {
 };
 
 /** A fixed answer for a reference: what the resolver returns in place of a query. */
-export type EntityFixture = { type: EntityType; entity: any };
+import type { EntityFixture } from "@codecast/client-models/entity-fixture";
+
+export type { EntityFixture };
 
 /**
  * Fixture answers for every reference below, keyed by the id as written. When

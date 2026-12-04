@@ -869,7 +869,10 @@ describe("org intents", () => {
     const { readFileSync } = await import("node:fs");
     const { join } = await import("node:path");
     const src = readFileSync(
-      join(import.meta.dir, "..", "..", "lib", "dispatch-binding.ts"),
+      join(
+        import.meta.dir,
+        "../../../../packages/client-hooks/src/dispatch-binding.ts",
+      ),
       "utf8",
     );
     const permanent = src.indexOf("if (isPermanentDispatchError(error)");
@@ -880,7 +883,7 @@ describe("org intents", () => {
     expect(drop).toBeGreaterThan(permanent);
     expect(src.slice(permanent, drop)).not.toMatch(/\n\s{2}}\n/); // no block closes between them
     expect(src).toMatch(
-      /for \(const text of dropRejectedOrgIntent\([\s\S]*?\)\)\s*toast\.error\(text\)/,
+      /for \(const text of dropRejectedOrgIntent\([\s\S]*?\)\)\s*getStoreRuntime\(\)\.toastError\(text\)/,
     );
   });
 

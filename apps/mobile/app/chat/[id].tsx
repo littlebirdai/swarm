@@ -32,11 +32,11 @@ import {
   useChannelMessagesSync,
   useChatRail,
   useSupersededChannelId,
-} from "@codecast/web/hooks/useChatSync";
+} from "@codecast/client-hooks/use-chat-sync";
 import {
   useOpenThreadPrefetch,
   useThreadPrefetch,
-} from "@codecast/web/hooks/useThreadPrefetch";
+} from "@codecast/client-hooks/use-thread-prefetch";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import {

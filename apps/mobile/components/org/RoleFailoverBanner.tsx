@@ -11,7 +11,7 @@ import { Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { windowOrgTree } from "@codecast/client-store/org-slice";
 import type { OrgTree } from "@codecast/org/org-types";
-import { canEditRole } from "@codecast/web/lib/scopePage";
+import { canEditRole } from "@codecast/client-hooks/scope-page";
 import { ledgerLines, moveRoleBackLedger } from "@codecast/team/role-online";
 import {
   moveBackRefusal,

@@ -66,7 +66,6 @@
     "@codecast/time": "workspace:*",
     "@codecast/triggers": "workspace:*",
     "@codecast/usage": "workspace:*",
-    "@codecast/web": "workspace:*",
     "@convex-dev/auth": "0.0.79",
     "@expo/vector-icons": "^15.0.3",
     "@livekit/react-native": "^2.12.0",

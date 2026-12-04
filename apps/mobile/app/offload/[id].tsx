@@ -36,7 +36,7 @@ import { useInboxStore } from "@codecast/client-store/inbox-store";
 import {
   useResourceMonitor,
   useSyncMachineResource,
-} from "@codecast/web/hooks/useResourceMonitor";
+} from "@codecast/client-hooks/use-resource-monitor";
 import { useOffloadCommands } from "@codecast/client-hooks/use-offload-commands";
 import {
   AUTO,

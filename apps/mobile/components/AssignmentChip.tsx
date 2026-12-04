@@ -23,7 +23,7 @@ import {
 import {
   useStoreOwnersEnv,
   useSessionRoleFacts,
-} from "@codecast/web/hooks/useOwnersStoreEnv";
+} from "@codecast/client-hooks/use-owners-store-env";
 import { useSyncOrgTreeFeeder } from "@codecast/client-hooks/use-sync-org-tree";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { requestSessionMove } from "@codecast/client-models/session-commands";

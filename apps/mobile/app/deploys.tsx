@@ -6,7 +6,7 @@
 import { useMemo } from "react";
 import { ScrollView, View as RNView, StyleSheet } from "react-native";
 import { Stack, useRouter } from "expo-router";
-import { useDeployTargets } from "@codecast/web/hooks/useSyncDeployTargets";
+import { useDeployTargets } from "@codecast/client-hooks/use-sync-deploy-targets";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import {
   orderTargets,

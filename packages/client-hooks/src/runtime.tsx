@@ -1,6 +1,8 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import type { ClientSyncStoreKey } from "@codecast/client-store/client-sync-registry";
 import type { detailReadPosition } from "@codecast/client-store/doc-detail-cache";
+import type { ConvexReactClient } from "convex/react";
+import type { PresenceAction, PresenceGrant } from "@codecast/secrets/secrets";
 
 export type Reachability = {
   isOnline(): boolean;
@@ -43,6 +45,14 @@ export type RemoveVerifiedArchivedBody = (
   position: ReturnType<typeof detailReadPosition>,
 ) => Promise<void>;
 
+export type ConfirmPresence = (
+  client: Pick<ConvexReactClient, "action" | "watchQuery">,
+  action: PresenceAction,
+  target: string,
+) => Promise<PresenceGrant | null>;
+
+export type OpenConnectUrl = (url: string, sameTab: boolean) => void;
+
 export type ClientRuntime = {
   reachability: Reachability;
   lifecycle: Lifecycle;
@@ -52,6 +62,8 @@ export type ClientRuntime = {
   useSyncReplication(eligible: boolean): void;
   useDeferredCache(key: ClientSyncStoreKey, wanted: boolean): boolean;
   removeVerifiedArchivedBody: RemoveVerifiedArchivedBody;
+  confirmPresence: ConfirmPresence;
+  openConnectUrl: OpenConnectUrl;
   toast?: Toast;
   clipboard?: Clipboard;
   share?: Share;
@@ -112,6 +124,10 @@ export const DEFAULT_CLIENT_RUNTIME: ClientRuntime = {
   useSyncReplication: () => {},
   useDeferredCache: () => true,
   removeVerifiedArchivedBody: async () => {},
+  confirmPresence: async () => null,
+  openConnectUrl: (url) => {
+    browserWindow()?.open(url, "_blank", "noopener");
+  },
 };
 
 let configuredRuntime: ClientRuntime = DEFAULT_CLIENT_RUNTIME;

@@ -42,7 +42,7 @@ mock.module("../../hooks/useQueryNoThrow", () => ({
   },
 }));
 const identity = await import("../../hooks/useLiveIdentityRow");
-mock.module("../../hooks/useLiveIdentityRow", () => ({
+mock.module("@codecast/client-hooks/use-live-identity-row", () => ({
   ...identity,
   useConversationSpeaker: () => ({ name: "Claude", row: null }),
 }));

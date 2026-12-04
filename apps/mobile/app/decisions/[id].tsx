@@ -28,9 +28,9 @@ import {
   type SessionDecisionItem,
 } from "@codecast/client-store/slices/decisions-slice";
 import { windowOrgTree } from "@codecast/client-store/org-slice";
-import { useDecisionQueue } from "@codecast/web/hooks/useDecisionQueue";
+import { useDecisionQueue } from "@codecast/client-hooks/use-decision-queue";
 import { decisionQueueItems } from "@codecast/client-store/decision-queue";
-import { useDecisionDraft } from "@codecast/web/hooks/useDecisionDraft";
+import { useDecisionDraft } from "@codecast/client-hooks/use-decision-draft";
 import {
   useSyncDecisionDetail,
   useDecisionDetail,

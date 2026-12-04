@@ -5,7 +5,7 @@ import { useTheme } from "@/constants/Theme";
 import {
   useMachineResourceRows,
   useSyncMachineResource,
-} from "@codecast/web/hooks/useResourceMonitor";
+} from "@codecast/client-hooks/use-resource-monitor";
 import { fmtBytes } from "@codecast/machines/resource-model";
 
 export default function MachineProcesses() {

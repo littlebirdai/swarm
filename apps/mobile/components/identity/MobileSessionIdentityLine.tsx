@@ -8,7 +8,7 @@ import {
   identityLine,
   type IdentityRow,
 } from "@codecast/client-models/session-identity";
-import { useIdentityPrefs } from "@codecast/web/hooks/useIdentityPrefs";
+import { useIdentityPrefs } from "@codecast/client-hooks/use-identity-prefs";
 import { useTheme } from "@/constants/Theme";
 import { markedRuns } from "@/components/search/highlight";
 

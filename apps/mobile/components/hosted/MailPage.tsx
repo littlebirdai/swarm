@@ -21,10 +21,7 @@ import {
   connectionControls,
   plainConnectError,
 } from "@codecast/client-models/simple/lane";
-import {
-  WHISK_HOME,
-  useLaneMail,
-} from "@codecast/web/components/simple/useLaneMail";
+import { WHISK_HOME, useLaneMail } from "@codecast/client-hooks/use-lane-mail";
 import {
   calendarAbility,
   disconnectNote,

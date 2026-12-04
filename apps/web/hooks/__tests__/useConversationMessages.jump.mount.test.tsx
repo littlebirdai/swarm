@@ -74,7 +74,7 @@ const { getFunctionName } = await import("convex/server");
 // message's timestamp is answered; everything else stays loading.
 const aroundArgs: any[] = [];
 let aroundAnswer: any = undefined;
-mock.module("../useQueryNoThrow", () => ({
+mock.module("@codecast/client-hooks/use-query-no-throw", () => ({
   useQueryNoThrow: (fn: any, args: unknown) => {
     const name = getFunctionName(fn);
     if (name === "conversationMessages:getMessagesAroundTimestamp") {
@@ -86,10 +86,12 @@ mock.module("../useQueryNoThrow", () => ({
     return { data: undefined };
   },
 }));
-mock.module("../useConvexSync", () => ({ useConvexSync: () => {} }));
+mock.module("@codecast/client-hooks/use-convex-sync", () => ({
+  useConvexSync: () => {},
+}));
 let timestampFetch: { resolve: (v: unknown) => void } | null = null;
 const realInboxWarm = { ...(await import("../inbox-warm")) };
-mock.module("../inbox-warm", () => ({
+mock.module("@codecast/client-hooks/inbox-warm", () => ({
   ...realInboxWarm,
   WARM_DEEP_ROWS: 50,
   deepenConversation: async () => {},

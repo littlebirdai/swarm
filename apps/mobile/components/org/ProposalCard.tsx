@@ -22,8 +22,8 @@ import { themedStyles, useTheme } from "@/constants/Theme";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { findEntityInStore } from "@codecast/client-models/live-entities";
 import { useSyncOrgProposal } from "@codecast/client-hooks/use-sync-org-proposals";
-import { useProposalChanges } from "@codecast/web/components/org/proposalHooks";
-import { batchSendWords } from "@codecast/web/lib/reviewActions";
+import { useProposalChanges } from "@codecast/client-hooks/proposal-hooks";
+import { batchSendWords } from "@codecast/client-hooks/review-actions";
 import { ledgerLines, newRolesLedger } from "@codecast/team/role-online";
 import {
   changeReply,
@@ -49,7 +49,7 @@ import {
   type Proposal,
   type ProposalBatch,
   type SubjectAnswer,
-} from "@codecast/web/components/org/proposalLedgerModel";
+} from "@codecast/client-hooks/proposal-ledger-model";
 import {
   ORG_REPLY_WORDS,
   isOrgChangeApprovable,

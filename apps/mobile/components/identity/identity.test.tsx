@@ -436,7 +436,7 @@ test("a stale role snapshot still draws the role's icon from the role rows", () 
 // the app root), the app's own modules and the shared packages, and nothing else.
 test("identity components bring no native library of their own", () => {
   const allowed =
-    /^(react|react-native|react-native-svg|@\/.+|@codecast\/(org|web|shared|client-store)\/.+|\.\/.+)$/;
+    /^(react|react-native|react-native-svg|@\/.+|@codecast\/(org|shared|client-store|client-hooks|client-models)\/.+|\.\/.+)$/;
   const offenders: string[] = [];
   for (const file of fs.readdirSync(import.meta.dir)) {
     if (!/\.tsx?$/.test(file) || /\.test\./.test(file)) continue;

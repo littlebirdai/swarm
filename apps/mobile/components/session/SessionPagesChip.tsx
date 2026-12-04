@@ -15,7 +15,7 @@ import {
   useTheme,
 } from "@/constants/Theme";
 import { openLink } from "@/lib/links";
-import { useSessionPages } from "@codecast/web/hooks/useSessionPages";
+import { useSessionPages } from "@codecast/client-hooks/use-session-pages";
 import { pageShareUrl } from "@codecast/entities";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
 import {

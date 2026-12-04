@@ -1,6 +1,6 @@
 import { OwnedRecoveryWarning } from "@/components/session/owned-recovery-warning";
 import { captureError } from "@/lib/analytics";
-import { ChangesProvider } from "@codecast/web/components/changes/ChangesContext";
+import { ChangesProvider } from "@codecast/client-hooks/changes-context";
 import { sessionRepository } from "@codecast/client-models/repo-navigation";
 import {
   MOVE_VERBS,
@@ -65,7 +65,7 @@ import { mixColor } from "@/lib/solColor";
 import { showNotice } from "@/lib/undoBar";
 import { copyToClipboard } from "@/lib/clipboard";
 import { useActiveTeamFeature } from "@/lib/teamFeatures";
-import { usePolicyRefusal } from "@codecast/web/lib/managedPolicy";
+import { usePolicyRefusal } from "@codecast/client-models/managed-policy";
 import { AgentLogoSvg } from "@/components/AgentLogo";
 import { ConversationSkeleton } from "@/components/SkeletonLoader";
 import {
@@ -136,7 +136,7 @@ import {
   type NavigatorRow,
 } from "@codecast/client-models/message-navigator";
 import { resolveMessageSender } from "@codecast/messages/message-sender";
-import { useSenderContext } from "@codecast/web/hooks/useSenderContext";
+import { useSenderContext } from "@codecast/client-hooks/use-sender-context";
 import { resolveSessionTitle } from "@codecast/client-models/session-title";
 import { hasRichMarkdown } from "@codecast/render/rich-markdown";
 import {
@@ -163,7 +163,7 @@ import {
   StickyPromptBanner,
   type StickyPrompt,
 } from "@/components/session/StickyPromptBanner";
-import { useConversationMessages } from "@codecast/web/hooks/use-conversation-messages";
+import { useConversationMessages } from "@codecast/client-hooks/use-conversation-messages";
 import { useStorageImageUrl } from "@codecast/client-hooks/use-storage-image-url";
 import {
   usePendingMessageStatus,
@@ -178,7 +178,7 @@ import {
   useConversationPullRequests,
   useSyncConversationCommits,
   useSyncConversationPullRequests,
-} from "@codecast/web/hooks/useSyncTimeline";
+} from "@codecast/client-hooks/use-sync-timeline";
 import {
   useForkTree,
   type FlatForkNode,
@@ -186,14 +186,14 @@ import {
 import {
   useConversationCommentsSync,
   useConversationCommentRows,
-} from "@codecast/web/hooks/useConversationCommentsSync";
+} from "@codecast/client-hooks/use-conversation-comments-sync";
 import { useManagedSessionFields } from "@codecast/client-hooks/use-managed-session-fields";
 import { beginLocalFork } from "@codecast/client-store/begin-local-fork";
 import { useMissingSessionLookup } from "@codecast/client-hooks/use-missing-session-row";
 import { useAckActiveSession } from "@/hooks/useAckActiveSession";
 import { PermissionCard } from "@/components/PermissionCard";
 import { ApprovalElicitationCard } from "@/components/approval-elicitation-card";
-import { useComposerSuggestion } from "@codecast/web/hooks/useComposerSuggestion";
+import { useComposerSuggestion } from "@codecast/client-hooks/use-composer-suggestion";
 import { SlashCommandPills } from "@/components/session/SlashCommandPills";
 import {
   AssignmentChip,
@@ -204,7 +204,7 @@ import { RoleFailoverBanner } from "@/components/org/RoleFailoverBanner";
 import { useSessionHuddle } from "@/components/calls/SessionHuddleButton";
 import { RenameSessionSheet } from "@/components/session/RenameSessionSheet";
 import { appAlert, showActionSheet, type SheetItem } from "@/lib/popups";
-import { MessageIdentity } from "@codecast/web/lib/conversationBlockContexts";
+import { MessageIdentity } from "@codecast/client-hooks/conversation-block-contexts";
 import {
   MessageLongPressContext,
   OutsideMessage,
@@ -240,8 +240,8 @@ import { PermissionRecordLine } from "@/components/decisions/PermissionRecord";
 import { permissionRecord } from "@codecast/decisions/commandRun";
 import { useRunningPermission } from "@codecast/client-hooks/use-running-permission";
 import { ProposalBatchContext } from "@/components/org/ProposalCard";
-import { usePendingDecisionItems } from "@codecast/web/hooks/useDecisionQueue";
-import { attachReviewToMessage } from "@codecast/web/lib/reviewActions";
+import { usePendingDecisionItems } from "@codecast/client-hooks/use-decision-queue";
+import { attachReviewToMessage } from "@codecast/client-hooks/review-actions";
 import {
   hostedApprovalAnswer,
   hostedApprovalState,
@@ -356,7 +356,7 @@ import {
 import {
   useSessionRestart,
   ghostRestartContextFor,
-} from "@codecast/web/hooks/useSessionRestart";
+} from "@codecast/client-hooks/use-session-restart";
 import {
   Theme,
   Spacing,

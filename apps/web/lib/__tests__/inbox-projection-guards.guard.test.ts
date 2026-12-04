@@ -75,7 +75,10 @@ describe("sessionsProjection is read only by its owner and the compare", () => {
         "computeVisualOrder input type",
       ],
       // The digest compare (sync-convergence C6) — the buffer's one consumer.
-      ["store/inboxDigestCompare.ts", "the compare module (ct-47203)"],
+      [
+        "../../packages/client-models/src/inbox-digest-compare.ts",
+        "the compare module (ct-47203)",
+      ],
       // Cross-window replication (sync-host): only the host subscribes to the
       // overlay, so the slot crosses to follower windows as a value and lands
       // through the owner's applyReplicatedProjection (ct-47927).
@@ -154,7 +157,7 @@ describe("the chokepoint is the only counting reader of the synced view keys", (
         "boot seed: gates the cached team inbox, counts nothing",
       ],
       [
-        "hooks/useSyncTeamInboxSessions.ts",
+        "../../packages/client-hooks/src/use-sync-team-inbox-sessions.ts",
         "feeder mount gate: which subscriptions run, not what counts",
       ],
       [
@@ -163,7 +166,7 @@ describe("the chokepoint is the only counting reader of the synced view keys", (
       ],
       ["components/fleet-board.tsx", "chokepoint memo dep"],
       [
-        "lib/instantSessionSearch.ts",
+        "../../packages/client-hooks/src/instant-session-search.ts",
         "chokepoint memo dep: scope only re-runs the memo, the rows come from instantSessionRows",
       ],
     ]);
@@ -185,7 +188,7 @@ describe("projection stamp fields never appear in render code", () => {
       // Reads the store's own placement ({ bucket, work_state } from
       // placeInboxRows / sessionPlacement), the chokepoint's output, never a row.
       [
-        "lib/instantSessionSearch.ts",
+        "../../packages/client-hooks/src/instant-session-search.ts",
         "sessionStanding reads the store's placement",
       ],
       // Matches the words of a failure station's comment ("work_state:

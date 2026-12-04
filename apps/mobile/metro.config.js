@@ -119,11 +119,10 @@ const resolveApp = (context, moduleName, platform) => {
 // before the dead branch folds away, so without this every release would ship
 // the fixture world. The flag module itself always resolves. The world and its
 // seed live in packages/fixtures-acme, shared with the web docs shots; they
-// are gated the same way, and so are web's lib/acmeWorld re-exports.
+// are gated the same way.
 const STORE_SHOTS_DIRS = [
   path.join(projectRoot, "lib", "storeShots") + path.sep,
   path.join(workspaceRoot, "packages", "fixtures-acme") + path.sep,
-  path.join(workspaceRoot, "apps", "web", "lib", "acmeWorld") + path.sep,
 ];
 const storeShotsOn = process.env.EXPO_PUBLIC_STORE_SHOTS === "1";
 config.resolver.resolveRequest = (context, moduleName, platform) => {

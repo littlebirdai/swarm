@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { codeLines as codeLinesOf } from "@codecast/test-helpers/codeLines";
 import { MOBILE_ROOT, WEB_ROOT, walkSources } from "./sourceWalk";
 
+const HOOKS_SRC = join(WEB_ROOT, "../../packages/client-hooks/src");
+
 // FEEDER PARITY GUARD (docs/architecture/sync-convergence.md C5).
 //
 // `useSyncCore(profile)` owns the full feeder mount set for the session
@@ -44,7 +46,7 @@ function codeLines(src: string): string[] {
 }
 
 describe("useSyncCore owns the full feeder mount set", () => {
-  const coreSrc = read(join(WEB_ROOT, "hooks", "useSyncCore.ts"));
+  const coreSrc = read(join(HOOKS_SRC, "use-sync-core.ts"));
 
   test("every core feeder is mounted inside useSyncCore", () => {
     for (const feeder of CORE_FEEDERS) {
@@ -80,7 +82,7 @@ describe("useSyncCore owns the full feeder mount set", () => {
   });
 
   test("the personal list is read only through bounded recovery fetches", () => {
-    const live = read(join(WEB_ROOT, "hooks", "useLiveInboxSessions.ts"));
+    const live = read(join(HOOKS_SRC, "use-live-inbox-sessions.ts"));
     expect(live.includes("export const LIST_INBOX_SESSIONS_ARGS")).toBe(true);
     expect(live).toMatch(
       /useInboxRecovery\(\s*api\.inboxLists\.listInboxSessions,\s*isSyncHost && !positioned \? LIST_INBOX_SESSIONS_ARGS : "skip"/,
@@ -91,7 +93,7 @@ describe("useSyncCore owns the full feeder mount set", () => {
     expect(live).toMatch(
       /useInboxRecovery\(\s*api\.inboxLists\.listInboxSessions,\s*snapshotActive \? SNAPSHOT_ARGS : "skip"/,
     );
-    const syncSrc = read(join(WEB_ROOT, "hooks", "useSyncInboxSessions.ts"));
+    const syncSrc = read(join(HOOKS_SRC, "use-sync-inbox-sessions.ts"));
     for (const src of [live, syncSrc]) {
       const code = codeLines(src).join("\n");
       expect(code).not.toMatch(
@@ -104,11 +106,11 @@ describe("useSyncCore owns the full feeder mount set", () => {
 
   test("live inbox subscriptions use the split reader", () => {
     const feeds = {
-      "useSyncInboxSessions.ts": "inboxLiveness.sessionsLiveness",
-      "useSyncTeamInboxSessions.ts": "inboxLiveness.teamSessionsLiveness",
+      "use-sync-inbox-sessions.ts": "inboxLiveness.sessionsLiveness",
+      "use-sync-team-inbox-sessions.ts": "inboxLiveness.teamSessionsLiveness",
     };
     for (const [file, query] of Object.entries(feeds)) {
-      const src = codeLines(read(join(WEB_ROOT, "hooks", file))).join("\n");
+      const src = codeLines(read(join(HOOKS_SRC, file))).join("\n");
       expect(src).toMatch(
         new RegExp(`useSplitQueryNoThrow\\(\\s*api\\.${query},`),
       );
@@ -183,7 +185,7 @@ function hookClosure(rootRel: string): Set<string> {
     seen.add(rel);
     let src: string;
     try {
-      src = read(join(WEB_ROOT, "hooks", rel));
+      src = read(join(HOOKS_SRC, rel));
     } catch {
       continue;
     }
@@ -191,7 +193,7 @@ function hookClosure(rootRel: string): Set<string> {
       const base = m[1].replace(/\.tsx?$/, "");
       for (const ext of [".ts", ".tsx"]) {
         try {
-          statSync(join(WEB_ROOT, "hooks", base + ext));
+          statSync(join(HOOKS_SRC, base + ext));
           stack.push(base + ext);
           break;
         } catch {
@@ -205,16 +207,21 @@ function hookClosure(rootRel: string): Set<string> {
 
 describe("every session-replica feeder is in the useSyncCore profile (derived)", () => {
   test("each hook that subscribes to a replica channel is reachable from useSyncCore", () => {
-    const closure = hookClosure("useSyncCore.ts");
+    const closure = hookClosure("use-sync-core.ts");
     const offenders: string[] = [];
-    for (const name of readdirSync(join(WEB_ROOT, "hooks"))) {
-      if (!/\.tsx?$/.test(name) || /\.test\.tsx?$/.test(name)) continue;
-      const channels = usesChannel(read(join(WEB_ROOT, "hooks", name)));
-      if (channels.length === 0) continue;
-      if (!closure.has(name))
-        offenders.push(
-          `hooks/${name} feeds ${channels.join(", ")} but useSyncCore does not mount it`,
-        );
+    for (const [dir, label] of [
+      [join(WEB_ROOT, "hooks"), "apps/web/hooks"],
+      [HOOKS_SRC, "packages/client-hooks/src"],
+    ] as const) {
+      for (const name of readdirSync(dir)) {
+        if (!/\.tsx?$/.test(name) || /\.test\.tsx?$/.test(name)) continue;
+        const channels = usesChannel(read(join(dir, name)));
+        if (channels.length === 0) continue;
+        if (dir !== HOOKS_SRC || !closure.has(name))
+          offenders.push(
+            `${label}/${name} feeds ${channels.join(", ")} but useSyncCore does not mount it`,
+          );
+      }
     }
     expect(offenders).toEqual([]);
     // Sanity: the closure really covers the named channels (a typo in the
@@ -222,7 +229,7 @@ describe("every session-replica feeder is in the useSyncCore profile (derived)",
     const covered = new Set<string>();
     for (const rel of closure) {
       try {
-        for (const ch of usesChannel(read(join(WEB_ROOT, "hooks", rel))))
+        for (const ch of usesChannel(read(join(HOOKS_SRC, rel))))
           covered.add(ch);
       } catch {
         /* skipped */
@@ -306,13 +313,15 @@ describe("the useSyncCore import closure is Hermes-safe", () => {
 
   test("no module reachable from useSyncCore reads import.meta", () => {
     const offenders: string[] = [];
-    const reachable = closure("hooks/useSyncCore.ts");
+    const reachable = closure(
+      "../../packages/client-hooks/src/use-sync-core.ts",
+    );
     // Sanity: the walk reaches the store and the warm loop (the module that
     // carried the last import.meta), so a pass is not vacuous.
     for (const must of [
       "../../packages/client-hooks/src/inbox-warm.ts",
       "../../packages/client-store/src/inbox-store.ts",
-      "hooks/useInboxDigestCompare.ts",
+      "../../packages/client-hooks/src/use-inbox-digest-compare.ts",
     ]) {
       expect(reachable.has(must), `closure misses ${must}`).toBe(true);
     }
@@ -335,7 +344,7 @@ describe("the useSyncCore import closure is Hermes-safe", () => {
 });
 
 test("inbox relay visibility wakes only its own web feeder", () => {
-  const inbox = read(join(WEB_ROOT, "hooks", "useSyncInboxSessions.ts"));
+  const inbox = read(join(HOOKS_SRC, "use-sync-inbox-sessions.ts"));
   const layout = read(join(WEB_ROOT, "components", "DashboardLayout.tsx"));
   expect(inbox).not.toContain("useSyncInboxRelayLiveness");
   expect(layout).toContain("<InboxRelayLivenessFeeder />");

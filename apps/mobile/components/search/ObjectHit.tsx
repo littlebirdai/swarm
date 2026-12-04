@@ -5,7 +5,7 @@
 import { memo } from "react";
 import { Pressable, StyleSheet, View as RNView } from "react-native";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
-import type { ObjectHit as Hit } from "@codecast/web/hooks/useObjectSearch";
+import type { ObjectHit as Hit } from "@codecast/client-hooks/use-object-search";
 import { memberAvatarUrl } from "@codecast/client-models/live-entities";
 import { describeTaskCadence } from "@codecast/triggers/trigger-cadence";
 import {

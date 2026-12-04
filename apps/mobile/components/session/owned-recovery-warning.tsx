@@ -5,7 +5,7 @@ import { useTheme } from "@/constants/Theme";
 import {
   OWNED_RECOVERY_WARNING,
   useOwnedRecoveryWarning,
-} from "@codecast/web/hooks/use-owned-recovery-warning";
+} from "@codecast/client-hooks/use-owned-recovery-warning";
 
 export function OwnedRecoveryWarning({
   conversationId,

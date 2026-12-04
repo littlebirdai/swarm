@@ -17,7 +17,7 @@ import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { api as _api } from "@codecast/convex/convex/_generated/api";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
-import { useDeployTargets } from "@codecast/web/hooks/useSyncDeployTargets";
+import { useDeployTargets } from "@codecast/client-hooks/use-sync-deploy-targets";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import {
   deploysOf,

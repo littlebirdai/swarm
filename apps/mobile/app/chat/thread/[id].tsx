@@ -31,7 +31,7 @@ import {
 import {
   useThreadMessages,
   useThreadSync,
-} from "@codecast/web/hooks/useChatSync";
+} from "@codecast/client-hooks/use-chat-sync";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import {

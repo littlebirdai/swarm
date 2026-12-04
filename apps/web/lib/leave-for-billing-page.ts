@@ -1,4 +1,1 @@
-import type { OpenBillingPage } from "@codecast/client-hooks/billing";
-
-export const leaveForBillingPage: OpenBillingPage = (url) =>
-  window.location.assign(url);
+export * from "@codecast/client-hooks/leave-for-billing-page";

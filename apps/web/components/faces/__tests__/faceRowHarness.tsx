@@ -51,7 +51,7 @@ mock.module("../../../hooks/useMissingSessionRow", () => ({
 }));
 
 const realChatSync = await import("../../../hooks/useChatSync");
-mock.module("../../../hooks/useChatSync", () => ({
+mock.module("@codecast/client-hooks/use-chat-sync", () => ({
   ...realChatSync,
   useChannelMessagesSync: () => ({}),
   useThreadSync: () => ({ loading: false, unavailable: false }),
