@@ -10,8 +10,9 @@ IP=${MAC_IP:-51.159.120.28}; MUSER=${MAC_USER:-m1}
 KEY=~/.codecast/scaleway/d7_id_ed25519
 SSH="ssh -i $KEY -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 $MUSER@$IP"
 RSYNC_E="ssh -i $KEY -o StrictHostKeyChecking=accept-new"
-SRC=/Users/ashot/src/codecast/apps/cli/src
-DEST=/Users/m1/work/codecast/apps/cli/src
+REPO_ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
+SRC="$REPO_ROOT/apps/cli/src"
+DEST="/Users/$MUSER/work/codecast/apps/cli/src"
 
 echo "[1] overlay CLI source"
 rsync -az -e "$RSYNC_E" --exclude '*.test.ts' "$SRC/" "$MUSER@$IP:$DEST/"
@@ -20,5 +21,5 @@ echo "[2] remove stale daemon.js shadow (bun resolves import('./daemon.js') to i
 $SSH "rm -f $DEST/daemon.js"
 
 echo "[3] (re)start daemon from source, remote-device flag (tmux on PATH via ~/.local/bin)"
-$SSH 'export PATH="$HOME/.local/bin:$HOME/.bun/bin:$PATH"; export CODECAST_REMOTE_DEVICE=1; cd /Users/m1/work/codecast/apps/cli; pkill -f "index.ts _daemon" 2>/dev/null; sleep 2; nohup bun run src/index.ts _daemon > /tmp/macdaemon.log 2>&1 & echo "  daemon pid $!"'
+$SSH "export PATH=\"\$HOME/.local/bin:\$HOME/.bun/bin:\$PATH\"; export CODECAST_REMOTE_DEVICE=1; cd /Users/$MUSER/work/codecast/apps/cli; pkill -f \"index.ts _daemon\" 2>/dev/null; sleep 2; nohup bun run src/index.ts _daemon > /tmp/macdaemon.log 2>&1 & echo \"  daemon pid \$!\""
 echo "[done] tail daemon.log: ssh $MUSER@$IP 'tail -f ~/.codecast/daemon.log'"

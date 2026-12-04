@@ -308,7 +308,7 @@ All of these are local `useState` with `data-hero-live`, and none depend on real
 
 **Key files**
 
-- Existing hero: `/Users/ashot/src/codecast/apps/web/app/(marketing)/HeroFlythrough.tsx`, `/Users/ashot/src/codecast/apps/web/app/(marketing)/heroFly/{surfaces.tsx,timeline.ts,world.ts}`, `/Users/ashot/src/codecast/apps/web/app/(marketing)/heroFlythrough.spec.md`, `/Users/ashot/src/codecast/apps/web/app/(marketing)/productMocks.tsx`
-- Store: `/Users/ashot/src/codecast/packages/client-store/src/inbox-store.ts`
-- Seams: `/Users/ashot/src/codecast/apps/web/lib/entityDisplay.ts`, `/Users/ashot/src/codecast/apps/web/hooks/usePersonifyAll.ts`, `/Users/ashot/src/codecast/apps/web/components/ThemeProvider.tsx`, `/Users/ashot/src/codecast/apps/web/components/force-light-mode.tsx`, `/Users/ashot/src/codecast/apps/web/src/layouts/MarketingLayout.tsx`
-- Prerender and tokens: `/Users/ashot/src/codecast/apps/web/src/prerender-entry.tsx`, `/Users/ashot/src/codecast/apps/web/app/globals.css`
+- Existing hero: `apps/web/app/(marketing)/HeroFlythrough.tsx`, `apps/web/app/(marketing)/heroFly/{surfaces.tsx,timeline.ts,world.ts}`, `apps/web/app/(marketing)/heroFlythrough.spec.md`, `apps/web/app/(marketing)/productMocks.tsx`
+- Store: `packages/client-store/src/inbox-store.ts`
+- Seams: `apps/web/lib/entityDisplay.ts`, `apps/web/hooks/usePersonifyAll.ts`, `apps/web/components/ThemeProvider.tsx`, `apps/web/components/force-light-mode.tsx`, `apps/web/src/layouts/MarketingLayout.tsx`
+- Prerender and tokens: `apps/web/src/prerender-entry.tsx`, `apps/web/app/globals.css`

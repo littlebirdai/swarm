@@ -78,7 +78,10 @@ function fail(message: string): never {
 const home = (p: string) => path.resolve(p.replace(/^~(?=\/|$)/, os.homedir()));
 
 const SELF = path.relative(process.cwd(), import.meta.path) || import.meta.path;
-const repo = home(arg("repo", "~/src/union-mobile")!);
+const repo = home(
+  arg("repo", process.env.REPLAY_REPO) ??
+    fail("--repo <path> (or REPLAY_REPO)"),
+);
 const graphFile = path.resolve(
   repo,
   arg("graph", "outreach/line/agentwatch-trial.cast")!,

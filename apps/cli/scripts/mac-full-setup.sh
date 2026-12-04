@@ -6,6 +6,7 @@ set -uo pipefail
 source "$(dirname "$0")/../.env.cloud-test"
 IP=${MAC_IP:-51.159.120.28}; MUSER=${MAC_USER:-m1}
 KEY=~/.codecast/scaleway/d7_id_ed25519
+REPO_ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 SSH="ssh -i $KEY -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 $MUSER@$IP"
 
 echo "[1/7] install Claude Code"
@@ -22,7 +23,7 @@ $SSH 'test -x $HOME/.local/bin/tmux && echo "tmux already built" || {
   echo "tmux: $($P/bin/tmux -V)"
 }'
 echo "[4/7] transfer codecast source (git archive)"
-cd /Users/ashot/src/codecast && git archive --format=tar HEAD | gzip > /tmp/cc-src.tgz
+cd "$REPO_ROOT" && git archive --format=tar HEAD | gzip > /tmp/cc-src.tgz
 $SSH "rm -rf /Users/$MUSER/work/codecast && mkdir -p /Users/$MUSER/work/codecast"
 scp -i $KEY -o StrictHostKeyChecking=accept-new /tmp/cc-src.tgz $MUSER@$IP:/tmp/ 2>&1 | tail -1
 $SSH "cd /Users/$MUSER/work/codecast && tar -xzf /tmp/cc-src.tgz && rm /tmp/cc-src.tgz"
@@ -36,7 +37,7 @@ security find-generic-password -s "Claude Code-credentials" -w 2>/dev/null | $SS
 # token is copied, a device bound one never is (the Mac gets its own, minted
 # for its device id, which bun computes on the Mac from its own machine key).
 MAC_DEVICE=$($SSH "export PATH=\"\$HOME/.bun/bin:\$PATH\"; cd /Users/$MUSER/work/codecast/apps/cli && bun -e 'import { deviceId } from \"./src/remote/device.ts\"; console.log(deviceId())'" | tail -1)
-cd /Users/ashot/src/codecast/apps/cli && MAC_IP=$IP MAC_USER=$MUSER MAC_KEY=$KEY MAC_DEVICE=$MAC_DEVICE bun -e '
+cd "$REPO_ROOT/apps/cli" && MAC_IP=$IP MAC_USER=$MUSER MAC_KEY=$KEY MAC_DEVICE=$MAC_DEVICE bun -e '
 import { pushCodecastConfig } from "./src/browser/provisionLinux.ts";
 const e = process.env;
 await pushCodecastConfig(
@@ -49,4 +50,4 @@ $SSH 'python3 -c "import json,os; d={\"hasCompletedOnboarding\":True,\"theme\":\
 echo "[7/7] start daemon"
 bash "$(dirname "$0")/mac-daemon-bootstrap.sh"
 echo "=== done: cast remote hosts ==="
-cd /Users/ashot/src/codecast/apps/cli && bun run src/index.ts remote hosts
+cd "$REPO_ROOT/apps/cli" && bun run src/index.ts remote hosts

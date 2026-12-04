@@ -1106,7 +1106,7 @@ async function asUser(
     if (!root)
       die(
         "minting a session needs the codecast checkout (apps/server/run.sh with the admin key)",
-        "run from ~/src/codecast",
+        "run from the repository checkout",
       );
     const args = who.includes("@") ? { email: who } : { user_id: who };
     const res = spawnSync(
