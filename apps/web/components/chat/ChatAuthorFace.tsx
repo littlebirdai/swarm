@@ -4,6 +4,8 @@
 // agent's logo).
 import { CommentAvatar } from "../comments/CommentAvatar";
 import { RoleFace } from "../org/RoleFace";
+import { SimpleAvatar } from "../ui/simple-primitives";
+import { useIsModernStyle } from "../../hooks/useVisualStyle";
 import type { IdentityRow } from "../../lib/sessionIdentity";
 import type { ChatAuthor } from "./chatTypes";
 
@@ -22,6 +24,7 @@ export function ChatAuthorFace({
   letters?: 1 | 2;
   className?: string;
 }) {
+  const modern = useIsModernStyle();
   if (author.role)
     return (
       <RoleFace
@@ -36,6 +39,15 @@ export function ChatAuthorFace({
         className={className}
       />
     );
+  if (modern && !author.isAgent) {
+    return (
+      <SimpleAvatar
+        name={author.name || "?"}
+        size={size}
+        className={className}
+      />
+    );
+  }
   return (
     <CommentAvatar
       name={author.name}
