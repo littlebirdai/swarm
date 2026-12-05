@@ -59,7 +59,7 @@ nav[data-modern-rail]
     [class*="group/wb"],
     div:has(> [data-nav-subrow])
   ):has(> :is(a, button)[aria-current]) {
-  background-color: color-mix(in srgb, var(--sol-cyan) 10%, transparent);
+  background-color: var(--cs-selected);
   color: var(--sol-text);
 }
 nav[data-modern-rail]
@@ -68,14 +68,12 @@ nav[data-modern-rail]
     [class*="group/wb"],
     div:has(> [data-nav-subrow])
   ):has(> :is(a, button)[aria-current])::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 6px;
-  bottom: 6px;
-  width: 2px;
-  border-radius: 9999px;
-  background: var(--sol-cyan);
+  display: none;
+}
+
+nav[data-modern-rail] [data-nav-row]:hover,
+nav[data-modern-rail] [data-nav-subrow]:hover {
+  background-color: var(--cs-hover);
 }
 
 /* Keyboard focus: a ring inside the row, never the browser's outline. */
@@ -115,22 +113,24 @@ nav[data-modern-rail] [data-sv-count] {
   min-width: 18px;
   height: 18px;
   margin-left: 0;
-  padding-inline: 6px;
-  font-size: var(--fs-mark);
-  font-weight: 600;
+  padding-inline: 5px;
+  font-size: var(--fs-meta);
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
-/* A volume count is a quiet pill: the row's own ink on a faint accent tint.
-   Accent-coloured digits on an accent tint measured 3.1 to 3.5:1. */
 nav[data-modern-rail] [data-sv-count=""] {
-  color: var(--sol-text);
-  background: color-mix(in srgb, var(--sol-cyan) 14%, transparent);
+  color: var(--cs-warm);
+  background: transparent;
 }
-/* A mention or an alert is a filled red badge. White digits pass on the light
-   theme's red; on the dark theme's lighter red they need the page's dark ink. */
+nav[data-modern-rail] [data-sv-count="mention"],
+nav[data-modern-rail] [data-sv-count="alert"] {
+  color: var(--cs-warm);
+  background: transparent;
+}
 .dark nav[data-modern-rail] [data-sv-count="mention"],
 .dark nav[data-modern-rail] [data-sv-count="alert"] {
-  color: var(--sol-bg);
+  color: var(--cs-warm);
+  background: transparent;
 }
 /* A dimmed sub-row (a teammate who is away) keeps readable ink: the row is not
    faded as a whole. Its name steps down to the dim token and the fade sits on
@@ -149,13 +149,13 @@ nav[data-modern-rail]
 
 nav[data-modern-rail] [data-rail-heading],
 nav[data-modern-rail] [data-rail-group="layouts"] > div:first-child {
-  min-height: 28px;
-  margin: 12px 0 2px;
+  min-height: 26px;
+  margin: 14px 0 2px;
   padding: 0 12px 0 18px;
-  font-size: var(--fs-mark);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--fs-meta);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--sol-text-dim);
 }
 nav[data-modern-rail] [data-rail-heading]:first-child,

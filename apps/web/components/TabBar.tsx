@@ -320,6 +320,8 @@ export function TabBar() {
           return (
             <button
               key={tab.id}
+              data-cc-tab=""
+              data-active={isActive ? "true" : "false"}
               onClick={() => handleSwitch(tab)}
               onMouseDown={(e) => handleMiddleClick(e, tab.id)}
               onContextMenu={(e) => ctxMenu.open(e, tab)}

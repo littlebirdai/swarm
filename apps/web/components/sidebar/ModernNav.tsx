@@ -74,6 +74,7 @@ export function ModernNavView({
   daily = false,
   onMore,
   workspaceHeader,
+  peopleSection,
 }: {
   isNarrow: boolean;
   /** The Work window draws the Work group alone. */
@@ -103,6 +104,7 @@ export function ModernNavView({
   onMore?: () => void;
   /** The workspace switcher, the header of everything under it. */
   workspaceHeader?: ReactNode;
+  peopleSection?: ReactNode;
 }) {
   const activeRow = activeId ? navRow(activeId) : null;
   // More is lit while the page you are on lives behind it.
@@ -190,7 +192,12 @@ export function ModernNavView({
       >
         <NewSessionButton variant={isNarrow ? "icon" : "row"} />
       </div>
-      {RAIL_GROUPS.map(({ group: name, heading }) => group(name, heading))}
+      {RAIL_GROUPS.map(({ group: name, heading }) => (
+        <Fragment key={name}>
+          {group(name, heading)}
+          {name === "top" && peopleSection}
+        </Fragment>
+      ))}
       <div className="mt-3">
         <RailButtonRow
           data-rail-more=""

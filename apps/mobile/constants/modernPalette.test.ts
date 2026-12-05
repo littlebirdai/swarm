@@ -5,7 +5,7 @@ import { ModernPalettes } from "./modernPalette";
 import { mixHex } from "@platform/design/palettes";
 
 test("Modern wears the web's default theme, imported, in both schemes", () => {
-  expect(DEFAULT_THEME.id).toBe("verdigris-fjord");
+  expect(DEFAULT_THEME.id).toBe("swarm-default");
   for (const scheme of ["light", "dark"] as const) {
     const v = DEFAULT_THEME[scheme]!;
     const p = ModernPalettes[scheme];

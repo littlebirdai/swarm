@@ -11025,3 +11025,126 @@ html[data-theme-backdrop]
 html[data-theme-backdrop="glass"] :is(.bg-sol-bg-alt, .bg-sol-card) {
   backdrop-filter: blur(var(--theme-glass)) saturate(1.2);
 }
+
+.modern-style {
+  --cs-side: var(--sol-bg-alt);
+  --cs-page: var(--sol-bg);
+  --cs-raised: var(--sol-card);
+  --cs-line: rgb(0 0 0 / 0.06);
+  --cs-hairline: rgb(0 0 0 / 0.05);
+  --cs-raised-line: rgb(0 0 0 / 0.09);
+  --cs-hover: rgb(0 0 0 / 0.03);
+  --cs-pressed: rgb(0 0 0 / 0.07);
+  --cs-selected: rgb(0 0 0 / 0.055);
+  --cs-segment: #ffffff;
+  --cs-accent: var(--sol-class-cyan);
+  --cs-warm: var(--sol-link);
+  --cs-mine: color-mix(in srgb, var(--cs-accent) 12%, transparent);
+  --cs-code: #f7f7f8;
+  --cs-ask: #f0f0f3;
+  --cs-ask-line: rgb(0 0 0 / 0.07);
+  --cs-other: #f3f1fb;
+  --cs-other-line: #e2ddf5;
+  --cs-pill: #ffffff;
+  --cs-ok: var(--sol-class-green);
+  --cs-wait: var(--sol-class-amber);
+  --cs-danger: var(--sol-class-red);
+  --cs-face-l: 0.88;
+  --cs-face-c: 0.05;
+  --cs-face-ink: color-mix(in srgb, var(--sol-text) 85%, transparent);
+  --cs-sheet-radius: 10px;
+  --cs-sheet-margin: 8px;
+  --cs-shadow-raised:
+    0 1px 2px rgb(0 0 0 / 0.06), 0 8px 24px -8px rgb(0 0 0 / 0.14);
+  --cs-shadow-pill:
+    0 2px 6px rgb(0 0 0 / 0.06), 0 12px 28px -10px rgb(0 0 0 / 0.14);
+}
+
+.modern-style.dark,
+.modern-style .dark {
+  --cs-line: rgb(255 255 255 / 0.07);
+  --cs-hairline: rgb(255 255 255 / 0.05);
+  --cs-raised-line: rgb(255 255 255 / 0.1);
+  --cs-hover: rgb(255 255 255 / 0.04);
+  --cs-pressed: rgb(255 255 255 / 0.08);
+  --cs-selected: rgb(255 255 255 / 0.07);
+  --cs-segment: #2a2a2e;
+  --cs-mine: color-mix(in srgb, var(--cs-accent) 22%, transparent);
+  --cs-code: #111113;
+  --cs-ask: #232327;
+  --cs-ask-line: rgb(255 255 255 / 0.08);
+  --cs-other: #26233a;
+  --cs-other-line: #3a3556;
+  --cs-pill: #1c1c20;
+  --cs-face-l: 0.45;
+  --cs-face-c: 0.06;
+  --cs-face-ink: var(--sol-text);
+  --cs-shadow-raised:
+    0 1px 2px rgb(0 0 0 / 0.4), 0 12px 28px -8px rgb(0 0 0 / 0.6);
+  --cs-shadow-pill:
+    0 2px 8px rgb(0 0 0 / 0.45), 0 16px 36px -12px rgb(0 0 0 / 0.65);
+}
+
+.modern-style [data-cc-shell] {
+  background-color: var(--cs-side);
+}
+
+.modern-style [data-cc-topbar] {
+  background-color: var(--cs-side);
+  border-bottom-color: transparent;
+}
+
+.modern-style [data-cc-topbar-row] {
+  min-height: 40px;
+}
+
+.modern-style [data-cc-tabbar] {
+  height: 40px;
+  padding: 5px 10px 5px 8px;
+  background-color: var(--cs-side);
+  border-bottom-color: transparent;
+}
+
+.modern-style [data-cc-tabbar] [data-cc-tab] {
+  height: 30px;
+  border-radius: 7px;
+  min-width: 112px;
+  max-width: 220px;
+  font-size: var(--fs-ui);
+}
+
+.modern-style [data-cc-tabbar] [data-cc-tab][data-active="true"] {
+  background-color: var(--cs-page);
+  border-color: var(--cs-line);
+  color: var(--sol-text);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+}
+
+.modern-style [data-cc-tabbar] [data-cc-tab]:not([data-active="true"]):hover {
+  background-color: var(--cs-hover);
+  color: var(--sol-text);
+}
+
+@media (min-width: 768px) {
+  .modern-style [data-cc-shell] .cc-split::before {
+    background-color: transparent;
+  }
+
+  .modern-style [data-cc-shell] .cc-split:hover::before,
+  .modern-style [data-cc-shell] .cc-split[data-separator="active"]::before {
+    background-color: var(--cs-line);
+  }
+
+  .modern-style [data-cc-stage-sheet] {
+    height: calc(100% - var(--cs-sheet-margin));
+    margin: 0 var(--cs-sheet-margin) var(--cs-sheet-margin) 0;
+    border-radius: var(--cs-sheet-radius);
+    border: 1px solid var(--cs-line);
+    background-color: var(--cs-page);
+    overflow: hidden;
+  }
+
+  .modern-style [data-cc-shell][data-sidebar-hidden] [data-cc-stage-sheet] {
+    margin-left: var(--cs-sheet-margin);
+  }
+}
