@@ -500,31 +500,31 @@ body {
      layer below). */
 .modern-style {
   --radius-control: 6px;
-  --radius-card: 10px;
-  --radius-dialog: 14px;
+  --radius-card: 8px;
+  --radius-dialog: 10px;
   --control-sm: 28px;
   --control-md: 32px;
   --control-lg: 36px;
   --motion-press: 120ms;
   --motion-pop: 160ms;
-  --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --shadow-popover:
-    0 1px 2px rgb(16 24 22 / 0.06), 0 8px 20px -6px rgb(16 24 22 / 0.14);
+    0 1px 2px oklch(0 0 0 / 0.03), 0 4px 12px oklch(0 0 0 / 0.06);
   --shadow-dialog:
-    0 2px 6px rgb(16 24 22 / 0.06), 0 24px 56px -16px rgb(16 24 22 / 0.24);
+    0 2px 6px oklch(0 0 0 / 0.05), 0 20px 48px -14px oklch(0 0 0 / 0.18);
   --shadow-toast:
-    0 1px 3px rgb(16 24 22 / 0.07), 0 12px 28px -10px rgb(16 24 22 / 0.2);
+    0 1px 3px oklch(0 0 0 / 0.05), 0 10px 24px -8px oklch(0 0 0 / 0.14);
 }
 /* In the dark the page is near black, so the same lift needs a deeper shadow
    (dark mode on the root, or a dark stage inside the page). */
 .modern-style.dark,
 .modern-style .dark {
   --shadow-popover:
-    0 1px 2px rgb(0 0 0 / 0.4), 0 10px 24px -6px rgb(0 0 0 / 0.55);
+    0 1px 2px oklch(0 0 0 / 0.16), 0 6px 16px oklch(0 0 0 / 0.14);
   --shadow-dialog:
-    0 2px 8px rgb(0 0 0 / 0.45), 0 28px 64px -16px rgb(0 0 0 / 0.7);
+    0 2px 8px oklch(0 0 0 / 0.35), 0 24px 56px -14px oklch(0 0 0 / 0.6);
   --shadow-toast:
-    0 1px 3px rgb(0 0 0 / 0.4), 0 14px 32px -10px rgb(0 0 0 / 0.6);
+    0 1px 3px oklch(0 0 0 / 0.3), 0 12px 28px -10px oklch(0 0 0 / 0.5);
 }
 /* The ring and the hairline read the theme where they are drawn, so they are
    declared again on every element that redefines the palette. */
@@ -5402,8 +5402,15 @@ diffs-container {
    lib/__tests__/interfaceFont.guard.test.ts holds Classic mono and this sans. */
 .modern-style {
   --font-ui:
-    "Instrument Sans Variable", "Instrument Sans", system-ui, -apple-system,
-    "Segoe UI", sans-serif;
+    "BacktickFallback", "Sohne", system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  --font-mono:
+    "PP Neue Montreal Mono", "JetBrains Mono", ui-monospace, monospace;
+  --font-serif: "Meraki", Georgia, serif;
+}
+:root[data-dyslexic-font].modern-style {
+  --font-ui: "OpenDyslexic", system-ui, sans-serif;
+  --font-serif: "OpenDyslexic", serif;
 }
 .modern-style body {
   font-family: var(--font-ui);
@@ -11027,22 +11034,37 @@ html[data-theme-backdrop="glass"] :is(.bg-sol-bg-alt, .bg-sol-card) {
 }
 
 .modern-style {
+  --lb-brand-midnight-blue: hsla(253, 53%, 26%, 1);
+  --lb-brand-rose-quartz: hsla(353, 8%, 61%, 1);
+  --lb-brand-cyan-cornflower-blue: hsla(194, 100%, 35%, 1);
+  --lb-brand-emerald-green: hsla(140, 52%, 55%, 1);
+  --lb-brand-jordy-blue: hsla(212, 90%, 77%, 1);
+  --lb-brand-red: hsla(350, 73%, 44%, 1);
+  --lb-brand-dark-emerald-green: hsla(166, 100%, 20%, 1);
+  --lb-brand-plum: hsla(339, 62%, 76%, 1);
+  --lb-brand-claret: hsla(343, 69%, 29%, 1);
+  --lb-brand-amber: hsla(44, 100%, 44%, 1);
+  --lb-unread: hsla(212, 85%, 48%, 1);
+  --lb-kind-act: #00769a;
+  --lb-kind-agent: #7f1734;
+  --lb-kind-done: #00674f;
+  --lb-selection-bg: hsla(200, 50%, 80%, 1);
   --cs-side: var(--sol-bg-alt);
   --cs-page: var(--sol-bg);
   --cs-raised: var(--sol-card);
-  --cs-line: rgb(0 0 0 / 0.06);
-  --cs-hairline: rgb(0 0 0 / 0.05);
-  --cs-raised-line: rgb(0 0 0 / 0.09);
-  --cs-hover: rgb(0 0 0 / 0.03);
-  --cs-pressed: rgb(0 0 0 / 0.07);
-  --cs-selected: rgb(0 0 0 / 0.055);
+  --cs-line: color-mix(in srgb, var(--sol-border) 88%, transparent);
+  --cs-hairline: color-mix(in srgb, var(--sol-border) 60%, transparent);
+  --cs-raised-line: var(--sol-border);
+  --cs-hover: oklch(from var(--sol-text) l 0.03 265 / 5%);
+  --cs-pressed: oklch(from var(--sol-text) l 0.03 265 / 9%);
+  --cs-selected: oklch(from var(--sol-text) l 0.03 265 / 11%);
   --cs-segment: var(--sol-card);
   --cs-accent: var(--sol-class-cyan);
   --cs-warm: var(--sol-link);
   --cs-mine: color-mix(in srgb, var(--cs-accent) 12%, transparent);
   --cs-code: color-mix(in srgb, var(--sol-text) 3%, var(--sol-bg));
   --cs-ask: color-mix(in srgb, var(--sol-text) 5%, var(--sol-bg));
-  --cs-ask-line: rgb(0 0 0 / 0.07);
+  --cs-ask-line: color-mix(in srgb, var(--sol-border) 80%, transparent);
   --cs-other: color-mix(in srgb, var(--cs-accent) 7%, var(--sol-bg));
   --cs-other-line: color-mix(in srgb, var(--cs-accent) 18%, var(--sol-bg));
   --cs-pill: var(--sol-card);
@@ -11052,37 +11074,46 @@ html[data-theme-backdrop="glass"] :is(.bg-sol-bg-alt, .bg-sol-card) {
   --cs-face-l: 0.88;
   --cs-face-c: 0.05;
   --cs-face-ink: color-mix(in srgb, var(--sol-text) 85%, transparent);
-  --cs-sheet-radius: 10px;
+  --cs-sheet-radius: 0.625rem;
   --cs-sheet-margin: 8px;
   --cs-shadow-raised:
-    0 1px 2px rgb(0 0 0 / 0.06), 0 8px 24px -8px rgb(0 0 0 / 0.14);
+    0 1px 2px oklch(0 0 0 / 0.03), 0 4px 12px oklch(0 0 0 / 0.025);
   --cs-shadow-pill:
-    0 2px 6px rgb(0 0 0 / 0.06), 0 12px 28px -10px rgb(0 0 0 / 0.14);
+    0 1px 2px oklch(0 0 0 / 0.04), 0 8px 20px -6px oklch(0 0 0 / 0.08);
 }
 
 .modern-style.dark,
 .modern-style .dark {
-  --cs-line: rgb(255 255 255 / 0.07);
-  --cs-hairline: rgb(255 255 255 / 0.05);
-  --cs-raised-line: rgb(255 255 255 / 0.1);
-  --cs-hover: rgb(255 255 255 / 0.04);
-  --cs-pressed: rgb(255 255 255 / 0.08);
-  --cs-selected: rgb(255 255 255 / 0.07);
+  --lb-unread: var(--lb-brand-jordy-blue);
+  --lb-kind-act: #92c2f9;
+  --lb-kind-agent: #c98a9e;
+  --lb-kind-done: #50c878;
+  --lb-selection-bg: hsla(200, 97%, 20%, 1);
+  --cs-line: oklch(1 0 0 / 8%);
+  --cs-hairline: oklch(1 0 0 / 5%);
+  --cs-raised-line: oklch(1 0 0 / 10%);
+  --cs-hover: oklch(from var(--sol-text) l 0.03 265 / 6%);
+  --cs-pressed: oklch(from var(--sol-text) l 0.03 265 / 9%);
+  --cs-selected: oklch(from var(--sol-text) l 0.03 265 / 12%);
   --cs-segment: color-mix(in srgb, var(--sol-text) 6%, var(--sol-card));
-  --cs-mine: color-mix(in srgb, var(--cs-accent) 22%, transparent);
+  --cs-mine: color-mix(in srgb, var(--cs-accent) 20%, transparent);
   --cs-code: color-mix(in srgb, black 30%, var(--sol-bg));
   --cs-ask: color-mix(in srgb, var(--sol-text) 6%, var(--sol-bg));
-  --cs-ask-line: rgb(255 255 255 / 0.08);
-  --cs-other: color-mix(in srgb, var(--cs-accent) 14%, var(--sol-bg));
-  --cs-other-line: color-mix(in srgb, var(--cs-accent) 30%, var(--sol-bg));
+  --cs-ask-line: oklch(1 0 0 / 8%);
+  --cs-other: color-mix(in srgb, var(--cs-accent) 12%, var(--sol-bg));
+  --cs-other-line: color-mix(in srgb, var(--cs-accent) 26%, var(--sol-bg));
   --cs-pill: color-mix(in srgb, var(--sol-bg) 35%, var(--sol-card));
   --cs-face-l: 0.45;
   --cs-face-c: 0.06;
   --cs-face-ink: var(--sol-text);
   --cs-shadow-raised:
-    0 1px 2px rgb(0 0 0 / 0.4), 0 12px 28px -8px rgb(0 0 0 / 0.6);
+    0 1px 2px oklch(0 0 0 / 0.16), 0 6px 16px oklch(0 0 0 / 0.14);
   --cs-shadow-pill:
-    0 2px 8px rgb(0 0 0 / 0.45), 0 16px 36px -12px rgb(0 0 0 / 0.65);
+    0 2px 6px oklch(0 0 0 / 0.3), 0 12px 28px -10px oklch(0 0 0 / 0.45);
+}
+
+.modern-style ::selection {
+  background: var(--lb-selection-bg);
 }
 
 .modern-style [data-cc-shell] {
@@ -11139,6 +11170,7 @@ html[data-theme-backdrop="glass"] :is(.bg-sol-bg-alt, .bg-sol-card) {
     height: calc(100% - var(--cs-sheet-margin));
     margin: 0 var(--cs-sheet-margin) var(--cs-sheet-margin) 0;
     border-radius: var(--cs-sheet-radius);
+    -electron-corner-smoothing: system-ui;
     border: 1px solid var(--cs-line);
     background-color: var(--cs-page);
     overflow: hidden;

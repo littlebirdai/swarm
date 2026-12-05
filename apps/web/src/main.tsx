@@ -3,6 +3,7 @@ import {
   isStandaloneSharePath,
 } from "../lib/desktopHandoff";
 import "../app/globals.css";
+import "../app/littlebird-fonts.css";
 // The bundled faces' @font-face rules (Instrument Sans is the Modern style's
 // interface face, globals.css .modern-style --font-ui) in the same head
 // stylesheet, so the boot shell and the first paint have them declared

@@ -168,6 +168,14 @@
         background: #161615;
         color: #898781;
       }
+      html.modern-style #boot-shell {
+        background: var(--sol-bg-alt, #fafafa);
+        color: var(--sol-text-dim, #606162);
+      }
+      html.dark.modern-style #boot-shell {
+        background: var(--sol-bg-alt, #070709);
+        color: var(--sol-text-dim, #888b91);
+      }
       html.hosted-mode.minimal-style #boot-shell#boot-shell {
         background: var(--pd-bg);
         color: var(--pd-ink-faint);
@@ -249,8 +257,8 @@
       html.modern-style .boot-stuck,
       html.modern-style[data-cc-handoff] #cc-handoff {
         font-family:
-          "Instrument Sans Variable",
-          "Instrument Sans",
+          "BacktickFallback",
+          "Sohne",
           system-ui,
           -apple-system,
           "Segoe UI",

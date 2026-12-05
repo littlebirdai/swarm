@@ -493,7 +493,7 @@ function preloadPrefs() {
 }
 
 function shellWindowBackground() {
-  return nativeTheme?.shouldUseDarkColors ? "#0f0f11" : "#f5f5f6";
+  return nativeTheme?.shouldUseDarkColors ? "#070709" : "#fafafa";
 }
 
 function createWindow() {

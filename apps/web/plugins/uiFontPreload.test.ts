@@ -31,17 +31,15 @@ function run(script: string, classes: string[]): Array<Record<string, string>> {
 
 describe("the Modern interface face's preload", () => {
   const b = bundle(
-    "assets/instrument-sans-latin-ext-wght-normal-Q1w2E3r4.woff2",
-    "assets/instrument-sans-latin-wght-normal-Ab12_Cd3.woff2",
-    "assets/newsreader-latin-wght-normal-Zz99Yy88.woff2",
+    "assets/Sohne-Halbfett-Q1w2E3r4.otf",
+    "assets/Sohne-Buch-Ab12_Cd3.otf",
+    "assets/Meraki-Regular-Zz99Yy88.otf",
   );
 
   test("names the hashed latin file under the build's base", () => {
-    expect(uiFontHref(b, "/")).toBe(
-      "/assets/instrument-sans-latin-wght-normal-Ab12_Cd3.woff2",
-    );
+    expect(uiFontHref(b, "/")).toBe("/assets/Sohne-Buch-Ab12_Cd3.otf");
     expect(uiFontHref(b, "https://cdn.example")).toBe(
-      "https://cdn.example/assets/instrument-sans-latin-wght-normal-Ab12_Cd3.woff2",
+      "https://cdn.example/assets/Sohne-Buch-Ab12_Cd3.otf",
     );
   });
 
@@ -53,9 +51,9 @@ describe("the Modern interface face's preload", () => {
       {
         rel: "preload",
         as: "font",
-        type: "font/woff2",
+        type: "font/otf",
         crossOrigin: "",
-        href: "/assets/instrument-sans-latin-wght-normal-Ab12_Cd3.woff2",
+        href: "/assets/Sohne-Buch-Ab12_Cd3.otf",
       },
     ]);
     expect(run(script, ["light"])).toEqual([]);
@@ -66,15 +64,11 @@ describe("the Modern interface face's preload", () => {
     expect(uiFontPreloadTag(bundle("assets/index-abc.css"), "/")).toBeNull();
   });
 
-  test("preloads the face the vendored font module bundles", () => {
-    // If @platform/design stops bundling this file, the hint names nothing:
-    // move the pattern with it.
+  test("preloads the face the bundled font sheet declares", () => {
     const fonts = readFileSync(
-      join(import.meta.dir, "../../../platform/packages/design/fonts.js"),
+      join(import.meta.dir, "../app/littlebird-fonts.css"),
       "utf8",
     );
-    expect(fonts).toContain(
-      'import "@fontsource-variable/instrument-sans/index.css"',
-    );
+    expect(fonts).toContain("../assets/fonts/Sohne/Sohne-Buch.otf");
   });
 });
