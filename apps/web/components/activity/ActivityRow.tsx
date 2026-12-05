@@ -103,7 +103,7 @@ export function ActivityActions({
       ) : primary ? (
         <Button
           asChild
-          variant="primary"
+          variant="outline"
           size={size}
           data-activity-action="answer"
         >

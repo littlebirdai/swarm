@@ -9,10 +9,10 @@ import { modernFocusRing } from "./ui/styles";
 // segment at least 24px tall, and the one focus ring; the collapsed dropdown
 // takes the menu's surface and rows. Classic and Minimal are unchanged.
 const MODERN_TRAY =
-  "modern:gap-0.5 modern:rounded-control modern:border-0 modern:bg-sol-text/[0.06] modern:overflow-visible";
-const MODERN_SEGMENT = `modern:rounded-[4px] modern:border-l-0 modern:text-meta modern:duration-press modern:ease-ui ${modernFocusRing}`;
+  "modern:gap-0.5 modern:rounded-[7px] modern:border modern:border-[var(--cs-hairline)] modern:bg-[var(--cs-hover)] modern:overflow-visible";
+const MODERN_SEGMENT = `modern:rounded-[5px] modern:border-l-0 modern:text-meta modern:duration-press modern:ease-ui ${modernFocusRing}`;
 const MODERN_CHOSEN =
-  "modern:bg-sol-card modern:font-medium modern:text-sol-text modern:shadow-[0_0_0_1px_var(--sol-border),0_1px_2px_rgb(0_0_0/0.06)]";
+  "modern:bg-[var(--cs-segment)] modern:font-medium modern:text-sol-text modern:shadow-[0_1px_2px_rgb(0_0_0/0.14)]";
 
 /** A compact segmented pill group — the bordered "All / 👤 / 🤖" style control
  *  shared across list headers (source filters, the List/Board view switch, etc.).

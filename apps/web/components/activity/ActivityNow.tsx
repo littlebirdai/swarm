@@ -22,12 +22,10 @@ export function ActivityNowStrip({
   return (
     <section data-activity-now aria-label="Working now" className="mb-5">
       <div className="mb-2 flex h-6 items-center gap-2">
-        <span className="text-mark font-semibold uppercase tracking-wide text-sol-text-muted">
-          Now
-        </span>
+        <span className="text-meta font-medium text-sol-text-muted">Now</span>
         {live > 0 && (
-          <span className="text-meta tabular-nums text-sol-green">
-            {live} live
+          <span className="text-meta tabular-nums text-sol-text-dim">
+            {live}
           </span>
         )}
       </div>
@@ -46,18 +44,23 @@ export function ActivityNowStrip({
               <li
                 key={p.actor.id}
                 data-now-person={p.actor.id}
-                className="min-w-0 list-none rounded-lg border border-sol-border/40 bg-sol-card px-3 pb-1.5 pt-2 modern:rounded-card modern:border-sol-border"
+                className="min-w-0 list-none rounded-lg border border-sol-border/40 bg-sol-card px-3 pb-1.5 pt-2 modern:rounded-[8px] modern:border-[var(--cs-line)] modern:bg-[var(--cs-raised)]"
               >
                 <Link
                   href={personHref(p.actor.id)}
                   title={`Only ${p.actor.name}'s work`}
-                  className="flex h-7 min-w-0 items-center gap-2 rounded-md hover:text-sol-cyan modern:rounded-control"
+                  className="flex h-7 min-w-0 items-center gap-2 rounded-md hover:text-sol-text modern:rounded-control"
                 >
-                  <Face actor={p.actor} size={22} />
-                  <span className="min-w-0 truncate text-ui font-semibold text-sol-text">
+                  <Face
+                    actor={p.actor}
+                    size={20}
+                    presence
+                    ringColor="var(--cs-raised)"
+                  />
+                  <span className="min-w-0 truncate text-ui font-medium text-sol-text">
                     {p.actor.name}
                   </span>
-                  <span className="ml-auto shrink-0 text-meta tabular-nums text-sol-green">
+                  <span className="ml-auto shrink-0 text-meta tabular-nums text-sol-text-dim">
                     {p.items.length} live
                   </span>
                 </Link>
@@ -142,7 +145,7 @@ export function ActivitySummaryRow({ summary }: { summary: ActivitySummary }) {
   return (
     <div
       data-activity-summary
-      className="mb-5 flex flex-wrap items-baseline gap-x-6 gap-y-1 border-y border-sol-border/40 py-2.5 modern:border-sol-border"
+      className="mb-5 flex flex-wrap items-baseline gap-x-5 gap-y-1 border-y border-sol-border/40 py-2 modern:border-[var(--cs-hairline)]"
     >
       {stats.map((s) => (
         <span
@@ -150,10 +153,10 @@ export function ActivitySummaryRow({ summary }: { summary: ActivitySummary }) {
           data-stat={s.key}
           className="inline-flex items-baseline gap-1.5"
         >
-          <span className={`text-title font-semibold tabular-nums ${s.tone}`}>
+          <span className={`text-ui font-semibold tabular-nums ${s.tone}`}>
             {s.n}
           </span>
-          <span className="text-ui text-sol-text-muted">{s.label}</span>
+          <span className="text-meta text-sol-text-muted">{s.label}</span>
         </span>
       ))}
       {summary.since != null && (

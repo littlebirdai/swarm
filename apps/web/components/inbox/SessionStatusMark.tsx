@@ -12,21 +12,28 @@ import {
 // one per row, and one animating mark per row re-layers the page every frame.
 
 const SHAPES: Record<StatusMarkShape, ReactNode> = {
-  // Working: the steady dot.
-  dot: <circle cx="5" cy="5" r="3.5" fill="currentColor" />,
-  // Needs you: a dot held in a ring, for something waiting on you.
-  ask: (
+  dot: (
     <>
       <circle
         cx="5"
         cy="5"
-        r="3.75"
+        r="3.85"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.3"
+        strokeWidth="1.2"
       />
-      <circle cx="5" cy="5" r="1.7" fill="currentColor" />
+      <circle cx="5" cy="5" r="1.65" fill="currentColor" />
     </>
+  ),
+  ask: (
+    <circle
+      cx="5"
+      cy="5"
+      r="3.85"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.35"
+    />
   ),
   // Error: a filled warning triangle.
   alert: (
@@ -50,16 +57,26 @@ const SHAPES: Record<StatusMarkShape, ReactNode> = {
       strokeDasharray="2 1.55"
     />
   ),
-  // Done: a check.
   check: (
-    <path
-      d="M1.9 5.3 4.1 7.4 8.2 2.8"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
+    <>
+      <circle
+        cx="5"
+        cy="5"
+        r="4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.1"
+        opacity="0.7"
+      />
+      <path
+        d="M3 5.2 4.4 6.6 7.2 3.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </>
   ),
   // Dormant: a crescent, parked until a wake.
   moon: (
@@ -68,15 +85,16 @@ const SHAPES: Record<StatusMarkShape, ReactNode> = {
       fill="currentColor"
     />
   ),
-  // Idle: an empty ring.
   ring: (
     <circle
       cx="5"
       cy="5"
-      r="3.4"
+      r="3.6"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.4"
+      strokeWidth="1.2"
+      strokeDasharray="2 1.8"
+      opacity="0.7"
     />
   ),
   // Stashed: into the tray.

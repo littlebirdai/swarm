@@ -12,6 +12,8 @@ import {
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
 import { modernFocusRing } from "../ui/styles";
+import { firstNameOf } from "../../lib/simple-ui";
+import { useIsModernStyle } from "../../hooks/useVisualStyle";
 import { Face } from "./ActivityParts";
 import { togglePerson, type ActivityView } from "./activityView";
 import type { PersonFacet } from "./activityModel";
@@ -74,7 +76,7 @@ export function ActivityFilterRow({
   return (
     <div
       data-activity-filters
-      className="flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-2"
+      className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5"
     >
       {hasTeam && <ActivityScopeToggle view={view} set={set} />}
       {view.scope === "team" && faces.length > 1 && (
@@ -171,6 +173,77 @@ function PeopleFaces({
   );
   const hidden = rest.slice(room);
   const any = selected.length > 0;
+  const modern = useIsModernStyle();
+  if (modern) {
+    return (
+      <div
+        role="group"
+        aria-label="People"
+        className="flex items-center gap-1 overflow-x-auto scrollbar-none"
+      >
+        {shown.map((f) => {
+          const on = selected.includes(f.actor.id);
+          return (
+            <button
+              key={f.actor.id}
+              type="button"
+              aria-pressed={on}
+              aria-label={`${f.actor.name} · ${f.sessions} session${f.sessions === 1 ? "" : "s"}${f.live ? ` · ${f.live} live` : ""}`}
+              data-activity-face={f.actor.id}
+              onClick={() => onToggle(f.actor.id)}
+              className={`inline-flex h-7 shrink-0 items-center gap-1.5 rounded-[6px] px-1.5 text-meta transition-colors ${modernFocusRing} ${
+                on
+                  ? "bg-[var(--cs-selected)] font-medium text-sol-text"
+                  : any
+                    ? "text-sol-text-muted opacity-55 hover:bg-[var(--cs-hover)] hover:text-sol-text hover:opacity-100"
+                    : "text-sol-text-muted hover:bg-[var(--cs-hover)] hover:text-sol-text"
+              }`}
+            >
+              <Face
+                actor={f.actor}
+                size={20}
+                presence={f.live > 0}
+                ringColor="var(--cs-page)"
+              />
+              <span className="truncate">{firstNameOf(f.actor.name)}</span>
+              {f.live > 0 && (
+                <span className="text-meta tabular-nums text-sol-text-dim">
+                  {f.live}
+                </span>
+              )}
+            </button>
+          );
+        })}
+        {hidden.length > 0 && (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              className={`flex h-7 items-center rounded-[6px] px-2 text-meta tabular-nums text-sol-text-muted hover:bg-[var(--cs-hover)] hover:text-sol-text ${modernFocusRing}`}
+            >
+              +{hidden.length}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="max-h-80">
+              {hidden.map((f) => (
+                <DropdownMenuCheckboxItem
+                  key={f.actor.id}
+                  checked={false}
+                  onCheckedChange={() => onToggle(f.actor.id)}
+                  className="gap-2"
+                >
+                  <Face actor={f.actor} size={18} />
+                  <span className="min-w-0 flex-1 truncate">
+                    {f.actor.name}
+                  </span>
+                  <span className="text-meta tabular-nums text-sol-text-dim">
+                    {f.sessions}
+                  </span>
+                </DropdownMenuCheckboxItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
+    );
+  }
   return (
     <div role="group" aria-label="People" className="flex items-center gap-0.5">
       {shown.map((f) => {
