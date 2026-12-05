@@ -1030,7 +1030,6 @@ apps/web/app/meet/[token]/guestAgree.mount.test.tsx 1
 apps/web/app/meet/[token]/page.tsx 2
 apps/web/app/projects/[id]/ProjectHeader.mount.test.tsx 1
 apps/web/app/settings/accounts/page.tsx 3
-apps/web/app/settings/sync/page.tsx 4
 apps/web/app/slack/connect/page.mount.test.tsx 2
 apps/web/app/tasks/page.tsx 2
 apps/web/components/AuthGuard.tsx 1
