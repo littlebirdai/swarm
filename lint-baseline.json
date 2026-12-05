@@ -17917,7 +17917,7 @@
     "swarm/no-comments": 1
   },
   "apps/web/components/inbox/SessionStatusMark.tsx": {
-    "swarm/no-comments": 17
+    "swarm/no-comments": 13
   },
   "apps/web/components/inbox/dormantWake.test.ts": {
     "swarm/no-comments": 1
@@ -19789,7 +19789,7 @@
     "swarm/no-comments": 31
   },
   "apps/web/components/paletteStyles.ts": {
-    "swarm/no-comments": 4
+    "swarm/no-comments": 2
   },
   "apps/web/components/people/PeopleLegend.tsx": {
     "swarm/no-comments": 1
@@ -20349,7 +20349,7 @@
     "swarm/no-comments": 6
   },
   "apps/web/components/settings/ui.tsx": {
-    "swarm/no-comments": 23
+    "swarm/no-comments": 22
   },
   "apps/web/components/settings/useDeviceSettingsPanel.ts": {
     "swarm/no-comments": 2
@@ -25087,7 +25087,7 @@
     "swarm/no-comments": 5
   },
   "apps/web/plugins/uiFontPreload.test.ts": {
-    "swarm/no-comments": 3
+    "swarm/no-comments": 1
   },
   "apps/web/plugins/uiFontPreload.ts": {
     "swarm/no-comments": 7

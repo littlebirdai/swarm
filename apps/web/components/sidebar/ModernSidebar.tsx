@@ -44,6 +44,7 @@ import { WorkbenchSection } from "../WorkbenchSection";
 import { TeamSwitcher } from "../TeamSwitcher";
 import { ErrorBoundary } from "../ErrorBoundary";
 import { AppPopOutButton } from "../desktop/AppPopOutButton";
+import { SimplePeopleSection } from "./SimplePeopleSection";
 import "./modernRail.css";
 import { lazyNamed } from "../../lib/lazyNamed";
 
@@ -52,8 +53,8 @@ const LiveNowRail = lazyNamed(() => import("../calls/LiveNow"), "LiveNowRail");
 const OpsRailCount = lazyNamed(() => import("./OpsRailCount"), "OpsRailCount");
 
 /** What waits on you: a tinted pill. A count of replies: a red one. */
-const NEEDS_YOU = "bg-sol-cyan/15 text-sol-cyan";
-const UNREAD = "bg-sol-red/15 text-sol-red";
+const NEEDS_YOU = "text-sol-link";
+const UNREAD = "text-sol-link";
 
 type RowProps = {
   isActive: boolean;
@@ -366,6 +367,14 @@ export function ModernSidebar({
             <TeamSwitcher variant="rail" isNarrow={isNarrow} />
           </ErrorBoundary>
         ) : undefined
+      }
+      peopleSection={
+        scope === "work" ? undefined : (
+          <SimplePeopleSection
+            isNarrow={isNarrow}
+            onMobileClose={onMobileClose}
+          />
+        )
       }
     />
   );

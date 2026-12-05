@@ -23,6 +23,10 @@ beforeAll(async () => {
     join(dist, "assets", "CommandPalette-DoysUxap.js"),
     "export const live = 1;\n",
   );
+  await writeFile(
+    join(dist, "assets", "Sohne-Buch-Ab12Cd34.otf"),
+    "OTTO-fixture",
+  );
   await writeFile(join(dist, "sw.js"), "// worker\n");
   await writeFile(join(dist, "registerSW.js"), "// register\n");
   await writeFile(join(dist, "manifest.webmanifest"), "{}\n");
@@ -55,6 +59,13 @@ describe("build artifacts never fall through to the SPA shell", () => {
     expect(res.headers.get("content-type")).toContain("text/javascript");
     expect(res.headers.get("cache-control")).toContain("immutable");
     expect(await res.text()).toContain("live");
+  });
+
+  test("a present hashed OpenType font is served immutable as font/otf", async () => {
+    const res = await app.request("/assets/Sohne-Buch-Ab12Cd34.otf");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("font/otf");
+    expect(res.headers.get("cache-control")).toContain("immutable");
   });
 
   test("a chunk from another build is an uncacheable 404, not 200 text/html", async () => {

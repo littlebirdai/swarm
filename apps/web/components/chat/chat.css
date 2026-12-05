@@ -5086,3 +5086,84 @@ a.ch-slack-mark:hover {
   outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }
+
+.modern-style .ch-shell {
+  background: var(--cs-page);
+}
+
+.modern-style .ch-head {
+  background: var(--cs-page);
+  border-bottom: 1px solid var(--cs-line);
+  padding: 10px 18px;
+}
+
+.modern-style .ch-head-name {
+  font-size: var(--fs-read);
+  font-weight: 600;
+}
+
+.modern-style .ch-rail {
+  background: var(--cs-page);
+  border-right: 1px solid var(--cs-line);
+}
+
+.modern-style .ch-chan {
+  border-radius: 6px;
+}
+
+.modern-style .ch-chan:hover {
+  background: var(--cs-hover);
+}
+
+.modern-style .ch-chan-active,
+.modern-style .ch-chan-active:hover {
+  background: var(--cs-selected);
+  color: var(--sol-text);
+}
+
+.modern-style .ch-chan-active .ch-chan-hash {
+  color: var(--sol-text-muted);
+}
+
+.modern-style .ch-day::before,
+.modern-style .ch-day::after {
+  background: var(--cs-hairline);
+}
+
+.modern-style .ch-day-label {
+  font-size: var(--fs-meta);
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--sol-text-muted);
+}
+
+.modern-style .ch-msg:hover {
+  background: var(--cs-hover);
+}
+
+.modern-style .ch-msg-agent .ch-msg-body {
+  margin-top: 5px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--cs-other);
+  border: 1px solid var(--cs-other-line);
+}
+
+.modern-style .ch-msg-agent .ch-msg-body pre {
+  background: var(--cs-code);
+  border: 1px solid var(--cs-line);
+  border-radius: 8px;
+}
+
+.modern-style .ch-composer {
+  margin: 0 18px 14px;
+  border-radius: 22px;
+  background: var(--cs-pill);
+  border: 1px solid var(--cs-raised-line);
+  box-shadow: var(--cs-shadow-pill);
+}
+
+.modern-style .ch-composer:focus-within {
+  border-color: color-mix(in srgb, var(--cs-accent) 55%, var(--cs-raised-line));
+}

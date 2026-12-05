@@ -16,8 +16,7 @@ import type { OutputBundle } from "rollup";
  * Build only: the file's name carries its content hash, which only the
  * bundle knows. The dev server paints the fallback for a moment instead.
  */
-export const UI_FONT_FILE =
-  /(?:^|\/)instrument-sans-latin-wght-normal-[\w-]+\.woff2$/;
+export const UI_FONT_FILE = /(?:^|\/)Sohne-Buch-[\w-]+\.otf$/;
 
 export function uiFontPreloadPlugin(): Plugin {
   let base = "/";
@@ -66,7 +65,7 @@ export function uiFontPreloadTag(
     // the end of <head>, after the boot script that sets the class.
     children:
       "if(document.documentElement.classList.contains('modern-style')){" +
-      "var l=document.createElement('link');l.rel='preload';l.as='font';l.type='font/woff2';l.crossOrigin='';" +
+      "var l=document.createElement('link');l.rel='preload';l.as='font';l.type='font/otf';l.crossOrigin='';" +
       `l.href=${JSON.stringify(href)};document.head.appendChild(l)}`,
     injectTo: "head",
   };

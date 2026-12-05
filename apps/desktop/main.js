@@ -8,6 +8,7 @@ const {
   globalShortcut,
   ipcMain,
   nativeImage,
+  nativeTheme,
   shell,
   screen,
   Notification,
@@ -491,15 +492,19 @@ function preloadPrefs() {
   };
 }
 
+function shellWindowBackground() {
+  return nativeTheme?.shouldUseDarkColors ? "#070709" : "#fafafa";
+}
+
 function createWindow() {
   const zoom = getAutoZoomFactor();
   mainWindow = createShellWindow({
-    width: 1200,
+    width: 1240,
     height: 800,
-    minWidth: 800,
+    minWidth: 1028,
     minHeight: 600,
     titleBarStyle: "hiddenInset",
-    trafficLightPosition: { x: 16, y: 12 },
+    trafficLightPosition: { x: 16, y: 14 },
     webPreferences: {
       ...preloadPrefs(),
       zoomFactor: zoom,
@@ -511,7 +516,7 @@ function createWindow() {
     },
     icon: path.join(__dirname, "assets", "icon.png"),
     show: false,
-    backgroundColor: "#002b36",
+    backgroundColor: shellWindowBackground(),
   });
 
   // Retry/watchdog for cold-start hangs: if the initial nav fails or the
@@ -672,7 +677,7 @@ function buildTabWindow(extraArgs = []) {
     minWidth: 700,
     minHeight: 500,
     titleBarStyle: "hiddenInset",
-    trafficLightPosition: { x: 16, y: 12 },
+    trafficLightPosition: { x: 16, y: 14 },
     webPreferences: {
       ...preloadPrefs(),
       zoomFactor: zoom,
@@ -687,7 +692,7 @@ function buildTabWindow(extraArgs = []) {
     },
     icon: path.join(__dirname, "assets", "icon.png"),
     show: false,
-    backgroundColor: "#002b36",
+    backgroundColor: shellWindowBackground(),
   });
   win.webContents.on("did-finish-load", () => {
     if (win.isDestroyed()) return;
@@ -1177,7 +1182,7 @@ function createPeopleWindow() {
     // top row is at the window's corner by construction — and draws its own
     // drag region from the same class.
     titleBarStyle: "hiddenInset",
-    trafficLightPosition: { x: 16, y: 12 },
+    trafficLightPosition: { x: 16, y: 14 },
     // Restored from the last session: a pinned buddy list stays pinned.
     alwaysOnTop: state.alwaysOnTop === true,
     webPreferences: {
@@ -1190,7 +1195,7 @@ function createPeopleWindow() {
     },
     icon: path.join(__dirname, "assets", "icon.png"),
     show: false,
-    backgroundColor: "#002b36",
+    backgroundColor: shellWindowBackground(),
   });
   peopleWindow = win;
   pinWindowTitle(win, "Swarm People");

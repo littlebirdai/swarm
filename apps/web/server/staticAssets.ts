@@ -11,6 +11,7 @@ const MIME: Record<string, string> = {
   ".json": "application/json; charset=utf-8",
   ".woff2": "font/woff2",
   ".woff": "font/woff",
+  ".otf": "font/otf",
 };
 
 async function tryFile(path: string) {

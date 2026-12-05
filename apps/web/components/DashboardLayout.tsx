@@ -1799,6 +1799,7 @@ function DashboardLayoutInner({ children, hideSidebar }: DashboardLayoutProps) {
   return (
     <div
       data-cc-shell
+      data-sidebar-hidden={sidebarHidden ? "" : undefined}
       data-zen-bar-open={zenPeek.open ? "" : undefined}
       className={`bg-sol-bg h-dvh flex flex-col overflow-hidden${shellModeClass}`}
     >
@@ -2031,7 +2032,9 @@ function DashboardLayoutInner({ children, hideSidebar }: DashboardLayoutProps) {
               className={`${separatorClass} ${sidebarHidden ? "invisible" : ""}`}
             />
             <Panel id="main" minSize={400}>
-              {rightArea}
+              <div data-cc-stage-sheet className="h-full bg-sol-bg">
+                {rightArea}
+              </div>
             </Panel>
           </Group>
         </div>

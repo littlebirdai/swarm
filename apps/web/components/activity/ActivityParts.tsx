@@ -12,6 +12,8 @@ import { entityRoute } from "@swarm/entities";
 import { AvatarImg } from "../../lib/avatarCache";
 import { cn, formatDateFull } from "../../lib/utils";
 import { useCoarseNow } from "../../hooks/useCoarseNow";
+import { useIsModernStyle } from "../../hooks/useVisualStyle";
+import { SimpleAvatar } from "../ui/simple-primitives";
 import { badgeVariants } from "../ui/badge";
 import { AVATAR_BG, hashIndex, relTime } from "../feed/activityFeedFormat";
 import type { ExternalEventAccent } from "../../lib/externalEvents";
@@ -61,12 +63,28 @@ const chip = (tone: BadgeTone) =>
 export function Face({
   actor,
   size = 20,
+  presence = false,
+  ringColor = "var(--cs-page)",
   className = "",
 }: {
   actor: ActivityActor;
   size?: number;
+  presence?: boolean;
+  ringColor?: string;
   className?: string;
 }) {
+  const modern = useIsModernStyle();
+  if (modern) {
+    return (
+      <SimpleAvatar
+        name={actor.name || "?"}
+        size={size}
+        presence={presence}
+        ringColor={ringColor}
+        className={className}
+      />
+    );
+  }
   const initial = (actor.name || "?").trim().charAt(0).toUpperCase() || "?";
   return (
     <span

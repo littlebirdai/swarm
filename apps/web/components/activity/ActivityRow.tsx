@@ -10,6 +10,7 @@ import { requestSessionRestart } from "../../lib/session-commands";
 import { getLabelColor } from "../../lib/labelColors";
 import { formatModel } from "../../lib/conversationProcessor";
 import { ghostRestartContextFor } from "../../hooks/useSessionRestart";
+import { useIsModernStyle } from "../../hooks/useVisualStyle";
 import { cleanUserMessage } from "../sessionMessage";
 import { AgentTypeIcon, formatAgentType } from "../AgentTypeIcon";
 import { TeamShareChip } from "../feed/TeamShareChip";
@@ -81,6 +82,7 @@ export function ActivityActions({
   item: ActivityItem;
   size?: "sm" | "xs";
 }) {
+  const modern = useIsModernStyle();
   const primary = primaryAction(item);
   const open = `/conversation/${item.id}`;
   return (
@@ -103,7 +105,7 @@ export function ActivityActions({
       ) : primary ? (
         <Button
           asChild
-          variant="primary"
+          variant={modern ? "outline" : "primary"}
           size={size}
           data-activity-action="answer"
         >

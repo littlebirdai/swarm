@@ -352,6 +352,7 @@ export const ChatMessage = memo(function ChatMessage({
   const rowClass = [
     "ch-msg",
     grouped ? "" : "ch-msg-lead",
+    author.isAgent ? "ch-msg-agent" : "",
     message.mentionsMe ? "ch-msg-mentions-me" : "",
     // A send in flight looks like any other message: it is already readable,
     // and dimming (or a spinner) on every send made an ordinary action look

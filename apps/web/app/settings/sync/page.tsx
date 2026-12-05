@@ -130,19 +130,19 @@ type ShareRow = SyncProject & { checkouts: SyncProject[] };
 const CLOUD_SYNC_COPY: Record<CloudSessionSource, { on: string; off: string }> =
   {
     claude: {
-      on: "Sessions you run on claude.ai/code sync here like local ones, and you can message them from codecast. Your daemon reads them with the Claude login on your machine.",
+      on: "Sessions you run on claude.ai/code sync here like local ones, and you can message them from swarm. Your daemon reads them with the Claude login on your machine.",
       off: "Sessions you run on claude.ai/code stay on claude.ai only.",
     },
     cursor: {
-      on: "Cloud agents you run on cursor.com, in Slack or from Cursor sync here like local ones, and you can message them from codecast. Your daemon reads them with the Cursor API key on your machine (Settings → Provider keys).",
+      on: "Cloud agents you run on cursor.com, in Slack or from Cursor sync here like local ones, and you can message them from swarm. Your daemon reads them with the Cursor API key on your machine (Settings → Provider keys).",
       off: "Only the Cursor Cloud sessions you start from swarm sync here. The rest stay on cursor.com.",
     },
     codex: {
-      on: "Tasks you run on chatgpt.com/codex or with the Codex CLI sync here like local ones, and you can message them from codecast. Your daemon reads them with the Codex sign-in on your machine.",
+      on: "Tasks you run on chatgpt.com/codex or with the Codex CLI sync here like local ones, and you can message them from swarm. Your daemon reads them with the Codex sign-in on your machine.",
       off: "Only the Codex Cloud tasks you start from swarm sync here. The rest stay on chatgpt.com/codex.",
     },
     codex_api: {
-      on: "Every Agents API session on your OpenAI key's project syncs here, the ones other apps start on that key included, and you can message them from codecast. Your daemon reads them with the OpenAI API key on your machine (Settings → Provider keys).",
+      on: "Every Agents API session on your OpenAI key's project syncs here, the ones other apps start on that key included, and you can message them from swarm. Your daemon reads them with the OpenAI API key on your machine (Settings → Provider keys).",
       off: "Only the OpenAI Agents API sessions you start from swarm sync here. Sessions other apps start on your key stay with them.",
     },
   };

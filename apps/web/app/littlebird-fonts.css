@@ -1,0 +1,178 @@
+@font-face {
+  font-family: "PP Neue Montreal Mono";
+  font-style: normal;
+  font-weight: 100;
+  font-display: swap;
+  src: url(../assets/fonts/PPNeueMontrealMono/PPNeueMontrealMono-Thin.otf)
+    format("opentype");
+}
+
+@font-face {
+  font-family: "PP Neue Montreal Mono";
+  font-style: italic;
+  font-weight: 100;
+  font-display: swap;
+  src: url(../assets/fonts/PPNeueMontrealMono/PPNeueMontrealMono-ThinItalic.otf)
+    format("opentype");
+}
+
+@font-face {
+  font-family: "PP Neue Montreal Mono";
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url(../assets/fonts/PPNeueMontrealMono/PPNeueMontrealMono-Light.otf)
+    format("opentype");
+}
+
+@font-face {
+  font-family: "PP Neue Montreal Mono";
+  font-style: italic;
+  font-weight: 300;
+  font-display: swap;
+  src: url(../assets/fonts/PPNeueMontrealMono/PPNeueMontrealMono-LightItalic.otf)
+    format("opentype");
+}
+
+@font-face {
+  font-family: "PP Neue Montreal Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(../assets/fonts/PPNeueMontrealMono/PPNeueMontrealMono-Regular.otf)
+    format("opentype");
+}
+
+@font-face {
+  font-family: "PP Neue Montreal Mono";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url(../assets/fonts/PPNeueMontrealMono/PPNeueMontrealMono-RegularItalic.otf)
+    format("opentype");
+}
+
+@font-face {
+  font-family: "PP Neue Montreal Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(../assets/fonts/PPNeueMontrealMono/PPNeueMontrealMono-Medium.otf)
+    format("opentype");
+}
+
+@font-face {
+  font-family: "PP Neue Montreal Mono";
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url(../assets/fonts/PPNeueMontrealMono/PPNeueMontrealMono-MediumItalic.otf)
+    format("opentype");
+}
+
+@font-face {
+  font-family: "PP Neue Montreal Mono";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(../assets/fonts/PPNeueMontrealMono/PPNeueMontrealMono-Semibold.otf)
+    format("opentype");
+}
+
+@font-face {
+  font-family: "PP Neue Montreal Mono";
+  font-style: italic;
+  font-weight: 600;
+  font-display: swap;
+  src: url(../assets/fonts/PPNeueMontrealMono/PPNeueMontrealMono-SemiboldItalic.otf)
+    format("opentype");
+}
+
+@font-face {
+  font-family: "PP Neue Montreal Mono";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(../assets/fonts/PPNeueMontrealMono/PPNeueMontrealMono-Bold.otf)
+    format("opentype");
+}
+
+@font-face {
+  font-family: "PP Neue Montreal Mono";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url(../assets/fonts/PPNeueMontrealMono/PPNeueMontrealMono-BoldItalic.otf)
+    format("opentype");
+}
+
+@font-face {
+  font-family: "Meraki";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(../assets/fonts/Meraki/Meraki-Regular.otf) format("opentype");
+}
+
+@font-face {
+  font-family: "BacktickFallback";
+  font-style: normal;
+  font-weight: 100 900;
+  src:
+    local("SF Pro Text"), local("SF Pro"), local("Segoe UI"), local("Roboto"),
+    local("Helvetica Neue"), local("Helvetica"), local("Arial");
+  unicode-range: U+0060;
+}
+
+@font-face {
+  font-family: "BacktickFallback";
+  font-style: italic;
+  font-weight: 100 900;
+  src:
+    local("SF Pro Text Italic"), local("SF Pro Italic"),
+    local("Segoe UI Italic"), local("Roboto Italic"),
+    local("Helvetica Neue Italic"), local("Arial Italic"), local("SF Pro"),
+    local("Segoe UI"), local("Helvetica"), local("Arial");
+  unicode-range: U+0060, U+00A0-00FF, U+0100-017F, U+0300-036F;
+}
+
+@font-face {
+  font-family: "Sohne";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(../assets/fonts/Sohne/Sohne-Buch.otf) format("opentype");
+}
+
+@font-face {
+  font-family: "Sohne";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(../assets/fonts/Sohne/Sohne-Halbfett.otf) format("opentype");
+}
+
+@font-face {
+  font-family: "Sohne";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(../assets/fonts/Sohne/Sohne-Kraftig.otf) format("opentype");
+}
+
+@font-face {
+  font-family: "OpenDyslexic";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(../assets/fonts/OpenDyslexic/OpenDyslexic-Regular.woff2)
+    format("woff2");
+}
+
+@font-face {
+  font-family: "OpenDyslexic";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(../assets/fonts/OpenDyslexic/OpenDyslexic-Bold.woff2) format("woff2");
+}
