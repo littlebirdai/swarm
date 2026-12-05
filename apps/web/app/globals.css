@@ -11148,3 +11148,37 @@ html[data-theme-backdrop="glass"] :is(.bg-sol-bg-alt, .bg-sol-card) {
     margin-left: var(--cs-sheet-margin);
   }
 }
+
+.modern-style [data-cc-conversation] {
+  --conv-col-w: 44rem;
+}
+
+.modern-style [data-cc-conversation] [data-cc-code-block] {
+  --cc-m-code-bg: var(--cs-code);
+  border-color: var(--cs-line);
+  border-radius: 8px;
+}
+
+.modern-style [data-sv-feed] [data-cc-message="user"]:not([data-cc-bubble]) {
+  border-radius: 14px;
+  background-color: var(--cs-ask);
+  border: 1px solid var(--cs-ask-line);
+  padding: 10px 14px;
+}
+
+.modern-style [data-cc-composer-box="dock"],
+.modern-style [data-cc-composer-box="hero"] {
+  border-radius: 20px;
+  border-color: var(--cs-raised-line);
+  background: var(--cs-pill);
+  box-shadow: var(--cs-shadow-pill);
+}
+
+.modern-style [data-cc-composer-box="dock"]:focus-within,
+.modern-style [data-cc-composer-box="hero"]:focus-within {
+  border-color: color-mix(in srgb, var(--cs-accent) 55%, var(--cs-raised-line));
+}
+
+.modern-style [data-sv-rail] {
+  background-color: var(--cs-page);
+}

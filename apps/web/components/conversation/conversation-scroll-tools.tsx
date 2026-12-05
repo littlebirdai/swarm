@@ -88,10 +88,16 @@ export function ConversationScrollTools({
           transition: "transform 160ms ease",
         }}
       >
-        <div className="flex flex-col gap-2">
+        <div
+          className={`flex flex-col gap-2 modern:gap-0.5 modern:rounded-full modern:border modern:border-[var(--cs-raised-line)] modern:bg-[var(--cs-pill)] modern:p-1 modern:shadow-[var(--cs-shadow-pill)] ${
+            showTopButton || showBottomButton
+              ? ""
+              : "modern:opacity-0 modern:pointer-events-none"
+          }`}
+        >
           <button
             onClick={onJumpToTop}
-            className={`group p-1.5 sm:p-2 rounded-full bg-sol-bg-alt border border-sol-border shadow-lg hover:bg-sol-cyan hover:text-white transition-all ${showTopButton ? "opacity-100" : "opacity-0 pointer-events-none"}`}
+            className={`group p-1.5 sm:p-2 rounded-full bg-sol-bg-alt border border-sol-border shadow-lg hover:bg-sol-cyan hover:text-white transition-all modern:border-transparent modern:bg-transparent modern:p-1.5 modern:text-sol-text-muted modern:shadow-none modern:hover:bg-[var(--cs-hover)] modern:hover:text-sol-text ${showTopButton ? "opacity-100" : "opacity-0 pointer-events-none modern:hidden"}`}
             tabIndex={showTopButton ? undefined : -1}
             aria-hidden={showTopButton ? undefined : true}
             aria-label={
@@ -151,7 +157,7 @@ export function ConversationScrollTools({
           </button>
           <button
             onClick={onJumpToBottom}
-            className={`group p-1.5 sm:p-2 rounded-full bg-sol-bg-alt border border-sol-border shadow-lg transition-all hover:bg-sol-cyan hover:text-white ${showBottomButton ? "opacity-100" : "opacity-0 pointer-events-none"}`}
+            className={`group p-1.5 sm:p-2 rounded-full bg-sol-bg-alt border border-sol-border shadow-lg transition-all hover:bg-sol-cyan hover:text-white modern:border-transparent modern:bg-transparent modern:p-1.5 modern:text-sol-text-muted modern:shadow-none modern:hover:bg-[var(--cs-hover)] modern:hover:text-sol-text ${showBottomButton ? "opacity-100" : "opacity-0 pointer-events-none modern:hidden"}`}
             tabIndex={showBottomButton ? undefined : -1}
             aria-hidden={showBottomButton ? undefined : true}
             aria-label={

@@ -36,7 +36,7 @@ export function ModernAskCard({
   return (
     <section
       data-cc-ask={edge}
-      className={`my-2 min-w-0 rounded-card border border-sol-border border-l-2 bg-sol-card px-4 py-3 shadow-[0_1px_2px_rgb(16_24_22/0.05)] ${className}`}
+      className={`my-2 min-w-0 rounded-card border border-sol-border border-l-2 bg-sol-card px-4 py-3 shadow-[0_1px_2px_rgb(16_24_22/0.05)] modern:rounded-l-none modern:rounded-r-[8px] modern:border-[var(--cs-line)] modern:border-l-[3px] modern:bg-[var(--cs-raised)] modern:shadow-none ${className}`}
       style={{ borderLeftColor: meta.color }}
       {...rest}
     >

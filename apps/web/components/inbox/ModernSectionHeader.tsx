@@ -78,13 +78,13 @@ export function ModernSectionHeader({
             ? "min-w-0 truncate text-sm font-medium text-sol-text"
             : monoLabel
               ? "min-w-0 truncate font-mono text-meta font-medium text-sol-text-muted"
-              : "min-w-0 truncate text-mark font-semibold uppercase tracking-[0.08em] text-sol-text-muted"
+              : "min-w-0 truncate text-meta font-medium text-sol-text-muted"
         }
       >
         {label}
       </span>
       {!hideCount && (
-        <span className="shrink-0 text-mark tabular-nums text-sol-text-dim">
+        <span className="shrink-0 text-meta tabular-nums text-sol-text-dim">
           {count}
         </span>
       )}
@@ -103,13 +103,16 @@ export function ModernSectionHeader({
               </span>
             ),
         )}
-      <span aria-hidden className="h-px min-w-4 flex-1 bg-sol-border" />
+      <span
+        aria-hidden
+        className="h-px min-w-4 flex-1 bg-sol-border modern:bg-[var(--cs-hairline)]"
+      />
     </>
   );
   return (
     <div
       data-mc-sec
-      className="sticky top-0 z-10 mt-1.5 flex h-8 items-center gap-2 bg-sol-bg-alt pl-3 pr-2"
+      className="sticky top-0 z-10 mt-1.5 flex h-8 items-center gap-2 bg-sol-bg-alt pl-3 pr-2 modern:bg-[var(--cs-page)]"
       style={
         landedColor
           ? ({ "--hold-dest": landedColor } as CSSProperties)
