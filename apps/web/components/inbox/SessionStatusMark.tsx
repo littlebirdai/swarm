@@ -93,8 +93,7 @@ const SHAPES: Record<StatusMarkShape, ReactNode> = {
       fill="none"
       stroke="currentColor"
       strokeWidth="1.2"
-      strokeDasharray="2 1.8"
-      opacity="0.7"
+      opacity="0.55"
     />
   ),
   // Stashed: into the tray.

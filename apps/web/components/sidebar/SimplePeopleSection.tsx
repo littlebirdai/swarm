@@ -5,9 +5,12 @@ import { useLocation } from "react-router";
 import { useTrackedStore } from "../../store/inboxStore";
 import { teamMembersOf } from "../../lib/activeTeam";
 import { sessionsWakeSig } from "../../store/inbox/state/wake-signatures";
+import { isSessionHidden } from "../../store/inbox/utils/session-classify";
+import { feedActorId } from "../../lib/liveEntities";
 import { cleanTitle } from "../../lib/conversationProcessor";
 import { sessionLivenessState } from "../../lib/liveness";
 import { SimpleAvatar } from "../ui/simple-primitives";
+import { modernFocusRing } from "../ui/styles";
 
 const VISIBLE_PEOPLE = 5;
 
@@ -20,6 +23,33 @@ type SidebarPerson = {
   lastAt: number;
 };
 
+type PersonStat = {
+  working: boolean;
+  title: string | null;
+  updatedAt: number;
+};
+
+function mergePersonStat(
+  byUser: Map<string, PersonStat>,
+  uid: string,
+  working: boolean,
+  title: string,
+  updatedAt: number,
+) {
+  const prev = byUser.get(uid);
+  if (
+    !prev ||
+    (working && !prev.working) ||
+    (working === prev.working && updatedAt > prev.updatedAt)
+  ) {
+    byUser.set(uid, {
+      working,
+      title: title || null,
+      updatedAt,
+    });
+  }
+}
+
 export const SimplePeopleSection = memo(function SimplePeopleSection({
   isNarrow,
   onMobileClose,
@@ -29,9 +59,10 @@ export const SimplePeopleSection = memo(function SimplePeopleSection({
 }) {
   const [expanded, setExpanded] = useState(false);
   const location = useLocation();
-  const activePersonId = useMemo(() => {
-    if (!location.pathname.startsWith("/team/activity")) return null;
-    return new URLSearchParams(location.search).get("person");
+  const activePeople = useMemo(() => {
+    if (!location.pathname.startsWith("/team/activity")) return [];
+    const raw = new URLSearchParams(location.search).get("people");
+    return raw ? raw.split(",").filter(Boolean) : [];
   }, [location.pathname, location.search]);
 
   const s = useTrackedStore([
@@ -40,6 +71,7 @@ export const SimplePeopleSection = memo(function SimplePeopleSection({
     (st) => st.teams,
     (st) => teamMembersOf(st),
     (st) => sessionsWakeSig(st.sessions),
+    (st) => st.feedConversations[`${st.clientState.ui?.active_team_id ?? ""}|`],
   ]);
 
   const teamId = s.clientState.ui?.active_team_id;
@@ -55,13 +87,31 @@ export const SimplePeopleSection = memo(function SimplePeopleSection({
     const members = teamMembersOf(s);
     if (!teamId || members.length === 0) return [];
     const meId = s.currentUser?._id ? String(s.currentUser._id) : null;
-    const byUser = new Map<
-      string,
-      { working: boolean; title: string | null; updatedAt: number }
-    >();
+    const byUser = new Map<string, PersonStat>();
+
+    const feedRows = s.feedConversations[`${teamId}|`] ?? [];
+    for (const conv of feedRows) {
+      if (!conv || conv.is_subagent) continue;
+      const uid = feedActorId(conv);
+      if (!uid) continue;
+      const isWorking =
+        Boolean(conv.is_active) ||
+        conv.agent_status === "working" ||
+        conv.agent_status === "permission_blocked";
+      const ts =
+        conv.updated_at ?? conv.last_message_at ?? conv.started_at ?? 0;
+      const rawTitle =
+        (conv.visibility_mode === "minimal" ? null : conv.subtitle?.trim()) ||
+        conv.activity_summary?.trim() ||
+        conv.title ||
+        "";
+      mergePersonStat(byUser, uid, isWorking, cleanTitle(rawTitle), ts);
+    }
+
     for (const sess of Object.values(s.sessions)) {
-      if (!sess || sess.is_subagent) continue;
-      const uid = sess.user_id ? String(sess.user_id) : null;
+      if (!sess || sess.is_subagent || isSessionHidden(sess)) continue;
+      if (sess.team_id && String(sess.team_id) !== String(teamId)) continue;
+      const uid = feedActorId(sess);
       if (!uid) continue;
       const live = sessionLivenessState(sess);
       const isWorking =
@@ -71,18 +121,7 @@ export const SimplePeopleSection = memo(function SimplePeopleSection({
         sess.agent_status === "permission_blocked";
       const ts = sess.updated_at ?? 0;
       const title = cleanTitle(sess.title || sess.last_user_message || "");
-      const prev = byUser.get(uid);
-      if (
-        !prev ||
-        (isWorking && !prev.working) ||
-        (isWorking === prev.working && ts > prev.updatedAt)
-      ) {
-        byUser.set(uid, {
-          working: isWorking,
-          title: title || null,
-          updatedAt: ts,
-        });
-      }
+      mergePersonStat(byUser, uid, isWorking, title, ts);
     }
 
     const list: SidebarPerson[] = members
@@ -124,14 +163,14 @@ export const SimplePeopleSection = memo(function SimplePeopleSection({
       </div>
       <div className="flex flex-col gap-0.5 px-2">
         {shown.map((p) => {
-          const active = activePersonId === p.id;
+          const active = activePeople.includes(p.id);
           return (
             <Link
               key={p.id}
-              href={`/team/activity?person=${encodeURIComponent(p.id)}`}
+              href={`/team/activity?people=${encodeURIComponent(p.id)}`}
               onClick={onMobileClose}
               aria-current={active ? "page" : undefined}
-              className="group flex min-w-0 items-start gap-2.5 rounded-[6px] px-2.5 py-1.5 text-left transition-colors"
+              className={`group flex min-h-[44px] min-w-0 items-start gap-2.5 rounded-[6px] px-2.5 py-1.5 text-left transition-colors hover:bg-[var(--cs-hover)] md:min-h-0 ${modernFocusRing}`}
               style={{
                 background: active ? "var(--cs-selected)" : undefined,
               }}
@@ -173,7 +212,7 @@ export const SimplePeopleSection = memo(function SimplePeopleSection({
           <button
             type="button"
             onClick={() => setExpanded(true)}
-            className="flex h-7 items-center gap-2 rounded-[6px] px-2.5 text-meta text-sol-text-dim transition-colors hover:bg-[var(--cs-hover)] hover:text-sol-text"
+            className={`flex h-7 items-center gap-2 rounded-[6px] px-2.5 text-meta text-sol-text-dim transition-colors hover:bg-[var(--cs-hover)] hover:text-sol-text ${modernFocusRing}`}
           >
             <ChevronDown className="h-3.5 w-3.5 shrink-0" />
             <span>{hiddenCount} more</span>
@@ -183,7 +222,7 @@ export const SimplePeopleSection = memo(function SimplePeopleSection({
           <button
             type="button"
             onClick={() => setExpanded(false)}
-            className="flex h-7 items-center gap-2 rounded-[6px] px-2.5 text-meta text-sol-text-dim transition-colors hover:bg-[var(--cs-hover)] hover:text-sol-text"
+            className={`flex h-7 items-center gap-2 rounded-[6px] px-2.5 text-meta text-sol-text-dim transition-colors hover:bg-[var(--cs-hover)] hover:text-sol-text ${modernFocusRing}`}
           >
             <ChevronRight className="h-3.5 w-3.5 shrink-0" />
             <span>Show fewer</span>

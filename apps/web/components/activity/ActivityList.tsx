@@ -35,9 +35,9 @@ export function ActivityNeedsGroup({
   const shown = all || more ? items : items.slice(0, NEEDS_ROWS);
   return (
     <section data-activity-needs aria-label="Needs someone" className="mb-6">
-      <div className="mb-1.5 flex h-6 items-center gap-2">
+      <div className="mb-1 flex h-7 items-center gap-2 modern:mb-1.5 modern:h-6">
         <SessionStatusMark status="needs_you" />
-        <h2 className="text-meta font-medium text-sol-text-muted">
+        <h2 className="text-ui font-semibold text-sol-text modern:text-meta modern:font-medium modern:text-sol-text-muted">
           Needs someone
         </h2>
         <span className="text-meta tabular-nums text-sol-text-dim">
@@ -91,8 +91,8 @@ export function ActivityDays({
           aria-label={day.label}
           className="mb-4"
         >
-          <h2 className="sticky top-0 z-10 -mx-1 flex h-8 items-center gap-2 bg-sol-bg px-1">
-            <span className="text-meta font-medium text-sol-text-muted">
+          <h2 className="sticky top-0 z-10 -mx-1 flex h-9 items-center gap-2 bg-sol-bg px-1 modern:h-8">
+            <span className="text-ui font-semibold text-sol-text-muted modern:text-meta modern:font-medium">
               {day.label}
             </span>
             <span className="text-meta tabular-nums text-sol-text-dim">

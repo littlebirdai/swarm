@@ -105,7 +105,7 @@ export function SettingsSection({
       <div
         className={cn(
           "rounded-xl border border-sol-border/80 bg-sol-bg-alt/30",
-          "modern:rounded-[8px] modern:border-[var(--cs-line)] modern:bg-[var(--cs-raised)] modern:divide-[var(--cs-hairline)]",
+          "modern:rounded-card modern:border-[var(--cs-line)] modern:bg-sol-card modern:divide-[var(--cs-hairline)]",
           overflowVisible ? "" : "overflow-hidden",
           padded ? "p-4 sm:p-5" : "divide-y divide-sol-border/40",
         )}

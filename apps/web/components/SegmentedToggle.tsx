@@ -12,7 +12,7 @@ const MODERN_TRAY =
   "modern:gap-0.5 modern:rounded-[7px] modern:border modern:border-[var(--cs-hairline)] modern:bg-[var(--cs-hover)] modern:overflow-visible";
 const MODERN_SEGMENT = `modern:rounded-[5px] modern:border-l-0 modern:text-meta modern:duration-press modern:ease-ui ${modernFocusRing}`;
 const MODERN_CHOSEN =
-  "modern:bg-[var(--cs-segment)] modern:font-medium modern:text-sol-text modern:shadow-[0_1px_2px_rgb(0_0_0/0.14)]";
+  "modern:bg-sol-card modern:font-medium modern:text-sol-text modern:shadow-[0_1px_2px_rgb(0_0_0/0.14)]";
 
 /** A compact segmented pill group — the bordered "All / 👤 / 🤖" style control
  *  shared across list headers (source filters, the List/Board view switch, etc.).

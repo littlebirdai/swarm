@@ -17,7 +17,7 @@ const BASELINE = join(import.meta.dir, "../no-codecast-baseline.txt");
 const SELF = relative(ROOT, import.meta.path)
   .split("\\")
   .join("/");
-const PIN = 1463;
+const PIN = 1462;
 const NAME = /codecast/gi;
 
 const EXCLUDED_FILES = new Set([

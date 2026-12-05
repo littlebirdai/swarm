@@ -179,7 +179,7 @@ function PeopleFaces({
       <div
         role="group"
         aria-label="People"
-        className="flex items-center gap-1 overflow-x-auto scrollbar-none"
+        className="flex items-center gap-1 overflow-x-auto py-0.5 scrollbar-none"
       >
         {shown.map((f) => {
           const on = selected.includes(f.actor.id);
@@ -217,6 +217,7 @@ function PeopleFaces({
         {hidden.length > 0 && (
           <DropdownMenu>
             <DropdownMenuTrigger
+              aria-label={`${hidden.length} more people`}
               className={`flex h-7 items-center rounded-[6px] px-2 text-meta tabular-nums text-sol-text-muted hover:bg-[var(--cs-hover)] hover:text-sol-text ${modernFocusRing}`}
             >
               +{hidden.length}
